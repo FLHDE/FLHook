@@ -562,7 +562,17 @@ namespace Plugins::SolarControl
 	{
 		auto config = Serializer::JsonToObject<Config>();
 		global->spawnedSolars.clear();
-		global->log = spdlog::basic_logger_mt<spdlog::async_factory>("solars", "logs/solar.log");
+
+		try
+		{
+			global->log = spdlog::basic_logger_mt<spdlog::async_factory>("solars", "logs/solar.log");
+		}
+		catch (const std::exception& ex)
+		{
+			// An unwritable logs directory must not stop the plugin from loading.
+			global->log = nullptr;
+			Console::ConWarn(std::format("Solar Control: unable to open logs/solar.log for writing ({}).", ex.what()));
+		}
 
 		for (auto& solar : config.solarArches | std::views::values)
 		{

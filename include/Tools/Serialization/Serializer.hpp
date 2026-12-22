@@ -467,12 +467,16 @@ class Serializer
 
 		WriteObject(json, t);
 
-		if (std::filesystem::path folderPath(fileToSave); folderPath.has_root_directory())
+		// Relative paths such as "config/plugins/foo.json" have no root directory, so test the parent path
+		// instead. The error_code overload is used so that an unwritable install directory warns rather
+		// than throwing a filesystem_error at whoever happens to be saving settings.
+		if (const auto folderPath = std::filesystem::path(fileToSave).parent_path(); !folderPath.empty())
 		{
-			folderPath.remove_filename();
-			if (!std::filesystem::create_directories(folderPath) && !std::filesystem::exists(folderPath))
+			std::error_code ec;
+			std::filesystem::create_directories(folderPath, ec);
+			if (!std::filesystem::exists(folderPath))
 			{
-				Console::ConWarn(std::format("Unable to create directories for {} when serializing json.", folderPath.string()));
+				Console::ConWarn(std::format("Unable to create directories for {} when serializing json ({}).", folderPath.string(), ec.message()));
 				return;
 			}
 		}
@@ -480,12 +484,17 @@ class Serializer
 		std::ofstream out(fileToSave);
 		if (!out.good() || !out.is_open())
 		{
-			Console::ConWarn(std::format("Unable to open {} for writing.", fileToSave));
+			Console::ConWarn(std::format("Unable to open {} for writing. Check that the account running FLServer can write to this location.", fileToSave));
 			return;
 		}
 
 		out << json.dump(4);
 		out.close();
+
+		if (out.fail())
+		{
+			Console::ConWarn(std::format("Unable to write {}. The file may be incomplete.", fileToSave));
+		}
 	}
 
 	template<typename T>
@@ -506,7 +515,8 @@ class Serializer
 			}
 		}
 
-		bool exists = std::filesystem::exists(fileName);
+		std::error_code existsError;
+		bool exists = std::filesystem::exists(fileName, existsError);
 		if (!exists && !createIfNotExist)
 		{
 			Console::ConErr(std::format("Couldn't load JSON File ({})", fileName));

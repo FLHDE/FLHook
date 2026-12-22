@@ -226,9 +226,13 @@ void FLHookInit_Pre()
 		// Load our settings before anything that might need access to debug mode
 		LoadSettings();
 
-		// Initialize the log files and throw exception if there is a problem
+		// Initialize the log files. Being unable to write them is not fatal; FLHook carries on with whatever
+		// logging it managed to set up so that an unwritable install directory cannot stop the server booting.
 		if (!InitLogs())
-			throw std::runtime_error("Log files cannot be created.");
+		{
+			Console::ConWarn("One or more log files could not be created. Check that the account running FLServer has write access "
+			                 "to the FLHook directory. FLHook will continue without them.");
+		}
 
 		// Setup needed debug tools
 		DebugTools::i()->Init();
@@ -255,7 +259,12 @@ void FLHookInit_Pre()
 
 		if (!std::filesystem::exists("config"))
 		{
-			std::filesystem::create_directory("config");
+			std::error_code ec;
+			std::filesystem::create_directory("config", ec);
+			if (ec)
+			{
+				Console::ConWarn(std::format("Unable to create the config directory ({}). Plugin settings cannot be saved.", ec.message()));
+			}
 		}
 
 		// Load required libs that plugins might leverage
@@ -308,6 +317,16 @@ void FLHookInit_Pre()
 	catch (std::filesystem::filesystem_error& error)
 	{
 		Console::ConErr(std::format("Failed to create directory {}\n{}", error.path1().generic_string(), error.what()));
+	}
+	catch (const std::exception& ex)
+	{
+		// FLServer calls us through a plain __stdcall hook, so anything that escapes this function kills
+		// the process with "abnormal program termination" instead of anything diagnosable.
+		Console::ConErr(std::format("CRITICAL! FLHook failed to initialise: {}", ex.what()));
+	}
+	catch (...)
+	{
+		Console::ConErr("CRITICAL! FLHook failed to initialise due to an unknown error.");
 	}
 }
 

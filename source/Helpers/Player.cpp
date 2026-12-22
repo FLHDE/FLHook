@@ -976,7 +976,11 @@ namespace Hk::Player
 		ofs.close();
 		if (bEncode)
 		{
-			FlcEncodeFile(scFileToWrite.c_str(), scCharFile.c_str());
+			// Only drop the plaintext copy once the encoded charfile has actually been written, otherwise a
+			// failed write leaves the player with no charfile at all.
+			if (!FlcEncodeFile(scFileToWrite.c_str(), scCharFile.c_str()))
+				return cpp::fail(Error::UnknownError);
+
 			DeleteFile(scFileToWrite.c_str());
 		}
 		return {};

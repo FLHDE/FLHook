@@ -28,7 +28,10 @@ uint DebugTools::CreateIdDetour(const char* str)
 	}
 
 	hashMap[fullStr] = hash;
-	hashList->log(spdlog::level::debug, std::format("{}  {:#X}  {}", hash, hash, fullStr));
+	if (hashList)
+	{
+		hashList->log(spdlog::level::debug, std::format("{}  {:#X}  {}", hash, hash, fullStr));
+	}
 
 	return hash;
 }
@@ -40,9 +43,19 @@ void DebugTools::Init()
 		return;
 	}
 
-	hashList = spdlog::basic_logger_mt<spdlog::async_factory>("flhook_hashmap", "logs/flhook_hashmap.log");
-	spdlog::flush_on(spdlog::level::debug);
-	hashList->set_level(spdlog::level::debug);
+	try
+	{
+		hashList = spdlog::basic_logger_mt<spdlog::async_factory>("flhook_hashmap", "logs/flhook_hashmap.log");
+		spdlog::flush_on(spdlog::level::debug);
+		hashList->set_level(spdlog::level::debug);
+	}
+	catch (const std::exception& ex)
+	{
+		// An unwritable logs directory must not stop the rest of FLHook from initialising.
+		Console::ConWarn(std::format("Unable to open logs/flhook_hashmap.log for writing ({}). Hashes will not be logged.", ex.what()));
+		hashList = nullptr;
+		return;
+	}
 
 	detour->Detour(CreateIdDetour);
 };

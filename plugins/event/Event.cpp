@@ -100,7 +100,19 @@ namespace Plugins::Event
 	{
 		if (global->CargoMissions.empty() && global->NpcMissions.empty())
 			return;
+
 		std::ofstream out("config/event.json");
+		if (!out.is_open())
+		{
+			// Called from a timer, so only complain about an unwritable config directory once.
+			static bool warned = false;
+			if (!warned)
+			{
+				warned = true;
+				Console::ConWarn("Event: unable to open config/event.json for writing. Mission progress will not be saved.");
+			}
+			return;
+		}
 
 		nlohmann::json jExport;
 

@@ -38,7 +38,14 @@ namespace Plugins::Stats
 	{
 		global->jsonFileName = Serializer::JsonToObject<FileName>();
 		if (!std::filesystem::exists(global->jsonFileName.FilePath))
-			std::filesystem::create_directories(global->jsonFileName.FilePath);
+		{
+			std::error_code ec;
+			std::filesystem::create_directories(global->jsonFileName.FilePath, ec);
+			if (ec)
+			{
+				Console::ConWarn(std::format("Stats: unable to create the directory {} ({}). Stats will not be exported.", global->jsonFileName.FilePath, ec.message()));
+			}
+		}
 
 		Hk::Message::LoadStringDLLs();
 
@@ -109,7 +116,19 @@ namespace Plugins::Stats
 	 */
 	void ExportJSON()
 	{
-		std::ofstream out(global->jsonFileName.FilePath + "\\" + global->jsonFileName.StatsFile);
+		const auto statsPath = global->jsonFileName.FilePath + "\\" + global->jsonFileName.StatsFile;
+		std::ofstream out(statsPath);
+		if (!out.is_open())
+		{
+			// This runs on every launch and disconnect, so only complain about an unwritable path once.
+			static bool warned = false;
+			if (!warned)
+			{
+				warned = true;
+				Console::ConWarn(std::format("Stats: unable to open {} for writing. Stats will not be exported.", statsPath));
+			}
+			return;
+		}
 
 		nlohmann::json jExport;
 		jExport["serverload"] = CoreGlobals::c()->serverLoadInMs;

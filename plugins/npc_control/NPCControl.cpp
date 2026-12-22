@@ -280,7 +280,10 @@ namespace Plugins::Npc
 
 		constexpr auto level = static_cast<spdlog::level::level_enum>(LogLevel::Info);
 		std::string logMessage = "Created " + wstos(name);
-		global->log->log(level, logMessage);
+		if (global->log)
+		{
+			global->log->log(level, logMessage);
+		}
 
 		return spaceObj;
 	}
@@ -290,7 +293,17 @@ namespace Plugins::Npc
 	 */
 	void LoadSettings()
 	{
-		global->log = spdlog::basic_logger_mt<spdlog::async_factory>("npcs", "logs/npc.log");
+		try
+		{
+			global->log = spdlog::basic_logger_mt<spdlog::async_factory>("npcs", "logs/npc.log");
+		}
+		catch (const std::exception& ex)
+		{
+			// An unwritable logs directory must not stop the plugin from loading.
+			global->log = nullptr;
+			Console::ConWarn(std::format("NPC Control: unable to open logs/npc.log for writing ({}).", ex.what()));
+		}
+
 		auto config = Serializer::JsonToObject<Config>();
 
 		for (auto& [name, npc] : config.npcInfo)

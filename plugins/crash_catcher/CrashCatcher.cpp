@@ -36,24 +36,29 @@ namespace Plugins::CrashCatcher
 		va_list marker;
 		va_start(marker, szString);
 		_vsnprintf_s(szBufString, sizeof(szBufString) - 1, szString, marker);
+		va_end(marker);
 
 		FILE* log;
 		fopen_s(&log, "logs\\crashes.log", "a");
 
-		char szBuf[64];
-		time_t tNow = time(nullptr);
-		tm t;
-		localtime_s(&t, &tNow);
-		strftime(szBuf, sizeof(szBuf), "%d.%m.%Y %H:%M:%S", &t);
-		fprintf(log, "[%s] %s\n", szBuf, szBufString);
-		fflush(log);
+		// The log cannot be opened if FLHook was installed somewhere the account running FLServer cannot
+		// write to. Writing to a null handle here would crash the very handler that exists to report crashes.
+		if (log)
+		{
+			char szBuf[64];
+			time_t tNow = time(nullptr);
+			tm t;
+			localtime_s(&t, &tNow);
+			strftime(szBuf, sizeof(szBuf), "%d.%m.%Y %H:%M:%S", &t);
+			fprintf(log, "[%s] %s\n", szBuf, szBufString);
+			fflush(log);
+			fclose(log);
+		}
 
 		if (IsDebuggerPresent())
 		{
 			OutputDebugString(("[LOG] " + std::string(szBufString) + "\n").c_str());
 		}
-
-		fclose(log);
 	}
 
 	/** @ingroup CrashCatcher

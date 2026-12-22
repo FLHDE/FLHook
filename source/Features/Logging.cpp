@@ -16,49 +16,107 @@ std::shared_ptr<spdlog::logger> PerfTimersLog = nullptr;
 std::shared_ptr<spdlog::logger> FLHookDebugLog = nullptr;
 std::shared_ptr<spdlog::logger> WinDebugLog = nullptr;
 
+namespace
+{
+	/// Create a directory tree without ever throwing. Returns true if the directory exists afterwards.
+	bool EnsureDirectory(const std::filesystem::path& path)
+	{
+		std::error_code ec;
+		std::filesystem::create_directories(path, ec);
+		if (std::filesystem::exists(path))
+			return true;
+
+		Console::ConWarn(std::format("Unable to create the directory {} ({}).", path.string(), ec.message()));
+		return false;
+	}
+
+	/// Open a file backed logger. FLHook is often installed somewhere the account running FLServer
+	/// cannot write to, so a log file that cannot be opened leaves the logger null instead of taking
+	/// the server down with it. Every use of these loggers is null guarded.
+	std::shared_ptr<spdlog::logger> CreateFileLogger(const std::string& name, const std::string& fileName)
+	{
+		try
+		{
+			return spdlog::basic_logger_mt<spdlog::async_factory>(name, fileName);
+		}
+		catch (const std::exception& ex)
+		{
+			Console::ConWarn(std::format("Unable to open {} for writing ({}). {} messages will not be written to disk.", fileName, ex.what(), name));
+			return nullptr;
+		}
+	}
+
+	void LogTo(const std::shared_ptr<spdlog::logger>& logger, spdlog::level::level_enum level, const std::string& str)
+	{
+		if (logger)
+			logger->log(level, str);
+	}
+} // namespace
+
 bool InitLogs()
 {
+	bool allLogsOpened = EnsureDirectory("logs");
+
+	FLHookLog = CreateFileLogger("FLHook", "logs/FLHook.log");
+	CheaterLog = CreateFileLogger("flhook_cheaters", "logs/flhook_cheaters.log");
+	KickLog = CreateFileLogger("flhook_kicks", "logs/flhook_kicks.log");
+	ConnectsLog = CreateFileLogger("flhook_connects", "logs/flhook_connects.log");
+	AdminCmdsLog = CreateFileLogger("flhook_admincmds", "logs/flhook_admincmds.log");
+	SocketCmdsLog = CreateFileLogger("flhook_socketcmds", "logs/flhook_socketcmds.log");
+	UserCmdsLog = CreateFileLogger("flhook_usercmds", "logs/flhook_usercmds.log");
+	PerfTimersLog = CreateFileLogger("flhook_perftimers", "logs/flhook_perftimers.log");
+
+	if (!FLHookLog || !CheaterLog || !KickLog || !ConnectsLog || !AdminCmdsLog || !SocketCmdsLog || !UserCmdsLog || !PerfTimersLog)
+		allLogsOpened = false;
+
 	try
 	{
-		FLHookLog = spdlog::basic_logger_mt<spdlog::async_factory>("FLHook", "logs/FLHook.log");
-		CheaterLog = spdlog::basic_logger_mt<spdlog::async_factory>("flhook_cheaters", "logs/flhook_cheaters.log");
-		KickLog = spdlog::basic_logger_mt<spdlog::async_factory>("flhook_kicks", "logs/flhook_kicks.log");
-		ConnectsLog = spdlog::basic_logger_mt<spdlog::async_factory>("flhook_connects", "logs/flhook_connects.log");
-		AdminCmdsLog = spdlog::basic_logger_mt<spdlog::async_factory>("flhook_admincmds", "logs/flhook_admincmds.log");
-		SocketCmdsLog = spdlog::basic_logger_mt<spdlog::async_factory>("flhook_socketcmds", "logs/flhook_socketcmds.log");
-		UserCmdsLog = spdlog::basic_logger_mt<spdlog::async_factory>("flhook_usercmds", "logs/flhook_usercmds.log");
-		PerfTimersLog = spdlog::basic_logger_mt<spdlog::async_factory>("flhook_perftimers", "logs/flhook_perftimers.log");
-
 		spdlog::flush_on(spdlog::level::err);
 		spdlog::flush_every(std::chrono::seconds(3));
 
 		if (IsDebuggerPresent())
 		{
 			WinDebugLog = spdlog::create_async<spdlog::sinks::msvc_sink_mt>("windows_debug");
-			WinDebugLog->set_level(spdlog::level::debug);
-		}
-
-		if (FLHookConfig::c()->general.debugMode)
-		{
-			char szDate[64];
-			time_t tNow = time(nullptr);
-			tm t;
-			localtime_s(&t, &tNow);
-			strftime(szDate, sizeof szDate, "%d.%m.%Y_%H.%M", &t);
-
-			std::string sDebugLog = "./logs/debug/FLHookDebug_" + (std::string)szDate;
-			sDebugLog += ".log";
-
-			FLHookDebugLog = spdlog::basic_logger_mt<spdlog::async_factory>("async_file_logger", sDebugLog);
-			FLHookDebugLog->set_level(spdlog::level::debug);
+			if (WinDebugLog)
+				WinDebugLog->set_level(spdlog::level::debug);
 		}
 	}
-	catch (const spdlog::spdlog_ex& ex)
+	catch (const std::exception& ex)
 	{
-		Console::ConErr(std::format("Log initialization failed: {}", ex.what()));
-		return false;
+		Console::ConWarn(std::format("Unable to configure log flushing: {}", ex.what()));
 	}
-	return true;
+
+	if (FLHookConfig::c()->general.debugMode)
+	{
+		char szDate[64];
+		time_t tNow = time(nullptr);
+		tm t;
+		localtime_s(&t, &tNow);
+		strftime(szDate, sizeof szDate, "%d.%m.%Y_%H.%M", &t);
+
+		std::string sDebugLog = "./logs/debug/FLHookDebug_" + (std::string)szDate;
+		sDebugLog += ".log";
+
+		if (!EnsureDirectory("./logs/debug"))
+		{
+			allLogsOpened = false;
+		}
+		else
+		{
+			FLHookDebugLog = CreateFileLogger("async_file_logger", sDebugLog);
+			if (FLHookDebugLog)
+				FLHookDebugLog->set_level(spdlog::level::debug);
+			else
+				allLogsOpened = false;
+		}
+	}
+
+	return allLogsOpened;
+}
+
+void LogDatabaseWarning(const std::string& message)
+{
+	Console::ConWarn(message);
 }
 
 void AddLog(LogType LogType, LogLevel lvl, const std::string& str)
@@ -68,25 +126,25 @@ void AddLog(LogType LogType, LogLevel lvl, const std::string& str)
 	switch (LogType)
 	{
 		case LogType::Cheater:
-			CheaterLog->log(level, str);
+			LogTo(CheaterLog, level, str);
 			break;
 		case LogType::Kick:
-			KickLog->log(level, str);
+			LogTo(KickLog, level, str);
 			break;
 		case LogType::Connects:
-			ConnectsLog->log(level, str);
+			LogTo(ConnectsLog, level, str);
 			break;
 		case LogType::AdminCmds:
-			AdminCmdsLog->log(level, str);
+			LogTo(AdminCmdsLog, level, str);
 			break;
 		case LogType::UserLogCmds:
-			UserCmdsLog->log(level, str);
+			LogTo(UserCmdsLog, level, str);
 			break;
 		case LogType::SocketCmds:
-			SocketCmdsLog->log(level, str);
+			LogTo(SocketCmdsLog, level, str);
 			break;
 		case LogType::PerfTimers:
-			PerfTimersLog->log(level, str);
+			LogTo(PerfTimersLog, level, str);
 			break;
 		case LogType::Normal:
 			switch (level)
@@ -107,7 +165,7 @@ void AddLog(LogType LogType, LogLevel lvl, const std::string& str)
 				default: ;
 			}
 			
-			FLHookLog->log(level, str);
+			LogTo(FLHookLog, level, str);
 			break;
 		default:
 			break;

@@ -110,10 +110,17 @@ bool EncodeDecode(const char* input, const char* output, bool encode)
 	}
 
 	std::ofstream outputFile(output, std::ios::out | std::ios::binary);
+	if (!outputFile.is_open())
+	{
+		// Callers delete or overwrite the source file on success, so a write we could not perform must
+		// never be reported as one we did.
+		return false;
+	}
+
 	outputFile.write((char*)&decodedBytes[0], decodedBytes.size() * sizeof(byte));
 	outputFile.close();
 
-	return true;
+	return !outputFile.fail();
 }
 
 bool FlcDecodeFile(const char* input, const char* outputFile)

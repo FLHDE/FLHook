@@ -22,21 +22,31 @@ std::string MailManager::GetCharacterName(const std::variant<uint, std::wstring>
 
 MailManager::MailManager()
 {
-	if (db.tableExists("items"))
+	// This runs from a Singleton, so an escaping exception terminates FLServer. A database sat on a
+	// read-only disk can still fail to accept writes after it has been opened, so swallow the failure
+	// and let the individual mail operations report their own errors instead.
+	try
 	{
-		return;
+		if (db.tableExists("items"))
+		{
+			return;
+		}
+
+		db.exec("CREATE TABLE items ("
+		        "id INTEGER NOT NULL UNIQUE PRIMARY KEY AUTOINCREMENT,"
+		        "unread INTEGER(1, 1) NOT NULL CHECK(unread IN(0, 1)),"
+		        "subject TEXT(36, 36) NOT NULL,"
+		        "author TEXT(36, 36) NOT NULL,"
+		        "body TEXT(255, 255) NOT NULL,"
+		        "timestamp INTEGER NOT NULL,"
+		        "characterName TEXT(36, 36) NOT NULL);");
+
+		db.exec("CREATE INDEX IDX_characterName ON items (characterName DESC);");
 	}
-
-	db.exec("CREATE TABLE items ("
-	        "id INTEGER NOT NULL UNIQUE PRIMARY KEY AUTOINCREMENT,"
-	        "unread INTEGER(1, 1) NOT NULL CHECK(unread IN(0, 1)),"
-	        "subject TEXT(36, 36) NOT NULL,"
-	        "author TEXT(36, 36) NOT NULL,"
-	        "body TEXT(255, 255) NOT NULL,"
-	        "timestamp INTEGER NOT NULL,"
-	        "characterName TEXT(36, 36) NOT NULL);");
-
-	db.exec("CREATE INDEX IDX_characterName ON items (characterName DESC);");
+	catch (const std::exception& ex)
+	{
+		Console::ConWarn(std::format("Unable to prepare the mail database ({}). Mail will be unavailable.", ex.what()));
+	}
 }
 
 cpp::result<void, std::string> MailManager::SendNewMail(const std::variant<uint, std::wstring>& character, const MailItem& item) const
@@ -93,43 +103,51 @@ cpp::result<std::vector<MailManager::MailItem>, std::string> MailManager::GetMai
 		return cpp::fail(GetErrorCode(ErrorTypes::InvalidCharacter));
 	}
 
-	if (ignoreRead)
+	try
 	{
-		SQLite::Statement getUnreadMail(
-		    db, "SELECT id, subject, author, body, timestamp FROM items WHERE unread = TRUE AND characterName = ? ORDER BY timestamp DESC LIMIT 15 OFFSET ?;");
-		getUnreadMail.bind(1, characterName);
-		getUnreadMail.bind(2, (page - 1) * 15);
+		if (ignoreRead)
+		{
+			SQLite::Statement getUnreadMail(
+			    db, "SELECT id, subject, author, body, timestamp FROM items WHERE unread = TRUE AND characterName = ? ORDER BY timestamp DESC LIMIT 15 OFFSET ?;");
+			getUnreadMail.bind(1, characterName);
+			getUnreadMail.bind(2, (page - 1) * 15);
+
+			std::vector<MailItem> mail;
+			while (getUnreadMail.executeStep())
+			{
+				mail.emplace_back(getUnreadMail.getColumn(0).getInt64(),
+				    true,
+				    getUnreadMail.getColumn(1).getString(),
+				    getUnreadMail.getColumn(2).getString(),
+				    getUnreadMail.getColumn(3).getString(),
+				    getUnreadMail.getColumn(4).getInt64());
+			}
+
+			return mail;
+		}
+
+		SQLite::Statement getMail(
+		    db, "SELECT id, unread, subject, author, body, timestamp FROM items WHERE characterName = ? ORDER BY timestamp DESC LIMIT 15 OFFSET ?;");
+		getMail.bind(1, characterName);
+		getMail.bind(2, (page - 1) * 15);
 
 		std::vector<MailItem> mail;
-		while (getUnreadMail.executeStep())
+		while (getMail.executeStep())
 		{
-			mail.emplace_back(getUnreadMail.getColumn(0).getInt64(),
-			    true,
-			    getUnreadMail.getColumn(1).getString(),
-			    getUnreadMail.getColumn(2).getString(),
-			    getUnreadMail.getColumn(3).getString(),
-			    getUnreadMail.getColumn(4).getInt64());
+			mail.emplace_back(getMail.getColumn(0).getInt64(),
+			    static_cast<bool>(getMail.getColumn(1).getInt()),
+			    getMail.getColumn(2).getString(),
+			    getMail.getColumn(3).getString(),
+			    getMail.getColumn(4).getString(),
+			    getMail.getColumn(5).getInt64());
 		}
 
 		return mail;
 	}
-
-	SQLite::Statement getMail(db, "SELECT id, unread, subject, author, body, timestamp FROM items WHERE characterName = ? ORDER BY timestamp DESC LIMIT 15 OFFSET ?;");
-	getMail.bind(1, characterName);
-	getMail.bind(2, (page - 1) * 15);
-
-	std::vector<MailItem> mail;
-	while (getMail.executeStep())
+	catch (SQLite::Exception& ex)
 	{
-		mail.emplace_back(getMail.getColumn(0).getInt64(),
-		    static_cast<bool>(getMail.getColumn(1).getInt()),
-		    getMail.getColumn(2).getString(),
-		    getMail.getColumn(3).getString(),
-		    getMail.getColumn(4).getString(),
-		    getMail.getColumn(5).getInt64());
+		return cpp::fail(std::format("Unable to read mail. Err: {}", ex.getErrorStr()));
 	}
-
-	return mail;
 }
 
 cpp::result<MailManager::MailItem, std::string> MailManager::GetMailById(const std::variant<uint, std::wstring>& character, const int64& index)
@@ -262,12 +280,20 @@ cpp::result<int64, std::string> MailManager::GetUnreadMail(const std::variant<ui
 		return cpp::fail(GetErrorCode(ErrorTypes::InvalidCharacter));
 	}
 
-	SQLite::Statement count(db, "SELECT COUNT(*) FROM items WHERE characterName = ?;");
-	count.bind(1, characterName);
-
-	if (count.executeStep())
+	try
 	{
-		return count.getColumn(0).getInt64();
+		SQLite::Statement count(db, "SELECT COUNT(*) FROM items WHERE characterName = ?;");
+		count.bind(1, characterName);
+
+		if (count.executeStep())
+		{
+			return count.getColumn(0).getInt64();
+		}
+	}
+	catch (SQLite::Exception& ex)
+	{
+		// Reached on login, so an escaping exception would kill the server rather than one connection.
+		return cpp::fail(std::format("Unable to count unread mail. Err: {}", ex.getErrorStr()));
 	}
 
 	return 0;
