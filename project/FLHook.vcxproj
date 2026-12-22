@@ -121,7 +121,7 @@ setx FLHOOK_SDK_PATH "$(SolutionDir)..\FLHookSDK\\"</Command>
       <Command>
 				IF "%FL_PATH%"=="" exit 0
 				robocopy $(SolutionDir)../dist/Release %FL_PATH%\\EXE  "*.dll" /is /E /e
-				if ERRORLEVEL GTR 5 goto HandleError
+				if %ERRORLEVEL% GTR 5 goto HandleError
 				exit 0
 				:HandleError
 				exit %ERRORLEVEL%
