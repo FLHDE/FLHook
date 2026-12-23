@@ -1,4 +1,5 @@
 #include "Global.hpp"
+#include "Helpers/Helpers.hpp"
 
 // Reads how the pilots of the game fly and fight, so that plugins can give the same behaviour to their own NPCs
 namespace Hk::Personalities

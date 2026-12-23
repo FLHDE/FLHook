@@ -1,4 +1,5 @@
 #include "Hooks/Interface.hpp"
+#include "Data/Bases.hpp"
 
 IClientImpl* FakeClient;
 IClientImpl* HookClient;

@@ -1,4 +1,5 @@
 ﻿#include "Hooks/Engine/Engine.hpp"
+#include "Helpers/Helpers.hpp"
 
 _RCSendChatMsg RCSendChatMsg;
 

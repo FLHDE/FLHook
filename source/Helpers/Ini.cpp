@@ -1,4 +1,6 @@
 #include "Global.hpp"
+#include "Features/ClientInfo.hpp"
+#include "Helpers/Helpers.hpp"
 
 namespace Hk::Ini
 {

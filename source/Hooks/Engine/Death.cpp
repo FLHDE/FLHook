@@ -1,4 +1,5 @@
 ﻿#include "Hooks/Engine/Engine.hpp"
+#include "Features/DeathMessages.hpp"
 
 namespace IEngineHook
 {

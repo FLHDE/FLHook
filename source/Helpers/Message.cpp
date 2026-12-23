@@ -1,4 +1,5 @@
 #include "Hooks/Interface.hpp"
+#include "Helpers/Helpers.hpp"
 
 namespace Hk::Message
 {

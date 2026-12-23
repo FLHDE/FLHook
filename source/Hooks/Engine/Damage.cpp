@@ -1,4 +1,5 @@
 ﻿#include "Hooks/Engine/Engine.hpp"
+#include "Features/PlayerDamage.hpp"
 
 EXPORT uint g_DmgTo = 0;
 EXPORT uint g_DmgToSpaceId = 0;

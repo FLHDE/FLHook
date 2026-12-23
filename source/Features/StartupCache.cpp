@@ -1,3 +1,4 @@
+#include "Features/StartupCache.hpp"
 #include "Hooks/PatchList.hpp"
 
 namespace StartupCache

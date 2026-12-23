@@ -1,4 +1,7 @@
 ﻿#include "Global.hpp"
+#include "Features/Commands.hpp"
+
+using ExportPluginInfoT = void (*)(PluginInfo*);
 
 // Map of plugins to their relative communicators, if they have any.
 static std::map<std::string, PluginCommunicator*> pluginCommunicators;

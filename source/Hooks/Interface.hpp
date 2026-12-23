@@ -2,8 +2,8 @@
 #include "Global.hpp"
 #include "Diagnostics/PerformanceTimer.hpp"
 
-/* The game calls the functions in this folder instead of its own ones: those of IClientImpl to send something to a client, and those of IServerImpl when
- * something comes from a client.
+/* The game calls the functions in the folders Client and Server instead of its own ones: those of IClientImpl to send something to a client, and those of
+ * IServerImpl when something comes from a client. The folder Engine has the hooks for what the game does inside of itself.
  *
  * Most of them only write the call to the debug log, call the plugins, the function of the game, and then the plugins again. They are listed in
  * ClientInterface.cpp and ServerInterface.cpp. Where FLHook itself has something to do, the function is in the file of its topic. */

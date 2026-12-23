@@ -1,5 +1,5 @@
-#include "Diagnostics/HashLog.hpp"
 
+#include "Diagnostics/HashLog.hpp"
 #include "spdlog/spdlog.h"
 #include "spdlog/async.h"
 #include "spdlog/sinks/basic_file_sink.h"

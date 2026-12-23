@@ -1,4 +1,5 @@
 #include "Hooks/Engine/Engine.hpp"
+#include "Helpers/Helpers.hpp"
 
 /* The game writes the character files itself. This adds the [flhook] section with what FLHook and the plugins have stored. */
 namespace IEngineHook

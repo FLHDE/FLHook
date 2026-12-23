@@ -1,5 +1,6 @@
 #pragma once
 #include "Global.hpp"
+#include "Helpers/Helpers.hpp"
 
 // What the files in this folder share. The functions for plugins are in Tools/Hk.hpp.
 

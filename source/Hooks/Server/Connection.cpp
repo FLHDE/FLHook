@@ -1,5 +1,6 @@
 #include "Hooks/Interface.hpp"
 #include "Features/AddressBans.hpp"
+#include "Features/ClientInfo.hpp"
 #include "Features/TempBan.hpp"
 
 namespace IServerImplHook

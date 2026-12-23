@@ -2,6 +2,11 @@
 #include "Admin/AdminConsole.hpp"
 #include "Admin/AdminSocket.hpp"
 #include "Features/AddressBans.hpp"
+#include "Features/ClientInfo.hpp"
+#include "Features/Commands.hpp"
+#include "Helpers/Game.hpp"
+#include "Helpers/Helpers.hpp"
+#include "Hooks/Install.hpp"
 
 /**************************************************************************************************************
 DllMain

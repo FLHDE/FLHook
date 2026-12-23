@@ -1,5 +1,5 @@
-#include "Features/AddressBans.hpp"
 
+#include "Features/AddressBans.hpp"
 #include <WS2tcpip.h>
 
 namespace AddressBans

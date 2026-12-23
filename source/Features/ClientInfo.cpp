@@ -1,4 +1,5 @@
-#include "Global.hpp"
+#include "Features/ClientInfo.hpp"
+#include "Helpers/Helpers.hpp"
 
 std::array<CLIENT_INFO, MaxClientId + 1> ClientInfo;
 

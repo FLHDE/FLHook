@@ -1,4 +1,5 @@
 #include "Global.hpp"
+#include "Helpers/Helpers.hpp"
 
 namespace Hk::Client
 {

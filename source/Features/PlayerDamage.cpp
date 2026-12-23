@@ -1,4 +1,4 @@
-#include "Global.hpp"
+#include "Features/PlayerDamage.hpp"
 
 /// Players cannot be damaged for a while after they have launched. They cannot damage others in that time either.
 static bool IsSpawnProtected(ClientId client)

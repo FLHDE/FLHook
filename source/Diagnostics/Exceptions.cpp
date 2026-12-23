@@ -1,4 +1,4 @@
-﻿#include "Global.hpp"
+﻿#include "Diagnostics/Exceptions.hpp"
 #include "ExceptionInfo.h"
 #include <span>
 

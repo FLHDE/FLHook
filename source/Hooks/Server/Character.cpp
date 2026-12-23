@@ -1,5 +1,6 @@
 #include "Hooks/Interface.hpp"
 #include "Features/Mail.hpp"
+#include "Helpers/Helpers.hpp"
 
 namespace IServerImplHook
 {

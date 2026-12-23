@@ -1,4 +1,6 @@
+#include "Hooks/Install.hpp"
 #include "Hooks/PatchList.hpp"
+#include "Diagnostics/Exceptions.hpp"
 #include "Diagnostics/HashLog.hpp"
 #include "Hooks/Engine/Engine.hpp"
 #include "Hooks/Interface.hpp"

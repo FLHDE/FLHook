@@ -1,4 +1,4 @@
-#include "Global.hpp"
+#include "Features/DeathMessages.hpp"
 
 /// The message the way the game sends it, or nothing if it cannot be encoded.
 static std::vector<char> EncodeDeathMessage(const std::wstring& style, const std::wstring& msg)

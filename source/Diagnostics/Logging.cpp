@@ -1,4 +1,5 @@
 ﻿#include "Global.hpp"
+#include "Helpers/Helpers.hpp"
 #include "spdlog/async.h"
 #include "spdlog/sinks/basic_file_sink.h"
 #include "spdlog/sinks/msvc_sink.h"

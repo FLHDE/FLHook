@@ -1,4 +1,4 @@
-#include "Global.hpp"
+#include "Helpers/Game.hpp"
 
 // Where the server and its DLLs are in memory
 HANDLE hProcFL = nullptr;
