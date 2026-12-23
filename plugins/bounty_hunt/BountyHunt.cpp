@@ -7,6 +7,7 @@
  *
  * @paragraph cmds Player Commands
  * All commands are prefixed with '/' unless explicitly specified.
+ * - bounties - Lists the bounties that can be earned.
  * - bountyhunt <player> <amount> [timelimit] - Places a bounty on the specified player. When another player kills them, they gain <credits>.
  * - bountyhuntid <id> <amount> [timelimit] - Same as above but with an id instead of a player name. Use /ids
  *
@@ -52,56 +53,52 @@ namespace Plugins::BountyHunt
 		return true;
 	}
 
-	/** @ingroup BountyHunt
-	 * @brief Print all the active bounty hunts to the player
-	 */
-	void PrintBountyHunts(ClientId& client)
+	//! Tells the player if they cannot use the commands of this plugin.
+	bool IsEnabled(ClientId client)
 	{
-		if (global->bountyHunt.begin() != global->bountyHunt.end())
+		if (!global->config->enableBountyHunt)
+			PrintUserCmdText(client, L"Command disabled");
+		return global->config->enableBountyHunt;
+	}
+
+	/** @ingroup BountyHunt
+	 * @brief User Command for /bounties. Print all the active bounty hunts to the player
+	 */
+	void UserCmdBounties(ClientId client)
+	{
+		if (!IsEnabled(client))
+			return;
+
+		PrintUserCmdText(client, global->bountyHunt.empty() ? L"There are no bounty hunts at the moment." : L"Offered Bounty Hunts:");
+		for (auto const& [targetId, target, initiator, cash, end] : global->bountyHunt)
 		{
-			PrintUserCmdText(client, L"Offered Bounty Hunts:");
-			for (auto const& [targetId, target, initiator, cash, end] : global->bountyHunt)
-			{
-				PrintUserCmdText(client,
-				    std::format(L"Kill {} and earn {} credits ({} minutes left)", target, cash, (end - std::min(end, Hk::Time::GetUnixMiliseconds())) / 60000));
-			}
+			PrintUserCmdText(client,
+			    std::format(L"Kill {} and earn {} credits ({} minutes left)", target, cash, (end - std::min(end, Hk::Time::GetUnixMiliseconds())) / 60000));
 		}
 	}
 
 	/** @ingroup BountyHunt
 	 * @brief User Command for /bountyhunt. Creates a bounty against a specified player.
 	 */
-	void UserCmdBountyHunt(ClientId& client, const std::wstring& param)
+	void UserCmdBountyHunt(ClientId client, const OnlinePlayer& target, Credits prize, std::optional<uint> minutes)
 	{
-		if (!global->config->enableBountyHunt)
+		if (!IsEnabled(client))
 			return;
 
-		const std::wstring target = GetParam(param, ' ', 0);
-		const uint prize = MultiplyUIntBySuffix(GetParam(param, ' ', 1));
-		const std::wstring timeString = GetParam(param, ' ', 2);
-		if (!target.length() || prize == 0)
+		if (prize == 0)
 		{
-			PrintUserCmdText(client, L"Usage: /bountyhunt <playername> <credits> <time>");
-			PrintBountyHunts(client);
+			PrintUserCmdText(client, L"The bounty has to be more than 0 credits.");
 			return;
 		}
 
-		uint time = wcstol(timeString.c_str(), nullptr, 10);
-		const auto targetId = Hk::Client::GetClientIdFromCharName(target);
-
-		if (targetId.has_error() || Hk::Client::IsInCharSelectMenu(targetId.value()))
-		{
-			PrintUserCmdText(client, std::format(L"{} is not online.", target));
-			return;
-		}
-
-		if (Hk::Player::GetRank(targetId.value()).value() < global->config->levelProtect)
+		if (Hk::Player::GetRank(target.client).value() < global->config->levelProtect)
 		{
 			PrintUserCmdText(client, L"Low level players may not be hunted.");
 			return;
 		}
 
 		// clamp the hunting time to configured range, or set default if not specified
+		uint time = minutes.value_or(0);
 		if (time)
 		{
 			time = std::min(global->config->maximumHuntTime, std::max(global->config->minimalHuntTime, time));
@@ -120,7 +117,7 @@ namespace Plugins::BountyHunt
 		const std::wstring initiator = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
 		for (const auto& bh : global->bountyHunt)
 		{
-			if (bh.initiator == initiator && bh.targetId == targetId.value())
+			if (bh.initiator == initiator && bh.targetId == target.client)
 			{
 				PrintUserCmdText(client, L"You already have a bounty on this player.");
 				return;
@@ -133,8 +130,8 @@ namespace Plugins::BountyHunt
 		bh.end = Hk::Time::GetUnixMiliseconds() + (static_cast<mstime>(time) * 60000);
 		bh.initiator = initiator;
 		bh.cash = prize;
-		bh.target = target;
-		bh.targetId = targetId.value();
+		bh.target = target.name;
+		bh.targetId = target.client;
 
 		global->bountyHunt.push_back(bh);
 
@@ -145,31 +142,9 @@ namespace Plugins::BountyHunt
 	/** @ingroup BountyHunt
 	 * @brief User Command for /bountyhuntid. Creates a bounty against a specified player.
 	 */
-	void UserCmdBountyHuntID(ClientId& client, const std::wstring& param)
+	void UserCmdBountyHuntID(ClientId client, const OnlinePlayerById& target, Credits prize, std::optional<uint> minutes)
 	{
-		if (!global->config->enableBountyHunt)
-			return;
-
-		const std::wstring target = GetParam(param, ' ', 0);
-		const std::wstring credits = GetParam(param, ' ', 1);
-		const std::wstring time = GetParam(param, ' ', 2);
-		if (!target.length() || !credits.length())
-		{
-			PrintUserCmdText(client, L"Usage: /bountyhuntid <id> <credits> <time>");
-			PrintBountyHunts(client);
-			return;
-		}
-
-		ClientId clientTarget = ToInt(target);
-		if (!Hk::Client::IsValidClientID(clientTarget) || Hk::Client::IsInCharSelectMenu(clientTarget))
-		{
-			PrintUserCmdText(client, L"Error: Invalid client id.");
-			return;
-		}
-
-		const std::wstring charName = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(clientTarget));
-		const auto paramNew = std::wstring(charName + L" " + credits + L" " + time);
-		UserCmdBountyHunt(client, paramNew);
+		UserCmdBountyHunt(client, target, prize, minutes);
 	}
 
 	/** @ingroup BountyHunt
@@ -255,12 +230,13 @@ namespace Plugins::BountyHunt
 	}
 
 	// Client command processing
-	const std::vector commands = {{
-	    CreateUserCommand(L"/bountyhunt", L"<charname> <credits> [minutes]", UserCmdBountyHunt,
+	const std::vector commands = {
+	    PlayerCommand(L"/bounties", L"", UserCmdBounties, L"Lists the bounties that you can earn."),
+	    PlayerCommand(L"/bountyhunt", L"<charname> <credits> [minutes]", UserCmdBountyHunt,
 	        L"Places a bounty on the specified player. When another player kills them, they gain <credits>."),
-	    CreateUserCommand(
-	        L"/bountyhuntid", L"<id> <credits> [minutes]", UserCmdBountyHuntID, L"Same as above but with an id instead of a player name. Use /ids"),
-	}};
+	    PlayerCommand(
+	        L"/bountyhuntid", L"<id> <credits> [minutes]", UserCmdBountyHuntID, L"Same as /bountyhunt but with an id instead of a player name. Use /ids"),
+	};
 
 	// Load Settings
 	void LoadSettings()

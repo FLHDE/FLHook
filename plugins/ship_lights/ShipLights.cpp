@@ -108,7 +108,7 @@ namespace Plugins::ShipLights
 	/** @ingroup ShipLights
 	 * @brief Returns a baseId if in a valid base.
 	 */
-	uint IsInValidBase(ClientId& client)
+	uint IsInValidBase(ClientId client)
 	{
 		const auto baseId = Hk::Player::GetCurrentBase(client);
 		if (baseId.has_error())
@@ -130,7 +130,7 @@ namespace Plugins::ShipLights
 	/** @ingroup ShipLights
 	 * @brief Show the setup of the player's ship.
 	 */
-	void UserCmdShowSetup(ClientId& client)
+	void UserCmdShowSetup(ClientId client)
 	{
 		PrintUserCmdText(client, L"Current light setup:");
 
@@ -171,7 +171,7 @@ namespace Plugins::ShipLights
 	/** @ingroup ShipLights
 	 * @brief Shows the lights available to be used.
 	 */
-	void UserCmdListLights(ClientId& client, const std::wstring& param)
+	void UserCmdListLights(ClientId client, std::optional<uint> page)
 	{
 		if (global->config->lights.empty())
 		{
@@ -179,47 +179,43 @@ namespace Plugins::ShipLights
 			return;
 		}
 
-		uint pageNumber = 0;
-		if (!GetParam(param, ' ', 1).empty())
-		{
-			pageNumber = ToUInt(GetParam(param, ' ', 1)) - 1;
-		}
-		else
-		{
-			pageNumber = 0;
-		}
-
 		const uint lightsSize = static_cast<int>(global->config->lights.size());
 
 		// Rounded up, because the last page can have fewer items.
 		const uint maxPages = (lightsSize + global->config->itemsPerPage - 1) / global->config->itemsPerPage;
 
-		if (pageNumber >= maxPages)
+		const uint pageNumber = page.value_or(1);
+		if (pageNumber == 0 || pageNumber > maxPages)
 		{
 			PrintUserCmdText(client, std::format(L"Error, invalid page number, the valid page numbers are any integer between 1 and {}", maxPages));
 			return;
 		}
 
-		PrintUserCmdText(client, std::format(L"Displaying {} items from page {} of {}", global->config->itemsPerPage, pageNumber + 1, maxPages));
+		PrintUserCmdText(client, std::format(L"Displaying {} items from page {} of {}", global->config->itemsPerPage, pageNumber, maxPages));
 
 		uint j = 0;
-		for (uint i = pageNumber * global->config->itemsPerPage; (i < lightsSize && j < global->config->itemsPerPage); i++, j++)
+		for (uint i = (pageNumber - 1) * global->config->itemsPerPage; (i < lightsSize && j < global->config->itemsPerPage); i++, j++)
 		{
 			PrintUserCmdText(client, GetDisplayName(global->config->lights[i]));
 		}
+
+		if (global->config->cost > 0)
+			PrintUserCmdText(client, std::format(L"Each light changed will cost {} credits.", global->config->cost));
 	}
 
 	/** @ingroup ShipLights
 	 * @brief Change the item on the Slot Id to the specified item.
 	 */
-	void UserCmdChangeItem(ClientId& client, const std::wstring& param)
+	void UserCmdChangeItem(ClientId client, const std::wstring& lightPoints, const Text& item)
 	{
+		if (!IsInValidBase(client))
+			return;
+
 		std::vector<std::wstring> hardPointIds;
 
-		const std::wstring inputParam = (GetParam(param, ' ', 1));
-		if (inputParam != L"all")
+		if (lightPoints != L"all")
 		{
-			for (const auto i : inputParam)
+			for (const auto i : lightPoints)
 			{
 				if (!(std::isdigit(i) || i == L'-'))
 				{
@@ -229,11 +225,11 @@ namespace Plugins::ShipLights
 					return;
 				}
 			}
-			hardPointIds = Split(inputParam, L'-');
+			hardPointIds = Split(lightPoints, L'-');
 			if (hardPointIds.empty())
-				hardPointIds.emplace_back(inputParam);
+				hardPointIds.emplace_back(lightPoints);
 		}
-		const std::wstring selectedLight = ReplaceStr(ViewToWString(GetParamToEnd(param, ' ', 2)), L" ", L"");
+		const std::wstring selectedLight = ReplaceStr<std::wstring>(item, L" ", L"");
 		std::vector<EquipDesc> lights;
 		st6::list<EquipDesc>& eqLst = Players[client].equipDescList.equip;
 
@@ -316,46 +312,14 @@ namespace Plugins::ShipLights
 		PrintUserCmdText(client, L"Light(s) successfully changed, when you are finished with all your changes, log off for them to take effect. ");
 	}
 
-	/** @ingroup ShipLights
-	 * @brief Custom user command handler.
-	 */
-	void UserCommandHandler(ClientId& client, const std::wstring& param)
-	{
-		if (const auto subCommand = GetParam(param, ' ', 0); subCommand == L"change")
-		{
-			if (!IsInValidBase(client))
-			{
-				return;
-			}
-
-			UserCmdChangeItem(client, param);
-		}
-		else if (subCommand == L"show")
-		{
-			UserCmdShowSetup(client);
-		}
-		else if (subCommand == L"options")
-		{
-			UserCmdListLights(client, param);
-		}
-		else
-		{
-			PrintUserCmdText(client,
-			    L"Usage: /lights show\n"
-			    L"Usage: /lights options [page number]\n"
-			    L"Usage: /lights change <Light Point> <Item>");
-			if (global->config->cost > 0)
-			{
-				PrintUserCmdText(client, std::format(L"Each light changed will cost {} credits.", global->config->cost));
-			}
-			PrintUserCmdText(client, L"Please log off for light changes to take effect.");
-		}
-	}
-
 	// Client command processing
-	const std::vector commands = {{
-	    CreateUserCommand(L"/lights", L"<show/options/change>", UserCommandHandler, L"Shows or changes the lights of your ship."),
-	}};
+	const std::vector commands = {
+	    PlayerCommand(L"/lights show", L"", UserCmdShowSetup, L"Shows the lights of your ship."),
+	    PlayerCommand(L"/lights options", L"[page]", UserCmdListLights, L"Lists the lights that you can change to, and what a change costs."),
+	    PlayerCommand(L"/lights change", L"<light point> <light>", UserCmdChangeItem,
+	        L"Changes lights of your ship. The light point is a number from \"/lights show\", several like 1-2-3, or all. Log off for the change to take "
+	        L"effect."),
+	};
 } // namespace Plugins::ShipLights
 
 using namespace Plugins::ShipLights;

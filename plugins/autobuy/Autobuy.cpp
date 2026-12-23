@@ -8,7 +8,7 @@
  * @paragraph cmds Player Commands
  * All commands are prefixed with '/' unless explicitly specified.
  * - autobuy info - Lists status of autobuy features for this character.
- * - autobuy <all/munition type> <on/off> - enables or disables autobuy feature for selected munition types on this character.
+ * - autobuy <missiles/torps/mines/shells/cd/cm/bb/repairs/all> <on/off> - enables or disables autobuy feature for selected munition types on this character.
  *
  * @paragraph adminCmds Admin Commands
  * There are no admin commands in this plugin.
@@ -35,17 +35,45 @@ namespace Plugins::Autobuy
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
+	enum class Item
+	{
+		Missiles,
+		Torps,
+		Mines,
+		Shells,
+		CD,
+		CM,
+		BB,
+		Repairs,
+		All,
+	};
+
+	struct Setting
+	{
+		Item item;
+		std::wstring label;
+		bool AutobuyInfo::* isOn;
+
+		//! The name in the character file, e.g. "autobuy.missiles".
+		std::wstring GetIniName() const { return L"autobuy." + ToLower(stows(std::string(magic_enum::enum_name(item)))); }
+	};
+
+	const std::vector<Setting> settings = {
+	    {Item::Missiles, L"Missiles", &AutobuyInfo::missiles},
+	    {Item::Mines, L"Mines", &AutobuyInfo::mines},
+	    {Item::Shells, L"Shells", &AutobuyInfo::shells},
+	    {Item::Torps, L"Torpedos", &AutobuyInfo::torps},
+	    {Item::CD, L"Cruise Disruptors", &AutobuyInfo::cd},
+	    {Item::CM, L"Countermeasures", &AutobuyInfo::cm},
+	    {Item::BB, L"Nanobots/Shield Batteries", &AutobuyInfo::bb},
+	    {Item::Repairs, L"Repairs", &AutobuyInfo::repairs},
+	};
+
 	void LoadPlayerAutobuy(ClientId client)
 	{
 		AutobuyInfo playerAutobuyInfo {};
-		playerAutobuyInfo.missiles = Hk::Ini::GetCharacterIniBool(client, L"autobuy.missiles");
-		playerAutobuyInfo.mines = Hk::Ini::GetCharacterIniBool(client, L"autobuy.mines");
-		playerAutobuyInfo.torps = Hk::Ini::GetCharacterIniBool(client, L"autobuy.torps");
-		playerAutobuyInfo.cd = Hk::Ini::GetCharacterIniBool(client, L"autobuy.cd");
-		playerAutobuyInfo.cm = Hk::Ini::GetCharacterIniBool(client, L"autobuy.cm");
-		playerAutobuyInfo.bb = Hk::Ini::GetCharacterIniBool(client, L"autobuy.bb");
-		playerAutobuyInfo.repairs = Hk::Ini::GetCharacterIniBool(client, L"autobuy.repairs");
-		playerAutobuyInfo.shells = Hk::Ini::GetCharacterIniBool(client, L"autobuy.shells");
+		for (const auto& setting : settings)
+			playerAutobuyInfo.*setting.isOn = Hk::Ini::GetCharacterIniBool(client, setting.GetIniName());
 		global->autobuyInfo[client] = playerAutobuyInfo;
 	}
 
@@ -165,7 +193,7 @@ namespace Plugins::Autobuy
 		cart.emplace_back(item);
 	}
 
-	AutobuyInfo& LoadAutobuyInfo(ClientId& client)
+	AutobuyInfo& LoadAutobuyInfo(ClientId client)
 	{
 		if (!global->autobuyInfo.contains(client))
 		{
@@ -413,120 +441,23 @@ namespace Plugins::Autobuy
 		Hk::Player::SaveChar(client);
 	}
 
-	void UserCmdAutobuy(ClientId& client, const std::wstring& param)
+	void UserCmdAutobuyInfo(ClientId client)
+	{
+		const AutobuyInfo& autobuyInfo = LoadAutobuyInfo(client);
+		for (const auto& setting : settings)
+			PrintUserCmdText(client, std::format(L"{}: {}", setting.label, autobuyInfo.*setting.isOn ? L"On" : L"Off"));
+	}
+
+	void UserCmdAutobuy(ClientId client, Item item, bool enable)
 	{
 		AutobuyInfo& autobuyInfo = LoadAutobuyInfo(client);
+		for (const auto& setting : settings)
+		{
+			if (item != Item::All && item != setting.item)
+				continue;
 
-		const std::wstring autobuyType = GetParam(param, ' ', 0);
-		const std::wstring newState = GetParam(param, ' ', 1);
-
-		if (autobuyType.empty())
-		{
-			PrintUserCmdText(client, L"Error: Invalid parameters");
-			PrintUserCmdText(client, L"Usage: /autobuy <param> [<on/off>]");
-			PrintUserCmdText(client, L"<Param>:");
-			PrintUserCmdText(client, L"|  info - display current autobuy-settings");
-			PrintUserCmdText(client, L"|  missiles - enable/disable autobuy for missiles");
-			PrintUserCmdText(client, L"|  torps - enable/disable autobuy for torpedos");
-			PrintUserCmdText(client, L"|  mines - enable/disable autobuy for mines");
-			PrintUserCmdText(client, L"|  shells - enable/disable autobuy for shells and miscellaneous ammo");
-			PrintUserCmdText(client, L"|  cd - enable/disable autobuy for cruise disruptors");
-			PrintUserCmdText(client, L"|  cm - enable/disable autobuy for countermeasures");
-			PrintUserCmdText(client, L"|  bb - enable/disable autobuy for nanobots/shield batteries");
-			PrintUserCmdText(client, L"|  repairs - enable/disable automatic repair of ship and equipment");
-			PrintUserCmdText(client, L"|  all: enable/disable autobuy for all of the above");
-			PrintUserCmdText(client, L"Examples:");
-			PrintUserCmdText(client, L"|  \"/autobuy missiles on\" enable autobuy for missiles");
-			PrintUserCmdText(client, L"|  \"/autobuy all off\" completely disable autobuy");
-			PrintUserCmdText(client, L"|  \"/autobuy info\" show autobuy info");
-		}
-
-		if (autobuyType == L"info")
-		{
-			PrintUserCmdText(client, std::format(L"Missiles: {}", autobuyInfo.missiles ? L"On" : L"Off"));
-			PrintUserCmdText(client, std::format(L"Mines: {}", autobuyInfo.mines ? L"On" : L"Off"));
-			PrintUserCmdText(client, std::format(L"Shells: {}", autobuyInfo.shells ? L"On" : L"Off"));
-			PrintUserCmdText(client, std::format(L"Torpedos: {}", autobuyInfo.torps ? L"On" : L"Off"));
-			PrintUserCmdText(client, std::format(L"Cruise Disruptors: {}", autobuyInfo.cd ? L"On" : L"Off"));
-			PrintUserCmdText(client, std::format(L"Countermeasures: {}", autobuyInfo.cm ? L"On" : L"Off"));
-			PrintUserCmdText(client, std::format(L"Nanobots/Shield Batteries: {}", autobuyInfo.bb ? L"On" : L"Off"));
-			PrintUserCmdText(client, std::format(L"Repairs: {}", autobuyInfo.repairs ? L"On" : L"Off"));
-			return;
-		}
-
-		if (newState.empty() || (newState != L"on" && newState != L"off"))
-		{
-			PrintUserCmdText(client, L"ERR invalid parameters");
-			return;
-		}
-
-		const auto fileName = Hk::Client::GetCharFileName(client);
-		std::string scSection = "autobuy_" + wstos(fileName.value());
-
-		bool enable = newState == L"on";
-		if (autobuyType == L"all")
-		{
-			autobuyInfo.missiles = enable;
-			autobuyInfo.mines = enable;
-			autobuyInfo.shells = enable;
-			autobuyInfo.torps = enable;
-			autobuyInfo.cd = enable;
-			autobuyInfo.cm = enable;
-			autobuyInfo.bb = enable;
-			autobuyInfo.repairs = enable;
-			Hk::Ini::SetCharacterIni(client, L"autobuy.missiles", stows(enable ? "true" : "false"));
-			Hk::Ini::SetCharacterIni(client, L"autobuy.mines", stows(enable ? "true" : "false"));
-			Hk::Ini::SetCharacterIni(client, L"autobuy.shells", stows(enable ? "true" : "false"));
-			Hk::Ini::SetCharacterIni(client, L"autobuy.torps", stows(enable ? "true" : "false"));
-			Hk::Ini::SetCharacterIni(client, L"autobuy.cd", stows(enable ? "true" : "false"));
-			Hk::Ini::SetCharacterIni(client, L"autobuy.cm", stows(enable ? "true" : "false"));
-			Hk::Ini::SetCharacterIni(client, L"autobuy.bb", stows(enable ? "true" : "false"));
-			Hk::Ini::SetCharacterIni(client, L"autobuy.repairs", stows(enable ? "true" : "false"));
-		}
-		else if (autobuyType == L"missiles")
-		{
-			autobuyInfo.missiles = enable;
-			Hk::Ini::SetCharacterIni(client, L"autobuy.missiles", stows(enable ? "true" : "false"));
-		}
-		else if (autobuyType == L"mines")
-		{
-			autobuyInfo.mines = enable;
-			Hk::Ini::SetCharacterIni(client, L"autobuy.mines", stows(enable ? "true" : "false"));
-		}
-		else if (autobuyType == L"shells")
-		{
-			autobuyInfo.shells = enable;
-			Hk::Ini::SetCharacterIni(client, L"autobuy.shells", stows(enable ? "true" : "false"));
-		}
-		else if (autobuyType == L"torps")
-		{
-			autobuyInfo.torps = enable;
-			Hk::Ini::SetCharacterIni(client, L"autobuy.torps", stows(enable ? "true" : "false"));
-		}
-		else if (autobuyType == L"cd")
-		{
-			autobuyInfo.cd = enable;
-			Hk::Ini::SetCharacterIni(client, L"autobuy.cd", stows(enable ? "true" : "false"));
-		}
-		else if (autobuyType == L"cm")
-		{
-			autobuyInfo.cm = enable;
-			Hk::Ini::SetCharacterIni(client, L"autobuy.cm", stows(enable ? "true" : "false"));
-		}
-		else if (autobuyType == L"bb")
-		{
-			autobuyInfo.bb = enable;
-			Hk::Ini::SetCharacterIni(client, L"autobuy.bb", stows(enable ? "true" : "false"));
-		}
-		else if (autobuyType == L"repairs")
-		{
-			autobuyInfo.repairs = enable;
-			Hk::Ini::SetCharacterIni(client, L"autobuy.repairs", stows(enable ? "true" : "false"));
-		}
-		else
-		{
-			PrintUserCmdText(client, L"ERR invalid parameters");
-			return;
+			autobuyInfo.*setting.isOn = enable;
+			Hk::Ini::SetCharacterIni(client, setting.GetIniName(), enable ? L"true" : L"false");
 		}
 
 		Hk::Player::SaveChar(client);
@@ -534,9 +465,12 @@ namespace Plugins::Autobuy
 	}
 
 	// Define usable chat commands here
-	const std::vector commands = {{
-		CreateUserCommand(L"/autobuy", L"<consumable type/info> <on/off>", UserCmdAutobuy, L"Sets up automatic purchases for consumables."),
-	}};
+	const std::vector commands = {
+	    PlayerCommand(L"/autobuy info", L"", UserCmdAutobuyInfo, L"Shows what is bought automatically when you dock."),
+	    PlayerCommand(L"/autobuy", L"<missiles/torps/mines/shells/cd/cm/bb/repairs/all> <on/off>", UserCmdAutobuy,
+	        L"Sets what is bought automatically when you dock: missiles, torpedos, mines, shells and other ammo, cruise disruptors (cd), countermeasures (cm), "
+	        L"nanobots and shield batteries (bb), repairs, or all of these."),
+	};
 
 	// Load Settings
 	void LoadSettings()

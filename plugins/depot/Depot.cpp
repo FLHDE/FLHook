@@ -6,10 +6,10 @@
  * The Depot plugin allows players to deposit and withdraw various commodities and equipment on NPC stations, stored on internal SQL database.
  *
  * @paragraph cmds Player Commands
- * -depot store <ID> <count> - deposits specified equipment or commodity into the base depot
+ * -depot store <ID> [count] - deposits specified equipment or commodity into the base depot
  * -depot list - lists unmounted equipment and commodities avalable for deposit
- * -depot withdraw <ID> <count> - transfers specified equipment or commodity into your ship cargo hold
- * -depot liststored - lists equipment and commodities deposited
+ * -depot withdraw <ID> [count] - transfers specified equipment or commodity into your ship cargo hold
+ * -depot liststored [all] - lists equipment and commodities deposited, or all bases where there are any
  *
  * @paragraph adminCmds Admin Commands
  * None
@@ -91,26 +91,48 @@ namespace Plugins::Depot
 		}
 	}
 
-	void UserCmdStoreItem(uint client, const std::wstring& param, uint base)
+	/** @ingroup Depot
+	 * @brief Returns the base that the player is docked at. If they cannot use the depot there, tells them why and returns 0.
+	 */
+	uint GetDepotBase(ClientId client)
 	{
-		// This is a generated number to allow players to select the item they want to store.
-		const uint databaseItemId = ToUInt(GetParam(param, ' ', 1));
-
-		if (!databaseItemId)
+		if (SqlHelpers::IsTemporary(global->sql))
 		{
-			PrintUserCmdText(client, L"Error Invalid Item Number");
-			return;
+			PrintUserCmdText(client, L"Error: The depot is unavailable.");
+			return 0;
 		}
+
+		const auto base = Hk::Player::GetCurrentBase(client);
+		if (base.has_error())
+		{
+			PrintUserCmdText(client, L"You must be docked in order to use this command.");
+			return 0;
+		}
+
+		if (std::ranges::find(global->config.restrictedBasesHashed, base.value()) != global->config.restrictedBasesHashed.end())
+		{
+			PrintUserCmdText(client, L"Error: The base you're attempting to use depot on is restricted.");
+			return 0;
+		}
+
+		return base.value();
+	}
+
+	void UserCmdStoreItem(ClientId client, uint itemId, std::optional<uint> count)
+	{
+		const uint base = GetDepotBase(client);
+		if (!base)
+			return;
 
 		const auto items = GetStorableItems(client);
-		const uint itemCount = std::max(1u, ToUInt(GetParam(param, ' ', 2)));
+		const uint itemCount = std::max(1u, count.value_or(1));
 
-		if (databaseItemId > items.size())
+		if (itemId == 0 || itemId > items.size())
 		{
 			PrintUserCmdText(client, L"Error Invalid Item Number");
 			return;
 		}
-		const auto& item = items[databaseItemId - 1];
+		const auto& item = items[itemId - 1];
 		if (itemCount > static_cast<uint>(item.iCount))
 		{
 			PrintUserCmdText(client, L"Error Invalid Item Quantity");
@@ -143,8 +165,11 @@ namespace Plugins::Depot
 		Hk::Player::SaveChar(client);
 	}
 
-	void UserCmdGetItems(uint client, [[maybe_unused]] const std::wstring& param, [[maybe_unused]] uint base)
+	void UserCmdGetItems(ClientId client)
 	{
+		if (!GetDepotBase(client))
+			return;
+
 		int index = 0;
 		for (const auto& info : GetStorableItems(client))
 		{
@@ -154,14 +179,22 @@ namespace Plugins::Depot
 		}
 	}
 
-	void UserCmdGetDepotItems(uint client, const std::wstring& param, uint baseId)
+	enum class StoredWhere
 	{
+		All,
+	};
+
+	void UserCmdGetDepotItems(ClientId client, std::optional<StoredWhere> where)
+	{
+		const uint baseId = GetDepotBase(client);
+		if (!baseId)
+			return;
+
 		const auto account = Hk::Client::GetAccountByClientID(client);
 		const auto sqlBaseId = GetOrAddBase(baseId);
 		const auto sqlPlayerId = GetOrAddPlayer(sqlBaseId, account);
 
-		const auto paramCheck = GetParam(param, ' ', 1);
-		if (paramCheck == L"all")
+		if (where == StoredWhere::All)
 		{
 			const auto baseMap = GetAllBases(account);
 			if (baseMap.empty())
@@ -206,21 +239,16 @@ namespace Plugins::Depot
 		}
 	}
 
-	void UserCmdWithdrawItem(uint client, const std::wstring& param, uint base)
+	void UserCmdWithdrawItem(ClientId client, uint itemId, std::optional<uint> count)
 	{
-		// This is a generated number to allow players to select the item they want to store.
-		const uint itemId = ToInt(GetParam(param, ' ', 1));
-
-		if (!itemId)
-		{
-			PrintUserCmdText(client, L"Error Invalid Item Number");
+		const uint base = GetDepotBase(client);
+		if (!base)
 			return;
-		}
 
 		int remainingCargo;
 		const auto cargo = Hk::Player::EnumCargo(client, remainingCargo);
 
-		const int requestedCount = std::max(1, ToInt(GetParam(param, ' ', 2)));
+		const uint requestedCount = std::max(1u, count.value_or(1));
 
 		if (const uint cash = Hk::Player::GetCash(client).value(); cash < global->config.costPerStackWithdraw)
 		{
@@ -234,7 +262,7 @@ namespace Plugins::Depot
 		const auto sqlPlayerId = GetOrAddPlayer(sqlBaseId, account);
 		const auto itemList = GetAllItemsOnBase(sqlPlayerId, sqlBaseId);
 
-		if (itemId > itemList.size())
+		if (itemId == 0 || itemId > itemList.size())
 		{
 			PrintUserCmdText(client, L"Error Invalid Item Number");
 			return;
@@ -294,67 +322,15 @@ namespace Plugins::Depot
 		    std::format(L"Successfully withdrawn Item: {} x{}", Hk::Message::GetWStringFromIdS(itemArch->iIdsName), std::to_wstring(withdrawnQuantity)));
 	}
 
-	void UserCmdDepot(ClientId& client, const std::wstring& param)
-	{
-		if (SqlHelpers::IsTemporary(global->sql))
-		{
-			PrintUserCmdText(client, L"Error: The depot is unavailable.");
-			return;
-		}
-
-		const std::wstring cmd = GetParam(param, ' ', 0);
-		if (cmd.empty())
-		{
-			PrintUserCmdText(client,
-			    L"Usage: /depot store <itemId> <count> : Stores the item number from /depot list and the count if it is a stackable item such as "
-			    L"goods.\n"
-			    L"Usage: /depot list :Lists any cargo or unmounted equipment that you may store in this base's depot.\n"
-			    L"Usage: /depot withdraw <itemId> <count> : Withdraws the item number listed from /depot liststored and the amount and places it in "
-			    L"your cargo.\n"
-			    L"Usage: /depot liststored [all]: Lists the stored items you have in this base's depot. Stating all will show all bases you have items "
-			    L"on.");
-			return;
-		}
-
-		auto base = Hk::Player::GetCurrentBase(client);
-		if (base.has_error())
-		{
-			PrintUserCmdText(client, L"You must be docked in order to use this command.");
-			return;
-		}
-		auto baseVal = base.value();
-		if (std::ranges::find(global->config.restrictedBasesHashed, baseVal) != global->config.restrictedBasesHashed.end())
-		{
-			PrintUserCmdText(client, L"Error: The base you're attempting to use depot on is restricted.");
-			return;
-		}
-
-		if (cmd == L"store")
-		{
-			UserCmdStoreItem(client, param, base.value());
-		}
-		else if (cmd == L"list")
-		{
-			UserCmdGetItems(client, param, base.value());
-		}
-		else if (cmd == L"withdraw")
-		{
-			UserCmdWithdrawItem(client, param, base.value());
-		}
-		else if (cmd == L"liststored")
-		{
-			UserCmdGetDepotItems(client, param, base.value());
-		}
-		else
-		{
-			PrintUserCmdText(client, L"Invalid Command. Refer to /depot to see usage.");
-		}
-	}
-
-	const std::vector commands = {{
-	    CreateUserCommand(L"/depot", L"<store/list/withdraw/liststored>", UserCmdDepot,
-	        L"Stores cargo and equipment at the base you are docked at, or withdraws it. Enter /depot to see what each option does."),
-	}};
+	const std::vector commands = {
+	    PlayerCommand(L"/depot list", L"", UserCmdGetItems, L"Lists the cargo and unmounted equipment that you can store at this base."),
+	    PlayerCommand(L"/depot store", L"<itemId> [count]", UserCmdStoreItem,
+	        L"Stores an item at this base. The itemId is the number of the item in \"/depot list\". The count is 1 if you leave it out."),
+	    PlayerCommand(
+	        L"/depot liststored", L"[all]", UserCmdGetDepotItems, L"Lists the items that you have stored at this base, or all bases where you have some."),
+	    PlayerCommand(L"/depot withdraw", L"<itemId> [count]", UserCmdWithdrawItem,
+	        L"Moves a stored item to your ship. The itemId is the number of the item in \"/depot liststored\". The count is 1 if you leave it out."),
+	};
 
 } // namespace Plugins::Depot
 

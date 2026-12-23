@@ -39,11 +39,6 @@ namespace Plugins::Bank
 
 	constexpr uint MaximumShipValue = 2'000'000'000;
 
-	const std::wstring helpText = L"Stores credits in a bank shared by all characters on your account.\n"
-	                              L"\"/bank balance\" shows how many credits are in your bank.\n"
-	                              L"\"/bank deposit <amount>\" moves credits from this character to your bank.\n"
-	                              L"\"/bank withdraw <amount>\" moves credits from your bank to this character.";
-
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
@@ -83,9 +78,27 @@ namespace Plugins::Bank
 		return query.exec() == 1;
 	}
 
-	//! Tells the player why if they cannot currently deposit or withdraw.
-	bool CanUseBank(ClientId& client)
+	//! Returns the ID of the account that the player is on. If there is no bank, tells the player and returns nothing.
+	std::optional<std::string> GetAccountId(ClientId client)
 	{
+		if (SqlHelpers::IsTemporary(global->sql))
+		{
+			PrintUserCmdText(client, L"Error: The bank is unavailable.");
+			return std::nullopt;
+		}
+
+		return wstos(Players.FindAccountFromClientID(client)->wszAccId);
+	}
+
+	//! Tells the player why if they cannot currently deposit or withdraw this amount.
+	bool CanUseBank(ClientId client, int64 amount)
+	{
+		if (amount == 0)
+		{
+			PrintUserCmdText(client, L"Error: The amount has to be more than 0.");
+			return false;
+		}
+
 		if (ClientInfo[client].iTradePartner)
 		{
 			PrintUserCmdText(client, L"Error: You cannot use the bank while trading.");
@@ -124,11 +137,22 @@ namespace Plugins::Bank
 		return true;
 	}
 
-	// Deposit and Withdraw both take the credits from one side before adding them to the other, and put them back if adding
-	// them fails. That way an error can never create credits.
-
-	void Deposit(ClientId& client, const std::string& accountId, int64 amount)
+	void UserCmdBalance(ClientId client)
 	{
+		if (const auto accountId = GetAccountId(client))
+			PrintUserCmdText(client, std::format(L"Your bank has {} credits.", ToMoneyStr(GetBalance(*accountId))));
+	}
+
+	// UserCmdDeposit and UserCmdWithdraw both take the credits from one side before adding them to the other, and put them
+	// back if adding them fails. That way an error can never create credits.
+
+	void UserCmdDeposit(ClientId client, Credits credits)
+	{
+		const int64 amount = credits;
+		const auto accountId = GetAccountId(client);
+		if (!accountId || !CanUseBank(client, amount))
+			return;
+
 		const auto cash = Hk::Player::GetCash(client);
 		if (cash.has_error())
 		{
@@ -151,7 +175,7 @@ namespace Plugins::Bank
 
 		try
 		{
-			AddToBalance(accountId, amount);
+			AddToBalance(*accountId, amount);
 		}
 		catch (const SQLite::Exception& ex)
 		{
@@ -161,12 +185,17 @@ namespace Plugins::Bank
 			return;
 		}
 
-		PrintUserCmdText(client, std::format(L"Deposited {} credits. Your bank now has {}.", ToMoneyStr(amount), ToMoneyStr(GetBalance(accountId))));
+		PrintUserCmdText(client, std::format(L"Deposited {} credits. Your bank now has {}.", ToMoneyStr(amount), ToMoneyStr(GetBalance(*accountId))));
 		Hk::Player::SaveChar(client);
 	}
 
-	void Withdraw(ClientId& client, const std::string& accountId, int64 amount)
+	void UserCmdWithdraw(ClientId client, Credits credits)
 	{
+		const int64 amount = credits;
+		const auto accountId = GetAccountId(client);
+		if (!accountId || !CanUseBank(client, amount))
+			return;
+
 		const auto shipValue = Hk::Player::GetShipValue(client);
 		if (shipValue.has_error())
 		{
@@ -181,58 +210,28 @@ namespace Plugins::Bank
 			return;
 		}
 
-		if (!TakeFromBalance(accountId, amount))
+		if (!TakeFromBalance(*accountId, amount))
 		{
-			PrintUserCmdText(client, std::format(L"Error: Your bank only has {} credits.", ToMoneyStr(GetBalance(accountId))));
+			PrintUserCmdText(client, std::format(L"Error: Your bank only has {} credits.", ToMoneyStr(GetBalance(*accountId))));
 			return;
 		}
 
 		if (const auto addition = Hk::Player::AddCash(client, static_cast<uint>(amount)); addition.has_error())
 		{
-			AddToBalance(accountId, amount);
+			AddToBalance(*accountId, amount);
 			PrintUserCmdText(client, Hk::Err::ErrGetText(addition.error()));
 			return;
 		}
 
-		PrintUserCmdText(client, std::format(L"Withdrew {} credits. Your bank now has {}.", ToMoneyStr(amount), ToMoneyStr(GetBalance(accountId))));
+		PrintUserCmdText(client, std::format(L"Withdrew {} credits. Your bank now has {}.", ToMoneyStr(amount), ToMoneyStr(GetBalance(*accountId))));
 		Hk::Player::SaveChar(client);
 	}
 
-	void UserCmdBank(ClientId& client, const std::wstring& param)
-	{
-		if (SqlHelpers::IsTemporary(global->sql))
-		{
-			PrintUserCmdText(client, L"Error: The bank is unavailable.");
-			return;
-		}
-
-		const auto action = ToLower(GetParam(param, L' ', 0));
-		const auto accountId = wstos(Players.FindAccountFromClientID(client)->wszAccId);
-
-		if (action == L"balance")
-		{
-			PrintUserCmdText(client, std::format(L"Your bank has {} credits.", ToMoneyStr(GetBalance(accountId))));
-			return;
-		}
-
-		const auto amountParam = GetParam(param, L' ', 1);
-		const int64 amount = amountParam.empty() ? 0 : MultiplyUIntBySuffix(amountParam);
-		if ((action != L"deposit" && action != L"withdraw") || amount == 0)
-		{
-			PrintUserCmdText(client, helpText);
-			return;
-		}
-
-		if (!CanUseBank(client))
-			return;
-
-		if (action == L"deposit")
-			Deposit(client, accountId, amount);
-		else
-			Withdraw(client, accountId, amount);
-	}
-
-	const std::vector commands = {{CreateUserCommand(L"/bank", L"<balance/deposit/withdraw> [amount]", UserCmdBank, helpText)}};
+	const std::vector commands = {
+	    PlayerCommand(L"/bank balance", L"", UserCmdBalance, L"Shows how many credits are in the bank that all characters on your account share."),
+	    PlayerCommand(L"/bank deposit", L"<amount>", UserCmdDeposit, L"Moves credits from this character to your bank."),
+	    PlayerCommand(L"/bank withdraw", L"<amount>", UserCmdWithdraw, L"Moves credits from your bank to this character."),
+	};
 } // namespace Plugins::Bank
 
 using namespace Plugins::Bank;
