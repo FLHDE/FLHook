@@ -290,8 +290,6 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		bool userCmdHelp = true;
 		//! Maximum size of users added via /ignore command 
 		uint userCmdMaxIgnoreList = 0;
-		//! If true, the default player chat will be local, not system.
-		bool defaultLocalChat = false;
 	};
 
 	struct Bans final : Reflectable
