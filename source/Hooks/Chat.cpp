@@ -5,11 +5,112 @@ namespace IServerImplHook
 	CInGame g_Admin;
 	const std::unique_ptr<SubmitData> chatData = std::make_unique<SubmitData>();
 
+	static std::wstring ExtractText(ulong size, void const* rdlReader)
+	{
+		BinaryRDLReader rdl;
+		std::wstring text;
+		text.resize(size);
+		uint length;
+		rdl.extract_text_from_buffer((unsigned short*)text.data(), text.size(), length, (const char*)rdlReader, size);
+		std::erase(text, '\0');
+		return text;
+	}
+
+	// Shows a player the command that they typed
+	static void EchoCommand(ClientId client, const std::wstring& text)
+	{
+		const auto& messages = FLHookConfig::c()->messages;
+		if (messages.echoCommands)
+			Hk::Message::FMsg(client, L"<TRA data=\"" + messages.msgStyle.msgEchoStyle + L"\" mask=\"-1\"/><TEXT>" + XMLText(text) + L"</TEXT>");
+	}
+
+	// The commands of the game that choose who gets the message: /g, /s and /l. Returns false if the text starts with none of them.
+	static bool ChooseRecipient(const std::wstring& text, CHAT_ID& cidTo)
+	{
+		if (text.length() != 2 && !(text.length() > 2 && text[2] == ' '))
+			return false;
+
+		switch (text[1])
+		{
+			case 'g':
+				cidTo.iId = SpecialChatIds::GROUP;
+				return true;
+			case 's':
+				cidTo.iId = SpecialChatIds::SYSTEM;
+				return true;
+			case 'l':
+				cidTo.iId = SpecialChatIds::LOCAL;
+				return true;
+			default:
+				return false;
+		}
+	}
+
+	// Runs an admin command. Returns false if the player is not an admin.
+	static bool ProcessAdminCommand(ClientId client, const std::wstring& text)
+	{
+		const CAccount* acc = Players.FindAccountFromClientID(client);
+		const std::string adminFile = CoreGlobals::c()->accPath + wstos(Hk::Client::GetAccountDirName(acc)) + "\\flhookadmin.ini";
+		WIN32_FIND_DATA fd;
+		HANDLE hFind = FindFirstFile(adminFile.c_str(), &fd);
+		if (hFind == INVALID_HANDLE_VALUE)
+			return false;
+		FindClose(hFind);
+
+		EchoCommand(client, text);
+		g_Admin.ReadRights(adminFile);
+		g_Admin.client = client;
+		g_Admin.wscAdminName = ToWChar(Players.GetActiveCharacterName(client));
+		g_Admin.ExecuteCommandString(text.substr(1));
+		return true;
+	}
+
+	static std::wstring GetNameForEvent(uint chatId)
+	{
+		if (chatId == SpecialChatIds::CONSOLE)
+			return L"console";
+
+		const auto* name = ToWChar(Players.GetActiveCharacterName(chatId));
+		return name ? name : L"unknown";
+	}
+
+	static void SendChatEvent(CHAT_ID cidFrom, CHAT_ID cidTo, const std::wstring& text)
+	{
+		std::wstring type;
+		switch (cidTo.iId)
+		{
+			case SpecialChatIds::UNIVERSE:
+				type = L"universe";
+				break;
+			case SpecialChatIds::GROUP:
+				type = std::format(L"group grpidto={}", Players.GetGroupID(cidFrom.iId));
+				break;
+			case SpecialChatIds::SYSTEM:
+				type = L"system";
+				break;
+			case SpecialChatIds::LOCAL:
+				type = L"local";
+				break;
+			default:
+				type = std::format(L"player to={} idto={}", GetNameForEvent(cidTo.iId), cidTo.iId);
+		}
+
+		ProcessEvent(std::format(L"chat from={} id={} type={} text={}", GetNameForEvent(cidFrom.iId), cidFrom.iId, type, text));
+	}
+
+	// Whether the text starts with one of the prefixes in the config that keep a message out of the chat.
+	static bool HasSuppressedPrefix(const std::wstring& text)
+	{
+		const std::wstring lowerText = ToLower(text);
+		return std::ranges::any_of(FLHookConfig::c()->general.chatSuppressList, [&](const std::wstring& prefix) { return lowerText.starts_with(prefix); });
+	}
+
+	// Returns false if the message must not be sent.
 	static bool SubmitChat__Inner(CHAT_ID cidFrom, ulong size, void const* rdlReader, CHAT_ID& cidTo, int)
 	{
 		TRY_HOOK
 		{
-			const auto* config = FLHookConfig::i();
+			const auto& messages = FLHookConfig::c()->messages;
 
 			// Group join/leave commands are not parsed
 			if (cidTo.iId == SpecialChatIds::GROUP_EVENT)
@@ -19,175 +120,45 @@ namespace IServerImplHook
 			if (cidTo.iId > SpecialChatIds::GROUP_EVENT || cidTo.iId > SpecialChatIds::PLAYER_MAX && cidTo.iId < SpecialChatIds::SPECIAL_BASE)
 				return false;
 
-			if (cidFrom.iId == 0)
-			{
+			if (cidFrom.iId == SpecialChatIds::CONSOLE)
 				chatData->characterName = L"CONSOLE";
-			}
 			else if (Hk::Client::IsValidClientID(cidFrom.iId))
-			{
 				chatData->characterName = Hk::Client::GetCharacterNameByID(cidFrom.iId).value();
-			}
 			else
-			{
 				chatData->characterName = L"";
-			}
 
-			// extract text from rdlReader
-			BinaryRDLReader rdl;
-			std::wstring buffer;
-			buffer.resize(size);
-			uint iRet1;
-			rdl.extract_text_from_buffer((unsigned short*)buffer.data(), buffer.size(), iRet1, (const char*)rdlReader, size);
-			std::erase(buffer, '\0');
+			const std::wstring text = ExtractText(size, rdlReader);
 
 			// if this is a message in system chat then convert it to local unless
 			// explicitly overriden by the player using /s.
-			if (config->messages.defaultLocalChat && cidTo.iId == SpecialChatIds::SYSTEM)
-			{
+			if (messages.defaultLocalChat && cidTo.iId == SpecialChatIds::SYSTEM)
 				cidTo.iId = SpecialChatIds::LOCAL;
-			}
 
-			// fix flserver commands and change chat to id so that event logging is accurate.
-			bool foundCommand = false;
-			if (buffer[0] == '/')
+			bool recipientChosen = false;
+			if (text[0] == '/')
 			{
-				if (UserCmd_Process(cidFrom.iId, buffer))
+				if (UserCmd_Process(cidFrom.iId, text))
 				{
-					if (FLHookConfig::c()->messages.echoCommands)
-					{
-						const std::wstring xml =
-						    L"<TRA data=\"" + FLHookConfig::c()->messages.msgStyle.msgEchoStyle + L"\" mask=\"-1\"/><TEXT>" + XMLText(buffer) + L"</TEXT>";
-						Hk::Message::FMsg(cidFrom.iId, xml);
-					}
-
+					EchoCommand(cidFrom.iId, text);
 					return false;
 				}
-
-				if (buffer.length() == 2 || buffer[2] == ' ')
-				{
-					if (buffer[1] == 'g')
-					{
-						foundCommand = true;
-						cidTo.iId = SpecialChatIds::GROUP;
-					}
-					else if (buffer[1] == 's')
-					{
-						foundCommand = true;
-						cidTo.iId = SpecialChatIds::SYSTEM;
-					}
-					else if (buffer[1] == 'l')
-					{
-						foundCommand = true;
-						cidTo.iId = SpecialChatIds::LOCAL;
-					}
-				}
+				recipientChosen = ChooseRecipient(text, cidTo);
 			}
-			else if (buffer[0] == '.')
-			{
-				const CAccount* acc = Players.FindAccountFromClientID(cidFrom.iId);
-				std::wstring accDirname = Hk::Client::GetAccountDirName(acc);
-				std::string adminFile = CoreGlobals::c()->accPath + wstos(accDirname) + "\\flhookadmin.ini";
-				WIN32_FIND_DATA fd;
-				HANDLE hFind = FindFirstFile(adminFile.c_str(), &fd);
-				if (hFind != INVALID_HANDLE_VALUE)
-				{
-					if (FLHookConfig::c()->messages.echoCommands)
-					{
-						const std::wstring XML =
-						    L"<TRA data=\"" + FLHookConfig::c()->messages.msgStyle.msgEchoStyle + L"\" mask=\"-1\"/><TEXT>" + XMLText(buffer) + L"</TEXT>";
-						Hk::Message::FMsg(cidFrom.iId, XML);
-					}
+			else if (text[0] == '.' && ProcessAdminCommand(cidFrom.iId, text))
+				return false;
 
-					FindClose(hFind);
-					g_Admin.ReadRights(adminFile);
-					g_Admin.client = cidFrom.iId;
-					g_Admin.wscAdminName = ToWChar(Players.GetActiveCharacterName(cidFrom.iId));
-					g_Admin.ExecuteCommandString(buffer.data() + 1);
+			SendChatEvent(cidFrom, cidTo, text);
+
+			// What looks like a command but is none
+			if (text[0] == '/' || text[0] == '.')
+			{
+				EchoCommand(cidFrom.iId, text);
+				if (messages.suppressInvalidCommands && !recipientChosen)
 					return false;
-				}
 			}
 
-			std::wstring eventString;
-			eventString.reserve(256);
-			eventString = L"chat";
-			eventString += L" from=";
-			if (cidFrom.iId == SpecialChatIds::CONSOLE)
-				eventString += L"console";
-			else
-			{
-				const auto* fromName = ToWChar(Players.GetActiveCharacterName(cidFrom.iId));
-				if (!fromName)
-					eventString += L"unknown";
-				else
-					eventString += fromName;
-			}
-
-			eventString += L" id=";
-			eventString += std::to_wstring(cidFrom.iId);
-
-			eventString += L" type=";
-			if (cidTo.iId == SpecialChatIds::UNIVERSE)
-				eventString += L"universe";
-			else if (cidTo.iId == SpecialChatIds::GROUP)
-			{
-				eventString += L"group";
-				eventString += L" grpidto=";
-				eventString += std::to_wstring(Players.GetGroupID(cidFrom.iId));
-			}
-			else if (cidTo.iId == SpecialChatIds::SYSTEM)
-				eventString += L"system";
-			else if (cidTo.iId == SpecialChatIds::LOCAL)
-				eventString += L"local";
-			else
-			{
-				eventString += L"player";
-				eventString += L" to=";
-
-				if (cidTo.iId == SpecialChatIds::CONSOLE)
-					eventString += L"console";
-				else
-				{
-					const auto* toName = ToWChar(Players.GetActiveCharacterName(cidTo.iId));
-					if (!toName)
-						eventString += L"unknown";
-					else
-						eventString += toName;
-				}
-
-				eventString += L" idto=";
-				eventString += std::to_wstring(cidTo.iId);
-			}
-
-			eventString += L" text=";
-			eventString += buffer;
-			ProcessEvent(eventString);
-
-			// check if chat should be suppressed for in-built command prefixes
-			if (buffer[0] == L'/' || buffer[0] == L'.')
-			{
-				if (FLHookConfig::c()->messages.echoCommands)
-				{
-					const std::wstring XML =
-					    L"<TRA data=\"" + FLHookConfig::c()->messages.msgStyle.msgEchoStyle + L"\" mask=\"-1\"/><TEXT>" + XMLText(buffer) + L"</TEXT>";
-					Hk::Message::FMsg(cidFrom.iId, XML);
-				}
-
-				if (config->messages.suppressInvalidCommands && !foundCommand)
-				{
-					return false;
-				}
-			}
-
-			// Check if any other custom prefixes have been added
-			if (!config->general.chatSuppressList.empty())
-			{
-				auto lcBuffer = ToLower(buffer);
-				for (const auto& chat : config->general.chatSuppressList)
-				{
-					if (lcBuffer.rfind(chat, 0) == 0)
-						return false;
-				}
-			}
+			if (HasSuppressedPrefix(text))
+				return false;
 		}
 		CATCH_HOOK({})
 
