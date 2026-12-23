@@ -1,5 +1,6 @@
 ﻿#include "Global.hpp"
 #include "ExceptionInfo.h"
+#include <span>
 
 #ifndef DISABLE_EXTENDED_EXCEPTION_LOGGING
 	#include <psapi.h>
@@ -89,6 +90,50 @@ void WriteMiniDump(SEHException* ex)
 	#include <io.h>
 	#include <shlwapi.h>
 
+struct CodeLocation
+{
+	uint offset = 0;
+	std::string module; // the complete path
+};
+
+static CodeLocation GetCodeLocation(uint address)
+{
+	const HMODULE module = GetModuleAddr(address);
+	if (!module)
+		return {};
+
+	char path[MAX_PATH] = "";
+	GetModuleFileName(module, path, sizeof(path));
+	return {address - reinterpret_cast<uint>(module), path};
+}
+
+/// Logs the type, the text and the origin of an exception that was thrown with "throw".
+static void AddCppExceptionLog(const EXCEPTION_RECORD& exception, const _CONTEXT& context)
+{
+	const auto* info = reinterpret_cast<const msvc__ThrowInfo*>(exception.ExceptionInformation[2]);
+	if (!info || !info->pCatchableTypeArray)
+		return;
+
+	const std::span types(info->pCatchableTypeArray->arrayOfCatchableTypes, info->pCatchableTypeArray->nCatchableTypes);
+	const char* name = types.empty() ? "" : types[0]->pType->name;
+
+	// The second name is the one in the DLLs of the game
+	const auto stdException = std::ranges::find_if(types,
+	    [](const msvc__CatchableType* type) { return !strcmp(type->pType->name, ".?AVexception@std@@") || !strcmp(type->pType->name, ".?AVexception@@"); });
+	const char* message = "";
+	if (stdException != types.end())
+		message = reinterpret_cast<const std::exception*>(exception.ExceptionInformation[1] + (*stdException)->thisDisplacement.mdisp)->what();
+
+	// C++ exceptions are triggered by RaiseException in kernel32,
+	// so use ebp to get the return address
+	const uint* frame = *reinterpret_cast<uint**>(context.Ebp);
+	const auto [offset, module] = GetCodeLocation(frame[1]);
+
+	AddLog(LogType::Normal,
+	    LogLevel::Debug,
+	    std::format("Name=\"{}\" Message=\"{}\" Offset=0x{:08X} Module=\"{}\"", name, message, offset, module.substr(module.rfind('\\') + 1)));
+}
+
 void AddExceptionInfoLog(SEHException* ex)
 {
 	if (!ex)
@@ -98,80 +143,33 @@ void AddExceptionInfoLog(SEHException* ex)
 	}
 	try
 	{
-		EXCEPTION_RECORD const* exception = &ex->record;
-		_CONTEXT const* reg = &ex->context;
+		const EXCEPTION_RECORD& exception = ex->record;
+		const _CONTEXT& reg = ex->context;
 
-		if (exception)
-		{
-			DWORD iCode = exception->ExceptionCode;
-			uint iAddr = (uint)exception->ExceptionAddress;
-			uint iOffset = 0;
-			HMODULE hModExc = GetModuleAddr(iAddr);
-			char szModName[MAX_PATH] = "";
-			if (hModExc)
-			{
-				iOffset = iAddr - (uint)hModExc;
-				GetModuleFileName(hModExc, szModName, sizeof(szModName));
-			}
-			AddLog(LogType::Normal, LogLevel::Debug, std::format("Code={:X} Offset={:X} Module=\"{}\"", iCode, iOffset, szModName));
-			if (iCode == 0xE06D7363 && exception->NumberParameters == 3) // C++ exception
-			{
-				const auto* info = reinterpret_cast<const msvc__ThrowInfo*>(exception->ExceptionInformation[2]);
-				const auto* typeArr = &info->pCatchableTypeArray->arrayOfCatchableTypes;
-				const auto* obj = reinterpret_cast<const std::exception*>(exception->ExceptionInformation[1]);
-				const char* szName = info && info->pCatchableTypeArray && info->pCatchableTypeArray->nCatchableTypes ? (*typeArr)[0]->pType->name : "";
-				int i = 0;
-				for (; i < info->pCatchableTypeArray->nCatchableTypes; i++)
-				{
-					if (!strcmp(".?AVexception@@", (*typeArr)[i]->pType->name))
-						break;
-				}
-				const char* szMessage = i != info->pCatchableTypeArray->nCatchableTypes ? obj->what() : "";
-				// C++ exceptions are triggered by RaiseException in kernel32,
-				// so use ebp to get the return address
-				iOffset = 0;
-				szModName[0] = 0;
-				if (reg)
-				{
-					iAddr = *((*((uint**)reg->Ebp)) + 1);
-					hModExc = GetModuleAddr(iAddr);
-					if (hModExc)
-					{
-						iOffset = iAddr - (uint)hModExc;
-						GetModuleFileName(hModExc, szModName, sizeof(szModName));
-					}
-				}
-				AddLog(LogType::Normal,
-				    LogLevel::Debug,
-				    std::format("Name=\"{}\" Message=\"{}\" Offset=0x{:08X} Module=\"{}\"", szName, szMessage, iOffset, strrchr(szModName, '\\') + 1));
-			}
+		const auto [offset, module] = GetCodeLocation(reinterpret_cast<uint>(exception.ExceptionAddress));
+		AddLog(LogType::Normal, LogLevel::Debug, std::format("Code={:X} Offset={:X} Module=\"{}\"", exception.ExceptionCode, offset, module));
 
-			void* callers[62];
-			int count = CaptureStackBackTrace(0, 62, callers, nullptr);
-			for (int i = 0; i < count; i++)
-				AddLog(LogType::Normal, LogLevel::Debug, std::vformat("{} called from {:#X}", std::make_format_args(i, callers[i])));
-		}
-		else
-			AddLog(LogType::Normal, LogLevel::Debug, "No exception information available");
-		if (reg)
-		{
-			AddLog(LogType::Normal,
-			    LogLevel::Debug,
-			    std::format("eax={:X} ebx={:X} ecx={:X} edx={:X} edi={:X} esi={:X} ebp={:X} eip={:X} esp={:X}",
-			        reg->Eax,
-			        reg->Ebx,
-			        reg->Ecx,
-			        reg->Edx,
-			        reg->Edi,
-			        reg->Esi,
-			        reg->Ebp,
-			        reg->Eip,
-			        reg->Esp));
-		}
-		else
-		{
-			AddLog(LogType::Normal, LogLevel::Trace, "No register information available");
-		}
+		constexpr DWORD cppException = 0xE06D7363;
+		if (exception.ExceptionCode == cppException && exception.NumberParameters == 3)
+			AddCppExceptionLog(exception, reg);
+
+		void* callers[62];
+		const int count = CaptureStackBackTrace(0, 62, callers, nullptr);
+		for (int i = 0; i < count; i++)
+			AddLog(LogType::Normal, LogLevel::Debug, std::format("{} called from {:#X}", i, reinterpret_cast<uint>(callers[i])));
+
+		AddLog(LogType::Normal,
+		    LogLevel::Debug,
+		    std::format("eax={:X} ebx={:X} ecx={:X} edx={:X} edi={:X} esi={:X} ebp={:X} eip={:X} esp={:X}",
+		        reg.Eax,
+		        reg.Ebx,
+		        reg.Ecx,
+		        reg.Edx,
+		        reg.Edi,
+		        reg.Esi,
+		        reg.Ebp,
+		        reg.Eip,
+		        reg.Esp));
 	}
 	catch (...)
 	{
@@ -181,10 +179,18 @@ void AddExceptionInfoLog(SEHException* ex)
 
 void AddExceptionInfoLog()
 {
+	const auto* record = GetCurrentExceptionRecord();
+	const auto* context = GetCurrentExceptionContext();
+	if (!record || !context) // Only the case outside of a catch block
+	{
+		AddLog(LogType::Normal, LogLevel::Debug, "No exception information available");
+		return;
+	}
+
 	SEHException ex {};
-	ex.context = *GetCurrentExceptionContext();
-	ex.record = *GetCurrentExceptionRecord();
-	ex.code = ex.record.ExceptionCode;
+	ex.context = *context;
+	ex.record = *record;
+	ex.code = record->ExceptionCode;
 
 	AddExceptionInfoLog(&ex);
 }
