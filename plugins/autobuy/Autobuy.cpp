@@ -109,34 +109,76 @@ namespace Plugins::Autobuy
 		return 0;
 	}
 
-	void handleRepairs(ClientId& client)
+	static uint GetHullRepairCost(ClientId client)
 	{
-		auto base = Hk::Player::GetCurrentBase(client);
-
 		// If there is no error with finding the base the correct repair cost can be calculated
 		auto baseCost = 0.33;
-		if (base.has_value())
-		{
+		if (const auto base = Hk::Player::GetCurrentBase(client); base.has_value())
 			baseCost = BaseDataList_get()->get_base_data(base.value())->get_ship_repair_cost();
-		}
-		auto repairCost = static_cast<uint>((1 - Players[client].fRelativeHealth) * Archetype::GetShip(Players[client].shipArchetype)->fHitPoints * baseCost);
 
-		std::set<short> eqToFix;
+		return static_cast<uint>((1 - Players[client].fRelativeHealth) * Archetype::GetShip(Players[client].shipArchetype)->fHitPoints * baseCost);
+	}
 
+	static uint GetEquipmentRepairCost(ClientId client)
+	{
+		uint cost = 0;
 		for (const auto& item : Players[client].equipDescList.equip)
 		{
 			if (!item.bMounted || item.fHealth == 1)
 				continue;
 
-			const GoodInfo* info = GoodList_get()->find_by_archetype(item.iArchId);
-			if (!info)
-				continue;
+			if (const GoodInfo* info = GoodList_get()->find_by_archetype(item.iArchId))
+				cost += static_cast<uint>(info->fPrice * (1.0f - item.fHealth) / 3);
+		}
+		return cost;
+	}
 
-			repairCost += static_cast<uint>(info->fPrice * (1.0f - item.fHealth) / 3);
-			eqToFix.insert(item.sId);
+	static void RepairEquipment(ClientId client)
+	{
+		auto& equip = Players[client].equipDescList.equip;
+
+		bool isDamaged = false;
+		st6::vector<EquipDesc> eqVector;
+		for (auto& item : equip)
+		{
+			if (item.bMounted && item.fHealth != 1)
+			{
+				isDamaged = true;
+				item.fHealth = 1.0f;
+			}
+			eqVector.push_back(item);
 		}
 
-		if (uint playerCash = Hk::Player::GetCash(client).value(); playerCash < repairCost)
+		if (!isDamaged)
+			return;
+
+		if (&equip != &Players[client].lShadowEquipDescList.equip)
+			Players[client].lShadowEquipDescList.equip = equip;
+
+		HookClient->Send_FLPACKET_SERVER_SETEQUIPMENT(client, eqVector);
+	}
+
+	static void RepairCollisionGroups(ClientId client)
+	{
+		auto& playerCollision = Players[client].collisionGroupDesc.data;
+		if (playerCollision.empty())
+			return;
+
+		st6::list<XCollision> componentList;
+		for (auto& colGrp : playerCollision)
+		{
+			auto* newColGrp = reinterpret_cast<XCollision*>(colGrp.data);
+			newColGrp->componentHP = 1.0f;
+			componentList.push_back(*newColGrp);
+		}
+		HookClient->Send_FLPACKET_SERVER_SETCOLLISIONGROUPS(client, componentList);
+	}
+
+	void handleRepairs(ClientId& client)
+	{
+		const uint repairCost = GetHullRepairCost(client) + GetEquipmentRepairCost(client);
+
+		if (Hk::Player::GetCash(client).value() < repairCost)
 		{
 			PrintUserCmdText(client, L"Insufficient Cash");
 			return;
@@ -148,41 +190,8 @@ namespace Plugins::Autobuy
 			Hk::Player::RemoveCash(client, repairCost);
 		}
 
-		if (!eqToFix.empty())
-		{
-			for (auto& item : Players[client].equipDescList.equip)
-			{
-				if (eqToFix.contains(item.sId))
-					item.fHealth = 1.0f;
-			}
-
-			auto& equip = Players[client].equipDescList.equip;
-
-			if (&equip != &Players[client].lShadowEquipDescList.equip)
-				Players[client].lShadowEquipDescList.equip = equip;
-
-			st6::vector<EquipDesc> eqVector;
-			for (auto& eq : equip)
-			{
-				if (eq.bMounted)
-					eq.fHealth = 1.0f;
-				eqVector.push_back(eq);
-			}
-
-			HookClient->Send_FLPACKET_SERVER_SETEQUIPMENT(client, eqVector);
-		}
-
-		if (auto& playerCollision = Players[client].collisionGroupDesc.data; !playerCollision.empty())
-		{
-			st6::list<XCollision> componentList;
-			for (auto& colGrp : playerCollision)
-			{
-				auto* newColGrp = reinterpret_cast<XCollision*>(colGrp.data);
-				newColGrp->componentHP = 1.0f;
-				componentList.push_back(*newColGrp);
-			}
-			HookClient->Send_FLPACKET_SERVER_SETCOLLISIONGROUPS(client, componentList);
-		}
+		RepairEquipment(client);
+		RepairCollisionGroups(client);
 
 		if (Players[client].fRelativeHealth < 1.0f)
 		{

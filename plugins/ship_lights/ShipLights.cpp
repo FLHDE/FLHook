@@ -34,6 +34,7 @@
  * This plugin has no dependencies.
  */
 #include "ShipLights.h"
+#include <numeric>
 #include "refl.hpp"
 
 namespace Plugins::ShipLights
@@ -127,6 +128,20 @@ namespace Plugins::ShipLights
 		return baseId.value();
 	}
 
+	/// The lights of the ship that can be changed. Their light points are their positions in this list, starting with 1.
+	static std::vector<EquipDesc> GetLights(ClientId client)
+	{
+		std::vector<EquipDesc> lights;
+		for (const auto& item : Players[client].equipDescList.equip)
+		{
+			if (std::ranges::find(global->config->lightsHashed, item.iArchId) != global->config->lightsHashed.end())
+				lights.emplace_back(item);
+		}
+
+		std::ranges::sort(lights, [](const EquipDesc& a, const EquipDesc& b) { return a.get_hardpoint().value < b.get_hardpoint().value; });
+		return lights;
+	}
+
 	/** @ingroup ShipLights
 	 * @brief Show the setup of the player's ship.
 	 */
@@ -134,25 +149,12 @@ namespace Plugins::ShipLights
 	{
 		PrintUserCmdText(client, L"Current light setup:");
 
-		std::vector<EquipDesc> lights;
-		const st6::list<EquipDesc>& eqLst = Players[client].equipDescList.equip;
-		for (const auto& i : eqLst)
-		{
-			if (std::ranges::find(global->config->lightsHashed, i.iArchId) == global->config->lightsHashed.end())
-			{
-				continue;
-			}
-
-			lights.emplace_back(i);
-		}
-
+		const auto lights = GetLights(client);
 		if (lights.empty())
 		{
 			PrintUserCmdText(client, L"Error: You have no valid hard points that can be changed. ");
 			return;
 		}
-
-		std::ranges::sort(lights, [](const EquipDesc& a, const EquipDesc& b) { return a.get_hardpoint().value < b.get_hardpoint().value; });
 
 		int itemNumber = 1;
 		for (const auto& i : lights)
@@ -203,6 +205,22 @@ namespace Plugins::ShipLights
 			PrintUserCmdText(client, std::format(L"Each light changed will cost {} credits.", global->config->cost));
 	}
 
+	/// Reads one light point, several like 1-2-3, or all.
+	static std::vector<uint> ReadLightPoints(const std::wstring& text, uint count)
+	{
+		if (text == L"all")
+		{
+			std::vector<uint> all(count);
+			std::iota(all.begin(), all.end(), 1);
+			return all;
+		}
+
+		std::vector<uint> lightPoints;
+		for (const auto& number : Split(text + L"-", L'-'))
+			lightPoints.emplace_back(ToUInt(number));
+		return lightPoints;
+	}
+
 	/** @ingroup ShipLights
 	 * @brief Change the item on the Slot Id to the specified item.
 	 */
@@ -211,54 +229,22 @@ namespace Plugins::ShipLights
 		if (!IsInValidBase(client))
 			return;
 
-		std::vector<std::wstring> hardPointIds;
-
-		if (lightPoints != L"all")
+		if (lightPoints != L"all" && lightPoints.find_first_not_of(L"0123456789-") != std::wstring::npos)
 		{
-			for (const auto i : lightPoints)
-			{
-				if (!(std::isdigit(i) || i == L'-'))
-				{
-					PrintUserCmdText(client,
-					    L"Error: Please input an appropriate light point \n"
-					    L"Example: 1-2-3 , 1 , or all.");
-					return;
-				}
-			}
-			hardPointIds = Split(lightPoints, L'-');
-			if (hardPointIds.empty())
-				hardPointIds.emplace_back(lightPoints);
+			PrintUserCmdText(client,
+			    L"Error: Please input an appropriate light point \n"
+			    L"Example: 1-2-3 , 1 , or all.");
+			return;
 		}
-		const std::wstring selectedLight = ReplaceStr<std::wstring>(item, L" ", L"");
-		std::vector<EquipDesc> lights;
-		st6::list<EquipDesc>& eqLst = Players[client].equipDescList.equip;
 
-		for (const auto& i : eqLst)
-		{
-			if (std::ranges::find(global->config->lightsHashed, i.iArchId) == global->config->lightsHashed.end())
-			{
-				continue;
-			}
-
-			lights.emplace_back(i);
-		}
+		const auto lights = GetLights(client);
 		if (lights.empty())
 		{
 			PrintUserCmdText(client, L"Error: You have no valid hard points that can be changed. ");
 			return;
 		}
 
-		std::ranges::sort(lights, [](const EquipDesc& a, const EquipDesc& b) { return a.get_hardpoint().value < b.get_hardpoint().value; });
-
-		// if the user inputted all, filling of hardpoint ids will be skipped and thus empty, fill it with all possible hard point indexes.
-		if (hardPointIds.empty())
-		{
-			for (uint i = 1; i < lights.size() + 1; i++)
-			{
-				hardPointIds.emplace_back(std::format(L"{}", i));
-			}
-		}
-
+		const std::wstring selectedLight = ReplaceStr<std::wstring>(item, L" ", L"");
 		const auto lightId = CreateID(wstos(selectedLight).c_str());
 		if (std::ranges::find(global->config->lightsHashed, lightId) == global->config->lightsHashed.end())
 		{
@@ -267,28 +253,24 @@ namespace Plugins::ShipLights
 		}
 
 		// All of them are checked before any light is changed, because the player only pays at the end.
-		if (std::ranges::any_of(hardPointIds, [&lights](const std::wstring& id) { return ToUInt(id) == 0 || ToUInt(id) > lights.size(); }))
+		const auto selected = ReadLightPoints(lightPoints, lights.size());
+		if (std::ranges::any_of(selected, [&lights](uint number) { return number == 0 || number > lights.size(); }))
 		{
 			PrintUserCmdText(client, L"Error: Invalid light point");
 			return;
 		}
 
-		if (Hk::Player::GetCash(client).value() < global->config->cost * hardPointIds.size())
+		const uint cost = global->config->cost * selected.size();
+		if (const uint cash = Hk::Player::GetCash(client).value(); cash < cost)
 		{
-			PrintUserCmdText(client,
-			    std::format(L"This light change require a total {} cash, you only have {} cash.",
-			        global->config->cost * hardPointIds.size(),
-			        Hk::Player::GetCash(client).value()));
+			PrintUserCmdText(client, std::format(L"This light change require a total {} cash, you only have {} cash.", cost, cash));
 			return;
 		}
 
-		for (const auto& hardPointIdString : hardPointIds)
+		st6::list<EquipDesc>& eqLst = Players[client].equipDescList.equip;
+		for (const uint number : selected)
 		{
-			const auto& selectedLightEquipDesc = lights[ToUInt(hardPointIdString) - 1];
-
-			const auto light = std::find_if(
-			    eqLst.begin(), eqLst.end(), [&selectedLightEquipDesc](const EquipDesc& eq) { return eq.get_id() == selectedLightEquipDesc.get_id(); });
-
+			const auto light = std::find_if(eqLst.begin(), eqLst.end(), [&](const EquipDesc& eq) { return eq.get_id() == lights[number - 1].get_id(); });
 			light->iArchId = lightId;
 		}
 
@@ -298,9 +280,9 @@ namespace Plugins::ShipLights
 			return;
 		}
 
-		if (global->config->cost != 0)
+		if (cost != 0)
 		{
-			const auto err = Hk::Player::RemoveCash(client, global->config->cost * hardPointIds.size());
+			const auto err = Hk::Player::RemoveCash(client, cost);
 			if (err.has_error())
 			{
 				PrintUserCmdText(client, L"ERR: " + Hk::Err::ErrGetText(err.error()));

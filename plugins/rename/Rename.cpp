@@ -280,6 +280,39 @@ namespace Plugins::Rename
 
 	const std::vector<Timer> timers = {{[] { global->offlineChanges.Process(); }, 5}};
 
+	/// Returns an empty text if a character can get the name.
+	static std::wstring GetProblemWithName(const std::wstring& name, const std::optional<std::wstring>& password)
+	{
+		// Without protected tags there are no passwords, so what looks like one is the rest of a name with spaces.
+		if (password && !global->config->enableTagProtection)
+			return L"ERR Space characters not allowed in name";
+
+		if (Hk::Client::GetAccountByCharName(name).has_value())
+			return L"ERR Name already exists";
+
+		if (name.length() > 23)
+			return L"ERR Name too long";
+
+		if (name.length() < MinCharacterNameLength)
+			return L"ERR Name too short";
+
+		if (!global->config->enableTagProtection)
+			return L"";
+
+		const auto& tags = global->tagList.tags;
+		const auto owned = std::ranges::find_if(tags, [&name](const auto& tag) { return name.starts_with(tag.tag) && !tag.renamePassword.empty(); });
+		if (owned == tags.end())
+			return L"";
+
+		if (!password)
+			return L"ERR Name starts with an owned tag. Password is required.";
+
+		if (*password != owned->masterPassword && *password != owned->renamePassword)
+			return L"ERR Name starts with an owned tag. Password is wrong.";
+
+		return L"";
+	}
+
 	void UserCmd_Rename(ClientId client, const std::wstring& newCharName, const std::optional<std::wstring>& password)
 	{
 		if (!global->config->enableRename)
@@ -294,51 +327,10 @@ namespace Plugins::Rename
 			return;
 		}
 
-		// Without protected tags there are no passwords, so what looks like one is the rest of a name with spaces.
-		if (password && !global->config->enableTagProtection)
+		if (const auto problem = GetProblemWithName(newCharName, password); !problem.empty())
 		{
-			PrintUserCmdText(client, L"ERR Space characters not allowed in name");
+			PrintUserCmdText(client, problem);
 			return;
-		}
-
-		if (Hk::Client::GetAccountByCharName(newCharName).has_value())
-		{
-			PrintUserCmdText(client, L"ERR Name already exists");
-			return;
-		}
-
-		if (newCharName.length() > 23)
-		{
-			PrintUserCmdText(client, L"ERR Name too long");
-			return;
-		}
-
-		if (newCharName.length() < MinCharacterNameLength)
-		{
-			PrintUserCmdText(client, L"ERR Name too short");
-			return;
-		}
-
-		if (global->config->enableTagProtection)
-		{
-			for (const auto& i : global->tagList.tags)
-			{
-				if (newCharName.starts_with(i.tag) && !i.renamePassword.empty())
-				{
-					if (!password)
-					{
-						PrintUserCmdText(client, L"ERR Name starts with an owned tag. Password is required.");
-						return;
-					}
-					else if (*password != i.masterPassword && *password != i.renamePassword)
-					{
-						PrintUserCmdText(client, L"ERR Name starts with an owned tag. Password is wrong.");
-						return;
-					}
-					// Password is valid for owned tag.
-					break;
-				}
-			}
 		}
 
 		// Get the character name for this connection.

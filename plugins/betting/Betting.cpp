@@ -32,61 +32,54 @@ namespace Plugins::Betting
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
+	/// Pays the winner. The winner is 0 if nobody is left.
+	static void EndFreeForAll(SystemId system, const FreeForAll& freeForAll, ClientId winner)
+	{
+		if (Hk::Client::IsValidClientID(winner))
+		{
+			const std::wstring name = ToWChar(Players.GetActiveCharacterName(winner));
+			Hk::Player::AddCash(name, freeForAll.pot);
+			PrintLocalUserCmdText(winner, std::format(L"{} has won the FFA and receives {} credits.", name, freeForAll.pot), 100000);
+			return;
+		}
+
+		struct PlayerData* playerData = nullptr;
+		while ((playerData = Players.traverse_active(playerData)))
+		{
+			const ClientId client = playerData->iOnlineId;
+			if (Hk::Player::GetSystem(client) == system)
+				PrintUserCmdText(client, L"No one has won the FFA.");
+		}
+	}
+
 	/** @ingroup Betting
 	 * @brief If the player who died is in an FreeForAll, mark them as a loser. Also handles payouts to winner.
 	 */
 	void processFFA(ClientId client)
 	{
-		for (const auto& [system, freeForAll] : global->freeForAlls)
+		const auto isPlaying = [](const auto& contestant) {
+			return contestant.second.accepted && !contestant.second.loser;
+		};
+
+		for (auto entry = global->freeForAlls.begin(); entry != global->freeForAlls.end(); ++entry)
 		{
-			if (global->freeForAlls[system].contestants[client].accepted && !global->freeForAlls[system].contestants[client].loser)
+			auto& [system, freeForAll] = *entry;
+			auto& contestants = freeForAll.contestants;
+
+			const auto contestant = contestants.find(client);
+			if (contestant == contestants.end() || !isPlaying(*contestant))
+				continue;
+
+			contestant->second.loser = true;
+			PrintLocalUserCmdText(client, std::wstring(ToWChar(Players.GetActiveCharacterName(client))) + L" has been knocked out the FFA.", 100000);
+
+			// Is the FreeForAll over?
+			if (std::ranges::count_if(contestants, isPlaying) <= 1)
 			{
-				if (global->freeForAlls[system].contestants.contains(client))
-				{
-					global->freeForAlls[system].contestants[client].loser = true;
-					PrintLocalUserCmdText(client,
-					    std::wstring(ToWChar(Players.GetActiveCharacterName(client))) + L" has been knocked out the FFA.",
-					    100000);
-				}
-
-				// Is the FreeForAll over?
-				int count = 0;
-				uint contestantId = 0;
-				for (const auto& [id, contestant] : global->freeForAlls[system].contestants)
-				{
-					if (!contestant.loser && contestant.accepted)
-					{
-						count++;
-						contestantId = id;
-					}
-				}
-
-				// Has the FreeForAll been won?
-				if (count <= 1)
-				{
-					if (Hk::Client::IsValidClientID(contestantId))
-					{
-						// Announce and pay winner
-						std::wstring winner = ToWChar(Players.GetActiveCharacterName(contestantId));
-						Hk::Player::AddCash(winner, global->freeForAlls[system].pot);
-						const std::wstring message =
-						    winner + L" has won the FFA and receives " + std::to_wstring(global->freeForAlls[system].pot) + L" credits.";
-						PrintLocalUserCmdText(contestantId, message, 100000);
-					}
-					else
-					{
-						struct PlayerData* playerData = nullptr;
-						while ((playerData = Players.traverse_active(playerData)))
-						{
-							ClientId localClient = playerData->iOnlineId;
-							if (Hk::Player::GetSystem(localClient) == system)
-								PrintUserCmdText(localClient, L"No one has won the FFA.");
-						}
-					}
-					// Delete event
-					global->freeForAlls.erase(system);
-					return;
-				}
+				const auto winner = std::ranges::find_if(contestants, isPlaying);
+				EndFreeForAll(system, freeForAll, winner != contestants.end() ? winner->first : 0);
+				global->freeForAlls.erase(entry);
+				return;
 			}
 		}
 	}
@@ -387,8 +380,8 @@ namespace Plugins::Betting
 				}
 
 				duel.accepted = true;
-				const std::wstring message = characterName + L" has accepted the duel with " +
-				    ToWChar(Players.GetActiveCharacterName(duel.client)) + L" for " + std::to_wstring(duel.amount) + L" credits.";
+				const std::wstring message = characterName + L" has accepted the duel with " + ToWChar(Players.GetActiveCharacterName(duel.client)) + L" for " +
+				    std::to_wstring(duel.amount) + L" credits.";
 				PrintLocalUserCmdText(client, message, 10000);
 				return;
 			}

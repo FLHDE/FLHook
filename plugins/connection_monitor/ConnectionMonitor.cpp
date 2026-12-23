@@ -52,6 +52,17 @@ namespace Plugins::ConnectionMonitor
 		ClearConData(client);
 	}
 
+	/// A limit of 0 turns the check off.
+	static void KickIfAbove(ClientId client, uint limit, uint value, std::list<uint>& measurements, const std::string& reason)
+	{
+		if (!limit || value <= limit)
+			return;
+
+		measurements.clear();
+		AddKickLog(client, reason);
+		TempBanManager::i()->AddTempBan(client, 60, stows(reason));
+	}
+
 	/** @ingroup ConnectionMonitor
 	 * @brief Hook on TimerCheckKick. Checks clients's connections against a threshold and kicks them if they are above it.
 	 */
@@ -67,36 +78,12 @@ namespace Plugins::ConnectionMonitor
 				if (client < 1 || client > MaxClientId)
 					continue;
 
+				const auto& config = *global->config;
 				auto& con = global->connections[client];
-
-				if (global->config->lossKick && con.averageLoss > global->config->lossKick)
-				{
-					con.lossList.clear();
-					AddKickLog(client, "High loss");
-					TempBanManager::i()->AddTempBan(client, 60, L"High loss");
-				}
-
-				if (global->config->pingKick && con.averagePing > (global->config->pingKick))
-				{
-					con.pingList.clear();
-					AddKickLog(client, "High ping");
-					TempBanManager::i()->AddTempBan(client, 60, L"High ping");
-				}
-
-				if (global->config->fluctKick && con.pingFluctuation > (global->config->fluctKick))
-				{
-					con.pingList.clear();
-					AddKickLog(client, "High fluct");
-					TempBanManager::i()->AddTempBan(client, 60, L"High ping fluctuation");
-				}
-
-				if (global->config->lagKick && con.lags > (global->config->lagKick))
-				{
-					con.objUpdateIntervalsList.clear();
-
-					AddKickLog(client, "High Lag");
-					TempBanManager::i()->AddTempBan(client, 60, L"High lag");
-				}
+				KickIfAbove(client, config.lossKick, con.averageLoss, con.lossList, "High loss");
+				KickIfAbove(client, config.pingKick, con.averagePing, con.pingList, "High ping");
+				KickIfAbove(client, config.fluctKick, con.pingFluctuation, con.pingList, "High ping fluctuation");
+				KickIfAbove(client, config.lagKick, con.lags, con.objUpdateIntervalsList, "High lag");
 			}
 		}
 
