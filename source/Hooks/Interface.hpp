@@ -1,5 +1,6 @@
 #pragma once
 #include "Global.hpp"
+#include "Diagnostics/PerformanceTimer.hpp"
 
 /* The game calls the functions in this folder instead of its own ones: those of IClientImpl to send something to a client, and those of IServerImpl when
  * something comes from a client.
@@ -48,7 +49,7 @@ void LogCall(const char* function, const char* names, const Args&... args)
 // Calls a function of the server, and logs if it takes long. An exception is logged as well, and then the first argument is executed.
 #define CALL_SERVER_OR(onException, ...)                                                                         \
 	{                                                                                                            \
-		static CTimer timer(__FUNCTION__, 100);                                                                  \
+		static PerformanceTimer timer(__FUNCTION__, 100);                                                        \
 		timer.start();                                                                                           \
 		TRY_HOOK                                                                                                 \
 		{                                                                                                        \

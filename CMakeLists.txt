@@ -78,6 +78,8 @@ add_library(FLHook SHARED
 	source/Diagnostics/Exceptions.cpp
 	source/Diagnostics/HashLog.cpp
 	source/Diagnostics/Logging.cpp
+	source/Diagnostics/PerformanceTimer.cpp
+	source/Features/AddressBans.cpp
 	source/Features/AdminCommands.cpp
 	source/Features/ClientInfo.cpp
 	source/Features/Commands.cpp

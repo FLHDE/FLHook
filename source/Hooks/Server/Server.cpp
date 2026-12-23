@@ -1,4 +1,5 @@
 #include "Hooks/Interface.hpp"
+#include "Features/AddressBans.hpp"
 #include "Features/Mail.hpp"
 
 namespace IServerImplHook
@@ -44,7 +45,7 @@ namespace IServerImplHook
 	    {ProcessPendingCommands, 50},
 	    {TimerCheckKick, 1000},
 	    {TimerNPCAndF1Check, 50},
-	    {TimerCheckResolveResults, 0},
+	    {AddressBans::CheckHostNames, 0},
 	    {TimerTempBanCheck, 15000},
 	};
 

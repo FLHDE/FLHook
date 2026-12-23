@@ -1,4 +1,5 @@
 #include "Hooks/Interface.hpp"
+#include "Features/AddressBans.hpp"
 #include "Features/TempBan.hpp"
 
 namespace IServerImplHook
@@ -7,26 +8,15 @@ namespace IServerImplHook
 	{
 		TRY_HOOK
 		{
-			// If Id is too high due to disconnect buffer time then manually drop
-			// the connection.
-			if (client > MaxClientId)
-			{
+			// Players who leave in space stay for a while (disconnectDelay), so there can be more IDs in use than players
+			const bool isIdTooHigh = client > MaxClientId;
+			if (isIdTooHigh)
 				AddLog(LogType::Normal, LogLevel::Warn, std::format("INFO: Blocking connect in {} due to invalid id, id={}", __FUNCTION__, client));
-				CDPClientProxy* cdpClient = clientProxyArray[client - 1];
-				if (!cdpClient)
-					return false;
-				cdpClient->Disconnect();
-				return false;
-			}
 
-			// If this client is in the anti-F1 timeout then force the disconnect.
-			if (ClientInfo[client].tmF1TimeDisconnect > Hk::Time::GetUnixMiliseconds())
+			if (isIdTooHigh || ClientInfo[client].tmF1TimeDisconnect > Hk::Time::GetUnixMiliseconds())
 			{
-				// manual disconnect
-				CDPClientProxy* cdpClient = clientProxyArray[client - 1];
-				if (!cdpClient)
-					return false;
-				cdpClient->Disconnect();
+				if (CDPClientProxy* connection = clientProxyArray[client - 1])
+					connection->Disconnect();
 				return false;
 			}
 
@@ -80,15 +70,26 @@ namespace IServerImplHook
 		return false;
 	}
 
-	static bool Login__InnerAfter(ClientId client)
+	/// The last slots of the server are only for players who have a reserved one.
+	static bool MayUseSlot(ClientId client)
+	{
+		PlayerData* playerData = nullptr;
+		uint playerCount = 0;
+		while ((playerData = Players.traverse_active(playerData)))
+			playerCount++;
+
+		return playerCount <= (Players.GetMaxPlayerCount() - FLHookConfig::i()->general.reservedSlots) || Hk::Player::GetReservedSlot(client).value_or(false);
+	}
+
+	static void Login__InnerAfter(ClientId client)
 	{
 		TRY_HOOK
 		{
 			if (client > MaxClientId)
-				return false; // DisconnectDelay bug
+				return; // DisconnectDelay bug
 
 			if (!Hk::Client::IsValidClientID(client))
-				return false; // player was kicked
+				return; // player was kicked
 
 			// Kick the player if the account Id doesn't exist. This is caused
 			// by a duplicate log on.
@@ -96,43 +97,16 @@ namespace IServerImplHook
 			if (acc && !acc->wszAccId)
 			{
 				acc->ForceLogout();
-				return false;
+				return;
 			}
 
-			// check for ip ban
-			auto ip = Hk::Admin::GetPlayerIP(client);
+			const auto ip = Hk::Admin::GetPlayerIP(client);
+			AddressBans::CheckAddress(client, ip);
 
-			for (const auto& ban : FLHookConfig::i()->bans.banWildcardsAndIPs)
+			if (!MayUseSlot(client))
 			{
-				if (Wildcard::Fit(wstos(ban).c_str(), wstos(ip).c_str()))
-				{
-					AddKickLog(client, wstos(std::format(L"IP/Hostname ban({} matches {})", ip, ban)));
-					if (FLHookConfig::i()->bans.banAccountOnMatch)
-						Hk::Player::Ban(client, true);
-					Hk::Player::Kick(client);
-				}
-			}
-
-			// resolve
-			RESOLVE_IP rip = {client, ClientInfo[client].iConnects, ip};
-
-			EnterCriticalSection(&csIPResolve);
-			g_lstResolveIPs.push_back(rip);
-			LeaveCriticalSection(&csIPResolve);
-
-			// count players
-			PlayerData* playerData = nullptr;
-			uint playerCount = 0;
-			while ((playerData = Players.traverse_active(playerData)))
-				playerCount++;
-
-			if (playerCount > (Players.GetMaxPlayerCount() - FLHookConfig::i()->general.reservedSlots))
-			{ // check if player has a reserved slot
-				if (!Hk::Player::GetReservedSlot(client).value_or(false))
-				{
-					Hk::Player::Kick(client);
-					return false;
-				}
+				Hk::Player::Kick(client);
+				return;
 			}
 
 			LoadUserSettings(client);
@@ -143,10 +117,7 @@ namespace IServerImplHook
 			CAccount* acc = Players.FindAccountFromClientID(client);
 			if (acc)
 				acc->ForceLogout();
-			return false;
 		})
-
-		return true;
 	}
 
 	void __stdcall Login(SLoginInfo const& li, ClientId client)

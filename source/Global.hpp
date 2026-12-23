@@ -103,18 +103,10 @@ namespace Hk
 void TimerTempBanCheck();
 void TimerCheckKick();
 void TimerNPCAndF1Check();
-DWORD WINAPI ThreadResolver(LPVOID);
-void TimerCheckResolveResults();
 
 // DataBaseMarket
 bool LoadBaseMarket();
 
-extern CRITICAL_SECTION csIPResolve;
-extern std::list<RESOLVE_IP> g_lstResolveIPs;
-extern std::list<RESOLVE_IP> g_lstResolveIPsResult;
-extern HANDLE hThreadResolver;
-
-#define ADDR_RC_DISCONNECT 0x93E0       // 06B393E0
 #define ADDR_DALIB_DISC_SUPPRESS 0x49C6 // 065C49C6
 #define ADDR_SRV_GETCOMMODITIES 0x32EC2 // 06D12EC2
 #define ADDR_COMMON_VFTABLE_SCANNER 0x139920
@@ -129,20 +121,6 @@ extern HANDLE hThreadResolver;
 #define ADDR_COMMON_VFTABLE_NANOBOT 0x1399D0
 #define ADDR_COMMON_VFTABLE_MUNITION 0x139CE8
 #define ADDR_COMMON_VFTABLE_ENGINE 0x139AAC
-
-class CTimer
-{
-  public:
-	EXPORT CTimer(const std::string& sFunction, uint iWarning);
-	EXPORT void start();
-	EXPORT uint stop();
-
-  private:
-	mstime tmStart = 0;
-	uint iMax = 0;
-	std::string sFunction;
-	uint iWarning;
-};
 
 struct PluginData
 {

@@ -29,15 +29,6 @@ struct IGNORE_INFO
 	std::wstring wscFlags;
 };
 
-// resolver
-struct RESOLVE_IP
-{
-	ClientId client;
-	uint iConnects;
-	std::wstring wscIP;
-	std::wstring wscHostname;
-};
-
 struct CLIENT_INFO
 {
 	// kill msgs

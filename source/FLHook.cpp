@@ -1,6 +1,7 @@
 ﻿#include "Global.hpp"
 #include "Admin/AdminSocket.hpp"
 #include "Admin/CConsole.h"
+#include "Features/AddressBans.hpp"
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -210,8 +211,7 @@ void FLHookInit()
 		FindGame();
 		hMe = GetModuleHandle("FLHook");
 
-		InitializeCriticalSection(&csIPResolve);
-		hThreadResolver = CreateThread(nullptr, 0, ThreadResolver, nullptr, 0, nullptr);
+		AddressBans::Start();
 
 		InstallHooksBeforeFirstUpdate();
 
@@ -261,7 +261,7 @@ DWORD WINAPI FLHookUnload(LPVOID /*unused*/)
 
 void FLHookShutdown()
 {
-	TerminateThread(hThreadResolver, 0);
+	AddressBans::Stop();
 
 	RemoveHooks();
 	PluginManager::i()->unloadAll();
