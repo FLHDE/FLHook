@@ -61,20 +61,17 @@ inline uint ToUInt(const std::wstring& wscStr)
 	return wcstoul(wscStr.c_str(), nullptr, 10);
 }
 
-//! Converts numeric value with a metric suffix to the full value, eg 10k translates to 10000
+//! Converts numeric value with a metric suffix to the full value, eg 10k translates to 10000.
+//! Returns 0 for empty or negative values, and the highest possible value for anything too large.
 inline uint MultiplyUIntBySuffix(const std::wstring& valueString)
 {
-	uint value = wcstoul(valueString.c_str(), nullptr, 10);
-	const auto lastChar = valueString.back();
-	if (lastChar == *L"k" || lastChar == *L"K")
-	{
-		return value * 1000;
-	}
-	if (lastChar == *L"m" || lastChar == *L"M")
-	{
-		return value * 1000000;
-	}
-	return value;
+	uint64 value = ToUInt(valueString);
+	if (valueString.ends_with(L'k') || valueString.ends_with(L'K'))
+		value *= 1'000;
+	else if (valueString.ends_with(L'm') || valueString.ends_with(L'M'))
+		value *= 1'000'000;
+
+	return value > UINT_MAX ? UINT_MAX : static_cast<uint>(value);
 }
 
 inline std::chrono::sys_time<std::chrono::seconds> UnixToSysTime(int64 time)
