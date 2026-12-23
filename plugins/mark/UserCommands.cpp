@@ -58,13 +58,14 @@ namespace Plugins::Mark
 
 	void UserCmd_MarkObjGroup(ClientId& client, const std::wstring& wscParam)
 	{
-		auto target = Hk::Player::GetTarget(client);
-		char err = MarkObject(client, target.value());
+		const auto target = Hk::Player::GetTarget(client);
 		if (target.has_error())
 		{
 			PrintUserCmdText(client, Hk::Err::ErrGetText(target.error()));
 			return;
 		}
+
+		MarkObject(client, target.value());
 
 		const auto lstMembers = Hk::Player::GetGroupMembers(client);
 
@@ -75,11 +76,11 @@ namespace Plugins::Mark
 
 		for (const auto& [groupClient, _] : lstMembers.value())
 		{
-			if (global->Mark[groupClient].IgnoreGroupMark)
+			if (global->Mark[groupClient].IgnoreGroupMark || Hk::Client::IsInCharSelectMenu(groupClient))
 				continue;
 
-			uint iClientShip = Hk::Player::GetShip(client).value();
-			if (iClientShip == target)
+			// Nobody gets their own ship marked
+			if (const auto ship = Hk::Player::GetShip(groupClient); ship.has_value() && ship.value() == target.value())
 				continue;
 
 			MarkObject(groupClient, target.value());
@@ -88,13 +89,15 @@ namespace Plugins::Mark
 
 	void UserCmd_UnMarkObjGroup(ClientId& client, const std::wstring& wscParam)
 	{
-		auto target = Hk::Player::GetTarget(client);
-		char err = UnMarkObject(client, target.value());
+		const auto target = Hk::Player::GetTarget(client);
 		if (target.has_error())
 		{
 			PrintUserCmdText(client, Hk::Err::ErrGetText(target.error()));
 			return;
 		}
+
+		UnMarkObject(client, target.value());
+
 		const auto lstMembers = Hk::Player::GetGroupMembers(client);
 		if (lstMembers.has_error())
 		{
