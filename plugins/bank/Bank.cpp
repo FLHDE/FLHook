@@ -200,6 +200,12 @@ namespace Plugins::Bank
 
 	void UserCmdBank(ClientId& client, const std::wstring& param)
 	{
+		if (SqlHelpers::IsTemporary(global->sql))
+		{
+			PrintUserCmdText(client, L"Error: The bank is unavailable.");
+			return;
+		}
+
 		const auto action = ToLower(GetParam(param, L' ', 0));
 		const auto accountId = wstos(Players.FindAccountFromClientID(client)->wszAccId);
 

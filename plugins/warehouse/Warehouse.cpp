@@ -242,6 +242,12 @@ namespace Plugins::Warehouse
 
 	void UserCmdWarehouse(ClientId& client, const std::wstring& param)
 	{
+		if (SqlHelpers::IsTemporary(global->sql))
+		{
+			PrintUserCmdText(client, L"Error: The warehouse is unavailable.");
+			return;
+		}
+
 		const std::wstring cmd = GetParam(param, ' ', 0);
 		if (cmd.empty())
 		{

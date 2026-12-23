@@ -43,4 +43,11 @@ namespace SqlHelpers
 			return {":memory:", SQLite::OPEN_CREATE | SQLite::OPEN_READWRITE};
 		}
 	};
+
+	//! True if Create could not open the file, which means everything in this database is lost at the next restart. Anything that
+	//! holds what players own should refuse to work in that case.
+	inline bool IsTemporary(const SQLite::Database& database)
+	{
+		return database.getFilename() == ":memory:";
+	}
 }; // namespace SqlHelpers
