@@ -322,6 +322,24 @@ inline std::string wstos(const std::wstring& text)
 	return scRet;
 }
 
+// stows and wstos use the code page of the computer. These two are for text that is always UTF-8, such as JSON files.
+
+inline std::wstring Utf8ToWString(const std::string& text)
+{
+	const int length = static_cast<int>(text.length());
+	std::wstring result(MultiByteToWideChar(CP_UTF8, 0, text.c_str(), length, nullptr, 0), L'\0');
+	MultiByteToWideChar(CP_UTF8, 0, text.c_str(), length, result.data(), static_cast<int>(result.length()));
+	return result;
+}
+
+inline std::string WStringToUtf8(const std::wstring& text)
+{
+	const int length = static_cast<int>(text.length());
+	std::string result(WideCharToMultiByte(CP_UTF8, 0, text.c_str(), length, nullptr, 0, nullptr, nullptr), '\0');
+	WideCharToMultiByte(CP_UTF8, 0, text.c_str(), length, result.data(), static_cast<int>(result.length()), nullptr, nullptr);
+	return result;
+}
+
 template<typename TStr>
 auto strswa(TStr str)
     requires StringRestriction<TStr>

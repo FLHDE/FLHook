@@ -70,7 +70,7 @@ class Serializer
 			std::vector<std::wstring> vectorOfWstring;
 			for (auto& i : vectorOfString)
 			{
-				vectorOfWstring.emplace_back(stows(i));
+				vectorOfWstring.emplace_back(Utf8ToWString(i));
 			}
 			return vectorOfWstring;
 		}
@@ -108,7 +108,7 @@ class Serializer
 				{
 					Target reflectable;
 					ReadObject(i.second, reflectable);
-					declMap[stows(i.first)] = reflectable;
+					declMap[Utf8ToWString(i.first)] = reflectable;
 				}
 				*static_cast<std::map<std::wstring, Target>*>(ptr) = declMap;
 			}
@@ -133,7 +133,7 @@ class Serializer
 				auto declMap = std::map<std::wstring, Target>();
 				for (auto& i : jObj)
 				{
-					declMap[stows(i.first)] = ReadVector<Target>(json, member);
+					declMap[Utf8ToWString(i.first)] = ReadVector<Target>(json, member);
 				}
 				*static_cast<std::map<std::wstring, Target>*>(ptr) = declMap;
 			}
@@ -155,7 +155,7 @@ class Serializer
 				std::map<std::wstring, std::wstring> mapOfWstring;
 				for (const auto& i : mapOfString)
 				{
-					mapOfWstring[stows(i.first)] = stows(i.second);
+					mapOfWstring[Utf8ToWString(i.first)] = Utf8ToWString(i.second);
 				}
 				*static_cast<std::map<std::wstring, std::wstring>*>(ptr) = mapOfWstring;
 			}
@@ -164,7 +164,7 @@ class Serializer
 				std::map<std::string, std::wstring> mapOfWstring;
 				for (const auto& i : mapOfString)
 				{
-					mapOfWstring[i.first] = stows(i.second);
+					mapOfWstring[i.first] = Utf8ToWString(i.second);
 				}
 				*static_cast<std::map<std::string, std::wstring>*>(ptr) = mapOfWstring;
 			}
@@ -179,7 +179,7 @@ class Serializer
 			std::map<std::string, Target> sMap = json[member.name.c_str()].template get<std::map<std::string, Target>>();
 			std::map<std::wstring, Target> wMap;
 			for (const auto& [key, value] : sMap)
-				wMap[stows(key)] = value;
+				wMap[Utf8ToWString(key)] = value;
 			*static_cast<std::map<std::wstring, Target>*>(ptr) = wMap;
 		}
 		else
@@ -213,7 +213,7 @@ class Serializer
 		}
 		else if constexpr (IsWString<DeclType>)
 		{
-			*static_cast<std::wstring*>(ptr) = stows(json[member.name.c_str()].template get<std::string>());
+			*static_cast<std::wstring*>(ptr) = Utf8ToWString(json[member.name.c_str()].template get<std::string>());
 		}
 		else if constexpr (IsReflectable<DeclType>)
 		{
@@ -300,7 +300,7 @@ class Serializer
 			{
 				if constexpr (IsWString<DeclType>)
 				{
-					json[member.name.c_str()] = wstos(member(obj));
+					json[member.name.c_str()] = WStringToUtf8(member(obj));
 				}
 				else
 				{
@@ -323,7 +323,7 @@ class Serializer
 						std::vector<std::string> vectorOfStrings;
 						for (std::wstring& i : member(obj))
 						{
-							vectorOfStrings.emplace_back(wstos(i));
+							vectorOfStrings.emplace_back(WStringToUtf8(i));
 						}
 						json[member.name.c_str()] = vectorOfStrings;
 					}
@@ -368,7 +368,7 @@ class Serializer
 						WriteObject(newObj, i.second);
 						if constexpr (IsWide)
 						{
-							objects[wstos(i.first)] = newObj;
+							objects[WStringToUtf8(i.first)] = newObj;
 						}
 						else
 						{
@@ -384,7 +384,7 @@ class Serializer
 						std::map<std::string, typename DeclType::value_type::second_type> map;
 						for (const auto& [key, value] : member(obj))
 						{
-							map[wstos(key)] = value;
+							map[WStringToUtf8(key)] = value;
 						}
 						json[member.name.c_str()] = map;
 					}
@@ -483,6 +483,9 @@ class Serializer
 
 		WriteObject(json, t);
 
+		// Characters that are not valid UTF-8 are replaced. By default dump would throw instead, and nothing could be saved.
+		const std::string text = json.dump(4, ' ', false, nlohmann::json::error_handler_t::replace);
+
 		// Relative paths such as "config/plugins/foo.json" have no root directory, so test the parent path
 		// instead. The error_code overload is used so that an unwritable install directory warns rather
 		// than throwing a filesystem_error at whoever happens to be saving settings.
@@ -504,7 +507,7 @@ class Serializer
 			return;
 		}
 
-		out << json.dump(4);
+		out << text;
 		out.close();
 
 		if (out.fail())
