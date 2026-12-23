@@ -70,6 +70,12 @@ namespace Hk
 		void CharacterSelect(CHARACTER_ID const charId, ClientId client);
 	} // namespace Ini
 
+	namespace Message
+	{
+		bool IsIgnored(ClientId client, const std::wstring& sender, bool isPrivate);
+		std::wstring GetChatFormat(ClientId client);
+	} // namespace Message
+
 	namespace Personalities
 	{
 		void LoadPersonalities();

@@ -315,13 +315,7 @@ namespace Plugins::Chat
 		if (cIdTo == 0x10004)
 			return false;
 
-		// Extract text from rdlReader
-		BinaryRDLReader rdl;
-		wchar_t wszBuf[1024];
-		uint iRet1;
-		rdl.extract_text_from_buffer((unsigned short*)wszBuf, sizeof(wszBuf), iRet1, (const char*)*rdlReader, msgSize);
-
-		const std::wstring chatMsg = ToLower(wszBuf);
+		const std::wstring chatMsg = ToLower(Hk::Message::ReadChatText(*rdlReader, msgSize));
 
 		if (const bool isGroup = (cIdTo == 0x10003 || !chatMsg.find(L"/g ") || !chatMsg.find(L"/group ")); !isGroup)
 		{
@@ -411,13 +405,7 @@ namespace Plugins::Chat
 
 		if (global->config->suppressMistypedCommands)
 		{
-			// Extract text from rdlReader
-			BinaryRDLReader rdl;
-			wchar_t wszBuf[1024];
-			uint iRet1;
-			const void* rdlReader2 = *rdlReader;
-			rdl.extract_text_from_buffer((unsigned short*)wszBuf, sizeof(wszBuf), iRet1, (const char*)rdlReader2, msgSize);
-			std::wstring chatMsg = wszBuf;
+			const std::wstring chatMsg = Hk::Message::ReadChatText(*rdlReader, msgSize);
 
 			// Find the ': ' which indicates the end of the sending player name.
 			const size_t textStartPos = chatMsg.find(L": ");

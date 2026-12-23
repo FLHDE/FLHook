@@ -191,59 +191,64 @@ namespace Hk::Message
 		return {};
 	}
 
+	std::wstring ReadChatText(const void* rdl, uint size)
+	{
+		BinaryRDLReader reader;
+		std::wstring text(size, L'\0');
+		uint length = 0;
+		reader.extract_text_from_buffer(ToUShort(text.data()), text.size(), length, static_cast<const char*>(rdl), size);
+		std::erase(text, L'\0');
+		return text;
+	}
+
+	// Whether the player ignores the sender with /ignore. Entries with the flag "p" only apply to private messages.
+	bool IsIgnored(ClientId client, const std::wstring& sender, bool isPrivate)
+	{
+		if (!FLHookConfig::c()->userCommands.userCmdIgnore)
+			return false;
+
+		const std::wstring name = ToLower(sender);
+		return std::ranges::any_of(ClientInfo[client].lstIgnore, [&](const IGNORE_INFO& ignore) {
+			if (!isPrivate && ignore.wscFlags.find(L'p') != std::wstring::npos)
+				return false;
+
+			const std::wstring ignored = ToLower(ignore.character);
+			return ignore.wscFlags.find(L'i') != std::wstring::npos ? name.find(ignored) != std::wstring::npos : name == ignored;
+		});
+	}
+
+	// The font that the player chose with /set chatfont, for the end of the data in a TRA tag
+	std::wstring GetChatFormat(ClientId client)
+	{
+		uint format = 0;
+		if (FLHookConfig::c()->userCommands.userCmdSetChatFont)
+		{
+			const auto& info = ClientInfo[client];
+
+			if (info.chatSize == CS_SMALL)
+				format = 0x90;
+			else if (info.chatSize == CS_BIG)
+				format = 0x10;
+
+			if (info.chatStyle == CST_BOLD)
+				format += 0x01;
+			else if (info.chatStyle == CST_ITALIC)
+				format += 0x02;
+			else if (info.chatStyle == CST_UNDERLINE)
+				format += 0x04;
+		}
+		return std::format(L"{:02X}", format);
+	}
+
 	/** Format a chat std::string in accordance with the receiver's preferences and
 	send it. Will check that the receiver accepts messages from sender and
 	refuses to send if necessary. */
 	cpp::result<void, Error> FormatSendChat(uint toClientId, const std::wstring& sender, const std::wstring& text, const std::wstring& textColor)
 	{
-#define HAS_FLAG(a, b) ((a).wscFlags.find(b) != -1)
+		if (IsIgnored(toClientId, sender, false))
+			return {};
 
-		if (FLHookConfig::i()->userCommands.userCmdIgnore)
-		{
-			for (const auto& ignore : ClientInfo[toClientId].lstIgnore)
-			{
-				if (!HAS_FLAG(ignore, L"i") && !(ToLower(sender).compare(ToLower(ignore.character))))
-					return {}; // ignored
-				else if (HAS_FLAG(ignore, L"i") && (ToLower(sender).find(ToLower(ignore.character)) != -1))
-					return {}; // ignored
-			}
-		}
-
-		uchar cFormat;
-		// adjust chatsize
-		switch (ClientInfo[toClientId].chatSize)
-		{
-			case CS_SMALL:
-				cFormat = 0x90;
-				break;
-			case CS_BIG:
-				cFormat = 0x10;
-				break;
-			default:
-				cFormat = 0x00;
-				break;
-		}
-
-		// adjust chatstyle
-		switch (ClientInfo[toClientId].chatStyle)
-		{
-			case CST_BOLD:
-				cFormat += 0x01;
-				break;
-			case CST_ITALIC:
-				cFormat += 0x02;
-				break;
-			case CST_UNDERLINE:
-				cFormat += 0x04;
-				break;
-			default:
-				cFormat += 0x00;
-				break;
-		}
-
-		wchar_t wszFormatBuf[8];
-		swprintf(wszFormatBuf, _countof(wszFormatBuf), L"%02X", (long)cFormat);
-		const std::wstring wscTRADataFormat = wszFormatBuf;
+		const std::wstring wscTRADataFormat = GetChatFormat(toClientId);
 		const std::wstring wscTRADataSenderColor = L"FFFFFF"; // white
 
 		const std::wstring wscXML = L"<TRA data=\"0x" + wscTRADataSenderColor + wscTRADataFormat + L"\" mask=\"-1\"/><TEXT>" + XMLText(sender) +
@@ -265,25 +270,14 @@ namespace Hk::Message
 			return {};
 		}
 
-		if (FLHookConfig::i()->userCommands.userCmdIgnore)
+		if (!IsIgnored(toClientId, wscSender.value(), true))
 		{
-			for (auto const& ignore : ClientInfo[toClientId].lstIgnore)
-			{
-				if (HAS_FLAG(ignore, L"p"))
-					return {};
-			}
+			if (const auto err = FormatSendChat(toClientId, wscSender.value(), text, L"19BD3A"); err.has_error())
+				return cpp::fail(err.error());
 		}
 
-		// Send the message to both the sender and receiver.
-		auto err = FormatSendChat(toClientId, wscSender.value(), text, L"19BD3A");
-		if (err.has_error())
-			return cpp::fail(err.error());
-
-		err = FormatSendChat(fromClientId, wscSender.value(), text, L"19BD3A");
-		if (err.has_error())
-			return cpp::fail(err.error());
-
-		return {};
+		// The sender sees the message even if the receiver ignores it, and doesn't find out about that
+		return FormatSendChat(fromClientId, wscSender.value(), text, L"19BD3A");
 	}
 
 	/** Send a player to system message */

@@ -4,8 +4,6 @@
 called when chat-text is being sent to a player, we reformat it(/set chatfont)
 **************************************************************************************************************/
 
-#define HAS_FLAG(a, b) ((a).wscFlags.find(b) != -1)
-
 void __stdcall SendChat(ClientId client, ClientId clientTo, uint size, void* rdl)
 {
 	CallPluginsBefore(HookedCall::IChat__SendChat, client, clientTo, size, rdl);
@@ -14,74 +12,16 @@ void __stdcall SendChat(ClientId client, ClientId clientTo, uint size, void* rdl
 	{
 		if (IServerImplHook::chatData->inSubmitChat && (clientTo != 0x10004))
 		{
-			std::wstring buffer;
-			buffer.resize(size);
-			// extract text from rdlReader
-			BinaryRDLReader r;
-			uint iRet;
-			r.extract_text_from_buffer((unsigned short*)buffer.data(), buffer.size(), iRet, (const char*)rdl, size);
-			std::erase(buffer, '\0');
-
+			const std::wstring buffer = Hk::Message::ReadChatText(rdl, size);
 			const std::wstring sender = IServerImplHook::chatData->characterName;
 			const int spaceAfterColonOffset = buffer[sender.length() + 1] == ' ' ? sender.length() + 2 : 0;
 			const std::wstring text = buffer.substr(spaceAfterColonOffset, buffer.length() - spaceAfterColonOffset);
 
-			if (FLHookConfig::i()->userCommands.userCmdIgnore && ((clientTo & 0xFFFF) != 0))
-			{ // check ignores
-				for (const auto& ci : ClientInfo[client].lstIgnore)
-				{
-					if (HAS_FLAG(ci, L"p") && (clientTo & 0x10000))
-						continue; // no privchat
-					else if (!HAS_FLAG(ci, L"i") && !(ToLower(sender).compare(ToLower(ci.character))))
-						return; // ignored
-					else if (HAS_FLAG(ci, L"i") && (ToLower(sender).find(ToLower(ci.character)) != -1))
-						return; // ignored
-				}
-			}
+			const bool isSpecialChat = clientTo & 0x10000; // universe, system, local or group
+			if ((clientTo & 0xFFFF) != 0 && Hk::Message::IsIgnored(client, sender, !isSpecialChat))
+				return;
 
-			uchar format = 0x00;
-			if (FLHookConfig::i()->userCommands.userCmdSetChatFont)
-			{
-				// adjust chat size
-				switch (ClientInfo[client].chatSize)
-				{
-					case CS_SMALL:
-						format = 0x90;
-						break;
-
-					case CS_BIG:
-						format = 0x10;
-						break;
-
-					default:
-						format = 0x00;
-						break;
-				}
-
-				// adjust chat style
-				switch (ClientInfo[client].chatStyle)
-				{
-					case CST_BOLD:
-						format += 0x01;
-						break;
-
-					case CST_ITALIC:
-						format += 0x02;
-						break;
-
-					case CST_UNDERLINE:
-						format += 0x04;
-						break;
-
-					default:
-						format += 0x00;
-						break;
-				}
-			}
-
-			wchar_t formatBuf[8];
-			swprintf_s(formatBuf, L"%02X", (long)format);
-			std::wstring traDataFormat = formatBuf;
+			const std::wstring traDataFormat = Hk::Message::GetChatFormat(client);
 			std::wstring traDataColor;
 			std::wstring traDataSenderColor = L"FFFFFF";
 			if (CoreGlobals::c()->messagePrivate)
@@ -98,10 +38,8 @@ void __stdcall SendChat(ClientId client, ClientId clientTo, uint size, void* rdl
 				traDataSenderColor = L"00FF00";
 				traDataColor = L"FFFFFF"; // universe chat color
 			}
-			else if (clientTo == 0x10000)
-				traDataColor = L"FFFFFF"; // universe chat color
-			else if (clientTo == 0)
-				traDataColor = L"FFFFFF"; // console
+			else if (clientTo == 0x10000 || clientTo == 0)
+				traDataColor = L"FFFFFF"; // universe chat color, also for the console
 			else if (clientTo == 0x10003)
 				traDataColor = L"FF7BFF"; // group chat
 			else if (clientTo == 0x10002)

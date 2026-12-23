@@ -181,6 +181,8 @@ namespace Hk
 
 	namespace Message
 	{
+		//! The text of a chat packet, as the hooks SubmitChat and SendChat get it
+		DLL std::wstring ReadChatText(const void* rdl, uint size);
 		DLL cpp::result<void, Error> Msg(const std::variant<uint, std::wstring>& player, const std::wstring& wscMessage);
 		DLL cpp::result<void, Error> MsgS(const std::variant<std::wstring, uint>& system, const std::wstring& wscMessage);
 		DLL cpp::result<void, Error> MsgU(const std::wstring& wscMessage);

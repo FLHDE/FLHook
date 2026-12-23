@@ -5,17 +5,6 @@ namespace IServerImplHook
 	CInGame g_Admin;
 	const std::unique_ptr<SubmitData> chatData = std::make_unique<SubmitData>();
 
-	static std::wstring ExtractText(ulong size, void const* rdlReader)
-	{
-		BinaryRDLReader rdl;
-		std::wstring text;
-		text.resize(size);
-		uint length;
-		rdl.extract_text_from_buffer((unsigned short*)text.data(), text.size(), length, (const char*)rdlReader, size);
-		std::erase(text, '\0');
-		return text;
-	}
-
 	// Shows a player the command that they typed
 	static void EchoCommand(ClientId client, const std::wstring& text)
 	{
@@ -127,7 +116,7 @@ namespace IServerImplHook
 			else
 				chatData->characterName = L"";
 
-			const std::wstring text = ExtractText(size, rdlReader);
+			const std::wstring text = Hk::Message::ReadChatText(rdlReader, size);
 
 			// if this is a message in system chat then convert it to local unless
 			// explicitly overriden by the player using /s.
