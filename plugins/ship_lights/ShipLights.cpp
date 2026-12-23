@@ -281,7 +281,7 @@ namespace Plugins::ShipLights
 		for (const auto& hardPointIdString : hardPointIds)
 		{
 			const auto hardPointId = ToUInt(hardPointIdString) - 1;
-			if (hardPointId > lights.size())
+			if (hardPointId >= lights.size())
 			{
 				PrintUserCmdText(client, L"Error: Invalid light point");
 				return;
