@@ -143,11 +143,12 @@ namespace Plugins::MiscCommands
 		auto motion = Hk::Solar::GetMotion(playerInfo.value().ship);
 		if (motion.has_error())
 		{
-			Console::ConWarn(wstos(Hk::Err::ErrGetText(motion.error())));
+			PrintUserCmdText(client, Hk::Err::ErrGetText(motion.error()));
+			return;
 		}
 		const auto& [dir1, dir2] = motion.value();
 
-		if (dir1.x > 5 || dir1.y > 5 || dir1.z > 5)
+		if (std::abs(dir1.x) > 5 || std::abs(dir1.y) > 5 || std::abs(dir1.z) > 5)
 		{
 			PrintUserCmdText(client, L"ERR Ship is moving");
 			return;
