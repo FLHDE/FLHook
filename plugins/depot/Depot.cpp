@@ -49,6 +49,48 @@ namespace Plugins::Depot
 		CreateSqlTables();
 	}
 
+	/** @ingroup Depot
+	 * @brief The items that a player can store. Their order gives them the numbers that /depot list shows and /depot store expects.
+	 */
+	std::vector<CARGO_INFO> GetStorableItems(uint client)
+	{
+		int _;
+		const auto cargo = Hk::Player::EnumCargo(client, _);
+
+		std::vector<CARGO_INFO> items;
+		for (const auto& info : cargo.value())
+		{
+			// Mission items are left out, because they would be ordinary items after they have been withdrawn.
+			if (info.bMounted || info.bMission || info.fStatus < 1.f)
+				continue;
+
+			items.emplace_back(info);
+		}
+		return items;
+	}
+
+	/** @ingroup Depot
+	 * @brief How many of an item a ship may have on board. Nanobots, shield batteries and ammo take up no cargo space, and the server accepts
+	 * any amount of them when it adds cargo, so without this a player could withdraw thousands at once.
+	 */
+	int64 GetItemLimit(uint client, const Archetype::Equipment* item)
+	{
+		const auto* ship = Archetype::GetShip(Players[client].shipArchetype);
+		switch (item->get_class_type())
+		{
+			case Archetype::REPAIR_KIT:
+				return ship ? ship->iMaxNanobots : 0;
+			case Archetype::SHIELD_BATTERY:
+				return ship ? ship->iMaxShieldBats : 0;
+			case Archetype::MUNITION:
+			case Archetype::MINE:
+			case Archetype::COUNTER_MEASURE:
+				return MAX_PLAYER_AMMO;
+			default:
+				return std::numeric_limits<int64>::max();
+		}
+	}
+
 	void UserCmdStoreItem(uint client, const std::wstring& param, uint base)
 	{
 		// This is a generated number to allow players to select the item they want to store.
@@ -60,25 +102,15 @@ namespace Plugins::Depot
 			return;
 		}
 
-		int _;
-		const auto cargo = Hk::Player::EnumCargo(client, _);
-		std::vector<CARGO_INFO> filteredCargo;
-		for (auto& info : cargo.value())
-		{
-			if (info.bMounted || info.fStatus < 1.f)
-				continue;
-
-			filteredCargo.emplace_back(info);
-		}
-
+		const auto items = GetStorableItems(client);
 		const uint itemCount = std::max(1u, ToUInt(GetParam(param, ' ', 2)));
 
-		if (databaseItemId > filteredCargo.size())
+		if (databaseItemId > items.size())
 		{
 			PrintUserCmdText(client, L"Error Invalid Item Number");
 			return;
 		}
-		const auto& item = filteredCargo[databaseItemId - 1];
+		const auto& item = items[databaseItemId - 1];
 		if (itemCount > static_cast<uint>(item.iCount))
 		{
 			PrintUserCmdText(client, L"Error Invalid Item Quantity");
@@ -97,13 +129,14 @@ namespace Plugins::Depot
 			return;
 		}
 
-		Hk::Player::RemoveCash(client, global->config.costPerStackStore);
-		Hk::Player::RemoveCargo(client, item.iId, itemCount);
-
 		const auto account = Hk::Client::GetAccountByClientID(client);
 		const auto sqlBaseId = GetOrAddBase(base);
 		const auto sqlPlayerId = GetOrAddPlayer(sqlBaseId, account);
 		const auto depotItem = GetOrAddItem(item.iArchId, sqlPlayerId, itemCount);
+
+		// Only after the database has been updated, so that nothing is lost if that fails.
+		Hk::Player::RemoveCash(client, global->config.costPerStackStore);
+		Hk::Player::RemoveCargo(client, item.iId, itemCount);
 
 		PrintUserCmdText(client, std::format(L"Successfully stored {} item(s) for a total of {}", itemCount, depotItem.quantity, depotItem.id));
 
@@ -112,15 +145,9 @@ namespace Plugins::Depot
 
 	void UserCmdGetItems(uint client, [[maybe_unused]] const std::wstring& param, [[maybe_unused]] uint base)
 	{
-		int _;
-		const auto cargo = Hk::Player::EnumCargo(client, _);
-
 		int index = 0;
-		for (const auto& info : cargo.value())
+		for (const auto& info : GetStorableItems(client))
 		{
-			if (info.bMounted || info.fStatus < 1.f)
-				continue;
-
 			const auto* equip = Archetype::GetEquipment(info.iArchId);
 			index++;
 			PrintUserCmdText(client, std::format(L"{}) {} x{}", index, Hk::Message::GetWStringFromIdS(equip->iIdsName), info.iCount));
@@ -193,12 +220,12 @@ namespace Plugins::Depot
 		int remainingCargo;
 		const auto cargo = Hk::Player::EnumCargo(client, remainingCargo);
 
-		const int itemCount = std::max(1, ToInt(GetParam(param, ' ', 2)));
+		const int requestedCount = std::max(1, ToInt(GetParam(param, ' ', 2)));
 
 		if (const uint cash = Hk::Player::GetCash(client).value(); cash < global->config.costPerStackWithdraw)
 		{
 			PrintUserCmdText(
-			    client, std::format(L"Not enough credits. The fee for storing items at this station is {} credits.", global->config.costPerStackWithdraw));
+			    client, std::format(L"Not enough credits. The fee for withdrawing items at this station is {} credits.", global->config.costPerStackWithdraw));
 			return;
 		}
 
@@ -223,6 +250,22 @@ namespace Plugins::Depot
 			return;
 		}
 
+		const int64 itemCount = std::min<int64>(requestedCount, depotItem.quantity);
+
+		int64 carriedCount = 0;
+		for (const auto& info : cargo.value())
+		{
+			if (info.iArchId == depotItem.equipArchId && !info.bMounted)
+				carriedCount += info.iCount;
+		}
+
+		if (const int64 limit = GetItemLimit(client, itemArch); itemCount > limit - carriedCount)
+		{
+			PrintUserCmdText(
+			    client, std::format(L"Withdraw request denied. Your ship can only carry {} of this item, and has {} on board.", limit, carriedCount));
+			return;
+		}
+
 		if (itemArch->fVolume * static_cast<float>(itemCount) > std::floor(remainingCargo))
 		{
 			PrintUserCmdText(client, L"Withdraw request denied. Your ship cannot accomodate cargo of this size");
@@ -237,7 +280,12 @@ namespace Plugins::Depot
 			return;
 		}
 
-		Hk::Player::AddCargo(client, depotItem.equipArchId, static_cast<int>(withdrawnQuantity), false);
+		if (Hk::Player::AddCargo(client, depotItem.equipArchId, static_cast<int>(withdrawnQuantity), false).has_error())
+		{
+			GetOrAddItem(depotItem.equipArchId, sqlPlayerId, withdrawnQuantity);
+			PrintUserCmdText(client, L"Internal server error. The item could not be withdrawn and is still in the depot.");
+			return;
+		}
 		Hk::Player::RemoveCash(client, global->config.costPerStackWithdraw);
 
 		Hk::Player::SaveChar(client);
