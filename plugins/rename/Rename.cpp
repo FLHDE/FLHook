@@ -52,6 +52,14 @@ namespace Plugins::Rename
 		Serializer::SaveToJson(global->tagList);
 	}
 
+	//! Stops the character from being created, and sends the list of characters again so that the client does not wait for the new one.
+	bool RefuseNewCharacter(ClientId client)
+	{
+		global->returnCode = ReturnCode::SkipAll;
+		Server.CharacterInfoReq(client, true);
+		return true;
+	}
+
 	bool CreateNewCharacter(SCreateCharacterInfo const& si, ClientId& client)
 	{
 		if (global->config->enableTagProtection)
@@ -59,17 +67,11 @@ namespace Plugins::Rename
 			// If this ship name starts with a restricted tag then the ship may only be created using rename and the faction password
 			const std::wstring charName(si.wszCharname);
 			if (const auto& tag = global->tagList.FindTagOfCharacter(charName); tag != global->tagList.tags.end() && !tag->renamePassword.empty())
-			{
-				Server.CharacterInfoReq(client, true);
-				return true;
-			}
+				return RefuseNewCharacter(client);
 
 			// If this ship name is too short, reject the request
 			if (charName.size() < MinCharacterNameLength + 1)
-			{
-				Server.CharacterInfoReq(client, true);
-				return true;
-			}
+				return RefuseNewCharacter(client);
 		}
 
 		if (global->config->asciiCharNameOnly)
@@ -78,7 +80,7 @@ namespace Plugins::Rename
 			for (const wchar_t ch : charname)
 			{
 				if (ch & 0xFF80)
-					return true;
+					return RefuseNewCharacter(client);
 			}
 		}
 
