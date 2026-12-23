@@ -103,7 +103,7 @@ void Naked__DisconnectPacketSent();
 void TimerTempBanCheck();
 void TimerCheckKick();
 void TimerNPCAndF1Check();
-void ThreadResolver();
+DWORD WINAPI ThreadResolver(LPVOID);
 void TimerCheckResolveResults();
 
 void BaseDestroyed(uint objectId, ClientId clientBy);

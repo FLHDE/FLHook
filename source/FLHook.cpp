@@ -106,7 +106,7 @@ LPTOP_LEVEL_EXCEPTION_FILTER WINAPI Cb_SetUnhandledExceptionFilter(LPTOP_LEVEL_E
 thread that reads console input
 **************************************************************************************************************/
 
-void __stdcall ReadConsoleEvents()
+DWORD WINAPI ReadConsoleEvents(LPVOID /*unused*/)
 {
 	while (true)
 	{
@@ -119,6 +119,8 @@ void __stdcall ReadConsoleEvents()
 			consoleCommands.push_back(Trim(stows(cmd)));
 			LeaveCriticalSection(&cs);
 		}
+		else
+			Sleep(1000); // there is no console, for example because the server runs in the background in Wine
 	}
 }
 
@@ -199,8 +201,7 @@ void FLHookInit_Pre()
 		if (!(hModServer = GetModuleHandle("server")))
 			throw std::runtime_error("server.dll not loaded");
 
-		DWORD id = 0;
-		hConsoleThread = CreateThread(nullptr, 0, reinterpret_cast<LPTHREAD_START_ROUTINE>(ReadConsoleEvents), nullptr, 0, &id);
+		hConsoleThread = CreateThread(nullptr, 0, ReadConsoleEvents, nullptr, 0, nullptr);
 		PluginManager::i();
 
 		CheckCommands("FLHook", corePlayerCommands, &AdminConsole);
@@ -331,7 +332,7 @@ bool FLHookInit()
 shutdown
 **************************************************************************************************************/
 
-void FLHookUnload()
+DWORD WINAPI FLHookUnload(LPVOID /*unused*/)
 {
 	// bad but working..
 	Sleep(1000);
@@ -388,9 +389,7 @@ void FLHookShutdown()
 	AddLog(LogType::Normal, LogLevel::Err, "-------------------");
 
 	// unload rest
-	DWORD id = 0;
-	DWORD dwParam = 0;
-	CreateThread(nullptr, 0, (LPTHREAD_START_ROUTINE)FLHookUnload, &dwParam, 0, &id);
+	CreateThread(nullptr, 0, FLHookUnload, nullptr, 0, nullptr);
 }
 
 /**************************************************************************************************************

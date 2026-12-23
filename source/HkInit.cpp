@@ -261,9 +261,7 @@ bool InitHookExports()
 {
 	// init critial sections
 	InitializeCriticalSection(&csIPResolve);
-	DWORD dwId = 0;
-	DWORD dwParam[34]; // else release version crashes, dont ask me why...
-	hThreadResolver = CreateThread(nullptr, 0, (LPTHREAD_START_ROUTINE)ThreadResolver, &dwParam, 0, &dwId);
+	hThreadResolver = CreateThread(nullptr, 0, ThreadResolver, nullptr, 0, nullptr);
 
 	GetShipInspect = (_GetShipInspect)SRV_ADDR(ADDR_SRV_GETINSPECT);
 

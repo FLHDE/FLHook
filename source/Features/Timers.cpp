@@ -165,7 +165,7 @@ std::list<RESOLVE_IP> g_lstResolveIPs;
 std::list<RESOLVE_IP> g_lstResolveIPsResult;
 HANDLE hThreadResolver;
 
-void ThreadResolver()
+DWORD WINAPI ThreadResolver(LPVOID /*unused*/)
 {
 	TRY_HOOK
 	{
@@ -182,10 +182,8 @@ void ThreadResolver()
 				InetPtonW(AF_INET, ip.wscIP.c_str(), &addr.sin_addr);
 
 				wchar_t hostbuf[255];
-				GetNameInfoW(
-				    reinterpret_cast<const SOCKADDR*>(&addr), sizeof(addr), hostbuf, std::size(hostbuf), nullptr, 0, 0);
-
-				ip.wscHostname = hostbuf;
+				if (GetNameInfoW(reinterpret_cast<const SOCKADDR*>(&addr), sizeof(addr), hostbuf, std::size(hostbuf), nullptr, 0, 0) == 0)
+					ip.wscHostname = hostbuf;
 			}
 
 			EnterCriticalSection(&csIPResolve);
@@ -200,6 +198,8 @@ void ThreadResolver()
 		}
 	}
 	CATCH_HOOK({})
+
+	return 0;
 }
 
 /**************************************************************************************************************
