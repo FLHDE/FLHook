@@ -109,14 +109,17 @@ namespace Plugins::KillTracker
 				    dmg->get_cause() == DamageCause::Unknown ? ClientInfo[client].dmgLast.get_inflictor_id() : dmg->get_inflictor_id());
 				const auto victimId = Hk::Client::GetClientIdByShip(cShip->get_id());
 
-				if (killerId.has_value() && victimId.has_value() && killerId.value() != client)
+				if (victimId.has_error())
+					return;
+
+				if (killerId.has_error()) // The player was not killed by another player
+				{
+					TrackKillStreaks(*victimId);
+				}
+				else if (killerId.value() != client)
 				{
 					Hk::Player::IncrementPvpKills(killerId.value());
 					TrackKillStreaks(*victimId, *killerId);
-				}
-				else if (victimId.has_value() && killerId.value() != client)
-				{
-					TrackKillStreaks(*victimId);
 				}
 			}
 		}
@@ -144,8 +147,8 @@ namespace Plugins::KillTracker
 	 */
 	void clearDamageTaken(ClientId& victim)
 	{
-		for (auto& damageEntry : global->damageArray[victim])
-			damageEntry = 0.0f;
+		for (auto& damageDealt : global->damageArray)
+			damageDealt[victim] = 0.0f;
 	}
 
 	/** @ingroup KillTracker
@@ -153,8 +156,7 @@ namespace Plugins::KillTracker
 	 */
 	void clearDamageDone(ClientId& inflictor)
 	{
-		for (int i = 1; i < MaxClientId + 1; i++)
-			global->damageArray[i][inflictor] = 0.0f;
+		global->damageArray[inflictor].fill(0.0f);
 	}
 
 	/** @ingroup KillTracker
@@ -178,29 +180,28 @@ namespace Plugins::KillTracker
 				}
 			}
 			clearDamageTaken(clientVictim);
-			if (totalDamageTaken == 0.0f || greatestInflictorId == 0)
-				return;
-			std::wstring victimName = Hk::Client::GetCharacterNameByID(clientVictim).value();
-			std::wstring greatestInflictorName = Hk::Client::GetCharacterNameByID(greatestInflictorId).value();
-			auto damage = static_cast<uint>(ceil((greatestDamageDealt / totalDamageTaken) * 100));
-			std::wstring greatestDamageMessage =
-			    std::vformat(global->config->deathDamageTemplate, std::make_wformat_args(victimName, greatestInflictorName, damage));
+			if (greatestInflictorId)
+			{
+				std::wstring victimName = Hk::Client::GetCharacterNameByID(clientVictim).value();
+				std::wstring greatestInflictorName = Hk::Client::GetCharacterNameByID(greatestInflictorId).value();
+				auto damage = static_cast<uint>(ceil((greatestDamageDealt / totalDamageTaken) * 100));
+				std::wstring greatestDamageMessage =
+				    std::vformat(global->config->deathDamageTemplate, std::make_wformat_args(victimName, greatestInflictorName, damage));
 
-			greatestDamageMessage = Hk::Message::FormatMsg(MessageColor::Orange, MessageFormat::Normal, greatestDamageMessage);
-			Hk::Message::FMsgS(system, greatestDamageMessage);
+				greatestDamageMessage = Hk::Message::FormatMsg(MessageColor::Orange, MessageFormat::Normal, greatestDamageMessage);
+				Hk::Message::FMsgS(system, greatestDamageMessage);
+			}
 		}
+
+		if (clientKiller == clientVictim) // Self-destruction does not count as a kill
+			return;
 
 		// Messages relating to kill streaks
 		if (!global->killStreakTemplates.empty() && clientVictim && clientKiller)
 		{
 			std::wstring killerName = Hk::Client::GetCharacterNameByID(clientKiller).value();
 			std::wstring victimName = Hk::Client::GetCharacterNameByID(clientVictim).value();
-			uint numKills;
-
-			if (global->killStreaks.contains(clientKiller))
-			{
-				numKills = global->killStreaks[clientKiller];
-			}
+			uint numKills = global->killStreaks[clientKiller];
 
 			const auto templateMessage = global->killStreakTemplates.find(numKills);
 			if (templateMessage != global->killStreakTemplates.end())
