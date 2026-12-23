@@ -3,32 +3,6 @@
 #include <span>
 
 #ifndef DISABLE_EXTENDED_EXCEPTION_LOGGING
-	#include <psapi.h>
-
-HMODULE GetModuleAddr(uint iAddr)
-{
-	HMODULE hModArr[1024];
-	DWORD iArrSizeNeeded = 0;
-	HANDLE hProcess = GetCurrentProcess();
-	if (EnumProcessModules(hProcess, hModArr, sizeof(hModArr), &iArrSizeNeeded))
-	{
-		iArrSizeNeeded = std::min<DWORD>(iArrSizeNeeded, sizeof(hModArr));
-		iArrSizeNeeded /= sizeof(HMODULE);
-		for (uint i = 0; i < iArrSizeNeeded; i++)
-		{
-			MODULEINFO mi;
-			if (GetModuleInformation(hProcess, hModArr[i], &mi, sizeof(mi)))
-			{
-				if (((uint)mi.lpBaseOfDll) < iAddr && (uint)mi.lpBaseOfDll + (uint)mi.SizeOfImage > iAddr)
-				{
-					return hModArr[i];
-				}
-			}
-		}
-	}
-	return nullptr;
-}
-
 	#include "dbghelp.h"
 
 	#include <cstring>
@@ -87,9 +61,6 @@ void WriteMiniDump(SEHException* ex)
 	}
 }
 
-	#include <io.h>
-	#include <shlwapi.h>
-
 struct CodeLocation
 {
 	uint offset = 0;
@@ -98,7 +69,8 @@ struct CodeLocation
 
 static CodeLocation GetCodeLocation(uint address)
 {
-	const HMODULE module = GetModuleAddr(address);
+	HMODULE module = nullptr;
+	GetModuleHandleEx(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<const char*>(address), &module);
 	if (!module)
 		return {};
 

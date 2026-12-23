@@ -136,7 +136,7 @@ target_link_libraries(FLHook
 	PUBLIC
 		FLCoreCommon FLCoreDACom FLCoreDALib FLCoreFLServerEXE FLCoreRemoteClient FLCoreServer
 		magic_enum::magic_enum nlohmann_json::nlohmann_json spdlog::spdlog SQLiteCpp
-	PRIVATE ws2_32 psapi dbghelp user32)
+	PRIVATE ws2_32 user32)
 
 # /EHa lets catch (...) also catch access violations, which FLHook relies on to survive crashes in FLServer.
 target_compile_options(FLHook PRIVATE /EHa /Oi $<$<CONFIG:Release>:/GL>)
