@@ -375,7 +375,7 @@ BOOL WINAPI DllMain([[maybe_unused]] const HINSTANCE& hinstDLL, [[maybe_unused]]
 // Functions to hook
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
-	pi->name("depot");
+	pi->name("Depot");
 	pi->shortName("depot");
 	pi->mayUnload(true);
 	pi->returnCode(&global->returnCode);

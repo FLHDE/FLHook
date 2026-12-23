@@ -176,9 +176,3 @@ foreach(plugin IN LISTS plugins)
 		PDB_OUTPUT_DIRECTORY "${dist}/plugins")
 	copy_to_server(${plugin} plugins)
 endforeach()
-
-# These DLLs have never been named after their folder, and servers have the names in their configuration.
-set_target_properties(death_penalty PROPERTIES OUTPUT_NAME deathpenalty)
-set_target_properties(loot_tables PROPERTIES OUTPUT_NAME loottables)
-set_target_properties(npc_control PROPERTIES OUTPUT_NAME npc)
-set_target_properties(solar_control PROPERTIES OUTPUT_NAME solar)

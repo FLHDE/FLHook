@@ -308,7 +308,7 @@ DefaultDllMainSettings(LoadSettings);
 // Functions to hook
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
-	pi->name("IP Ban Plugin");
+	pi->name("IP Ban");
 	pi->shortName("ip_ban");
 	pi->mayUnload(true);
 	pi->returnCode(&global->returncode);

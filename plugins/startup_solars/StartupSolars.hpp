@@ -12,9 +12,9 @@ namespace Plugins::StartupSolars
 	//! Additional data for formations to spawn from solarFamilies
 	struct SolarFormation final : Reflectable
 	{
-		//! The formation name from solar.json to use
+		//! The formation name from solar_control.json to use
 		std::wstring formation;
-		//! NPCs from npc.json and the number to spawn
+		//! NPCs from npc_control.json and the number to spawn
 		std::map<std::wstring, int> npcs;
 		//! The weight for this formation to spawn within the SolarFamily
 		int spawnWeight = 0;
@@ -54,7 +54,7 @@ namespace Plugins::StartupSolars
 	{
 		std::unique_ptr<Config> config = nullptr;
 		ReturnCode returnCode = ReturnCode::Default;
-		Plugins::Npc::NpcCommunicator* npcCommunicator = nullptr;
+		Plugins::NPCControl::NpcCommunicator* npcCommunicator = nullptr;
 		Plugins::SolarControl::SolarCommunicator* solarCommunicator = nullptr;
 		bool pluginActive = true;
 		bool firstRun = true;

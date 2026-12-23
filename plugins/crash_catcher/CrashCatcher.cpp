@@ -636,7 +636,7 @@ BOOL WINAPI DllMain([[maybe_unused]] HINSTANCE hinstDLL, DWORD fdwReason, [[mayb
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Crash Catcher");
-	pi->shortName("CrashCatcher");
+	pi->shortName("crash_catcher");
 	pi->mayUnload(true);
 	pi->timers(&timers);
 	pi->returnCode(&global->returncode);

@@ -52,7 +52,7 @@ namespace Plugins::SolarControl
 		std::map<std::string, std::string> baseRedirects = {{"li01_01_base", "li01_02_base"}};
 		std::map<uint, uint> hashedBaseRedirects;
 		//! The config file we load out of
-		std::string File() override { return "config/solar.json"; }
+		std::string File() override { return "config/solar_control.json"; }
 		std::map<std::wstring, SolarArchFormation> solarArchFormations;
 		//! How close, in metres, a player must be to an airlock for selecting it to dock them
 		float airlockDockRange = 1000.0f;

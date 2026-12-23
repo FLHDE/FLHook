@@ -206,7 +206,7 @@ DefaultDllMainSettings(LoadSettings);
 // Functions to hook
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
-	pi->name("Wardrobe Plugin");
+	pi->name("Wardrobe");
 	pi->shortName("wardrobe");
 	pi->mayUnload(true);
 	pi->commands(&commands);

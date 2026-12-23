@@ -72,7 +72,7 @@
 
 #include "NPCControl.h"
 
-namespace Plugins::Npc
+namespace Plugins::NPCControl
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
@@ -695,9 +695,9 @@ namespace Plugins::Npc
 	{
 		this->CreateNpc = CreateNPC;
 	}
-} // namespace Plugins::Npc
+} // namespace Plugins::NPCControl
 
-using namespace Plugins::Npc;
+using namespace Plugins::NPCControl;
 
 DefaultDllMainSettings(AfterStartup);
 
@@ -709,7 +709,7 @@ REFL_AUTO(type(Config), field(npcInfo), field(fleetInfo), field(startupNpcs), fi
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name(NpcCommunicator::pluginName);
-	pi->shortName("npc");
+	pi->shortName("npc_control");
 	pi->mayUnload(true);
 	pi->returnCode(&global->returnCode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);

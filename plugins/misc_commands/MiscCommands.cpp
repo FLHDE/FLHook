@@ -394,7 +394,7 @@ DefaultDllMainSettings(LoadSettings);
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Misc Commands");
-	pi->shortName("MiscCommands");
+	pi->shortName("misc_commands");
 	pi->mayUnload(true);
 	pi->commands(&commands);
 	pi->timers(&timers);

@@ -6,7 +6,7 @@
 #include <spdlog/sinks/basic_file_sink.h>
 #include <random>
 
-namespace Plugins::Npc
+namespace Plugins::NPCControl
 {
 	//! A struct that represents an npc that can be spawned
 	struct Npc final : Reflectable
@@ -57,7 +57,7 @@ namespace Plugins::Npc
 		//! Vector containing Infocard Ids used for naming npcs
 		std::vector<uint> npcInfocardIds {197808};
 		//! The config file we load out of
-		std::string File() override { return "config/npc.json"; }
+		std::string File() override { return "config/npc_control.json"; }
 	};
 
 	//! Communicator class for this plugin. This is used by other plugins
@@ -81,4 +81,4 @@ namespace Plugins::Npc
 		uint dockNpc = 0;
 		NpcCommunicator* communicator = nullptr;
 	};
-} // namespace Plugins::Npc
+} // namespace Plugins::NPCControl

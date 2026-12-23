@@ -127,7 +127,7 @@ namespace Plugins::StartupSolars
 
 		// Set the npcCommunicator and solarCommunicator interfaces and check if they are availlable
 		global->npcCommunicator =
-		    static_cast<Plugins::Npc::NpcCommunicator*>(PluginCommunicator::ImportPluginCommunicator(Plugins::Npc::NpcCommunicator::pluginName));
+		    static_cast<Plugins::NPCControl::NpcCommunicator*>(PluginCommunicator::ImportPluginCommunicator(Plugins::NPCControl::NpcCommunicator::pluginName));
 
 		global->solarCommunicator = static_cast<Plugins::SolarControl::SolarCommunicator*>(
 		    PluginCommunicator::ImportPluginCommunicator(Plugins::SolarControl::SolarCommunicator::pluginName));
@@ -135,13 +135,13 @@ namespace Plugins::StartupSolars
 		// Prevent the plugin from progressing further and disable all functions if either interface is not found.
 		if (!global->npcCommunicator)
 		{
-			Console::ConErr(std::format("npc.dll not found. The plugin is required for this module to function."));
+			Console::ConErr(std::format("npc_control.dll not found. The plugin is required for this module to function."));
 			global->pluginActive = false;
 		}
 
 		if (!global->solarCommunicator)
 		{
-			Console::ConErr(std::format("solar.dll not found. The plugin is required for this module to function."));
+			Console::ConErr(std::format("solar_control.dll not found. The plugin is required for this module to function."));
 			global->pluginActive = false;
 		}
 

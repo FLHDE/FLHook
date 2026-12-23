@@ -14,7 +14,7 @@ namespace Plugins::DeathPenalty
 	//! Configurable fields for this plugin
 	struct Config final : Reflectable
 	{
-		std::string File() override { return "config/deathpenalty.json"; }
+		std::string File() override { return "config/death_penalty.json"; }
 
 		// Reflectable fields
 		//! Percentage of player's worth deducted upon death, where 1.0f stands for all of his worth.

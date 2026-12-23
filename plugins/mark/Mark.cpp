@@ -216,7 +216,7 @@ DefaultDllMainSettings(LoadSettings);
 
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
-	pi->name("Mark plugin");
+	pi->name("Mark");
 	pi->shortName("mark");
 	pi->mayUnload(false);
 	pi->commands(&commands);

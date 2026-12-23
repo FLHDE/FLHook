@@ -17,7 +17,7 @@ namespace Plugins::KillTracker
 	//! Configurable fields for this plugin
 	struct Config final : Reflectable
 	{
-		std::string File() override { return "config/killtracker.json"; }
+		std::string File() override { return "config/kill_tracker.json"; }
 
 		// Reflectable fields
 		//! If enabled, lists all NPC ship types killed, along with kill counts.

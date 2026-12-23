@@ -46,7 +46,7 @@ namespace Plugins::SystemSensor
 
 	struct Config final : Reflectable
 	{
-		std::string File() override { return "config/systemSensor.json"; }
+		std::string File() override { return "config/system_sensor.json"; }
 
 		std::vector<ReflectableSensor> sensors;
 	};

@@ -265,7 +265,7 @@ DefaultDllMainSettings(LoadSettings);
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Purchase Restrictions");
-	pi->shortName("PurchaseRestrictions");
+	pi->shortName("purchase_restrictions");
 	pi->mayUnload(true);
 	pi->returnCode(&global->returnCode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);

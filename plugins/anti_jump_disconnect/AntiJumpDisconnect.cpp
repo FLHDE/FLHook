@@ -97,7 +97,7 @@ DefaultDllMain();
 
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
-	pi->name("Anti Jump Disconnect Plugin by Cannon");
+	pi->name("Anti Jump Disconnect");
 	pi->shortName("anti_jump_disconnect");
 	pi->mayUnload(true);
 	pi->returnCode(&global->returncode);

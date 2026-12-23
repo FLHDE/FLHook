@@ -327,7 +327,7 @@ DefaultDllMainSettings(LoadSettings);
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Kill Tracker");
-	pi->shortName("killtracker");
+	pi->shortName("kill_tracker");
 	pi->mayUnload(true);
 	pi->commands(&commands);
 	pi->returnCode(&global->returncode);

@@ -28,7 +28,7 @@ namespace Plugins::LootTables
 	struct Config final : Reflectable
 	{
 		// What json file to use / write to
-		std::string File() override { return "config/loottables.json"; }
+		std::string File() override { return "config/loot_tables.json"; }
 
 		// Crate to use for loot
 		std::string lootDropContainer = "lootcrate_ast_loot_metal";
@@ -43,4 +43,4 @@ namespace Plugins::LootTables
 		std::unique_ptr<Config> config = nullptr;
 		ReturnCode returncode = ReturnCode::Default;
 	};
-} // namespace Plugins::Template
+} // namespace Plugins::LootTables

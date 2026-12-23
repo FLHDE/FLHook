@@ -692,7 +692,7 @@ const std::vector<Timer> timers = {{DailyTimerTick, 3600}};
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Daily Tasks");
-	pi->shortName("dailytasks");
+	pi->shortName("daily_tasks");
 	pi->mayUnload(true);
 	pi->commands(&commands);
 	pi->timers(&timers);

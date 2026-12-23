@@ -9,7 +9,7 @@ namespace Plugins::CrashCatcher
 	//! Config data for this plugin
 	struct Config final : Reflectable
 	{
-		std::string File() override { return "config/crashcatcher.json"; }
+		std::string File() override { return "config/crash_catcher.json"; }
 
 		//! Sets the maximum distance at which NPCs become visible as per scanner settings, a value of 0 will disable this override.
 		float npcVisibilityDistance = 6500.f;

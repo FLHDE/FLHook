@@ -133,7 +133,7 @@ DefaultDllMainSettings(LoadSettings);
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Loot Tables");
-	pi->shortName("loottables");
+	pi->shortName("loot_tables");
 	pi->mayUnload(true);
 	pi->returnCode(&global->returncode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);

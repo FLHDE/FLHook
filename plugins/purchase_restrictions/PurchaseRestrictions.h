@@ -8,7 +8,7 @@ namespace Plugins::PurchaseRestrictions
 	//! Config data for this plugin
 	struct Config : Reflectable
 	{
-		std::string File() override { return "config/purchaseRestrictions.json"; }
+		std::string File() override { return "config/purchase_restrictions.json"; }
 
 		//! Check whether a player is trying to buy items without the correct id
 		bool checkItemRestrictions = false;

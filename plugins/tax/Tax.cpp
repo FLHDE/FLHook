@@ -249,7 +249,7 @@ DefaultDllMainSettings(LoadSettings);
 
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
-	pi->name("tax");
+	pi->name("Tax");
 	pi->shortName("tax");
 	pi->mayUnload(true);
 	pi->commands(&commands);
