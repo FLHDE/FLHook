@@ -270,11 +270,11 @@ bool InitHookExports()
 	// install IServerImpl callbacks in remoteclient.dll
 	auto* pServer = reinterpret_cast<char*>(&Server);
 	memcpy(&pServer, pServer, 4);
-	for (uint i = 0; i < std::size(IServerImplEntries); i++)
+	for (auto& entry : IServerImplEntries)
 	{
-		char* pAddress = pServer + IServerImplEntries[i].dwRemoteAddress;
-		ReadProcMem(pAddress, &IServerImplEntries[i].fpOldProc, 4);
-		WriteProcMem(pAddress, &IServerImplEntries[i].fpProc, 4);
+		char* pAddress = pServer + entry.dwRemoteAddress;
+		ReadProcMem(pAddress, &entry.fpOldProc, 4);
+		WriteProcMem(pAddress, &entry.fpProc, 4);
 	}
 
 	// patch it
@@ -381,16 +381,10 @@ void UnloadHookExports()
 	char* pAddress = nullptr;
 
 	// uninstall IServerImpl callbacks in remoteclient.dll
-	char* pServer = (char*)&Server;
-	if (pServer)
-	{
-		memcpy(&pServer, pServer, 4);
-		for (uint i = 0; i < std::size(IServerImplEntries); i++)
-		{
-			void* pAddress = (void*)(pServer + IServerImplEntries[i].dwRemoteAddress);
-			WriteProcMem(pAddress, &IServerImplEntries[i].fpOldProc, 4);
-		}
-	}
+	auto* pServer = reinterpret_cast<char*>(&Server);
+	memcpy(&pServer, pServer, 4);
+	for (const auto& entry : IServerImplEntries)
+		WriteProcMem(pServer + entry.dwRemoteAddress, &entry.fpOldProc, 4);
 
 	// reset npc spawn setting
 	Hk::Admin::ChangeNPCSpawn(false);

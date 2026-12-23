@@ -87,7 +87,7 @@ namespace Hk::Solar
 			pub::GetBaseNickname(baseNickname, sizeof(baseNickname), baseinfo->baseId);
 
 			if (std::wstring basename = Hk::Message::GetWStringFromIdS(baseinfo->baseIdS);
-			    ToLower(stows(baseNickname)) == ToLower(targetBaseName) || ToLower(basename).find(ToLower(targetBaseName)) == 0)
+			    ToLower(stows(baseNickname)) == ToLower(targetBaseName) || ToLower(basename).starts_with(ToLower(targetBaseName)))
 			{
 				return baseinfo;
 			}

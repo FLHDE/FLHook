@@ -351,7 +351,7 @@ will_crash:
 		modContentAc = global->hModContentAC;
 	}
 
-	int Cb_C4800Hook(int* a1, int* a2, int* zone, double* a4, int a5, int a6)
+	int Cb_C4800Hook(const int* a1, const int* a2, const int* zone, const double* a4, int a5, int a6)
 	{
 		__try
 		{

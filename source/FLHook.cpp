@@ -193,7 +193,7 @@ void FLHookInit_Pre()
 		}
 
 		// Setup needed debug tools
-		DebugTools::i()->Init();
+		DebugTools::Init();
 
 		// get module handles
 		if (!(hModServer = GetModuleHandle("server")))

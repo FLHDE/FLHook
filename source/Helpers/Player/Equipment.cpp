@@ -230,7 +230,7 @@ namespace Hk::Player
 
 	cpp::result<void, Error> AddEquip(const std::variant<uint, std::wstring>& player, uint iGoodId, const std::string& scHardpoint, bool bMounted)
 	{
-		typedef bool(__stdcall * _AddCargoDocked)(uint iGoodId, CacheString * &hardpoint, int iNumItems, float fHealth, int bMounted, int bMission, uint iOne);
+		using _AddCargoDocked = bool(__stdcall*)(uint iGoodId, CacheString * &hardpoint, int iNumItems, float fHealth, int bMounted, int bMission, uint iOne);
 		static _AddCargoDocked AddCargoDocked = nullptr;
 		if (!AddCargoDocked)
 			AddCargoDocked = (_AddCargoDocked)((char*)hModServer + 0x6EFC0);

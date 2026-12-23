@@ -11,8 +11,7 @@ HMODULE GetModuleAddr(uint iAddr)
 	HANDLE hProcess = GetCurrentProcess();
 	if (EnumProcessModules(hProcess, hModArr, sizeof(hModArr), &iArrSizeNeeded))
 	{
-		if (iArrSizeNeeded > sizeof(hModArr))
-			iArrSizeNeeded = sizeof(hModArr);
+		iArrSizeNeeded = std::min<DWORD>(iArrSizeNeeded, sizeof(hModArr));
 		iArrSizeNeeded /= sizeof(HMODULE);
 		for (uint i = 0; i < iArrSizeNeeded; i++)
 		{
@@ -31,12 +30,7 @@ HMODULE GetModuleAddr(uint iAddr)
 
 	#include "dbghelp.h"
 
-	#include <string.h>
-
-// based on dbghelp.h
-typedef BOOL(WINAPI* MINIdUMPWRITEDUMP)(HANDLE hProcess, DWORD dwPid, HANDLE hFile, MINIDUMP_TYPE DumpType,
-    CONST PMINIDUMP_EXCEPTION_INFORMATION ExceptionParam, CONST PMINIDUMP_USER_STREAM_INFORMATION UserStreamParam,
-    CONST PMINIDUMP_CALLBACK_INFORMATION CallbackParam);
+	#include <cstring>
 
 void WriteMiniDump(SEHException* ex)
 {
@@ -44,7 +38,7 @@ void WriteMiniDump(SEHException* ex)
 	HMODULE hDll = ::LoadLibrary("DBGHELP.DLL");
 	if (hDll)
 	{
-		MINIdUMPWRITEDUMP pDump = (MINIdUMPWRITEDUMP)::GetProcAddress(hDll, "MiniDumpWriteDump");
+		auto* pDump = reinterpret_cast<decltype(&MiniDumpWriteDump)>(::GetProcAddress(hDll, "MiniDumpWriteDump"));
 		if (pDump)
 		{
 			// put the dump file in the flhook logs/debug directory

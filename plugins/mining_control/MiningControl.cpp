@@ -139,8 +139,7 @@ namespace Plugins::MiningControl
 		for (auto& [_, zoneBonus] : global->ZoneBonus)
 		{
 			zoneBonus.CurrentReserve += zoneBonus.RechargeRate;
-			if (zoneBonus.CurrentReserve > zoneBonus.MaxReserve)
-				zoneBonus.CurrentReserve = zoneBonus.MaxReserve;
+			zoneBonus.CurrentReserve = std::min(zoneBonus.CurrentReserve, zoneBonus.MaxReserve);
 
 			if (zoneBonus.Zone.empty())
 				continue;

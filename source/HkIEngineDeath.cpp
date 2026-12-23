@@ -27,10 +27,10 @@ void SendDeathMessage(const std::wstring& msg, uint systemId, ClientId clientVic
 	CallPluginsBefore(HookedCall::IEngine__SendDeathMessage, msg, systemId, clientVictim, clientKiller);
 
 	const auto& styles = FLHookConfig::i()->messages.msgStyle;
-	auto normal = EncodeDeathMessage(styles.deathMsgStyle, msg);
-	auto normalSmall = EncodeDeathMessage(SetSizeToSmall(styles.deathMsgStyle), msg);
-	auto sameSystem = EncodeDeathMessage(styles.deathMsgStyleSys, msg); // for players in the system where it happened
-	auto sameSystemSmall = EncodeDeathMessage(SetSizeToSmall(styles.deathMsgStyleSys), msg);
+	const auto normal = EncodeDeathMessage(styles.deathMsgStyle, msg);
+	const auto normalSmall = EncodeDeathMessage(SetSizeToSmall(styles.deathMsgStyle), msg);
+	const auto sameSystem = EncodeDeathMessage(styles.deathMsgStyleSys, msg); // for players in the system where it happened
+	const auto sameSystemSmall = EncodeDeathMessage(SetSizeToSmall(styles.deathMsgStyleSys), msg);
 	if (normal.empty() || normalSmall.empty() || sameSystem.empty() || sameSystemSmall.empty())
 		return;
 
@@ -50,7 +50,8 @@ void SendDeathMessage(const std::wstring& msg, uint systemId, ClientId clientVic
 			continue;
 
 		const bool isSmall = commands.userCmdSetDieMsgSize && ClientInfo[client].dieMsgSize == CS_SMALL;
-		auto& encoded = isInSystem || wanted == DIEMSG_SELF ? (isSmall ? sameSystemSmall : sameSystem) : (isSmall ? normalSmall : normal);
+		const auto& [usualSize, smallSize] = isInSystem || wanted == DIEMSG_SELF ? std::tie(sameSystem, sameSystemSmall) : std::tie(normal, normalSmall);
+		const auto& encoded = isSmall ? smallSize : usualSize;
 		Hk::Message::FMsgSendChat(client, encoded.data(), encoded.size());
 	}
 }

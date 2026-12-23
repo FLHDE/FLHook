@@ -29,7 +29,7 @@ namespace Hk::Ini
 
 	static PlayerData* CurrPlayer;
 	static void* Cb_UpdateFileOriginal;
-	int __stdcall Cb_UpdateFile(char* filename, wchar_t* savetime, int b)
+	int __stdcall Cb_UpdateFile(char* filename, const wchar_t* savetime, int b)
 	{
 		// Call the original save charfile function
 		int retv = 0;

@@ -166,7 +166,7 @@ namespace Hk::Client
 
 	cpp::result<const uint, Error> ResolveID(const std::wstring& character)
 	{
-		if (const std::wstring characterLower = ToLower(character); characterLower.find(L"id ") == 0)
+		if (const std::wstring characterLower = ToLower(character); characterLower.starts_with(L"id "))
 		{
 			uint iId = 0;
 			swscanf_s(characterLower.c_str(), L"id %u", &iId);
@@ -184,7 +184,7 @@ namespace Hk::Client
 	cpp::result<ClientId, Error> ResolveShortCut(const std::wstring& wscShortcut)
 	{
 		std::wstring wscShortcutLower = ToLower(wscShortcut);
-		if (wscShortcutLower.find(L"sc ") != 0)
+		if (!wscShortcutLower.starts_with(L"sc "))
 			return cpp::fail(Error::InvalidShortcutString);
 
 		wscShortcutLower = wscShortcutLower.substr(3);

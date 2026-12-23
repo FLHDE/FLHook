@@ -85,7 +85,7 @@ namespace Plugins::Chat
 	{
 		for (const auto& line : global->config->greetingBannerLines)
 		{
-			if (line.find(L"<TRA") == 0)
+			if (line.starts_with(L"<TRA"))
 				Hk::Message::FMsg(client, line);
 			else
 				PrintUserCmdText(client, line);
@@ -112,7 +112,7 @@ namespace Plugins::Chat
 			ClientId client = playerData->iOnlineId;
 			for (const auto& line : global->config->specialBannerLines)
 			{
-				if (line.find(L"<TRA") == 0)
+				if (line.starts_with(L"<TRA"))
 					Hk::Message::FMsg(client, line);
 				else
 					PrintUserCmdText(client, line);
@@ -137,7 +137,7 @@ namespace Plugins::Chat
 		{
 			ClientId client = playerData->iOnlineId;
 
-			if (global->config->standardBannerLines[curStandardBanner].find(L"<TRA") == 0)
+			if (global->config->standardBannerLines[curStandardBanner].starts_with(L"<TRA"))
 				Hk::Message::FMsg(client, global->config->standardBannerLines[curStandardBanner]);
 			else
 				PrintUserCmdText(client, global->config->standardBannerLines[curStandardBanner]);

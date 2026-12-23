@@ -4,7 +4,7 @@
 
 class DLL MailManager : public Singleton<MailManager>
 {
-	std::string GetCharacterName(const std::variant<uint, std::wstring>& character) const;
+	static std::string GetCharacterName(const std::variant<uint, std::wstring>& character);
 
   public:
 	struct MailItem
@@ -30,15 +30,14 @@ class DLL MailManager : public Singleton<MailManager>
 		MailIdNotFound
 	};
 
-	constexpr std::string GetErrorCode(ErrorTypes err) const
+	static std::string GetErrorCode(ErrorTypes err)
 	{
-		std::vector<std::string> errors = {"Invalid character name or client id",
+		constexpr std::array errors = {"Invalid character name or client id",
 		    "Subject cannot be longer than 32 characters.",
 		    "Author cannot be longer than 36 characters.",
 		    "Body cannot be longer than 255 characters.",
-		    "Mail id was not found."
-		};
-		return errors[(int)err];
+		    "Mail id was not found."};
+		return errors[static_cast<size_t>(err)];
 	}
 
   public:

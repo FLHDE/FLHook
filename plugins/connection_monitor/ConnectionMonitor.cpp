@@ -212,8 +212,7 @@ namespace Plugins::ConnectionMonitor
 			else
 				lossPercentage = 0.0;
 
-			if (lossPercentage > 100)
-				lossPercentage = 100;
+			lossPercentage = std::min<float>(lossPercentage, 100);
 
 			// add last loss to List lossList and put current value into lastLoss
 			con.lossList.push_front(con.lastLoss);
@@ -253,8 +252,7 @@ namespace Plugins::ConnectionMonitor
 			const auto timestampDiff = static_cast<uint>(timestamp - con.lastObjTimestamp);
 			auto diff = static_cast<int>(sqrt(pow(static_cast<long double>(static_cast<int>(timeDiff) - static_cast<int>(timestampDiff)), 2)));
 			diff -= CoreGlobals::c()->serverLoadInMs;
-			if (diff < 0)
-				diff = 0;
+			diff = std::max(diff, 0);
 
 			uint perc = 0;
 			if (timestampDiff != 0)

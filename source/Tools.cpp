@@ -157,10 +157,10 @@ std::wstring GetTimeString(bool bLocalTime)
 void ini_write_wstring(FILE* file, const std::string& parmname, const std::wstring& in)
 {
 	fprintf(file, "%s=", parmname.c_str());
-	for (int i = 0; i < (int)in.size(); i++)
+	for (const wchar_t letter : in)
 	{
-		UINT v1 = in[i] >> 8;
-		UINT v2 = in[i] & 0xFF;
+		UINT v1 = letter >> 8;
+		UINT v2 = letter & 0xFF;
 		fprintf(file, "%02x%02x", v1, v2);
 	}
 	fprintf(file, "\n");

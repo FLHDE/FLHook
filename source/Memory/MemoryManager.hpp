@@ -7,11 +7,11 @@ class SaveGameDetour
 	std::string path;
 
 	static bool GetUserDataPathDetour(char* retPtr);
-	std::string GetSaveDataPath() const;
+	static std::string GetSaveDataPath();
 
   protected:
 	void InitHook();
-	void DestroyHook();
+	static void DestroyHook();
 };
 
 class MemoryManager final : public SaveGameDetour, public Singleton<MemoryManager>

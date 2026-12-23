@@ -57,4 +57,4 @@ void DebugTools::Init()
 	}
 
 	detour->Detour(CreateIdDetour);
-};
+}

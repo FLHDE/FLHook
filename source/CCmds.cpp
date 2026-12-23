@@ -26,7 +26,7 @@ std::wstring CCmds::ArgCharname(uint iArg)
 	{
 		if (wscArg == L">s")
 			return this->GetAdminName();
-		else if (wscArg.find(L">i") == 0)
+		else if (wscArg.starts_with(L">i"))
 			return L"id " + wscArg.substr(2);
 		else if (wscArg == L">t")
 			return getTargetedPlayer();
@@ -37,14 +37,14 @@ std::wstring CCmds::ArgCharname(uint iArg)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-int CCmds::ArgInt(uint iArg)
+int CCmds::ArgInt(uint iArg) const
 {
 	std::wstring wscArg = GetParam(wscCurCmdString, ' ', iArg);
 
 	return ToInt(wscArg);
 }
 
-uint CCmds::ArgUInt(uint iArg)
+uint CCmds::ArgUInt(uint iArg) const
 {
 	std::wstring wscArg = GetParam(wscCurCmdString, ' ', iArg);
 
@@ -53,7 +53,7 @@ uint CCmds::ArgUInt(uint iArg)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-float CCmds::ArgFloat(uint iArg)
+float CCmds::ArgFloat(uint iArg) const
 {
 	std::wstring wscArg = GetParam(wscCurCmdString, ' ', iArg);
 	return ToFloat(wscArg);
@@ -61,7 +61,7 @@ float CCmds::ArgFloat(uint iArg)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-std::wstring CCmds::ArgStr(uint iArg)
+std::wstring CCmds::ArgStr(uint iArg) const
 {
 	std::wstring wscArg = GetParam(wscCurCmdString, ' ', iArg);
 
@@ -97,7 +97,7 @@ void CCmds::ExecuteCommandString(const std::wstring& wscCmdStr)
 	bool bSocket = false;
 	std::wstring wscAdminName = GetAdminName();
 
-	if (wscAdminName.find(L"Socket connection") == 0)
+	if (wscAdminName.starts_with(L"Socket connection"))
 	{
 		bSocket = true;
 	}

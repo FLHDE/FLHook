@@ -187,7 +187,7 @@ namespace Hk
 		DLL cpp::result<void, Error> MsgS(const std::variant<std::wstring, uint>& system, const std::wstring& wscMessage);
 		DLL cpp::result<void, Error> MsgU(const std::wstring& wscMessage);
 		DLL cpp::result<void, Error> FMsgEncodeXML(const std::wstring& wscXml, char* szBuf, uint iSize, uint& iRet);
-		DLL void FMsgSendChat(ClientId client, char* szBuf, uint iSize);
+		DLL void FMsgSendChat(ClientId client, const char* szBuf, uint iSize);
 		DLL cpp::result<void, Error> FMsg(ClientId client, const std::wstring& wscXML);
 		DLL cpp::result<void, Error> FMsg(const std::variant<uint, std::wstring>& player, const std::wstring& wscXML);
 		DLL cpp::result<void, Error> FMsgS(const std::variant<std::wstring, uint>& system, const std::wstring& wscXML);

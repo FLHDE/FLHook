@@ -246,7 +246,7 @@ class Serializer
 				return;
 
 			// Get our type with the reference removed
-			typedef std::remove_reference_t<decltype(member(obj))> DeclType;
+			using DeclType = std::remove_reference_t<decltype(member(obj))>;
 
 			void* ptr = PVOID(std::addressof(obj.*member.pointer));
 
@@ -296,7 +296,7 @@ class Serializer
 				return;
 
 			// Get our type with the reference removed
-			typedef std::remove_reference_t<decltype(member(obj))> DeclType;
+			using DeclType = std::remove_reference_t<decltype(member(obj))>;
 			if constexpr (IsBool<DeclType> || IsInt<DeclType> || IsFloat<DeclType> || IsString<DeclType> || IsWString<DeclType> || IsBigInt<DeclType>)
 			{
 				if constexpr (IsWString<DeclType>)
@@ -425,7 +425,7 @@ class Serializer
 			const auto attrs = refl::descriptor::get_attributes(member);
 
 			for_each(attrs, [obj, member](const auto val) {
-				typedef std::remove_reference_t<decltype(val)> DeclType;
+				using DeclType = std::remove_reference_t<decltype(val)>;
 				constexpr auto memberType = refl::reflect<DeclType>();
 				constexpr auto members = refl::descriptor::get_members(memberType);
 				refl::util::apply(members, [val, member, obj](auto func) { 

@@ -133,7 +133,10 @@ void PluginManager::load(const std::wstring& fileName, CCmds* adminInterface, bo
 	for (const auto& plugin : plugins_)
 	{
 		if (plugin->dllName == dllName)
-			return adminInterface->Print(std::format("Plugin {} already loaded, skipping\n", wstos(plugin->dllName)));
+		{
+			adminInterface->Print(std::format("Plugin {} already loaded, skipping\n", wstos(plugin->dllName)));
+			return;
+		}
 	}
 
 	std::wstring pathToDLL = L"./plugins/" + dllName;
@@ -141,7 +144,10 @@ void PluginManager::load(const std::wstring& fileName, CCmds* adminInterface, bo
 	FILE* fp = nullptr;
 	_wfopen_s(&fp, pathToDLL.c_str(), L"r");
 	if (!fp)
-		return adminInterface->Print(std::format("ERR plugin {} not found", wstos(dllName)));
+	{
+		adminInterface->Print(std::format("ERR plugin {} not found", wstos(dllName)));
+		return;
+	}
 	fclose(fp);
 
 	auto plugin = std::make_shared<PluginData>();
@@ -149,7 +155,10 @@ void PluginManager::load(const std::wstring& fileName, CCmds* adminInterface, bo
 	plugin->dll = LoadLibraryW(pathToDLL.c_str());
 
 	if (!plugin->dll)
-		return adminInterface->Print(std::format("ERR can't load plugin DLL {}", wstos(plugin->dllName)));
+	{
+		adminInterface->Print(std::format("ERR can't load plugin DLL {}", wstos(plugin->dllName)));
+		return;
+	}
 
 	auto getPluginInfo = reinterpret_cast<ExportPluginInfoT>(GetProcAddress(plugin->dll, "ExportPluginInfo"));
 

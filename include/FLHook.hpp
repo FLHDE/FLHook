@@ -578,10 +578,10 @@ class CCmds
 	virtual void DoPrint(const std::string& text) = 0;
 	DLL void PrintError(Error err);
 	DLL std::wstring ArgCharname(uint iArg);
-	DLL int ArgInt(uint iArg);
-	DLL uint ArgUInt(uint iArg);
-	DLL float ArgFloat(uint iArg);
-	DLL std::wstring ArgStr(uint iArg);
+	DLL int ArgInt(uint iArg) const;
+	DLL uint ArgUInt(uint iArg) const;
+	DLL float ArgFloat(uint iArg) const;
+	DLL std::wstring ArgStr(uint iArg) const;
 	DLL std::wstring ArgStrToEnd(uint iArg);
 	DLL void Print(const std::string& text);
 	DLL virtual std::wstring GetAdminName() { return L""; };

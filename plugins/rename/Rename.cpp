@@ -323,7 +323,7 @@ namespace Plugins::Rename
 		{
 			for (const auto& i : global->tagList.tags)
 			{
-				if (newCharName.find(i.tag) == 0 && !i.renamePassword.empty())
+				if (newCharName.starts_with(i.tag) && !i.renamePassword.empty())
 				{
 					if (!password)
 					{

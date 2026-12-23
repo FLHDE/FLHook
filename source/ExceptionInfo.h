@@ -73,7 +73,7 @@ struct msvc__PMD
 	int vdisp;
 };
 
-typedef void (*msvc__PMFN)(void);
+using msvc__PMFN = void (*)();
 
 #pragma warning(disable : 4200)
 #pragma pack(push, _TypeDescriptor, 8)

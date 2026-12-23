@@ -1,7 +1,7 @@
 #include "Features/Mail.hpp"
 #include "Global.hpp"
 
-std::string MailManager::GetCharacterName(const std::variant<uint, std::wstring>& character) const
+std::string MailManager::GetCharacterName(const std::variant<uint, std::wstring>& character)
 {
 	// If character is uint
 	if (!character.index())

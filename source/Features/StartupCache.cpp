@@ -6,7 +6,7 @@ namespace StartupCache
 	static int chars_loaded = 0;
 
 	// The original function read charname function
-	typedef int(__stdcall* _ReadCharacterName)(const char* filename, st6::wstring* str);
+	using _ReadCharacterName = int(__stdcall*)(const char* filename, st6::wstring* str);
 	_ReadCharacterName ReadCharName;
 
 	// map of acc_char_path to char name

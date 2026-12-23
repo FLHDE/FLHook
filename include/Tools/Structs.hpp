@@ -110,7 +110,7 @@ struct CLIENT_INFO
 };
 
 // taken from directplay
-typedef struct _DPN_CONNECTION_INFO
+struct _DPN_CONNECTION_INFO
 {
 	DWORD dwSize;
 	DWORD dwRoundTripLatencyMS;
@@ -135,7 +135,8 @@ typedef struct _DPN_CONNECTION_INFO
 	DWORD dwBytesReceivedNonGuaranteed;
 	DWORD dwPacketsReceivedNonGuaranteed;
 	DWORD dwMessagesReceived;
-} DPN_CONNECTION_INFO, *PDPN_CONNECTION_INFO;
+};
+using DPN_CONNECTION_INFO = _DPN_CONNECTION_INFO;
 
 struct PlayerInfo
 {

@@ -12,7 +12,7 @@ bool SaveGameDetour::GetUserDataPathDetour(char* retPtr)
 	return true;
 }
 
-std::string SaveGameDetour::GetSaveDataPath() const
+std::string SaveGameDetour::GetSaveDataPath()
 {
 	INI_Reader ini;
 	ini.open("dacom.ini", false);

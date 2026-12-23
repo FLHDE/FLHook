@@ -103,9 +103,9 @@ namespace Hk::Message
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	void FMsgSendChat(ClientId client, char* buffer, uint size)
+	void FMsgSendChat(ClientId client, const char* buffer, uint size)
 	{
-		auto p4 = (uint)buffer;
+		const char* p4 = buffer;
 		uint p3 = size;
 		uint p2 = 0x00010000;
 		uint p1 = client;
@@ -369,8 +369,8 @@ namespace Hk::Message
 
 	void UnloadStringDLLs()
 	{
-		for (uint i = 0; i < vDLLs.size(); i++)
-			FreeLibrary(vDLLs[i]);
+		for (auto* dll : vDLLs)
+			FreeLibrary(dll);
 		vDLLs.clear();
 	}
 

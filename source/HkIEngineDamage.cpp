@@ -105,8 +105,7 @@ void __stdcall AddDamageEntry(
 	{
 		const float damage = g_LastHitPts - hitPts;
 		hitPts = g_LastHitPts - damage * FLHookConfig::i()->general.torpMissileBaseDamageMultiplier;
-		if (hitPts < 0)
-			hitPts = 0;
+		hitPts = std::max<float>(hitPts, 0);
 	}
 
 	bool allowDamage = true; // npcs always do damage

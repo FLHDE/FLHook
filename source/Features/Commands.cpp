@@ -81,7 +81,11 @@ void ReadArgument(CommandInput& input, size_t index, Credits& value)
 {
 	const auto& word = input.words[index];
 	const auto suffix = word.back();
-	const double factor = suffix == L'k' || suffix == L'K' ? 1'000 : suffix == L'm' || suffix == L'M' ? 1'000'000 : 1;
+	double factor = 1;
+	if (suffix == L'k' || suffix == L'K')
+		factor = 1'000;
+	else if (suffix == L'm' || suffix == L'M')
+		factor = 1'000'000;
 
 	const auto digits = RemoveThousandsSeparators(factor > 1 ? word.substr(0, word.size() - 1) : word);
 	if (digits && !digits->empty() && digits->front() != L'.' && digits->find_first_not_of(L"0123456789.") == std::wstring::npos)

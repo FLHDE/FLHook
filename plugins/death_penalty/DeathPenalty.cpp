@@ -175,8 +175,7 @@ namespace Plugins::DeathPenalty
 
 			// If the amount the player owes is more than they have, set the
 			// amount to their total cash
-			if (cashOwed > cash.value())
-				cashOwed = cash.value();
+			cashOwed = std::min(cashOwed, cash.value());
 
 			// If another player has killed the player
 			if (iKillerId != client && (global->config->DeathPenaltyFractionKiller > 0.0f))
