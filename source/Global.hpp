@@ -27,6 +27,7 @@ void LoadUserSettings(ClientId client);
 // Helpers/Game.cpp
 //! Finds the DLLs and objects of the game. Throws an exception if a DLL is missing, some are only there when the server runs.
 void FindGame();
+void FindMemoryFunctions();
 
 // Commands
 using CommandTables = std::vector<const std::vector<Command>*>;

@@ -1,28 +1,7 @@
 ﻿#include "Global.hpp"
+#include "Admin/AdminConsole.hpp"
 #include "Admin/AdminSocket.hpp"
-#include "Admin/CConsole.h"
 #include "Features/AddressBans.hpp"
-
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-HMODULE hMe = nullptr;
-HANDLE hConsoleThread;
-HANDLE hConsoleIn;
-
-std::list<std::wstring> consoleCommands;
-
-CRITICAL_SECTION cs;
-
-bool bExecuted = false;
-
-CConsole AdminConsole;
-
-st6_malloc_t st6_malloc;
-st6_free_t st6_free;
-
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-bool Init();
 
 /**************************************************************************************************************
 DllMain
@@ -30,15 +9,16 @@ DllMain
 
 BOOL WINAPI DllMain(HINSTANCE /*hinstDLL*/, DWORD /*fdwReason*/, LPVOID /*lpvReserved*/)
 {
-	if (bExecuted)
+	static bool isLoaded = false;
+	if (isLoaded)
 		return TRUE;
 
 	char szFile[MAX_PATH];
 	GetModuleFileName(nullptr, szFile, sizeof(szFile));
 
 	if (std::wstring wscFileName = ToLower(stows(szFile)); wscFileName.find(L"flserver.exe") != -1)
-	{ 
-		bExecuted = true;
+	{
+		isLoaded = true;
 
 		hProcFL = GetModuleHandle(nullptr);
 		InstallHooksWhenLoaded();
@@ -51,85 +31,42 @@ BOOL WINAPI DllMain(HINSTANCE /*hinstDLL*/, DWORD /*fdwReason*/, LPVOID /*lpvRes
 }
 
 /**************************************************************************************************************
-thread that reads console input
-**************************************************************************************************************/
-
-DWORD WINAPI ReadConsoleEvents(LPVOID /*unused*/)
-{
-	while (true)
-	{
-		DWORD length = 0;
-		std::string cmd(1024, '\0');
-		if (ReadConsole(hConsoleIn, cmd.data(), cmd.size(), &length, nullptr))
-		{
-			cmd.resize(length);
-			EnterCriticalSection(&cs);
-			consoleCommands.push_back(Trim(stows(cmd)));
-			LeaveCriticalSection(&cs);
-		}
-		else
-			Sleep(1000); // there is no console, for example because the server runs in the background in Wine
-	}
-}
-
-/**************************************************************************************************************
-handles console events
-**************************************************************************************************************/
-
-BOOL WINAPI ConsoleHandler(DWORD dwCtrlType)
-{
-	return dwCtrlType == CTRL_CLOSE_EVENT;
-}
-
-/**************************************************************************************************************
 init
 **************************************************************************************************************/
 
+static void LoadPlugins()
+{
+	CheckCommands("FLHook", corePlayerCommands, &AdminConsole::admin);
+	CheckCommands("FLHook", coreAdminCommands, &AdminConsole::admin);
+
+	if (const auto& config = FLHookConfig::c()->plugins; config.loadAllPlugins)
+	{
+		PluginManager::i()->loadAll(true, &AdminConsole::admin);
+	}
+	else
+	{
+		for (const auto& name : config.plugins)
+			PluginManager::i()->load(stows(name), &AdminConsole::admin, true);
+	}
+}
+
+static void CreateConfigFolder()
+{
+	std::error_code error;
+	std::filesystem::create_directory("config", error);
+	if (error)
+		Console::ConWarn(std::format("Unable to create the config directory ({}). Plugin settings cannot be saved.", error.message()));
+}
+
 void FLHookInit_Pre()
 {
-	InitializeCriticalSection(&cs);
-
 	char szDataPath[MAX_PATH];
 	GetUserDataPath(szDataPath);
 	CoreGlobals::i()->accPath = std::string(szDataPath) + "\\Accts\\MultiPlayer\\";
 
-	// Get direct pointers to malloc and free for st6 to prevent debug heap
-	// issues
-	{
-		const auto dll = GetModuleHandle(TEXT("msvcrt.dll"));
-		if (!dll)
-			throw std::runtime_error("msvcrt.dll");
+	FindMemoryFunctions();
+	AdminConsole::Open();
 
-		st6_malloc = reinterpret_cast<st6_malloc_t>(GetProcAddress(dll, "malloc"));
-		st6_free = reinterpret_cast<st6_free_t>(GetProcAddress(dll, "free"));
-	}
-
-	// start console
-	AllocConsole();
-	SetConsoleTitle("FLHook");
-
-	HWND console = GetConsoleWindow();
-	RECT r;
-	GetWindowRect(console, &r);
-
-	MoveWindow(console, r.left, r.top, 1366, 768, TRUE);
-
-	SetConsoleCtrlHandler(ConsoleHandler, TRUE);
-	hConsoleIn = GetStdHandle(STD_INPUT_HANDLE);
-
-	// change version number here:
-	// https://patorjk.com/software/taag/#p=display&f=Big&t=FLHook%204.0
-	std::string welcomeText = R"(
-  ______ _      _    _             _      _  _    ___  
- |  ____| |    | |  | |           | |    | || |  / _ \ 
- | |__  | |    | |__| | ___   ___ | | __ | || |_| | | |
- |  __| | |    |  __  |/ _ \ / _ \| |/ / |__   _| | | |
- | |    | |____| |  | | (_) | (_) |   <     | |_| |_| |
- |_|    |______|_|  |_|\___/ \___/|_|\_\    |_(_)\___/                              
-                                                                       )";
-	welcomeText += "\n\n";
-	DWORD _ = 0;
-	WriteConsole(GetStdHandle(STD_OUTPUT_HANDLE), welcomeText.c_str(), DWORD(welcomeText.length()), &_, nullptr);
 	try
 	{
 		// Load our settings before anything that might need access to debug mode
@@ -146,47 +83,15 @@ void FLHookInit_Pre()
 		hModServer = GetModuleHandle("server");
 		InstallHooksBeforeStartup();
 
-		hConsoleThread = CreateThread(nullptr, 0, ReadConsoleEvents, nullptr, 0, nullptr);
-		PluginManager::i();
-
-		CheckCommands("FLHook", corePlayerCommands, &AdminConsole);
-		CheckCommands("FLHook", coreAdminCommands, &AdminConsole);
-
-		if (const auto config = FLHookConfig::c(); config->plugins.loadAllPlugins)
-		{
-			PluginManager::i()->loadAll(true, &AdminConsole);
-		}
-		else
-		{
-			for (auto& i : config->plugins.plugins)
-			{
-				PluginManager::i()->load(stows(i), &AdminConsole, true);
-			}
-		}
-
-		if (!std::filesystem::exists("config"))
-		{
-			std::error_code ec;
-			std::filesystem::create_directory("config", ec);
-			if (ec)
-			{
-				Console::ConWarn(std::format("Unable to create the config directory ({}). Plugin settings cannot be saved.", ec.message()));
-			}
-		}
+		AdminConsole::StartReading();
+		LoadPlugins();
+		CreateConfigFolder();
 
 		Console::ConInfo("Loading Freelancer INIs");
-		const auto dataManager = DataManager::i();
-
-		dataManager->LoadLights();
-
+		DataManager::i()->LoadLights();
 		Hk::Personalities::LoadPersonalities();
 
 		CallPluginsAfter(HookedCall::FLHook__LoadSettings);
-	}
-	catch (char* szError)
-	{
-		Console::ConErr(std::format("CRITICAL! {}\n", szError));
-		exit(EXIT_FAILURE);
 	}
 	catch (std::filesystem::filesystem_error& error)
 	{
@@ -209,8 +114,6 @@ void FLHookInit()
 	try
 	{
 		FindGame();
-		hMe = GetModuleHandle("FLHook");
-
 		AddressBans::Start();
 
 		InstallHooksBeforeFirstUpdate();
@@ -239,24 +142,15 @@ void FLHookInit()
 shutdown
 **************************************************************************************************************/
 
-DWORD WINAPI FLHookUnload(LPVOID /*unused*/)
+static DWORD WINAPI FLHookUnload(LPVOID /*unused*/)
 {
 	// bad but working..
 	Sleep(1000);
 
-	// unload console
-	TerminateThread(hConsoleThread, 0);
-	SetConsoleCtrlHandler(ConsoleHandler, FALSE);
-	FreeConsole();
-
-	// quit network sockets
+	AdminConsole::Close();
 	AdminSocket::Close();
 
-	// misc
-	DeleteCriticalSection(&cs);
-
-	// finish
-	FreeLibraryAndExitThread(hMe, 0);
+	FreeLibraryAndExitThread(GetModuleHandle("FLHook"), 0);
 }
 
 void FLHookShutdown()
@@ -280,14 +174,7 @@ void ProcessPendingCommands()
 {
 	TRY_HOOK
 	{
-		// check for new console commands
-		std::list<std::wstring> commands;
-		EnterCriticalSection(&cs);
-		commands.swap(consoleCommands);
-		LeaveCriticalSection(&cs);
-		for (const auto& command : commands)
-			AdminConsole.ExecuteCommandString(command);
-
+		AdminConsole::ProcessCommands();
 		AdminSocket::ProcessCommands();
 	}
 	CATCH_HOOK({})

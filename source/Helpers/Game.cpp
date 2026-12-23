@@ -16,6 +16,10 @@ char* g_FLServerDataPtr; // for the load of the server
 _CRCAntiCheat CRCAntiCheat;
 _GetShipInspect GetShipInspect;
 
+// The game uses another C library than FLHook. What one of them has reserved, the other cannot free.
+st6_malloc_t st6_malloc;
+st6_free_t st6_free;
+
 static HMODULE FindModule(const std::string& name)
 {
 	const HMODULE module = GetModuleHandle(name.c_str());
@@ -40,4 +44,11 @@ void FindGame()
 	ReadProcMem(FLSERVER_ADDR(0x277EC), &g_FLServerDataPtr, sizeof(g_FLServerDataPtr));
 	CRCAntiCheat = reinterpret_cast<_CRCAntiCheat>(SRV_ADDR(0x6FAF0));
 	GetShipInspect = reinterpret_cast<_GetShipInspect>(SRV_ADDR(0x206C0));
+}
+
+void FindMemoryFunctions()
+{
+	const HMODULE library = FindModule("msvcrt");
+	st6_malloc = reinterpret_cast<st6_malloc_t>(GetProcAddress(library, "malloc"));
+	st6_free = reinterpret_cast<st6_free_t>(GetProcAddress(library, "free"));
 }
