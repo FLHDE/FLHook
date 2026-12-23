@@ -391,7 +391,7 @@ void AcceptSocketConnections()
 		SOCKET_CONNECTION* sc = new SOCKET_CONNECTION;
 		sc->csock.s = s;
 		sc->csock.sIP = (std::string)inet_ntoa(adr.sin_addr);
-		sc->csock.iPort = adr.sin_port;
+		sc->csock.iPort = ntohs(adr.sin_port);
 		sc->csock.bUnicode = listener.unicode;
 		sc->csock.bEncrypted = listener.encrypted;
 		sc->csock.bfc = static_cast<BLOWFISH_CTX*>(FLHookConfig::c()->socket.bfCTX);
