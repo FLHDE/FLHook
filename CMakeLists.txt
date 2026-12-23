@@ -42,7 +42,8 @@ set(CMAKE_CXX_FLAGS_RELEASEWITHDEBUG "/Od")
 set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT ProgramDatabase)
 
 add_compile_options(/W3 /permissive- /MP /wd5222)
-add_link_options(/DEBUG /INCREMENTAL:NO)
+# /DEBUG would keep code that nobody uses, and with it functions of Windows that older versions of Wine do not have.
+add_link_options(/DEBUG /INCREMENTAL:NO /OPT:REF)
 
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT FLHook)
@@ -139,7 +140,7 @@ target_link_libraries(FLHook
 
 # /EHa lets catch (...) also catch access violations, which FLHook relies on to survive crashes in FLServer.
 target_compile_options(FLHook PRIVATE /EHa /Oi $<$<CONFIG:Release>:/GL>)
-target_link_options(FLHook PRIVATE $<$<CONFIG:Release>:/LTCG> /OPT:REF /OPT:ICF /DYNAMICBASE:NO /NXCOMPAT:NO)
+target_link_options(FLHook PRIVATE $<$<CONFIG:Release>:/LTCG> /OPT:ICF /DYNAMICBASE:NO /NXCOMPAT:NO)
 set_target_properties(FLHook PROPERTIES
 	RUNTIME_OUTPUT_DIRECTORY "${dist}"
 	PDB_OUTPUT_DIRECTORY "${dist}")
