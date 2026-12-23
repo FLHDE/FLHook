@@ -221,6 +221,7 @@ void PluginManager::load(const std::wstring& fileName, CCmds* adminInterface, bo
 
 	plugin->timers = pi->timers_;
 	plugin->commands = pi->commands_;
+	plugin->adminCommands = pi->adminCommands_;
 
 	plugin->pInfo = std::move(pi);
 	plugins_.emplace_back(plugin);
@@ -299,9 +300,14 @@ void PluginInfo::addHook(const PluginHook& hook)
 	hooks_.push_back(hook);
 }
 
-void PluginInfo::commands(const std::vector<UserCommand>* cmds)
+void PluginInfo::commands(const std::vector<Command>* cmds)
 {
-	commands_ = const_cast<std::vector<UserCommand>*>(cmds);
+	commands_ = cmds;
+}
+
+void PluginInfo::adminCommands(const std::vector<Command>* cmds)
+{
+	adminCommands_ = cmds;
 }
 
 void PluginInfo::timers(const std::vector<Timer>* timers)

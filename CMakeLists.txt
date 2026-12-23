@@ -70,6 +70,8 @@ add_library(FLHook SHARED
 	source/Data/Lights.cpp
 	source/Debug.cpp
 	source/Exceptions.cpp
+	source/Features/AdminCommands.cpp
+	source/Features/Commands.cpp
 	source/Features/Error.cpp
 	source/Features/Logging.cpp
 	source/Features/Mail.cpp

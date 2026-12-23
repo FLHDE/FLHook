@@ -571,73 +571,6 @@ class CCmds
   public:
 	DWORD rights;
 #ifdef FLHOOK
-	// commands
-	void CmdGetCash(const std::variant<uint, std::wstring>& player);
-	void CmdSetCash(const std::variant<uint, std::wstring>& player, uint iAmount);
-	void CmdAddCash(const std::variant<uint, std::wstring>& player, uint iAmount);
-
-	void CmdKick(const std::variant<uint, std::wstring>& player, const std::wstring& wscReason);
-	void CmdBan(const std::variant<uint, std::wstring>& player);
-	void CmdTempBan(const std::variant<uint, std::wstring>& player, uint duration);
-	void CmdUnban(const std::variant<uint, std::wstring>& player);
-
-	void CmdBeam(const std::variant<uint, std::wstring>& player, const std::wstring& wscBasename);
-	void CmdChase(std::wstring wscAdminName, const std::variant<uint, std::wstring>& player);
-	void CmdPull(std::wstring wscAdminName, const std::variant<uint, std::wstring>& player);
-	void CmdMove(std::wstring wscAdminName, float x, float y, float z);
-	void CmdKill(const std::variant<uint, std::wstring>& player);
-	void CmdResetRep(const std::variant<uint, std::wstring>& player);
-	void CmdSetRep(const std::variant<uint, std::wstring>& player, const std::wstring& wscRepGroup, float fValue);
-	void CmdGetRep(const std::variant<uint, std::wstring>& player, const std::wstring& wscRepGroup);
-
-	void CmdMsg(const std::variant<uint, std::wstring>& player, const std::wstring& text);
-	void CmdMsgS(const std::wstring& wscSystemname, const std::wstring& text);
-	void CmdMsgU(const std::wstring& text);
-	void CmdFMsg(const std::variant<uint, std::wstring>& player, const std::wstring& wscXML);
-	void CmdFMsgS(const std::wstring& wscSystemname, const std::wstring& wscXML);
-	void CmdFMsgU(const std::wstring& wscXML);
-
-	void CmdEnumCargo(const std::variant<uint, std::wstring>& player);
-	void CmdRemoveCargo(const std::variant<uint, std::wstring>& player, ushort cargoId, uint count);
-	void CmdAddCargo(const std::variant<uint, std::wstring>& player, const std::wstring& wscGood, uint iCount, bool iMission);
-
-	void CmdRename(const std::variant<uint, std::wstring>& player, const std::wstring& wscNewCharname);
-	void CmdDeleteChar(const std::variant<uint, std::wstring>& player);
-
-	void CmdReadCharFile(const std::variant<uint, std::wstring>& player);
-	void CmdWriteCharFile(const std::variant<uint, std::wstring>& player, const std::wstring& wscData);
-
-	void CmdGetClientID(const std::wstring& player);
-	void PrintPlayerInfo(PlayerInfo& pi);
-	void CmdGetPlayerInfo(const std::variant<uint, std::wstring>& player);
-	void CmdGetPlayers();
-	void XPrintPlayerInfo(const PlayerInfo& pi);
-	void CmdXGetPlayerInfo(const std::variant<uint, std::wstring>& player);
-	void CmdXGetPlayers();
-	void CmdGetPlayerIds();
-	void CmdHelp();
-	void CmdGetAccountDirName(const std::variant<uint, std::wstring>& player);
-	void CmdGetCharFileName(const std::variant<uint, std::wstring>& player);
-	void CmdIsOnServer(const std::wstring& player);
-	void CmdMoneyFixList();
-	void CmdServerInfo();
-	void CmdGetGroupMembers(const std::variant<uint, std::wstring>& player);
-
-	void CmdSaveChar(const std::variant<uint, std::wstring>& player);
-
-	void CmdGetReservedSlot(const std::variant<uint, std::wstring>& player);
-	void CmdSetReservedSlot(const std::variant<uint, std::wstring>& player, int iReservedSlot);
-	void CmdSetAdmin(const std::variant<uint, std::wstring>& player, const std::wstring& wscRights);
-	void CmdGetAdmin(const std::variant<uint, std::wstring>& player);
-	void CmdDelAdmin(const std::variant<uint, std::wstring>& player);
-
-	void CmdLoadPlugins();
-	void CmdLoadPlugin(const std::wstring& wscPlugin);
-	void CmdListPlugins();
-	void CmdUnloadPlugin(const std::wstring& wscPlugin);
-	void CmdReloadPlugin(const std::wstring& wscPlugin);
-	void CmdShutdown();
-
 	void ExecuteCommandString(const std::wstring& wscCmd);
 	void SetRightsByString(const std::string& scRightStr);
 	std::wstring wscCurCmdString;
@@ -699,8 +632,6 @@ DLL bool AddCheaterLog(const std::variant<uint, std::wstring>& player, const std
 DLL bool AddKickLog(ClientId client, const std::string& reason);
 DLL bool AddConnectLog(ClientId client, const std::string& reason);
 
-DLL void UserCmd_SetDieMsg(ClientId& client, const std::wstring& wscParam);
-DLL void UserCmd_SetChatFont(ClientId& client, const std::wstring& wscParam);
 DLL void PrintUserCmdText(ClientId client, const std::wstring& text);
 DLL void PrintLocalUserCmdText(ClientId client, const std::wstring& wscMsg, float fDistance);
 
@@ -760,3 +691,5 @@ DLL bool FlcEncodeFile(const char* input, const char* outputFile);
 DLL void Blowfish_Init(BLOWFISH_CTX* ctx, unsigned char* key, int keyLen);
 DLL char Blowfish_Encrypt(BLOWFISH_CTX* ctx, void* ptr, unsigned long dataLen);
 DLL char Blowfish_Decrypt(BLOWFISH_CTX* ctx, void* ptr, unsigned long dataLen);
+
+#include "Commands.hpp"

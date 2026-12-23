@@ -10,13 +10,8 @@
 	#endif
 #endif
 
-struct UserCommand
-{
-	std::variant<std::wstring, std::vector<std::wstring>> command;
-	std::wstring usage;
-	std::variant<UserCmdProc, UserCmdProcWithParam> proc;
-	std::wstring description;
-};
+struct Command;
+using UserCommand = Command;
 
 template<typename... Ts>
 std::string cat(Ts&&... args)
@@ -102,7 +97,8 @@ struct PluginInfo
 	DLL void autoResetCode(bool reset);
 	DLL void returnCode(ReturnCode* returnCode);
 	DLL void addHook(const PluginHook& hook);
-	DLL void commands(const std::vector<UserCommand>*);
+	DLL void commands(const std::vector<Command>*);
+	DLL void adminCommands(const std::vector<Command>*);
 	DLL void timers(const std::vector<Timer>*);
 
 #ifdef FLHOOK
@@ -118,8 +114,9 @@ struct PluginInfo
 	bool mayUnload_ = false, resetCode_ = true;
 	ReturnCode* returnCode_ = nullptr;
 	std::list<PluginHook> hooks_;
-	std::vector<UserCommand>* commands_;
-	std::vector<Timer>* timers_;
+	const std::vector<Command>* commands_ = nullptr;
+	const std::vector<Command>* adminCommands_ = nullptr;
+	std::vector<Timer>* timers_ = nullptr;
 #else
 	template<typename... Args>
 	void emplaceHook(Args&&... args)

@@ -250,6 +250,9 @@ void FLHookInit_Pre()
 		hConsoleThread = CreateThread(nullptr, 0, reinterpret_cast<LPTHREAD_START_ROUTINE>(ReadConsoleEvents), nullptr, 0, &id);
 		PluginManager::i();
 
+		CheckCommands("FLHook", corePlayerCommands, &AdminConsole);
+		CheckCommands("FLHook", coreAdminCommands, &AdminConsole);
+
 		if (const auto config = FLHookConfig::c(); config->plugins.loadAllPlugins)
 		{
 			PluginManager::i()->loadAll(true, &AdminConsole);

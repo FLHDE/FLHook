@@ -6,17 +6,19 @@
  *
  * @paragraph cmds Player Commands
  * All commands are prefixed with '/' unless explicitly specified.
- * - setmsg <n> <msg text> - Sets a preset message.
+ * - setmsg <slot> <message> - Sets a preset message.
  * - showmsgs - Show your preset messages.
  * - {0-9} - Send preset message from slot 0-9.
+ * - s{0-9} - Send preset message to system chat from slot 0-9.
  * - l{0-9} - Send preset message to local chat from slot 0-9.
  * - g{0-9} - Send preset message to group chat from slot 0-9.
  * - t{0-9} - Send preset message to last target from slot 0-9.
+ * - r{0-9} - Reply to the last person to PM you with the preset message from slot 0-9.
  * - target <message> - Send a message to previous/current target.
  * - reply <message> - Send a message to the last person to PM you.
  * - privatemsg <charname> <message> - Send private message to the specified player.
+ * - privatemsg$ <clientid> <message> - Send private message to the specified client id.
  * - factionmsg <tag> <message> - Send a message to the specified faction tag.
- * - factioninvite <tag> - Send a group invite to online members of the specified tag.
  * - lastpm - Shows the send of the last PM received.
  * - set chattime <on/off> - Enable time stamps on chat.
  * - me - Prints your name plus other text to system. Eg, /me thinks would say Bob thinks in system chat.
@@ -60,13 +62,6 @@
 namespace Plugins::Chat
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
-
-	long GetNumberFromCmd(const std::wstring& param)
-	{
-		const auto numStr = param[2];
-		wchar_t* _;
-		return std::wcstol(&numStr, &_, 10);
-	}
 
 	/** @ingroup Chat
 	 * @brief Load the msgs for specified client Id into memory.
@@ -187,97 +182,35 @@ namespace Plugins::Chat
 	}
 
 	/** @ingroup Chat
-	 * @brief Returns a string with the preset message
+	 * @brief Returns the preset message in this slot. If there is none, tells the player why and returns an empty string.
 	 */
-	std::wstring GetPresetMessage(ClientId client, int msgSlot)
+	std::wstring GetPresetMessage(ClientId client, uint slot)
 	{
+		if (!global->config->enableSetMessage)
+		{
+			PrintUserCmdText(client, L"Set commands disabled");
+			return L"";
+		}
+
+		if (slot >= NumberOfSlots)
+		{
+			PrintUserCmdText(client, L"ERR The slots are 0 to 9");
+			return L"";
+		}
+
 		const auto iter = global->info.find(client);
-		if (iter == global->info.end() || iter->second.slots[msgSlot].empty())
+		if (iter == global->info.end() || iter->second.slots[slot].empty())
 		{
 			PrintUserCmdText(client, L"ERR No message defined");
 			return L"";
 		}
 
 		// Replace the tag #t with name of the targeted player.
-		std::wstring msg = iter->second.slots[msgSlot];
+		std::wstring msg = iter->second.slots[slot];
 		if (!ReplaceMessageTags(client, iter->second, msg))
 			return L"";
 
 		return msg;
-	}
-
-	/** @ingroup Chat
-	 * @brief Send an preset message to the local system chat
-	 */
-	void SendPresetLocalMessage(ClientId client, int msgSlot)
-	{
-		if (!global->config->enableSetMessage)
-		{
-			PrintUserCmdText(client, L"Set commands disabled");
-			return;
-		}
-		if (msgSlot < 0 || msgSlot > 9)
-		{
-			PrintUserCmdText(client, L"ERR Invalid parameters");
-			PrintUserCmdText(client, L"Usage: /ln (n=0-9)");
-			return;
-		}
-
-		Hk::Message::SendLocalSystemChat(client, GetPresetMessage(client, msgSlot));
-	}
-
-	/** @ingroup Chat
-	 * @brief Send a preset message to the last/current target.
-	 */
-	void SendPresetToLastTarget(ClientId client, int msgSlot)
-	{
-		if (!global->config->enableSetMessage)
-		{
-			PrintUserCmdText(client, L"Set commands disabled");
-			return;
-		}
-		UserCmd_SendToLastTarget(client, GetPresetMessage(client, msgSlot));
-	}
-
-	/** @ingroup Chat
-	 * @brief Send an preset message to the system chat
-	 */
-	void SendPresetSystemMessage(ClientId client, int msgSlot)
-	{
-		if (!global->config->enableSetMessage)
-		{
-			PrintUserCmdText(client, L"Set commands disabled");
-			return;
-		}
-		Hk::Message::SendSystemChat(client, GetPresetMessage(client, msgSlot));
-	}
-
-	/** @ingroup Chat
-	 * @brief Send an preset message to the last PM sender
-	 */
-	void SendPresetLastPMSender(ClientId& client, int msgSlot)
-	{
-		if (!global->config->enableSetMessage)
-		{
-			PrintUserCmdText(client, L"Set commands disabled");
-			return;
-		}
-
-		UserCmd_ReplyToLastPMSender(client, GetPresetMessage(client, msgSlot));
-	}
-
-	/** @ingroup Chat
-	 * @brief Send an preset message to the group chat
-	 */
-	void SendPresetGroupMessage(ClientId& client, int msgSlot)
-	{
-		if (!global->config->enableSetMessage)
-		{
-			PrintUserCmdText(client, L"Set commands disabled");
-			return;
-		}
-
-		Hk::Message::SendGroupChat(client, GetPresetMessage(client, msgSlot));
 	}
 
 	/** @ingroup Chat
@@ -510,7 +443,7 @@ namespace Plugins::Chat
 	/** @ingroup Chat
 	 * @brief Set a preset message
 	 */
-	void UserCmd_SetMsg(ClientId& client, const std::wstring& param)
+	void UserCmd_SetMsg(ClientId client, uint slot, const Text& msg)
 	{
 		if (!global->config->enableSetMessage)
 		{
@@ -518,27 +451,23 @@ namespace Plugins::Chat
 			return;
 		}
 
-		const int msgSlot = ToInt(GetParam(param, ' ', 0));
-		const std::wstring msg = GetParamToEnd(ViewToWString(param), ' ', 1);
-
-		if (msgSlot < 0 || msgSlot > 9 || msg.empty())
+		if (slot >= NumberOfSlots)
 		{
-			PrintUserCmdText(client, L"ERR Invalid parameters");
-			PrintUserCmdText(client, L"Usage: /setmsg <n> <msg text>");
+			PrintUserCmdText(client, L"ERR The slots are 0 to 9");
 			return;
 		}
 
-		Hk::Ini::SetCharacterIni(client, L"msg." + std::to_wstring(msgSlot), ViewToWString(msg));
+		Hk::Ini::SetCharacterIni(client, L"msg." + std::to_wstring(slot), msg);
 
 		// Update the character cache
-		global->info[client].slots[msgSlot] = msg;
+		global->info[client].slots[slot] = msg;
 		PrintUserCmdText(client, L"OK");
 	}
 
 	/** @ingroup Chat
 	 * @brief Show preset messages
 	 */
-	void UserCmd_ShowMsgs(ClientId& client, [[maybe_unused]] const std::wstring& param)
+	void UserCmd_ShowMsgs(ClientId client)
 	{
 		if (!global->config->enableSetMessage)
 		{
@@ -560,72 +489,9 @@ namespace Plugins::Chat
 	}
 
 	/** @ingroup Chat
-	 * @brief User Commands for /0-9
-	 */
-	void UserCmd_Msg(ClientId& client, const std::wstring& param)
-	{
-		const auto numStr = param[1];
-		wchar_t* _;
-		long num = std::wcstol(&numStr, &_, 10);
-		if (FLHookConfig::c()->messages.defaultLocalChat)
-		{
-			SendPresetLocalMessage(client, num);
-		}
-		else
-		{
-			SendPresetSystemMessage(client, num);
-		}
-	}
-
-	/** @ingroup Chat
-	 * @brief User Commands for /r0-9
-	 */
-	void UserCmd_RMsg(ClientId& client, const std::wstring& param)
-	{
-		long num = GetNumberFromCmd(param);
-		SendPresetLastPMSender(client, num);
-	}
-
-	/** @ingroup Chat
-	 * @brief User Commands for /s0-9
-	 */
-	void UserCmd_SMsg(ClientId& client, const std::wstring& param)
-	{
-		long num = GetNumberFromCmd(param);
-		SendPresetSystemMessage(client, num);
-	}
-
-	/** @ingroup Chat
-	 * @brief User Commands for /l0-9
-	 */
-	void UserCmd_LMsg(ClientId& client, const std::wstring& param)
-	{
-		long num = GetNumberFromCmd(param);
-		SendPresetLocalMessage(client, num);
-	}
-
-	/** @ingroup Chat
-	 * @brief User Commands for /g0-9
-	 */
-	void UserCmd_GMsg(ClientId& client, const std::wstring& param)
-	{
-		long num = GetNumberFromCmd(param);
-		SendPresetGroupMessage(client, num);
-	}
-
-	/** @ingroup Chat
-	 * @brief User Commands for /t0-9
-	 */
-	void UserCmd_TMsg(ClientId& client, const std::wstring& param)
-	{
-		long num = GetNumberFromCmd(param);
-		SendPresetToLastTarget(client, num);
-	}
-
-	/** @ingroup Chat
 	 * @brief Send an message to the last person that PM'd this client.
 	 */
-	void UserCmd_ReplyToLastPMSender(ClientId& client, const std::wstring& param)
+	void UserCmd_ReplyToLastPMSender(ClientId client, const Text& msg)
 	{
 		const auto iter = global->info.find(client);
 		if (iter == global->info.end())
@@ -635,8 +501,6 @@ namespace Plugins::Chat
 			return;
 		}
 
-		const std::wstring msg = GetParamToEnd(param, ' ', 0);
-
 		if (iter->second.lastPmClientId == UINT_MAX)
 		{
 			PrintUserCmdText(client, L"ERR PM sender not available");
@@ -644,13 +508,13 @@ namespace Plugins::Chat
 		}
 
 		global->info[iter->second.lastPmClientId].lastPmClientId = client;
-		Hk::Message::SendPrivateChat(client, iter->second.lastPmClientId, ViewToWString(msg));
+		Hk::Message::SendPrivateChat(client, iter->second.lastPmClientId, msg);
 	}
 
 	/** @ingroup Chat
 	 * @brief Shows the sender of the last PM and the last char targeted
 	 */
-	void UserCmd_ShowLastPMSender(ClientId& client, [[maybe_unused]] const std::wstring& param)
+	void UserCmd_ShowLastPMSender(ClientId client)
 	{
 		const auto iter = global->info.find(client);
 		if (iter == global->info.end())
@@ -674,7 +538,7 @@ namespace Plugins::Chat
 	/** @ingroup Chat
 	 * @brief Send a message to the last/current target.
 	 */
-	void UserCmd_SendToLastTarget(ClientId& client, const std::wstring& param)
+	void UserCmd_SendToLastTarget(ClientId client, const Text& msg)
 	{
 		const auto iter = global->info.find(client);
 		if (iter == global->info.end())
@@ -684,8 +548,6 @@ namespace Plugins::Chat
 			return;
 		}
 
-		const std::wstring msg = GetParamToEnd(param, ' ', 0);
-
 		if (iter->second.targetClientId == UINT_MAX)
 		{
 			PrintUserCmdText(client, L"ERR PM target not available");
@@ -693,25 +555,56 @@ namespace Plugins::Chat
 		}
 
 		global->info[iter->second.targetClientId].lastPmClientId = client;
-		Hk::Message::SendPrivateChat(client, iter->second.targetClientId, ViewToWString(msg));
+		Hk::Message::SendPrivateChat(client, iter->second.targetClientId, msg);
+	}
+
+	/** @ingroup Chat
+	 * @brief Commands for the preset messages, e.g. /5, /s5 and /l5
+	 */
+	void UserCmd_SMsg(ClientId client, uint slot)
+	{
+		if (const auto msg = GetPresetMessage(client, slot); !msg.empty())
+			Hk::Message::SendSystemChat(client, msg);
+	}
+
+	void UserCmd_LMsg(ClientId client, uint slot)
+	{
+		if (const auto msg = GetPresetMessage(client, slot); !msg.empty())
+			Hk::Message::SendLocalSystemChat(client, msg);
+	}
+
+	void UserCmd_Msg(ClientId client, uint slot)
+	{
+		if (FLHookConfig::c()->messages.defaultLocalChat)
+			UserCmd_LMsg(client, slot);
+		else
+			UserCmd_SMsg(client, slot);
+	}
+
+	void UserCmd_RMsg(ClientId client, uint slot)
+	{
+		if (const auto msg = GetPresetMessage(client, slot); !msg.empty())
+			UserCmd_ReplyToLastPMSender(client, Text {msg});
+	}
+
+	void UserCmd_GMsg(ClientId client, uint slot)
+	{
+		if (const auto msg = GetPresetMessage(client, slot); !msg.empty())
+			Hk::Message::SendGroupChat(client, msg);
+	}
+
+	void UserCmd_TMsg(ClientId client, uint slot)
+	{
+		if (const auto msg = GetPresetMessage(client, slot); !msg.empty())
+			UserCmd_SendToLastTarget(client, Text {msg});
 	}
 
 	/** @ingroup Chat
 	 * @brief Send a private message to the specified charname. If the player is offline the message will be delivery when they next login.
 	 */
-	void UserCmd_PrivateMsg(ClientId& client, const std::wstring& param)
+	void UserCmd_PrivateMsg(ClientId client, const std::wstring& targetCharname, const Text& msg)
 	{
-		const std::wstring usage = L"Usage: /privatemsg <charname> <messsage> or /pm ...";
 		const std::wstring charname = (const wchar_t*)Players.GetActiveCharacterName(client);
-		const std::wstring& targetCharname = GetParam(param, ' ', 0);
-		const std::wstring msg = GetParamToEnd(param, ' ', 1);
-
-		if (charname.size() == 0 || msg.size() == 0)
-		{
-			PrintUserCmdText(client, L"ERR Invalid parameters");
-			PrintUserCmdText(client, usage);
-			return;
-		}
 
 		if (!Hk::Client::GetAccountByCharName(targetCharname))
 		{
@@ -733,46 +626,31 @@ namespace Plugins::Chat
 		else
 		{
 			global->info[clientId.value()].lastPmClientId = client;
-			Hk::Message::SendPrivateChat(client, clientId.value(), ViewToWString(msg));
+			Hk::Message::SendPrivateChat(client, clientId.value(), msg);
 		}
 	}
 
 	/** @ingroup Chat
 	 * @brief Send a private message to the specified clientid.
 	 */
-	void UserCmd_PrivateMsgID(ClientId& client, const std::wstring& param)
+	void UserCmd_PrivateMsgID(ClientId client, const OnlinePlayerById& target, const Text& msg)
 	{
-		std::wstring charname = (const wchar_t*)Players.GetActiveCharacterName(client);
-		const std::wstring& clientId = GetParam(param, ' ', 0);
-		const std::wstring msg = GetParamToEnd(param, ' ', 1);
-
-		uint iToClientId = ToInt(clientId);
-		if (!Hk::Client::IsValidClientID(iToClientId) || Hk::Client::IsInCharSelectMenu(iToClientId))
-		{
-			PrintUserCmdText(client, L"ERR Invalid client-id");
-			return;
-		}
-
-		global->info[iToClientId].lastPmClientId = client;
-		Hk::Message::SendPrivateChat(client, iToClientId, ViewToWString(msg));
+		global->info[target.client].lastPmClientId = client;
+		Hk::Message::SendPrivateChat(client, target.client, msg);
 	}
 
 	/** @ingroup Chat
 	 * @brief Send a message to all players with a particular prefix.
 	 */
-	void UserCmd_FactionMsg(ClientId& client, const std::wstring& param)
+	void UserCmd_FactionMsg(ClientId client, const std::wstring& charnamePrefix, const Text& msg)
 	{
-		std::wstring sender = (const wchar_t*)Players.GetActiveCharacterName(client);
-		const std::wstring& charnamePrefix = GetParam(param, ' ', 0);
-		const std::wstring& msg = GetParamToEnd(param, ' ', 1);
-
-		if (charnamePrefix.size() < 3 || msg.empty())
+		if (charnamePrefix.size() < 3)
 		{
-			PrintUserCmdText(client, L"ERR Invalid parameters");
-			PrintUserCmdText(client, L"Usage: /factionmsg <tag> <message> or /fm ...");
+			PrintUserCmdText(client, L"ERR The tag has to be at least 3 characters long.");
 			return;
 		}
 
+		std::wstring sender = (const wchar_t*)Players.GetActiveCharacterName(client);
 		bool bSenderReceived = false;
 		bool bMsgSent = false;
 		for (const auto& player : Hk::Admin::GetPlayers())
@@ -783,11 +661,11 @@ namespace Plugins::Chat
 			if (player.client == client)
 				bSenderReceived = true;
 
-			Hk::Message::FormatSendChat(player.client, sender, ViewToWString(msg), L"FF7BFF");
+			Hk::Message::FormatSendChat(player.client, sender, msg, L"FF7BFF");
 			bMsgSent = true;
 		}
 		if (!bSenderReceived)
-			Hk::Message::FormatSendChat(client, sender, ViewToWString(msg), L"FF7BFF");
+			Hk::Message::FormatSendChat(client, sender, msg, L"FF7BFF");
 
 		if (bMsgSent == false)
 			PrintUserCmdText(client, L"ERR No chars found");
@@ -796,22 +674,8 @@ namespace Plugins::Chat
 	/** @ingroup Chat
 	 * @brief User command for enabling the chat timestamps.
 	 */
-	void UserCmd_SetChatTime(ClientId& client, const std::wstring& param)
+	void UserCmd_SetChatTime(ClientId client, bool bShowChatTime)
 	{
-		const std::wstring param1 = ToLower(GetParam(param, ' ', 0));
-		bool bShowChatTime = false;
-		if (!param1.compare(L"on"))
-			bShowChatTime = true;
-		else if (!param1.compare(L"off"))
-			bShowChatTime = false;
-		else
-		{
-			PrintUserCmdText(client, L"ERR Invalid parameters");
-			PrintUserCmdText(client, L"Usage: /set chattime [on|off]");
-		}
-
-		std::wstring charname = (const wchar_t*)Players.GetActiveCharacterName(client);
-
 		Hk::Ini::SetCharacterIni(client, L"msg.chat_time", bShowChatTime ? L"true" : L"false");
 
 		// Update the client cache.
@@ -825,7 +689,7 @@ namespace Plugins::Chat
 	/** @ingroup Chat
 	 * @brief Prints the current server time.
 	 */
-	void UserCmd_Time(ClientId& client, [[maybe_unused]] const std::wstring& param)
+	void UserCmd_Time(ClientId client)
 	{
 		// Send time with gray color (BEBEBE) in small text (90) above the chat line.
 		PrintUserCmdText(client, GetTimeString(FLHookConfig::i()->general.localTime));
@@ -834,7 +698,7 @@ namespace Plugins::Chat
 	/** @ingroup Chat
 	 * @brief Me command allow players to type "/me powers his engines" which would print: "Trent powers his engines"
 	 */
-	void UserCmd_Me(ClientId& client, const std::wstring& param)
+	void UserCmd_Me(ClientId client, const Text& text)
 	{
 		if (global->config->enableMe)
 		{
@@ -844,7 +708,7 @@ namespace Plugins::Chat
 			// Encode message using the death message style (red text).
 			std::wstring XMLMsg = L"<TRA data=\"" + FLHookConfig::i()->messages.msgStyle.deathMsgStyle + L"\" mask=\"-1\"/> <TEXT>";
 			XMLMsg += charname + L" ";
-			XMLMsg += XMLText(ViewToWString(GetParamToEnd(param, ' ', 0)));
+			XMLMsg += XMLText(text);
 			XMLMsg += L"</TEXT>";
 
 			RedText(XMLMsg, systemId);
@@ -858,7 +722,7 @@ namespace Plugins::Chat
 	/** @ingroup Chat
 	 * @brief Do command allow players to type "/do Nomad fighters detected" which would print: "Nomad fighters detected" in the standard red text
 	 */
-	void UserCmd_Do(ClientId& client, const std::wstring& param)
+	void UserCmd_Do(ClientId client, const Text& text)
 	{
 		if (global->config->enableDo)
 		{
@@ -866,7 +730,7 @@ namespace Plugins::Chat
 
 			// Encode message using the death message style (red text).
 			std::wstring XMLMsg = L"<TRA data=\"" + FLHookConfig::i()->messages.msgStyle.deathMsgStyle + L"\" mask=\"-1\"/> <TEXT>";
-			XMLMsg += XMLText(ViewToWString(GetParamToEnd(ViewToWString(param), ' ', 0)));
+			XMLMsg += XMLText(text);
 			XMLMsg += L"</TEXT>";
 
 			RedText(XMLMsg, systemId);
@@ -878,37 +742,26 @@ namespace Plugins::Chat
 	}
 
 	// Client command processing
-	const std::vector commands = {{
-	    CreateUserCommand(L"/setmsg", L"<n> <msg text>", UserCmd_SetMsg, L"Sets a preset message."),
-	    CreateUserCommand(L"/showmsgs", L"", UserCmd_ShowMsgs, L"Show your preset messages."),
-	    CreateUserCommand(CmdArr({L"/0", L"/1", L"/2", L"/3", L"/4", L"/5", L"/6", L"/7", L"/8", L"/9"}), L"/<msgNumber>", UserCmd_Msg,
-	        L"Send preset message from slot [0-9]."),
-	    CreateUserCommand(CmdArr({L"/s0", L"/s1", L"/s2", L"/s3", L"/s4", L"/s5", L"/s6", L"/s7", L"/s8", L"/s9"}), L"/s<msgNumber>", UserCmd_SMsg,
-	        L"Send preset message to system chat from slot [0-9]."),
-	    CreateUserCommand(CmdArr({L"/l0", L"/l1", L"/l2", L"/l3", L"/l4", L"/l5", L"/l6", L"/l7", L"/l8", L"/l9"}), L"/l<msgNumber>", UserCmd_LMsg,
-	        L"Send preset message to local chat from slot [0-9]."),
-	    CreateUserCommand(CmdArr({L"/r0", L"/r1", L"/r2", L"/r3", L"/r4", L"/r5", L"/r6", L"/r7", L"/r8", L"/r9"}), L"/r<msgNumber>", UserCmd_RMsg,
-	        L"Reply to the last person to PM you with the preset message from slot [0-9]."),
-	    CreateUserCommand(CmdArr({L"/g0", L"/g1", L"/g2", L"/g3", L"/g4", L"/g5", L"/g6", L"/g7", L"/g8", L"/g9"}), L"/g<msgNumber>", UserCmd_GMsg,
-	        L"Send preset message to group chat from slot [0-9]."),
-	    CreateUserCommand(CmdArr({L"/t0", L"/t1", L"/t2", L"/t3", L"/t4", L"/t5", L"/t6", L"/t7", L"/t8", L"/t9"}), L"/t<msgNumber>", UserCmd_TMsg,
-	        L"Send preset message to target from slot [0-9]."),
-	    CreateUserCommand(L"/target", L"<message>", UserCmd_SendToLastTarget, L"Send a message to previous/current target."),
-	    CreateUserCommand(L"/t", L"<message>", UserCmd_SendToLastTarget, L"Shortcut for /target."),
-	    CreateUserCommand(L"/reply", L"<message>", UserCmd_ReplyToLastPMSender, L"Send a message to the last person to PM you."),
-	    CreateUserCommand(L"/r", L"<message>", UserCmd_ReplyToLastPMSender, L"Shortcut for /reply."),
-	    CreateUserCommand(L"/privatemsg$", L"<clientid> <message>", UserCmd_PrivateMsgID, L"Send private message to the specified client id."),
-	    CreateUserCommand(L"/pm$", L"<clientid> <message>", UserCmd_PrivateMsgID, L"Shortcut for /privatemsg$."),
-	    CreateUserCommand(L"/privatemsg", L"<charname> <message>", UserCmd_PrivateMsg, L"Send private message to the specified character name."),
-	    CreateUserCommand(L"/pm", L"<charname> <message>", UserCmd_PrivateMsg, L"Shortcut for /privatemsg."),
-	    CreateUserCommand(L"/factionmsg", L"<tag> <message>", UserCmd_FactionMsg, L"Send a message to the specified faction tag."),
-	    CreateUserCommand(L"/fm", L"<tag> <message>", UserCmd_FactionMsg, L"Shortcut for /factionmsg."),
-	    CreateUserCommand(L"/lastpm", L"", UserCmd_ShowLastPMSender, L"Shows the sender of the last PM received."),
-	    CreateUserCommand(L"/set chattime", L"<on|off>", UserCmd_SetChatTime, L"Enable time stamps on chat."),
-	    CreateUserCommand(L"/me", L"<message>", UserCmd_Me, L"Prints your name plus other text to system. Eg, /me thinks would say Bob thinks in system chat."),
-	    CreateUserCommand(L"/do", L"<message>", UserCmd_Do, L"Prints red text to system chat."),
-	    CreateUserCommand(L"/time", L"", UserCmd_Time, L"Prints the current server time."),
-	}};
+	const std::vector commands = {
+	    PlayerCommand(L"/setmsg", L"<slot> <message>", UserCmd_SetMsg, L"Sets a preset message. The slots are 0 to 9."),
+	    PlayerCommand(L"/showmsgs", L"", UserCmd_ShowMsgs, L"Show your preset messages."),
+	    PlayerCommand(L"/<slot>", L"", UserCmd_Msg, L"Send the preset message from this slot, e.g. /5."),
+	    PlayerCommand(L"/s<slot>", L"", UserCmd_SMsg, L"Send the preset message from this slot to system chat, e.g. /s5."),
+	    PlayerCommand(L"/l<slot>", L"", UserCmd_LMsg, L"Send the preset message from this slot to local chat, e.g. /l5."),
+	    PlayerCommand(L"/r<slot>", L"", UserCmd_RMsg, L"Reply to the last person to PM you with the preset message from this slot, e.g. /r5."),
+	    PlayerCommand(L"/g<slot>", L"", UserCmd_GMsg, L"Send the preset message from this slot to group chat, e.g. /g5."),
+	    PlayerCommand(L"/t<slot>", L"", UserCmd_TMsg, L"Send the preset message from this slot to your target, e.g. /t5."),
+	    PlayerCommand({L"/target", L"/t"}, L"<message>", UserCmd_SendToLastTarget, L"Send a message to previous/current target."),
+	    PlayerCommand({L"/reply", L"/r"}, L"<message>", UserCmd_ReplyToLastPMSender, L"Send a message to the last person to PM you."),
+	    PlayerCommand({L"/privatemsg$", L"/pm$"}, L"<clientid> <message>", UserCmd_PrivateMsgID, L"Send private message to the specified client id."),
+	    PlayerCommand({L"/privatemsg", L"/pm"}, L"<charname> <message>", UserCmd_PrivateMsg, L"Send private message to the specified character name."),
+	    PlayerCommand({L"/factionmsg", L"/fm"}, L"<tag> <message>", UserCmd_FactionMsg, L"Send a message to the specified faction tag."),
+	    PlayerCommand(L"/lastpm", L"", UserCmd_ShowLastPMSender, L"Shows the sender of the last PM received."),
+	    PlayerCommand(L"/set chattime", L"<on/off>", UserCmd_SetChatTime, L"Enable time stamps on chat."),
+	    PlayerCommand(L"/me", L"<message>", UserCmd_Me, L"Prints your name plus other text to system. Eg, /me thinks would say Bob thinks in system chat."),
+	    PlayerCommand(L"/do", L"<message>", UserCmd_Do, L"Prints red text to system chat."),
+	    PlayerCommand(L"/time", L"", UserCmd_Time, L"Prints the current server time."),
+	};
 
 } // namespace Plugins::Chat
 

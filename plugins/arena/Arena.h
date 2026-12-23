@@ -34,7 +34,6 @@ namespace Plugins::Arena
 		uint targetBaseId;
 		uint targetSystemId;
 		uint restrictedSystemId;
-		std::wstring wscCommand;
 	};
 
 	//! Global data for this plugin

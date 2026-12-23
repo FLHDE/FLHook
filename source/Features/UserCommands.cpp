@@ -3,12 +3,6 @@
 
 #include <ranges>
 
-#define PRINT_ERROR()                                                     \
-	{                                                                     \
-		for (uint i = 0; (i < sizeof(error) / sizeof(std::wstring)); i++) \
-			PrintUserCmdText(client, std::format(L"{}", error[i]));       \
-		return;                                                           \
-	}
 #define PRINT_OK() PrintUserCmdText(client, L"OK");
 #define PRINT_DISABLED() PrintUserCmdText(client, L"Command disabled");
 #define GET_USERFILE(a)                                                  \
@@ -81,7 +75,15 @@ void PrintLocalUserCmdText(ClientId client, const std::wstring& msg, float dista
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void UserCmd_SetDieMsg(ClientId& client, const std::wstring& param)
+enum class DeathMessages
+{
+	All = DIEMSG_ALL,
+	System = DIEMSG_SYSTEM,
+	Self = DIEMSG_SELF,
+	None = DIEMSG_NONE,
+};
+
+static void UserCmd_SetDieMsg(ClientId client, DeathMessages shown)
 {
 	if (!FLHookConfig::i()->messages.dieMsg)
 	{
@@ -89,26 +91,7 @@ void UserCmd_SetDieMsg(ClientId& client, const std::wstring& param)
 		return;
 	}
 
-	static const std::wstring errorMsg = L"Error: Invalid parameters\n"
-	                                     L"Usage: /set diemsg <param>\n"
-	                                     L"<param>: all,system,self or none";
-
-	std::wstring dieMsgParam = ToLower(GetParam(param, ' ', 0));
-
-	DIEMSGTYPE dieMsg;
-	if (dieMsgParam == L"all")
-		dieMsg = DIEMSG_ALL;
-	else if (dieMsgParam == L"system")
-		dieMsg = DIEMSG_SYSTEM;
-	else if (dieMsgParam == L"none")
-		dieMsg = DIEMSG_NONE;
-	else if (dieMsgParam == L"self")
-		dieMsg = DIEMSG_SELF;
-	else
-	{
-		PrintUserCmdText(client, errorMsg);
-		return;
-	}
+	const auto dieMsg = static_cast<DIEMSGTYPE>(shown);
 
 	// save to ini
 	GET_USERFILE(scUserFile)
@@ -123,7 +106,13 @@ void UserCmd_SetDieMsg(ClientId& client, const std::wstring& param)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void UserCmd_SetDieMsgSize(ClientId& client, const std::wstring& param)
+enum class DeathMessageSize
+{
+	Small = CS_SMALL,
+	Default = CS_DEFAULT,
+};
+
+static void UserCmd_SetDieMsgSize(ClientId client, DeathMessageSize size)
 {
 	if (!FLHookConfig::i()->userCommands.userCmdSetDieMsgSize)
 	{
@@ -131,22 +120,7 @@ void UserCmd_SetDieMsgSize(ClientId& client, const std::wstring& param)
 		return;
 	}
 
-	static const std::wstring errorMsg = L"Error: Invalid parameters\n"
-	                                     L"Usage: /set diemsgsize <size>\n"
-	                                     L"<size>: small, default";
-
-	std::wstring dieMsgSizeParam = ToLower(GetParam(param, ' ', 0));
-
-	CHATSIZE dieMsgSize;
-	if (!dieMsgSizeParam.compare(L"small"))
-		dieMsgSize = CS_SMALL;
-	else if (!dieMsgSizeParam.compare(L"default"))
-		dieMsgSize = CS_DEFAULT;
-	else
-	{
-		PrintUserCmdText(client, errorMsg);
-		return;
-	}
+	const auto dieMsgSize = static_cast<CHATSIZE>(size);
 
 	// save to ini
 	GET_USERFILE(scUserFile)
@@ -161,7 +135,22 @@ void UserCmd_SetDieMsgSize(ClientId& client, const std::wstring& param)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void UserCmd_SetChatFont(ClientId& client, const std::wstring& param)
+enum class FontSize
+{
+	Small = CS_SMALL,
+	Default = CS_DEFAULT,
+	Big = CS_BIG,
+};
+
+enum class FontStyle
+{
+	Default = CST_DEFAULT,
+	Bold = CST_BOLD,
+	Italic = CST_ITALIC,
+	Underline = CST_UNDERLINE,
+};
+
+static void UserCmd_SetChatFont(ClientId client, FontSize size, FontStyle style)
 {
 	if (!FLHookConfig::i()->userCommands.userCmdSetChatFont)
 	{
@@ -169,41 +158,8 @@ void UserCmd_SetChatFont(ClientId& client, const std::wstring& param)
 		return;
 	}
 
-	static const std::wstring errorMsg = L"Error: Invalid parameters\n"
-	                                     L"Usage: /set chatfont <size> <style>\n"
-	                                     L"<size>: small, default or big\n"
-	                                     L"<style>: default, bold, italic or underline";
-
-	std::wstring chatSizeParam = ToLower(GetParam(param, ' ', 0));
-	std::wstring chatStyleParam = ToLower(GetParam(param, ' ', 1));
-
-	CHATSIZE chatSize;
-	if (!chatSizeParam.compare(L"small"))
-		chatSize = CS_SMALL;
-	else if (!chatSizeParam.compare(L"default"))
-		chatSize = CS_DEFAULT;
-	else if (!chatSizeParam.compare(L"big"))
-		chatSize = CS_BIG;
-	else
-	{
-		PrintUserCmdText(client, errorMsg);
-		return;
-	}
-
-	CHATSTYLE chatStyle;
-	if (!chatStyleParam.compare(L"default"))
-		chatStyle = CST_DEFAULT;
-	else if (!chatStyleParam.compare(L"bold"))
-		chatStyle = CST_BOLD;
-	else if (!chatStyleParam.compare(L"italic"))
-		chatStyle = CST_ITALIC;
-	else if (!chatStyleParam.compare(L"underline"))
-		chatStyle = CST_UNDERLINE;
-	else
-	{
-		PrintUserCmdText(client, errorMsg);
-		return;
-	}
+	const auto chatSize = static_cast<CHATSIZE>(size);
+	const auto chatStyle = static_cast<CHATSTYLE>(style);
 
 	// save to ini
 	GET_USERFILE(scUserFile)
@@ -220,53 +176,13 @@ void UserCmd_SetChatFont(ClientId& client, const std::wstring& param)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void UserCmd_Ignore(ClientId& client, const std::wstring& param)
+//! Returns false, and tells the player why, if that is not possible.
+static bool AddToIgnoreList(ClientId client, const std::wstring& character, const std::wstring& flags)
 {
-	if (!FLHookConfig::i()->userCommands.userCmdIgnore)
-	{
-		PRINT_DISABLED()
-		return;
-	}
-
-	static const std::wstring errorMsg = L"Error: Invalid parameters\n"
-	                                     L"Usage: /ignore <charname> [<flags>]\n"
-	                                     L"<charname>: character name which should be ignored(case insensitive)\n"
-	                                     L"<flags>: combination of the following flags:\n"
-	                                     L" p - only affect private chat\n"
-	                                     L" i - <charname> may match partially\n"
-	                                     L"Examples:\n"
-	                                     L"\"/ignore SomeDude\" ignores all chatmessages from SomeDude\n"
-	                                     L"\"/ignore PlayerX p\" ignores all private-chatmessages from PlayerX\n"
-	                                     L"\"/ignore idiot i\" ignores all chatmessages from players whose \n"
-	                                     L"charname contain \"idiot\" (e.g. \"[XYZ]IdIOT\", \"MrIdiot\", etc)\n"
-	                                     L"\"/ignore Fool pi\" ignores all private-chatmessages from players \n"
-	                                     L"whose charname contain \"fool\"";
-
-	std::wstring allowedFlags = L"pi";
-
-	std::wstring character = GetParam(param, ' ', 0);
-	std::wstring flags = ToLower(GetParam(param, ' ', 1));
-
-	if (character.empty())
-	{
-		PrintUserCmdText(client, errorMsg);
-		return;
-	}
-
-	// check if flags are valid
-	for (auto flag : flags)
-	{
-		if (allowedFlags.find_first_of(flag) == -1)
-		{
-			PrintUserCmdText(client, errorMsg);
-			return;
-		}
-	}
-
 	if (ClientInfo[client].lstIgnore.size() > FLHookConfig::i()->userCommands.userCmdMaxIgnoreList)
 	{
 		PrintUserCmdText(client, L"Error: Too many entries in the ignore list, please delete an entry first!");
-		return;
+		return false;
 	}
 
 	// save to ini
@@ -278,14 +194,10 @@ void UserCmd_Ignore(ClientId& client, const std::wstring& param)
 	ii.character = character;
 	ii.wscFlags = flags;
 	ClientInfo[client].lstIgnore.push_back(ii);
-
-	// send confirmation msg
-	PRINT_OK()
+	return true;
 }
 
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-void UserCmd_IgnoreID(ClientId& client, const std::wstring& param)
+static void UserCmd_Ignore(ClientId client, const std::wstring& character, const std::optional<std::wstring>& typedFlags)
 {
 	if (!FLHookConfig::i()->userCommands.userCmdIgnore)
 	{
@@ -293,53 +205,41 @@ void UserCmd_IgnoreID(ClientId& client, const std::wstring& param)
 		return;
 	}
 
-	static const std::wstring errorMsg = L"Error: Invalid parameters\n"
-	                                     L"Usage: /ignoreid <client-id> [<flags>]\n"
-	                                     L"<client-id>: client-id of character which should be ignored\n"
-	                                     L"<flags>: if \"p\"(without quotation marks) then only affect private\n"
-	                                     L"chat";
-
-	std::wstring clientId = GetParam(param, ' ', 0);
-	std::wstring flags = ToLower(GetParam(param, ' ', 1));
-
-	if (!clientId.length() || !flags.empty() && flags.compare(L"p") != 0)
+	const auto flags = ToLower(typedFlags.value_or(L""));
+	if (flags.find_first_not_of(L"pi") != std::wstring::npos)
 	{
-		PrintUserCmdText(client, errorMsg);
+		PrintUserCmdText(client,
+		    L"Error: The flags can only be p (only affects private chat), i (matches every name that contains this one), or both.\n"
+		    L"Example: \"/ignore fool pi\" ignores the private chat of all players whose name contains \"fool\".");
 		return;
 	}
 
-	if (ClientInfo[client].lstIgnore.size() > FLHookConfig::i()->userCommands.userCmdMaxIgnoreList)
-	{
-		PrintUserCmdText(client, L"Error: Too many entries in the ignore list, please delete an entry first!");
-		return;
-	}
-
-	ClientId clientTarget = ToInt(clientId);
-	if (!Hk::Client::IsValidClientID(clientTarget) || Hk::Client::IsInCharSelectMenu(clientTarget))
-	{
-		PrintUserCmdText(client, L"Error: Invalid client-id");
-		return;
-	}
-
-	std::wstring character = Hk::Client::GetCharacterNameByID(clientTarget).value();
-
-	// save to ini
-	GET_USERFILE(scUserFile)
-	IniWriteW(scUserFile, "IgnoreList", std::to_string((int)ClientInfo[client].lstIgnore.size() + 1), character + L" " + flags);
-
-	// save in ClientInfo
-	IGNORE_INFO ii;
-	ii.character = character;
-	ii.wscFlags = flags;
-	ClientInfo[client].lstIgnore.push_back(ii);
-
-	// send confirmation msg
-	PrintUserCmdText(client, std::format(L"OK, \"{}\" added to ignore list", character));
+	if (AddToIgnoreList(client, character, flags))
+		PRINT_OK()
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void UserCmd_IgnoreList(ClientId& client, [[maybe_unused]] const std::wstring& param)
+enum class IgnoreIdFlag
+{
+	P,
+};
+
+static void UserCmd_IgnoreID(ClientId client, const OnlinePlayerById& target, std::optional<IgnoreIdFlag> onlyPrivateChat)
+{
+	if (!FLHookConfig::i()->userCommands.userCmdIgnore)
+	{
+		PRINT_DISABLED()
+		return;
+	}
+
+	if (AddToIgnoreList(client, target.name, onlyPrivateChat ? L"p" : L""))
+		PrintUserCmdText(client, std::format(L"OK, \"{}\" added to ignore list", target.name));
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+static void UserCmd_IgnoreList(ClientId client)
 {
 	if (!FLHookConfig::i()->userCommands.userCmdIgnore)
 	{
@@ -361,7 +261,7 @@ void UserCmd_IgnoreList(ClientId& client, [[maybe_unused]] const std::wstring& p
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void UserCmd_DelIgnore(ClientId& client, const std::wstring& param)
+static void UserCmd_DelIgnore(ClientId client, const Text& ids)
 {
 	if (!FLHookConfig::i()->userCommands.userCmdIgnore)
 	{
@@ -369,17 +269,7 @@ void UserCmd_DelIgnore(ClientId& client, const std::wstring& param)
 		return;
 	}
 
-	static const std::wstring errorMsg = L"Error: Invalid parameters\n"
-	                                     L"Usage: /delignore <id> [<id2> <id3> ...]\n"
-	                                     L"<id>: id of ignore-entry(see /ignorelist) or *(delete all)";
-
-	std::wstring idToDelete = GetParam(param, ' ', 0);
-
-	if (idToDelete.empty())
-	{
-		PrintUserCmdText(client, errorMsg);
-		return;
-	}
+	std::wstring idToDelete = GetParam<std::wstring>(ids, L' ', 0);
 
 	GET_USERFILE(scUserFile)
 
@@ -402,7 +292,7 @@ void UserCmd_DelIgnore(ClientId& client, const std::wstring& param)
 		}
 
 		lstDelete.push_back(iId);
-		idToDelete = GetParam(param, ' ', j);
+		idToDelete = GetParam<std::wstring>(ids, L' ', j);
 	}
 
 	lstDelete.sort(std::greater<uint>());
@@ -436,7 +326,7 @@ void UserCmd_DelIgnore(ClientId& client, const std::wstring& param)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void UserCmd_Ids(ClientId& client, [[maybe_unused]] const std::wstring& param)
+static void UserCmd_Ids(ClientId client)
 {
 	for (auto& player : Hk::Admin::GetPlayers())
 	{
@@ -447,14 +337,14 @@ void UserCmd_Ids(ClientId& client, [[maybe_unused]] const std::wstring& param)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void UserCmd_ID(ClientId& client, [[maybe_unused]] const std::wstring& param)
+static void UserCmd_ID(ClientId client)
 {
 	PrintUserCmdText(client, std::format(L"Your client-id: {}", client));
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void Invite_Player(ClientId& client, const std::wstring& characterName)
+static void Invite_Player(ClientId client, const std::wstring& characterName)
 {
 	std::wstring XML = L"<TEXT>/i " + XMLText(characterName) + L"</TEXT>";
 	char szBuf[0xFFFF];
@@ -472,59 +362,39 @@ void Invite_Player(ClientId& client, const std::wstring& characterName)
 	Server.SubmitChat(cId, iRet, szBuf, cIdTo, -1);
 }
 
-void UserCmd_Invite(ClientId& client, const std::wstring& param)
+static void UserCmd_Invite(ClientId client, const std::optional<OnlinePlayer>& player)
 {
-	if (!param.empty())
+	if (player)
 	{
-		const auto characterName = GetParam(param, ' ', 0);
-		auto inviteeId = Hk::Client::GetClientIdFromCharName(characterName);
-		if (inviteeId.has_value() && !Hk::Client::IsInCharSelectMenu(inviteeId.value()))
-		{
-			Invite_Player(client, characterName);
-		}
-	}
-	else
-	{
-		auto targetClientId = Hk::Player::GetTargetClientID(client);
-		if (targetClientId.has_value())
-		{
-			Invite_Player(client, Hk::Client::GetCharacterNameByID(targetClientId.value()).value());
-		}
-	}
-}
-
-void UserCmd_InviteID(ClientId& client, const std::wstring& param)
-{
-	std::wstring invitedClientId = GetParam(param, ' ', 0);
-
-	if (invitedClientId.empty())
-	{
-		PrintUserCmdText(client, L"Error: Invalid parameters\nUsage: /i$ <client-id>");
+		Invite_Player(client, player->name);
 		return;
 	}
 
-	ClientId clientTarget = ToInt(invitedClientId);
-	if (!Hk::Client::IsValidClientID(clientTarget) || Hk::Client::IsInCharSelectMenu(clientTarget))
+	const auto target = Hk::Player::GetTargetClientID(client);
+	if (target.has_error())
 	{
-		PrintUserCmdText(client, L"Error: Invalid client-id");
+		PrintUserCmdText(client, L"Error: Target the player that you want to invite, or use /invite <name>.");
 		return;
 	}
 
-	Invite_Player(client, Hk::Client::GetCharacterNameByID(clientTarget).value());
+	Invite_Player(client, Hk::Client::GetCharacterNameByID(target.value()).value());
 }
 
-void UserCmd_FactionInvite(ClientId& client, const std::wstring& param)
+static void UserCmd_InviteID(ClientId client, const OnlinePlayerById& player)
 {
-	const std::wstring& charnamePrefix = ToLower(GetParam(param, ' ', 0));
+	Invite_Player(client, player.name);
+}
 
+static void UserCmd_FactionInvite(ClientId client, const std::wstring& tag)
+{
+	if (tag.size() < 3)
+	{
+		PrintUserCmdText(client, L"Error: The tag has to be at least 3 characters long.");
+		return;
+	}
+
+	const auto charnamePrefix = ToLower(tag);
 	bool msgSent = false;
-
-	if (charnamePrefix.size() < 3)
-	{
-		PrintUserCmdText(client, L"ERR Invalid parameters");
-		PrintUserCmdText(client, L"Usage: /factioninvite <tag> or /fi ...");
-		return;
-	}
 
 	for (const auto& player : Hk::Admin::GetPlayers())
 	{
@@ -544,7 +414,7 @@ void UserCmd_FactionInvite(ClientId& client, const std::wstring& param)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void UserCmd_FLHookInfo(ClientId& client, [[maybe_unused]] const std::wstring& param)
+static void UserCmd_FLHookInfo(ClientId client)
 {
 	PrintUserCmdText(client, L"This server is running FLHook v" + VersionInformation);
 	PrintUserCmdText(client, L"Running plugins:");
@@ -562,44 +432,37 @@ void UserCmd_FLHookInfo(ClientId& client, [[maybe_unused]] const std::wstring& p
 		PrintUserCmdText(client, L"- none -");
 }
 
-void UserCmdDelMail(ClientId& client, const std::wstring& param)
+enum class MailToDelete
 {
-	// /maildel <id/all> [readonly]
-	const auto str = GetParam(param, ' ', 0);
-	if (str == L"all")
-	{
-		const auto count = MailManager::i()->PurgeAllMail(client, GetParam(param, ' ', 1) == L"readonly");
-		if (count.has_error())
-		{
-			PrintUserCmdText(client, std::format(L"Error deleting mail: {}", stows(count.error())));
-			return;
-		}
+	ReadOnly,
+};
 
-		PrintUserCmdText(client, std::format(L"Deleted {} mail", count.value()));
-	}
-	else
-	{
-		const auto index = ToInt64(str);
-		if (const auto err = MailManager::i()->DeleteMail(client, index); err.has_error())
-		{
-			PrintUserCmdText(client, std::format(L"Error deleting mail: {}", stows(err.error())));
-			return;
-		}
-
-		PrintUserCmdText(client, L"Mail deleted");
-	}
-}
-
-void UserCmdReadMail(ClientId& client, const std::wstring& param)
+static void UserCmdDelAllMail(ClientId client, std::optional<MailToDelete> readOnly)
 {
-	const auto index = ToInt64(GetParam(param, ' ', 0));
-	if (index <= 0)
+	const auto count = MailManager::i()->PurgeAllMail(client, readOnly.has_value());
+	if (count.has_error())
 	{
-		PrintUserCmdText(client, L"Id was not provided or was invalid.");
+		PrintUserCmdText(client, std::format(L"Error deleting mail: {}", stows(count.error())));
 		return;
 	}
 
-	const auto mail = MailManager::i()->GetMailById(client, index);
+	PrintUserCmdText(client, std::format(L"Deleted {} mail", count.value()));
+}
+
+static void UserCmdDelMail(ClientId client, uint id)
+{
+	if (const auto err = MailManager::i()->DeleteMail(client, id); err.has_error())
+	{
+		PrintUserCmdText(client, std::format(L"Error deleting mail: {}", stows(err.error())));
+		return;
+	}
+
+	PrintUserCmdText(client, L"Mail deleted");
+}
+
+static void UserCmdReadMail(ClientId client, uint id)
+{
+	const auto mail = MailManager::i()->GetMailById(client, id);
 	if (mail.has_error())
 	{
 		PrintUserCmdText(client, std::format(L"Error retreiving mail: {}", stows(mail.error())));
@@ -613,18 +476,20 @@ void UserCmdReadMail(ClientId& client, const std::wstring& param)
 	PrintUserCmdText(client, stows(item.body));
 }
 
-void UserCmdListMail(ClientId& client, const std::wstring& param)
+enum class MailToList
 {
-	const auto page = ToInt(GetParam(param, ' ', 0));
-	if (page <= 0)
+	Unread,
+};
+
+static void UserCmdListMail(ClientId client, uint page, std::optional<MailToList> unread)
+{
+	if (page == 0)
 	{
-		PrintUserCmdText(client, L"Page was not provided or was invalid.");
+		PrintUserCmdText(client, L"Error: The first page is 1.");
 		return;
 	}
 
-	const bool unreadOnly = GetParam(param, ' ', 1) == L"unread";
-
-	const auto mail = MailManager::i()->GetMail(client, unreadOnly, page);
+	const auto mail = MailManager::i()->GetMail(client, unread.has_value(), static_cast<int>(page));
 	if (mail.has_error())
 	{
 		PrintUserCmdText(client, std::format(L"Error retreiving mail: {}", stows(mail.error())));
@@ -648,19 +513,11 @@ void UserCmdListMail(ClientId& client, const std::wstring& param)
 	}
 }
 
-void UserCmdGiveCash(ClientId& client, const std::wstring& param)
+static void UserCmdGiveCash(ClientId client, const OnlinePlayer& target, Credits cash)
 {
-	const auto targetPlayer = Hk::Client::GetClientIdFromCharName(GetParam(param, ' ', 0));
-	const auto cash = MultiplyUIntBySuffix(GetParam(param, ' ', 1));
 	const auto clientCash = Hk::Player::GetCash(client);
 
-	if (targetPlayer.has_error())
-	{
-		PrintUserCmdText(client, Hk::Err::ErrGetText(targetPlayer.error()));
-		return;
-	}
-
-	if (client == targetPlayer.value())
+	if (client == target.client)
 	{
 		PrintUserCmdText(client, L"Not sure this really accomplishes much, (Don't give cash to yourself.)");
 		return;
@@ -680,17 +537,12 @@ void UserCmdGiveCash(ClientId& client, const std::wstring& param)
 
 	if (clientCash.value() < cash)
 	{
-		PrintUserCmdText(client, std::format(L"Err: You do not have enough cash, you only have {}, and are trying to give {}.", clientCash.value(), cash));
+		PrintUserCmdText(
+		    client, std::format(L"Err: You do not have enough cash, you only have {}, and are trying to give {}.", clientCash.value(), cash.value));
 		return;
 	}
 
-	if (Hk::Client::IsInCharSelectMenu(targetPlayer.value()))
-	{
-		PrintUserCmdText(client, Hk::Err::ErrGetText(Error::CharacterNotSelected));
-		return;
-	}
-
-	if (ClientInfo[client].iTradePartner || ClientInfo[targetPlayer.value()].iTradePartner)
+	if (ClientInfo[client].iTradePartner || ClientInfo[target.client].iTradePartner)
 	{
 		PrintUserCmdText(client, L"Err: You cannot give cash while one of you is trading.");
 		return;
@@ -698,12 +550,12 @@ void UserCmdGiveCash(ClientId& client, const std::wstring& param)
 
 	// When the server saves a docked player, it runs the same checks. If they fail, it kicks the player without saving, so a sender
 	// who isn't checked before would get the cash back that the target has already received.
-	for (const uint player : {static_cast<uint>(client), targetPlayer.value()})
+	for (const uint player : {static_cast<uint>(client), target.client})
 	{
 		if (Hk::Player::AntiCheat(player).has_error())
 		{
 			PrintUserCmdText(client, L"Err: Transfer failed.");
-			AddCheaterLog(player, std::format("Failed the check before a transfer of {} credits", cash));
+			AddCheaterLog(player, std::format("Failed the check before a transfer of {} credits", cash.value));
 			return;
 		}
 	}
@@ -715,8 +567,8 @@ void UserCmdGiveCash(ClientId& client, const std::wstring& param)
 		PrintUserCmdText(client, Hk::Err::ErrGetText(removal.error()));
 		return;
 	}
-	
-	const auto addition = Hk::Player::AddCash(targetPlayer.value(), cash);
+
+	const auto addition = Hk::Player::AddCash(target.client, cash);
 
 	if (addition.has_error())
 	{
@@ -725,16 +577,29 @@ void UserCmdGiveCash(ClientId& client, const std::wstring& param)
 	}
 
 	Hk::Player::SaveChar(client);
-	Hk::Player::SaveChar(targetPlayer.value());
+	Hk::Player::SaveChar(target.client);
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void UserCmd_Help(ClientId& client, const std::wstring& paramView);
 UserCommand CreateUserCommand(const std::variant<std::wstring, std::vector<std::wstring>>& command, const std::wstring& usage,
     const std::variant<UserCmdProc, UserCmdProcWithParam>& proc, const std::wstring& description)
 {
-	return {command, usage, proc, description};
+	const bool hasShortcuts = command.index() == 1;
+	Command result;
+	result.names = hasShortcuts ? std::get<1>(command) : std::vector {std::get<0>(command)};
+	result.usage = usage;
+	result.description = description;
+	result.maximum = 1;
+	result.takesText = true;
+	result.run = [proc, name = hasShortcuts ? result.names.front() + L" " : L""](const CommandInput& input) {
+		const auto param = name + (input.words.empty() ? L"" : input.words.front());
+		if (proc.index() == 0)
+			std::get<0>(proc)(input.client);
+		else
+			std::get<1>(proc)(input.client, param);
+	};
+	return result;
 }
 
 std::vector<std::wstring> CmdArr(std::initializer_list<std::wstring> cmds)
@@ -742,80 +607,19 @@ std::vector<std::wstring> CmdArr(std::initializer_list<std::wstring> cmds)
 	return cmds;
 }
 
-const std::wstring helpUsage = L"/help [page|command]";
-const std::wstring helpDescription =
-    L"/help, /h, or /? lists the available commands one page at a time. Follow it with a page number, or with a command to see what that command does.";
-const std::vector UserCmds = {{CreateUserCommand(L"/set diemsg", L"<all/system/self/none>", UserCmd_SetDieMsg, L"Sets whose death messages you see."),
-    CreateUserCommand(L"/set diemsgsize", L"<small/default>", UserCmd_SetDieMsgSize, L"Sets the text size of death messages."),
-    CreateUserCommand(L"/set chatfont", L"<small/default/big> <default/bold/italic/underline>", UserCmd_SetChatFont, L"Sets the font of chat."),
-    CreateUserCommand(L"/ignorelist", L"", UserCmd_IgnoreList, L"Lists currently ignored players."),
-    CreateUserCommand(L"/delignore", L"<id/*> [<id2> <id3...]", UserCmd_DelIgnore, L"Removes specified entries form ignore list, '*' clears the whole list."),
-    CreateUserCommand(L"/ignore", L"<name> [flags]", UserCmd_Ignore,
-        L"Suppresses chat messages from the specified player. Flag 'p' only suppresses private chat, 'i' allows for partial match."),
-    CreateUserCommand(
-        L"/ignoreid", L"<client-id> [flags]", UserCmd_IgnoreID, L"Suppresses chat messages from the specified player. Flag 'p' only suppresses private chat."),
-    CreateUserCommand(L"/ids", L"", UserCmd_Ids, L"List all player IDs."),
-    CreateUserCommand(L"/id", L"", UserCmd_ID, L"Lists your player ID."),
-    CreateUserCommand(L"/invite", L"[name]", UserCmd_Invite, L"Sends a group invite to a player with the specified name, or target, if no name is provided."),
-    CreateUserCommand(L"/invite$", L"<id>", UserCmd_InviteID, L"Sends a group invite to a player with the specified ID."),
-    CreateUserCommand(L"/i", L"[name]", UserCmd_Invite, L"Shortcut for /invite"),
-    CreateUserCommand(L"/i$", L"<id>", UserCmd_InviteID, L"Shortcut for /invite$"),
-    CreateUserCommand(L"/factioninvite", L"<name>", UserCmd_FactionInvite, L"Send a group invite to online members of the specified tag."),
-    CreateUserCommand(L"/fi", L"<name>", UserCmd_FactionInvite, L"Shortcut for /factioninvite."),
-    CreateUserCommand(L"/flhookinfo", L"", UserCmd_FLHookInfo, L"Shows the version of FLHook and the running plugins."),
-    CreateUserCommand(L"/maildel", L"/maildel <id/all> [readonly]", UserCmdDelMail,
-        L"Delete the specified mail, or if all is provided delete all mail. If all is specified with the param of readonly, unread mail will be preserved."),
-    CreateUserCommand(L"/mailread", L"/mailread <id>", UserCmdReadMail, L"Read the specified mail."),
-    CreateUserCommand(L"/maillist", L"/maillist <page> [unread]", UserCmdListMail,
-        L"List the mail items on the specified page. If unread is specified, only mail that hasn't been read will be listed."),
-    CreateUserCommand(CmdArr({L"/help", L"/h", L"/?"}), helpUsage, UserCmd_Help, helpDescription),
-    CreateUserCommand(L"/givecash", L"<player> <amount>", UserCmdGiveCash, L"Gives specified amount of cash to a target player, target must be online.")}};
-
-bool GetCommand(const std::wstring& cmd, const UserCommand& userCmd)
+//! Lists e.g. "/bank deposit" and "/bank withdraw" for "/bank". Returns false if no command starts like that.
+static bool ListSubCommands(ClientId client, const CommandTables& tables, const std::wstring& text)
 {
-	const auto isMatch = [&cmd](const std::wstring& subCmd) {
-		if (cmd.rfind(L'/') == 0)
-		{
-			return subCmd == cmd;
-		}
+	const auto commands = FindSubCommands(tables, text);
+	for (const auto* command : commands)
+		PrintUserCmdText(client, std::format(L"{} - {}", command->Syntax(), command->description));
 
-		auto trimmed = subCmd;
-		trimmed.erase(0, 1);
-		return trimmed == cmd;
-	};
-
-	if (userCmd.command.index() == 0)
-	{
-		return isMatch(std::get<std::wstring>(userCmd.command));
-	}
-	else
-	{
-		const auto& arr = std::get<std::vector<std::wstring>>(userCmd.command);
-		return std::ranges::any_of(arr, isMatch);
-	}
+	return !commands.empty();
 }
 
-std::wstring GetCommandName(const UserCommand& userCmd)
+static void UserCmd_Help(ClientId client, const std::optional<Text>& pageOrCommand)
 {
-	if (userCmd.command.index() == 0)
-		return std::get<std::wstring>(userCmd.command);
-
-	const auto& arr = std::get<std::vector<std::wstring>>(userCmd.command);
-	return arr.empty() ? L"" : arr.front();
-}
-
-std::wstring GetCommandSyntax(const UserCommand& userCmd)
-{
-	// Usage normally only holds the arguments, but some commands write out the whole thing, e.g. "/s<msgNumber>" for /s0 to /s9.
-	if (userCmd.usage.starts_with(L'/'))
-		return userCmd.usage;
-
-	return Trim(std::format(L"{} {}", GetCommandName(userCmd), userCmd.usage));
-}
-
-void UserCmd_Help(ClientId& client, const std::wstring& paramView)
-{
-	constexpr int commandsPerPage = 10;
+	constexpr uint commandsPerPage = 10;
 
 	if (const auto* config = FLHookConfig::c(); !config->userCommands.userCmdHelp)
 	{
@@ -823,42 +627,34 @@ void UserCmd_Help(ClientId& client, const std::wstring& paramView)
 		return;
 	}
 
-	// Sorted by name. Plugins are added first because they are also first to handle a command, so if two share a name we list the one that will run.
-	std::map<std::wstring, const UserCommand*> commands;
-	const auto addCommands = [&commands](const std::vector<UserCommand>& toAdd) {
-		for (const auto& command : toAdd)
-			commands.try_emplace(GetCommandName(command), &command);
-	};
+	const auto tables = GetPlayerCommands();
+	const std::wstring arg = ToLower(Trim<std::wstring>(pageOrCommand.value_or(Text {})));
 
-	for (const auto& plugin : PluginManager::ir())
+	if (arg.find_first_not_of(L"0123456789") != std::wstring::npos)
 	{
-		if (plugin->commands)
-			addCommands(*plugin->commands);
-	}
-	addCommands(UserCmds);
-
-	// /help has aliases, so paramView is the full text the player typed and the first argument is at index 1.
-	const auto arg = GetParam(paramView, L' ', 1);
-	const bool isPage = std::ranges::all_of(arg, [](const wchar_t c) { return c >= L'0' && c <= L'9'; });
-
-	if (!isPage)
-	{
-		const auto cmd = ToLower(Trim(GetParamToEnd(paramView, L' ', 1)));
-		const auto match = std::ranges::find_if(commands, [&cmd](const auto& entry) { return GetCommand(cmd, *entry.second); });
-		if (match == commands.end())
+		const auto text = arg.starts_with(L'/') ? arg : L"/" + arg;
+		if (const auto* command = FindCommand(tables, text).command)
 		{
-			PrintUserCmdText(client, std::format(L"Command '{}' not found. Use /help to list all commands.", cmd));
-			return;
+			PrintUserCmdText(client, command->Syntax());
+			PrintUserCmdText(client, command->description);
+			for (const auto& shortcut : command->names | std::views::drop(1))
+				PrintUserCmdText(client, std::format(L"Shortcut: {}", shortcut));
 		}
-
-		PrintUserCmdText(client, GetCommandSyntax(*match->second));
-		if (!match->second->description.empty())
-			PrintUserCmdText(client, match->second->description);
+		else if (!ListSubCommands(client, tables, text))
+			PrintUserCmdText(client, std::format(L"Command '{}' not found. Use /help to list all commands.", arg));
 		return;
 	}
 
-	const int pageCount = (static_cast<int>(commands.size()) + commandsPerPage - 1) / commandsPerPage;
-	const int page = arg.empty() ? 1 : ToInt(arg);
+	// Sorted by name. If two commands share a name, only the first of them will ever run, so we don't list the other one.
+	std::map<std::wstring, const Command*> commands;
+	for (const auto* table : tables)
+	{
+		for (const auto& command : *table)
+			commands.try_emplace(command.names.front(), &command);
+	}
+
+	const uint pageCount = (commands.size() + commandsPerPage - 1) / commandsPerPage;
+	const uint page = arg.empty() ? 1 : ToUInt(arg);
 	if (page < 1 || page > pageCount)
 	{
 		PrintUserCmdText(client, std::format(L"Page not found. Use /help 1 to /help {}.", pageCount));
@@ -866,8 +662,8 @@ void UserCmd_Help(ClientId& client, const std::wstring& paramView)
 	}
 
 	PrintUserCmdText(client, std::format(L"Commands (page {} of {}):", page, pageCount));
-	for (const auto& command : commands | std::views::values | std::views::drop((page - 1) * commandsPerPage) | std::views::take(commandsPerPage))
-		PrintUserCmdText(client, GetCommandSyntax(*command));
+	for (const auto* command : commands | std::views::values | std::views::drop((page - 1) * commandsPerPage) | std::views::take(commandsPerPage))
+		PrintUserCmdText(client, command->Syntax());
 
 	if (page < pageCount)
 		PrintUserCmdText(client, std::format(L"Use /help {} for the next page, or /help <command> for details.", page + 1));
@@ -875,91 +671,57 @@ void UserCmd_Help(ClientId& client, const std::wstring& paramView)
 		PrintUserCmdText(client, L"Use /help <command> for details.");
 }
 
-bool ProcessPluginCommand(ClientId& client, const std::wstring& originalCmdString, const std::vector<UserCommand>& commands)
-{
-	const std::wstring inputLower = ToLower(originalCmdString);
-	for (const auto& cmdObj : commands)
-	{
-		std::optional<std::wstring> param;
-		if (cmdObj.command.index() == 0)
-		{
-			const auto& subCmd = std::get<std::wstring>(cmdObj.command);
-
-			// No command match
-			if (inputLower.rfind(subCmd, 0) != 0)
-			{
-				continue;
-			}
-
-			// If the length of the input is greater than the command, check the last character and assert its not a space
-			if (originalCmdString.length() > subCmd.length())
-			{
-				if (originalCmdString[subCmd.length()] != ' ')
-				{
-					continue;
-				}
-				param = originalCmdString.substr(subCmd.length() + 1);
-			}
-			else
-			{
-				param = L"";
-			}
-		}
-		else
-		{
-			for (const auto& subCmd : std::get<std::vector<std::wstring>>(cmdObj.command))
-			{
-				if (inputLower.rfind(subCmd, 0) != 0 || (originalCmdString.length() > subCmd.length() && originalCmdString[subCmd.length()] != ' '))
-				{
-					continue;
-				}
-
-				param = originalCmdString;
-			}
-		}
-		if (param.has_value())
-		{
-			std::wstring character = (wchar_t*)Players.GetActiveCharacterName(client);
-			AddLog(LogType::UserLogCmds, LogLevel::Info, wstos(std::format(L"{}: {}", character.c_str(), originalCmdString.c_str())));
-
-			try
-			{
-				if (cmdObj.proc.index() == 0)
-				{
-					std::get<UserCmdProc>(cmdObj.proc)(client);
-				}
-				else
-				{
-					std::get<UserCmdProcWithParam>(cmdObj.proc)(client, param.value());
-				}
-
-				AddLog(LogType::UserLogCmds, LogLevel::Info, "finished");
-			}
-			catch (std::exception const& ex)
-			{
-				AddLog(LogType::UserLogCmds, LogLevel::Err, std::format("exception {}", ex.what()));
-			}
-
-			return true;
-		}
-	}
-	return false;
+const std::vector<Command> corePlayerCommands = {
+    PlayerCommand(L"/set diemsg", L"<all/system/self/none>", UserCmd_SetDieMsg, L"Sets whose death messages you see."),
+    PlayerCommand(L"/set diemsgsize", L"<small/default>", UserCmd_SetDieMsgSize, L"Sets the text size of death messages."),
+    PlayerCommand(L"/set chatfont", L"<small/default/big> <default/bold/italic/underline>", UserCmd_SetChatFont, L"Sets the font of chat."),
+    PlayerCommand(L"/ignorelist", L"", UserCmd_IgnoreList, L"Lists currently ignored players."),
+    PlayerCommand(L"/delignore", L"<ids/*>", UserCmd_DelIgnore,
+        L"Removes the entries with these IDs from the ignore list, e.g. \"/delignore 1 3\", or all of them with *."),
+    PlayerCommand(L"/ignore", L"<name> [flags]", UserCmd_Ignore,
+        L"Suppresses chat messages from the specified player. Flag 'p' only suppresses private chat, 'i' allows for partial match."),
+    PlayerCommand(
+        L"/ignoreid", L"<client-id> [p]", UserCmd_IgnoreID, L"Suppresses chat messages from the specified player. Flag 'p' only suppresses private chat."),
+    PlayerCommand(L"/ids", L"", UserCmd_Ids, L"List all player IDs."),
+    PlayerCommand(L"/id", L"", UserCmd_ID, L"Lists your player ID."),
+    PlayerCommand(
+        {L"/invite", L"/i"}, L"[name]", UserCmd_Invite, L"Sends a group invite to a player with the specified name, or target, if no name is provided."),
+    PlayerCommand({L"/invite$", L"/i$"}, L"<id>", UserCmd_InviteID, L"Sends a group invite to a player with the specified ID."),
+    PlayerCommand({L"/factioninvite", L"/fi"}, L"<tag>", UserCmd_FactionInvite, L"Send a group invite to online members of the specified tag."),
+    PlayerCommand(L"/flhookinfo", L"", UserCmd_FLHookInfo, L"Shows the version of FLHook and the running plugins."),
+    PlayerCommand(L"/maildel", L"<id>", UserCmdDelMail, L"Deletes the mail with this ID."),
+    PlayerCommand(L"/maildel all", L"[readonly]", UserCmdDelAllMail, L"Deletes all your mail, or with readonly all except unread mail."),
+    PlayerCommand(L"/mailread", L"<id>", UserCmdReadMail, L"Shows the mail with this ID."),
+    PlayerCommand(L"/maillist", L"<page> [unread]", UserCmdListMail, L"Lists the mail on this page, or with unread only mail that you have not read."),
+    PlayerCommand({L"/help", L"/h", L"/?"}, L"[page/command]", UserCmd_Help, L"Lists the available commands one page at a time, or shows what a command does."),
+    PlayerCommand(L"/givecash", L"<player> <amount>", UserCmdGiveCash, L"Gives credits to a player who is online."),
 };
 
-bool UserCmd_Process(ClientId client, const std::wstring& cmd)
+bool UserCmd_Process(ClientId client, const std::wstring& text)
 {
-	auto [pluginRet, pluginSkip] = CallPluginsBefore<bool>(HookedCall::FLHook__UserCommand__Process, client, cmd);
+	auto [pluginRet, pluginSkip] = CallPluginsBefore<bool>(HookedCall::FLHook__UserCommand__Process, client, text);
 	if (pluginSkip)
 		return pluginRet;
 
-	for (const auto& plugins = PluginManager::ir(); const std::shared_ptr<PluginData> i : plugins)
+	const auto tables = GetPlayerCommands();
+	const auto [command, nameLength] = FindCommand(tables, text);
+	if (!command)
+		return ListSubCommands(client, tables, text);
+
+	std::wstring character = (wchar_t*)Players.GetActiveCharacterName(client);
+	AddLog(LogType::UserLogCmds, LogLevel::Info, wstos(std::format(L"{}: {}", character, text)));
+
+	try
 	{
-		if (i->commands && ProcessPluginCommand(client, cmd, *i->commands))
-		{
-			return true;
-		}
+		if (const auto mistake = RunCommand(*command, text.substr(nameLength), client, nullptr); !mistake.empty())
+			PrintUserCmdText(client, mistake);
+
+		AddLog(LogType::UserLogCmds, LogLevel::Info, "finished");
+	}
+	catch (std::exception const& ex)
+	{
+		AddLog(LogType::UserLogCmds, LogLevel::Err, std::format("exception {}", ex.what()));
 	}
 
-	// In-built commands
-	return ProcessPluginCommand(client, cmd, UserCmds);
+	return true;
 }

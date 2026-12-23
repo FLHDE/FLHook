@@ -43,25 +43,24 @@ namespace Plugins::Arena
 	}
 
 	// Client command processing
-	void UserCmd_Conn(ClientId& client, const std::wstring& param);
-	void UserCmd_Return(ClientId& client, const std::wstring& param);
-	const std::vector commands = {{
-	    CreateUserCommand(L"/arena", L"", UserCmd_Conn, L"Sends you to the designated arena system."),
-	    CreateUserCommand(L"/return", L"", UserCmd_Return, L"Returns you to your last docked base."),
-	}};
+	void UserCmd_Conn(ClientId client);
+	void UserCmd_Return(ClientId client);
+	std::vector commands = {
+	    PlayerCommand(L"/arena", L"", UserCmd_Conn, L"Sends you to the designated arena system."),
+	    PlayerCommand(L"/return", L"", UserCmd_Return, L"Returns you to your last docked base."),
+	};
 
 	/// Load the configuration
 	void LoadSettings()
 	{
 		Config conf = Serializer::JsonToObject<Config>();
-		conf.wscCommand = L"/" + stows(conf.command);
 		conf.restrictedSystemId = CreateID(conf.restrictedSystem.c_str());
 		conf.targetBaseId = CreateID(conf.targetBase.c_str());
 		conf.targetSystemId = CreateID(conf.targetSystem.c_str());
 		global->config = std::make_unique<Config>(std::move(conf));
 
-		auto& cmd = const_cast<UserCommand&>(commands[0]);
-		cmd = CreateUserCommand(global->config->wscCommand, cmd.usage, cmd.proc, cmd.description);
+		// The server owner can choose the name of the first command.
+		commands[0].names = {L"/" + ToLower(stows(global->config->command))};
 
 		// global->baseCommunicator = static_cast<BaseCommunicator*>(PluginCommunicator::ImportPluginCommunicator(BaseCommunicator::pluginName));
 	}
@@ -78,7 +77,7 @@ namespace Plugins::Arena
 	 * @brief Returns true if the client doesn't hold any commodities, returns false otherwise. This is to prevent people using the arena system as a trade
 	 * shortcut.
 	 */
-	bool ValidateCargo(ClientId& client)
+	bool ValidateCargo(ClientId client)
 	{
 		if (const auto playerName = Hk::Client::GetCharacterNameByID(client); playerName.has_error())
 		{
@@ -224,7 +223,7 @@ namespace Plugins::Arena
 	/** @ingroup Arena
 	 * @brief Used to switch to the arena system
 	 */
-	void UserCmd_Conn(ClientId& client, [[maybe_unused]] const std::wstring& param)
+	void UserCmd_Conn(ClientId client)
 	{
 		// Prohibit jump if in a restricted system or in the target system
 		if (SystemId system = Hk::Player::GetSystem(client).value(); system == global->config->restrictedSystemId || system == global->config->targetSystemId)
@@ -253,7 +252,7 @@ namespace Plugins::Arena
 	/** @ingroup Arena
 	 * @brief Used to return from the arena system.
 	 */
-	void UserCmd_Return(ClientId& client, [[maybe_unused]] const std::wstring& param)
+	void UserCmd_Return(ClientId client)
 	{
 		if (!ReadReturnPointForClient(client))
 		{
