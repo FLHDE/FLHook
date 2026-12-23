@@ -94,7 +94,6 @@ add_library(FLHook SHARED
 	source/Helpers/Solar.cpp
 	source/Helpers/Time.cpp
 	source/Helpers/ZoneUtilities.cpp
-	source/HkClientServerInterface.cpp
 	source/HkDataBaseMarket.cpp
 	source/HkIChatServer.cpp
 	source/HkIEngine.cpp
@@ -102,7 +101,16 @@ add_library(FLHook SHARED
 	source/HkIEngineDeath.cpp
 	source/HkIEngineDisconnect.cpp
 	source/HkInit.cpp
+	source/Hooks/Character.cpp
+	source/Hooks/Chat.cpp
+	source/Hooks/ClientInterface.cpp
+	source/Hooks/Connection.cpp
+	source/Hooks/Docking.cpp
+	source/Hooks/Flight.cpp
 	source/Hooks/SendComm.cpp
+	source/Hooks/Server.cpp
+	source/Hooks/ServerInterface.cpp
+	source/Hooks/Trade.cpp
 	source/Memory/MemoryManager.cpp
 	source/Memory/SaveData.cpp
 	source/Settings.cpp

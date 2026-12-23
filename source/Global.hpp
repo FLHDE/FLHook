@@ -113,10 +113,6 @@ extern std::list<RESOLVE_IP> g_lstResolveIPs;
 extern std::list<RESOLVE_IP> g_lstResolveIPsResult;
 extern HANDLE hThreadResolver;
 
-// help
-
-void IClientImpl__Startup__Inner(uint iDunno, uint iDunno2);
-
 inline auto* ToWChar(const ushort* val)
 {
 	return reinterpret_cast<const wchar_t*>(val);

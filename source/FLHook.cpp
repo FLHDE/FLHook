@@ -1,6 +1,7 @@
 ﻿#include "Global.hpp"
 #include "CConsole.h"
 
+#include "Hooks/Interface.hpp"
 #include "Memory/MemoryManager.hpp"
 
 // structs
@@ -67,13 +68,6 @@ DllMain
 **************************************************************************************************************/
 
 FARPROC fpOldUpdate;
-
-namespace IServerImplHook
-{
-	bool __stdcall Startup(SStartupInfo const& si);
-	void __stdcall Shutdown();
-	int __stdcall Update();
-} // namespace IServerImplHook
 
 BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
 {

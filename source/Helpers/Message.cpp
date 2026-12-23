@@ -1,10 +1,4 @@
-#include <Global.hpp>
-
-// Very hacky way to call non-header function
-namespace IServerImplHook
-{
-	void __stdcall SubmitChat(CHAT_ID cidFrom, ulong size, void const* rdlReader, CHAT_ID cidTo, int _genArg1);
-}
+#include "Hooks/Interface.hpp"
 
 bool g_bMsg;
 bool g_bMsgU;
