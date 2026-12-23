@@ -229,6 +229,12 @@ namespace Plugins::IPBan
 	 */
 	void AdminCmd_ReloadBans(CCmds* cmds)
 	{
+		if (cmds->rights != RIGHT_SUPERADMIN)
+		{
+			cmds->Print("ERR No permission");
+			return;
+		}
+
 		ReloadLoginIdBans();
 		ReloadIPBans();
 		ReloadAuthenticatedAccounts();

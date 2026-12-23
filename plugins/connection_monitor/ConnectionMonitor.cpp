@@ -432,6 +432,13 @@ namespace Plugins::ConnectionMonitor
 	{
 		if (command == L"getstats")
 		{
+			if (!(classptr->rights & RIGHT_OTHER))
+			{
+				classptr->Print("ERR No permission");
+				global->returncode = ReturnCode::SkipAll;
+				return true;
+			}
+
 			struct PlayerData* playerData = nullptr;
 			while ((playerData = Players.traverse_active(playerData)))
 			{
