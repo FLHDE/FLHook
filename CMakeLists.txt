@@ -144,6 +144,7 @@ set(plugins
 	daily_tasks
 	death_penalty
 	depot
+	dynamic_missions
 	event_missions
 	ip_ban
 	kill_tracker
