@@ -332,6 +332,8 @@ class FLPACKET
 	byte kind;
 	byte type;
 
+	static FLPACKET* Create(uint size, byte type, byte kind);
+
   public:
 	// This is content of your packet. You may want to reinterpretate it as pointer to packet data struct for convenience.
 	byte content[1];
