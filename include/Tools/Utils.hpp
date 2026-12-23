@@ -2,26 +2,25 @@
 
 inline HWND GetFLServerHwnd()
 {
-	const auto* unkThis = (void*)0x00426C58;
-	return *(HWND*)(*((DWORD*)unkThis + 8) + 32);
+	// The window is a member of an object, to which there is a pointer in the memory of the server
+	const auto* object = *reinterpret_cast<char* const*>(0x00426C58 + 32);
+	return *reinterpret_cast<const HWND*>(object + 32);
 }
 
-inline void SwapBytes(void* ptr, uint iLen)
+/// Reverses the order of the bytes in each group of four
+inline void SwapBytes(char* data, uint length)
 {
-	if (iLen % 4)
+	if (length % 4)
 		return;
 
-	for (uint i = 0; i < iLen; i += 4)
-	{
-		char* ptr1 = (char*)ptr + i;
-		unsigned long temp = 0;
-		memcpy(&temp, ptr1, 4);
-		char* ptr2 = (char*)&temp;
-		memcpy(ptr1, ptr2 + 3, 1);
-		memcpy(ptr1 + 1, ptr2 + 2, 1);
-		memcpy(ptr1 + 2, ptr2 + 1, 1);
-		memcpy(ptr1 + 3, ptr2, 1);
-	}
+	for (uint i = 0; i < length; i += 4)
+		std::reverse(data + i, data + i + 4);
+}
+
+/// An address in a DLL or in the server itself, as the distance from where it was loaded
+inline char* ModuleAddress(void* module, DWORD offset)
+{
+	return static_cast<char*>(module) + offset;
 }
 
 inline void WriteProcMem(void* pAddress, const void* pMem, int iSize)
@@ -269,15 +268,21 @@ inline float ToFloat(const std::wstring& string)
 	return wcstof(string.c_str(), nullptr);
 }
 
-inline FARPROC PatchCallAddr(char* mod, DWORD installAddress, const char* hookFunction)
+/// Changes a call or a jump in a module, so that it goes to another function. Returns the function to which it went before.
+template<typename T>
+FARPROC PatchCallAddr(void* module, DWORD installAddress, T* hookFunction)
 {
-	DWORD dwRelAddr = 0;
-	ReadProcMem(mod + installAddress + 1, &dwRelAddr, 4);
+	// The address is given as the distance from the next instruction
+	char* target = ModuleAddress(module, installAddress + 1);
+	char* next = target + 4;
 
-	DWORD dwOffset = (DWORD)hookFunction - (DWORD)(mod + installAddress + 5);
-	WriteProcMem(mod + installAddress + 1, &dwOffset, 4);
+	DWORD oldOffset = 0;
+	ReadProcMem(target, &oldOffset, 4);
 
-	return (FARPROC)(mod + dwRelAddr + installAddress + 5);
+	const DWORD newOffset = reinterpret_cast<DWORD>(hookFunction) - reinterpret_cast<DWORD>(next);
+	WriteProcMem(target, &newOffset, 4);
+
+	return reinterpret_cast<FARPROC>(next + oldOffset);
 }
 
 inline std::wstring ToLower(std::wstring string)
@@ -314,7 +319,7 @@ inline std::wstring stows(const std::string& text)
 
 inline std::string wstos(const std::wstring& text)
 {
-	uint iLen = (uint)text.length() + 1;
+	const int iLen = static_cast<int>(text.length()) + 1;
 	auto szBuf = new char[iLen];
 	WideCharToMultiByte(CP_ACP, 0, text.c_str(), -1, szBuf, iLen, nullptr, nullptr);
 	std::string scRet = szBuf;
@@ -352,4 +357,33 @@ auto strswa(TStr str)
 	{
 		return wstos(str);
 	}
+}
+
+// The game was built with a compiler that did not know wchar_t yet, so its functions have unsigned short instead.
+
+inline const wchar_t* ToWChar(const ushort* val)
+{
+	return reinterpret_cast<const wchar_t*>(val);
+}
+
+inline wchar_t* ToWChar(ushort* val)
+{
+	return reinterpret_cast<wchar_t*>(val);
+}
+
+inline const ushort* ToUShort(const wchar_t* val)
+{
+	return reinterpret_cast<const ushort*>(val);
+}
+
+inline ushort* ToUShort(wchar_t* val)
+{
+	return reinterpret_cast<ushort*>(val);
+}
+
+// For std::format, which can't handle a null. Players.GetActiveCharacterName returns one for a client
+// with no character selected, which happens around connect and disconnect.
+inline const wchar_t* ToWCharSafe(const ushort* val)
+{
+	return val ? ToWChar(val) : L"unknown";
 }

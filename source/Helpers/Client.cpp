@@ -57,7 +57,7 @@ namespace Hk::Client
 
 	cpp::result<CAccount*, Error> GetAccountByCharName(const std::wstring& character)
 	{
-		st6::wstring flStr((ushort*)character.c_str());
+		st6::wstring flStr(ToUShort(character.c_str()));
 		CAccount* acc = Players.FindAccountFromCharacterName(flStr);
 
 		if (!acc)
@@ -155,7 +155,7 @@ namespace Hk::Client
 		if (!IsValidClientID(client))
 			return cpp::fail(Error::InvalidClientId);
 
-		const auto* name = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
+		const auto* name = ToWChar(Players.GetActiveCharacterName(client));
 		if (!name)
 			return cpp::fail(Error::CharacterNotSelected);
 
@@ -241,9 +241,7 @@ namespace Hk::Client
 
 	cpp::result<const std::wstring, Error> GetCharFileName(const std::variant<uint, std::wstring>& player, bool returnValueIfNoFile)
 	{
-		static _GetFLName GetFLName = nullptr;
-		if (!GetFLName)
-			GetFLName = (_GetFLName)((char*)hModServer + 0x66370);
+		static const auto GetFLName = reinterpret_cast<_GetFLName>(SRV_ADDR(0x66370));
 
 		std::string buffer(1024, '\0');
 
@@ -252,7 +250,7 @@ namespace Hk::Client
 			if (const auto character = GetCharacterNameByID(client); character.has_error())
 				return cpp::fail(character.error());
 
-			GetFLName(buffer.data(), reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client)));
+			GetFLName(buffer.data(), ToWChar(Players.GetActiveCharacterName(client)));
 		}
 		else if ((player.index() && GetAccountByCharName(std::get<std::wstring>(player))) || returnValueIfNoFile)
 		{
@@ -331,14 +329,15 @@ namespace Hk::Client
 		if (accountId.has_error())
 			return cpp::fail(accountId.error());
 
-		st6::wstring flStr((ushort*)accountId.value().c_str());
+		st6::wstring flStr(ToUShort(accountId.value().c_str()));
 
+		auto* pJump = reinterpret_cast<void*>(0x06D52A6A);
 		if (!bKick)
-			WriteProcMem((void*)0x06D52A6A, jmp.data(), 1);
+			WriteProcMem(pJump, jmp.data(), 1);
 
 		Players.LockAccountAccess(flStr); // also kicks player on this account
 		if (!bKick)
-			WriteProcMem((void*)0x06D52A6A, jbe.data(), 1);
+			WriteProcMem(pJump, jbe.data(), 1);
 
 		return {};
 	}
@@ -351,7 +350,7 @@ namespace Hk::Client
 		if (accountId.has_error())
 			return cpp::fail(accountId.error());
 
-		st6::wstring flStr((ushort*)accountId.value().c_str());
+		st6::wstring flStr(ToUShort(accountId.value().c_str()));
 		Players.UnlockAccountAccess(flStr);
 		return {};
 	}
@@ -405,62 +404,51 @@ namespace Hk::Client
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+	static EquipmentType GetGunType(const Archetype::Gun* gun)
+	{
+		const uint hardpointType = gun->get_hp_type_by_index(0);
+		if (hardpointType == 36)
+			return ET_TORPEDO;
+		if (hardpointType == 35)
+			return ET_CD;
+
+		int isMissile = 0;
+		memcpy(&isMissile, reinterpret_cast<const char*>(Archetype::GetEquipment(gun->iProjectileArchId)) + 0x90, 4);
+		return isMissile ? ET_MISSILE : ET_GUN;
+	}
+
 	EquipmentType GetEqType(Archetype::Equipment* eq)
 	{
-		uint iVFTableMine = (uint)hModCommon + ADDR_COMMON_VFTABLE_MINE;
-		uint iVFTableCM = (uint)hModCommon + ADDR_COMMON_VFTABLE_CM;
-		uint iVFTableGun = (uint)hModCommon + ADDR_COMMON_VFTABLE_GUN;
-		uint iVFTableShieldGen = (uint)hModCommon + ADDR_COMMON_VFTABLE_SHIELDGEN;
-		uint iVFTableThruster = (uint)hModCommon + ADDR_COMMON_VFTABLE_THRUSTER;
-		uint iVFTableShieldBat = (uint)hModCommon + ADDR_COMMON_VFTABLE_SHIELDBAT;
-		uint iVFTableNanoBot = (uint)hModCommon + ADDR_COMMON_VFTABLE_NANOBOT;
-		uint iVFTableMunition = (uint)hModCommon + ADDR_COMMON_VFTABLE_MUNITION;
-		uint iVFTableEngine = (uint)hModCommon + ADDR_COMMON_VFTABLE_ENGINE;
-		uint iVFTableScanner = (uint)hModCommon + ADDR_COMMON_VFTABLE_SCANNER;
-		uint iVFTableTractor = (uint)hModCommon + ADDR_COMMON_VFTABLE_TRACTOR;
-		uint iVFTableLight = (uint)hModCommon + ADDR_COMMON_VFTABLE_LIGHT;
-
-		uint iVFTable = *((uint*)eq);
-		if (iVFTable == iVFTableGun)
+		// Each type is a class of its own in common.dll, so it can be told by the address of the table with its functions
+		switch (*reinterpret_cast<char**>(eq) - ModuleAddress(hModCommon, 0))
 		{
-			Archetype::Gun const* gun = (Archetype::Gun*)eq;
-			Archetype::Equipment* eqAmmo = Archetype::GetEquipment(gun->iProjectileArchId);
-			int iMissile = 0;
-			memcpy(&iMissile, (char*)eqAmmo + 0x90, 4);
-			uint iGunType = gun->get_hp_type_by_index(0);
-			if (iGunType == 36)
-				return ET_TORPEDO;
-			else if (iGunType == 35)
-				return ET_CD;
-			else if (iMissile)
-				return ET_MISSILE;
-			else
-				return ET_GUN;
+			case ADDR_COMMON_VFTABLE_GUN:
+				return GetGunType(static_cast<const Archetype::Gun*>(eq));
+			case ADDR_COMMON_VFTABLE_CM:
+				return ET_CM;
+			case ADDR_COMMON_VFTABLE_SHIELDGEN:
+				return ET_SHIELDGEN;
+			case ADDR_COMMON_VFTABLE_THRUSTER:
+				return ET_THRUSTER;
+			case ADDR_COMMON_VFTABLE_SHIELDBAT:
+				return ET_SHIELDBAT;
+			case ADDR_COMMON_VFTABLE_NANOBOT:
+				return ET_NANOBOT;
+			case ADDR_COMMON_VFTABLE_MUNITION:
+				return ET_MUNITION;
+			case ADDR_COMMON_VFTABLE_MINE:
+				return ET_MINE;
+			case ADDR_COMMON_VFTABLE_ENGINE:
+				return ET_ENGINE;
+			case ADDR_COMMON_VFTABLE_LIGHT:
+				return ET_LIGHT;
+			case ADDR_COMMON_VFTABLE_SCANNER:
+				return ET_SCANNER;
+			case ADDR_COMMON_VFTABLE_TRACTOR:
+				return ET_TRACTOR;
+			default:
+				return ET_OTHER;
 		}
-		else if (iVFTable == iVFTableCM)
-			return ET_CM;
-		else if (iVFTable == iVFTableShieldGen)
-			return ET_SHIELDGEN;
-		else if (iVFTable == iVFTableThruster)
-			return ET_THRUSTER;
-		else if (iVFTable == iVFTableShieldBat)
-			return ET_SHIELDBAT;
-		else if (iVFTable == iVFTableNanoBot)
-			return ET_NANOBOT;
-		else if (iVFTable == iVFTableMunition)
-			return ET_MUNITION;
-		else if (iVFTable == iVFTableMine)
-			return ET_MINE;
-		else if (iVFTable == iVFTableEngine)
-			return ET_ENGINE;
-		else if (iVFTable == iVFTableLight)
-			return ET_LIGHT;
-		else if (iVFTable == iVFTableScanner)
-			return ET_SCANNER;
-		else if (iVFTable == iVFTableTractor)
-			return ET_TRACTOR;
-		else
-			return ET_OTHER;
 	}
 
 	uint ExtractClientID(const std::variant<uint, std::wstring>& player)

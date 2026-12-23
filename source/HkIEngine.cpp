@@ -124,7 +124,7 @@ namespace IEngineHook
 				if (client.has_value())
 				{
 					std::wstring wscMsg = L"Traffic control alert: %player has requested to dock";
-					wscMsg = ReplaceStr(wscMsg, L"%player", (const wchar_t*)Players.GetActiveCharacterName(client.value()));
+					wscMsg = ReplaceStr(wscMsg, L"%player", ToWChar(Players.GetActiveCharacterName(client.value())));
 					PrintLocalUserCmdText(client.value(), wscMsg, 15000);
 				}
 			}

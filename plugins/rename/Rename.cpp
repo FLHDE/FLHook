@@ -187,7 +187,7 @@ namespace Plugins::Rename
 			return;
 		}
 
-		std::wstring charname = (const wchar_t*)Players.GetActiveCharacterName(client);
+		std::wstring charname = ToWChar(Players.GetActiveCharacterName(client));
 
 		// If this tag is in use then reject the request.
 		if (const auto& data = global->tagList.FindTag(tag); data != global->tagList.tags.end() && pass == data->masterPassword)
@@ -342,7 +342,7 @@ namespace Plugins::Rename
 		}
 
 		// Get the character name for this connection.
-		std::wstring charname = (const wchar_t*)Players.GetActiveCharacterName(client);
+		std::wstring charname = ToWChar(Players.GetActiveCharacterName(client));
 
 		// Saving the characters forces an anti-cheat checks and fixes
 		// up a multitude of other problems.
@@ -398,7 +398,7 @@ namespace Plugins::Rename
 			return;
 		}
 
-		std::wstring charname = (const wchar_t*)Players.GetActiveCharacterName(client);
+		std::wstring charname = ToWChar(Players.GetActiveCharacterName(client));
 		std::string scFile = GetUserFilePath(charname, "-movechar.ini");
 		if (scFile.empty())
 		{
@@ -474,7 +474,7 @@ namespace Plugins::Rename
 			return;
 		}
 
-		std::wstring charname = (const wchar_t*)Players.GetActiveCharacterName(client);
+		std::wstring charname = ToWChar(Players.GetActiveCharacterName(client));
 
 		// Saving the characters forces an anti-cheat checks and fixes
 		// up a multitude of other problems.

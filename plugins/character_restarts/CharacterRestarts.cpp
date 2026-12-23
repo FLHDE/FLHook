@@ -66,7 +66,7 @@ namespace Plugins::CharacterRestarts
 	void UserCmd_Restart(ClientId client, const std::wstring& restartTemplate)
 	{
 		// Get the character name for this connection.
-		const std::wstring characterName = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
+		const std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
 		std::string restartFile;
 
 		// Searching restart

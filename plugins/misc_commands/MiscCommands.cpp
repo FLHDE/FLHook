@@ -131,7 +131,7 @@ namespace Plugins::MiscCommands
 	 */
 	void UserCmdStuck(ClientId client)
 	{
-		std::wstring wscCharname = (const wchar_t*)Players.GetActiveCharacterName(client);
+		std::wstring wscCharname = ToWChar(Players.GetActiveCharacterName(client));
 
 		const auto playerInfo = Hk::Admin::GetPlayerInfo(client, false);
 		if (playerInfo.has_error() || !playerInfo.value().ship)
@@ -219,7 +219,7 @@ namespace Plugins::MiscCommands
 	 */
 	void UserCmdDice(ClientId client, std::optional<uint> sides)
 	{
-		const std::wstring charName = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
+		const std::wstring charName = ToWChar(Players.GetActiveCharacterName(client));
 
 		const int max = sides && *sides > 1 ? static_cast<int>(std::min<uint>(*sides, INT_MAX)) : 6;
 		const int number = Hk::Math::RandomInt(1, max);
@@ -235,7 +235,7 @@ namespace Plugins::MiscCommands
 	 */
 	void UserCmdCoin(ClientId client)
 	{
-		const std::wstring charName = (const wchar_t*)Players.GetActiveCharacterName(client);
+		const std::wstring charName = ToWChar(Players.GetActiveCharacterName(client));
 
 		std::wstring msg = global->config->coinMessage;
 		msg = ReplaceStr(msg, L"%player", charName);

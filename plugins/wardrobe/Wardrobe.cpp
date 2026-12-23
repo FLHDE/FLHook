@@ -84,7 +84,7 @@ namespace Plugins::Wardrobe
 		if (!Hk::Client::IsValidClientID(client))
 			return;
 
-		const std::wstring characterName = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
+		const std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
 		const std::string file = Hk::Client::GetCharFilePath(Players.FindAccountFromClientID(client), characterName);
 		const std::string key = part == Part::Head ? "head" : "body";
 		const std::string value = " " + costume->second;

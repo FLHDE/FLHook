@@ -114,7 +114,7 @@ namespace Plugins::BountyHunt
 			return;
 		}
 
-		const std::wstring initiator = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
+		const std::wstring initiator = ToWChar(Players.GetActiveCharacterName(client));
 		for (const auto& bh : global->bountyHunt)
 		{
 			if (bh.initiator == initiator && bh.targetId == target.client)
@@ -176,7 +176,7 @@ namespace Plugins::BountyHunt
 				return false;
 			}
 
-			const auto* winner = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(killer));
+			const auto* winner = ToWChar(Players.GetActiveCharacterName(killer));
 			if (!winner)
 				return PayBounty(bounty, bounty.initiator);
 

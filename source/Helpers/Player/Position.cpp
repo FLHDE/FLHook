@@ -53,7 +53,7 @@ namespace Hk::Player
 	/// Return true if this player is within the specified distance of any other player.
 	bool IsInRange(ClientId client, float fDistance)
 	{
-		const auto lstMembers = GetGroupMembers((const wchar_t*)Players.GetActiveCharacterName(client));
+		const auto lstMembers = GetGroupMembers(ToWChar(Players.GetActiveCharacterName(client)));
 		if (lstMembers.has_error())
 		{
 			return false;
@@ -242,7 +242,7 @@ namespace Hk::Player
 		bpi.iDunno4 = 0;
 
 		// The original asm code sets 52 as size for the struct. So better hard code it instead of sizeof in case someone messes up the struct in a commit.
-		Server.RequestBestPath(client, (uchar*)&bpi, 52);
+		Server.RequestBestPath(client, reinterpret_cast<uchar*>(&bpi), 52);
 
 		return {};
 	}

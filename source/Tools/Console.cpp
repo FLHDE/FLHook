@@ -8,7 +8,7 @@ void Console::Log(const std::string& str, void* addr)
 	std::string text = str + "\n";
 
 	// Get DLL Name
-	if (HMODULE hmod = nullptr; RtlPcToFileHeader(addr, (void**)&hmod))
+	if (HMODULE hmod = nullptr; RtlPcToFileHeader(addr, reinterpret_cast<void**>(&hmod)))
 	{
 		CHAR sz[MAX_PATH];
 		// If successful, prepend

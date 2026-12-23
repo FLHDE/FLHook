@@ -36,7 +36,7 @@ namespace Plugins::Afk
 		if (std::ranges::find(global->awayClients, client) == global->awayClients.end())
 			global->awayClients.emplace_back(client);
 
-		const std::wstring playerName = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
+		const std::wstring playerName = ToWChar(Players.GetActiveCharacterName(client));
 		const auto message = Hk::Message::FormatMsg(MessageColor::Red, MessageFormat::Normal, playerName + L" is now away from keyboard.");
 
 		const auto systemId = Hk::Player::GetSystem(client);
@@ -69,7 +69,7 @@ namespace Plugins::Afk
 			}
 
 			global->awayClients.erase(it);
-			const std::wstring playerName = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
+			const std::wstring playerName = ToWChar(Players.GetActiveCharacterName(client));
 			const auto message = Hk::Message::FormatMsg(MessageColor::Red, MessageFormat::Normal, playerName + L" has returned");
 			Hk::Message::FMsgS(systemId.value(), message);
 			return;

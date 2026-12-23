@@ -118,33 +118,6 @@ extern std::list<RESOLVE_IP> g_lstResolveIPs;
 extern std::list<RESOLVE_IP> g_lstResolveIPsResult;
 extern HANDLE hThreadResolver;
 
-inline auto* ToWChar(const ushort* val)
-{
-	return reinterpret_cast<const wchar_t*>(val);
-}
-inline auto* ToWChar(ushort* val)
-{
-	return reinterpret_cast<wchar_t*>(val);
-}
-
-// std::format on a null const wchar_t* is undefined, where the _vsnwprintf_s this
-// replaced merely printed "(null)". Players.GetActiveCharacterName returns null for
-// a client with no character selected, which happens around connect and disconnect.
-inline const wchar_t* ToWCharSafe(const ushort* val)
-{
-	const auto* str = ToWChar(val);
-	return str ? str : L"unknown";
-}
-
-inline auto* ToUShort(const wchar_t* val)
-{
-	return reinterpret_cast<const ushort*>(val);
-}
-inline auto* ToUShort(wchar_t* val)
-{
-	return reinterpret_cast<ushort*>(val);
-}
-
 #define ADDR_UPDATE 0x1BAB4
 #define ADDR_STARTUP 0x1BABC
 #define ADDR_SHUTDOWN 0x1BAB8

@@ -107,7 +107,7 @@ bool Patch(PatchInfo& pi)
 		if (!pi.piEntries[i].pAddress)
 			break;
 
-		char* pAddress = (char*)hMod + (pi.piEntries[i].pAddress - pi.pBaseAddress);
+		char* pAddress = ModuleAddress(hMod, pi.piEntries[i].pAddress - pi.pBaseAddress);
 		if (!pi.piEntries[i].pOldValue)
 		{
 			pi.piEntries[i].pOldValue = new char[pi.piEntries[i].iSize];
@@ -136,7 +136,7 @@ bool RestorePatch(PatchInfo& pi)
 		if (!pi.piEntries[i].pAddress)
 			break;
 
-		char* pAddress = (char*)hMod + (pi.piEntries[i].pAddress - pi.pBaseAddress);
+		char* pAddress = ModuleAddress(hMod, pi.piEntries[i].pAddress - pi.pBaseAddress);
 		WriteProcMem(pAddress, pi.piEntries[i].pOldValue, pi.piEntries[i].iSize);
 		if (pi.piEntries[i].bAlloced)
 			delete[] pi.piEntries[i].pOldValue;
@@ -263,7 +263,7 @@ bool InitHookExports()
 	InitializeCriticalSection(&csIPResolve);
 	hThreadResolver = CreateThread(nullptr, 0, ThreadResolver, nullptr, 0, nullptr);
 
-	GetShipInspect = (_GetShipInspect)SRV_ADDR(ADDR_SRV_GETINSPECT);
+	GetShipInspect = reinterpret_cast<_GetShipInspect>(SRV_ADDR(ADDR_SRV_GETINSPECT));
 
 	// install IServerImpl callbacks in remoteclient.dll
 	auto* pServer = reinterpret_cast<char*>(&Server);
@@ -287,7 +287,7 @@ bool InitHookExports()
 
 	// patch rep array free
 	char szNOPs[] = { '\x90', '\x90', '\x90', '\x90', '\x90' };
-	char* pAddress = ((char*)hModServer + ADDR_SRV_REPARRAYFREE);
+	char* pAddress = SRV_ADDR(ADDR_SRV_REPARRAYFREE);
 	ReadProcMem(pAddress, szRepFreeFixOld, 5);
 	WriteProcMem(pAddress, szNOPs, 5);
 
@@ -305,16 +305,16 @@ bool InitHookExports()
 	char szMovEAX[] = { '\xB8' };
 	char szJMPEAX[] = { '\xFF', '\xE0' };
 
-	FARPROC fpLoadRepFromCharFile = (FARPROC)IEngineHook::Naked__LoadReputationFromCharacterFile;
+	const auto fpLoadRepFromCharFile = &IEngineHook::Naked__LoadReputationFromCharacterFile;
 
 	WriteProcMem(pAddress, szMovEAX, 1);
 	WriteProcMem(pAddress + 1, &fpLoadRepFromCharFile, 4);
 	WriteProcMem(pAddress + 5, szJMPEAX, 2);
 
-	IEngineHook::g_OldLoadReputationFromCharacterFile = (FARPROC)SRV_ADDR(0x78B40);
+	IEngineHook::g_OldLoadReputationFromCharacterFile = reinterpret_cast<FARPROC>(SRV_ADDR(0x78B40));
 
 	// crc anti-cheat
-	CRCAntiCheat = (_CRCAntiCheat)((char*)hModServer + ADDR_CRCANTICHEAT);
+	CRCAntiCheat = reinterpret_cast<_CRCAntiCheat>(SRV_ADDR(ADDR_CRCANTICHEAT));
 
 	// get CDPServer
 	pAddress = DALIB_ADDR(ADDR_CDPSERVER);
@@ -328,7 +328,7 @@ bool InitHookExports()
 	HookRehashed();
 
 	// get client proxy array, used to retrieve player pings/ips
-	pAddress = (char*)hModRemoteClient + ADDR_CPLIST;
+	pAddress = ModuleAddress(hModRemoteClient, ADDR_CPLIST);
 	char* szTemp = nullptr;
 	ReadProcMem(pAddress, &szTemp, 4);
 	szTemp += 0x10;
@@ -398,7 +398,7 @@ void UnloadHookExports()
 	UnDetourSendComm();
 
 	// unpatch rep array free
-	pAddress = ((char*)GetModuleHandle("server.dll") + ADDR_SRV_REPARRAYFREE);
+	pAddress = SRV_ADDR(ADDR_SRV_REPARRAYFREE);
 	WriteProcMem(pAddress, szRepFreeFixOld, 5);
 
 	// unpatch flserver so it can better handle faulty house entries in char

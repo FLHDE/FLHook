@@ -81,7 +81,7 @@ namespace Hk::Player
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
 
-		void* pJmp = (char*)hModServer + 0x7EFA8;
+		void* pJmp = SRV_ADDR(0x7EFA8);
 		char szNop[2] = {'\x90', '\x90'};
 		char szTestAlAl[2] = {'\x74', '\x44'};
 		WriteProcMem(pJmp, szNop, sizeof(szNop)); // nop the SinglePlayer() check
@@ -109,7 +109,7 @@ namespace Hk::Player
 		try
 		{
 			const PlayerData* pd = &Players[client];
-			char* ACCalcCRC = (char*)hModServer + 0x6FAF0;
+			char* ACCalcCRC = SRV_ADDR(0x6FAF0);
 			__asm {
 			pushad
 			mov ecx, [pd]

@@ -326,7 +326,7 @@ namespace Plugins::Chat
 					global->info[client].swearWordWarnings++;
 					if (global->info[client].swearWordWarnings > 2)
 					{
-						const std::wstring charname = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
+						const std::wstring charname = ToWChar(Players.GetActiveCharacterName(client));
 						AddLog(LogType::Kick,
 						    LogLevel::Info,
 						    wstos(std::format(L"Swearing tempban on {} ({}) reason='{}'",
@@ -510,11 +510,11 @@ namespace Plugins::Chat
 
 		std::wstring senderCharname = L"<not available>" + std::to_wstring(iter->second.lastPmClientId);
 		if (iter->second.lastPmClientId != -1 && Hk::Client::IsValidClientID(iter->second.lastPmClientId))
-			senderCharname = (const wchar_t*)Players.GetActiveCharacterName(iter->second.lastPmClientId);
+			senderCharname = ToWChar(Players.GetActiveCharacterName(iter->second.lastPmClientId));
 
 		std::wstring targetCharname = L"<not available>" + std::to_wstring(iter->second.targetClientId);
 		if (iter->second.targetClientId != -1 && Hk::Client::IsValidClientID(iter->second.targetClientId))
-			targetCharname = (const wchar_t*)Players.GetActiveCharacterName(iter->second.targetClientId);
+			targetCharname = ToWChar(Players.GetActiveCharacterName(iter->second.targetClientId));
 
 		PrintUserCmdText(client, L"OK sender=" + senderCharname + L" target=" + targetCharname);
 	}
@@ -588,7 +588,7 @@ namespace Plugins::Chat
 	 */
 	void UserCmd_PrivateMsg(ClientId client, const std::wstring& targetCharname, const Text& msg)
 	{
-		const std::wstring charname = (const wchar_t*)Players.GetActiveCharacterName(client);
+		const std::wstring charname = ToWChar(Players.GetActiveCharacterName(client));
 
 		if (!Hk::Client::GetAccountByCharName(targetCharname))
 		{
@@ -634,7 +634,7 @@ namespace Plugins::Chat
 			return;
 		}
 
-		std::wstring sender = (const wchar_t*)Players.GetActiveCharacterName(client);
+		std::wstring sender = ToWChar(Players.GetActiveCharacterName(client));
 		bool bSenderReceived = false;
 		bool bMsgSent = false;
 		for (const auto& player : Hk::Admin::GetPlayers())
@@ -686,7 +686,7 @@ namespace Plugins::Chat
 	{
 		if (global->config->enableMe)
 		{
-			const std::wstring charname = (const wchar_t*)Players.GetActiveCharacterName(client);
+			const std::wstring charname = ToWChar(Players.GetActiveCharacterName(client));
 			SystemId systemId = Hk::Player::GetSystem(client).value();
 
 			// Encode message using the death message style (red text).

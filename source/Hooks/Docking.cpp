@@ -36,7 +36,7 @@ namespace IServerImplHook
 			    Hk::Client::GetPlayerSystem(client).value()));
 
 			// print to log if the char has too much money
-			if (const wchar_t* wszCharname = (const wchar_t*)Players.GetActiveCharacterName(client); wszCharname)
+			if (const wchar_t* wszCharname = ToWChar(Players.GetActiveCharacterName(client)); wszCharname)
 			{
 				// Pass the character name, not the client id, to preserve the
 				// original code path: with a name, ExtractClientID resolves it

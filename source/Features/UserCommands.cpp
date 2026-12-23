@@ -683,7 +683,7 @@ bool UserCmd_Process(ClientId client, const std::wstring& text)
 	if (!command)
 		return ListSubCommands(client, tables, text);
 
-	std::wstring character = (wchar_t*)Players.GetActiveCharacterName(client);
+	std::wstring character = ToWChar(Players.GetActiveCharacterName(client));
 	AddLog(LogType::UserLogCmds, LogLevel::Info, wstos(std::format(L"{}: {}", character, text)));
 
 	try

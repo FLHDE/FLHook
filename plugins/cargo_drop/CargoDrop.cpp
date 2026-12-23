@@ -149,7 +149,7 @@ namespace Plugins::CargoDrop
 				continue;
 			info.f1DisconnectProcessed = true;
 
-			const std::wstring characterName = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
+			const std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
 			if (config.reportDisconnectingPlayers)
 				ReportDisconnect(client, characterName);
 

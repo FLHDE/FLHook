@@ -117,7 +117,7 @@ bool EncodeDecode(const char* input, const char* output, bool encode)
 		return false;
 	}
 
-	outputFile.write((char*)&decodedBytes[0], static_cast<std::streamsize>(decodedBytes.size()));
+	outputFile.write(reinterpret_cast<const char*>(decodedBytes.data()), static_cast<std::streamsize>(decodedBytes.size()));
 	outputFile.close();
 
 	return !outputFile.fail();

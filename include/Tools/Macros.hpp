@@ -14,10 +14,10 @@
 	#define EXTERN
 #endif
 
-#define SRV_ADDR(a) ((char*)hModServer + (a))
-#define DALIB_ADDR(a) ((char*)hModDaLib + (a))
-#define FLSERVER_ADDR(a) ((char*)hProcFL + (a))
-#define CONTENT_ADDR(a) ((char*)hModContent + (a))
+#define SRV_ADDR(a) ModuleAddress(hModServer, a)
+#define DALIB_ADDR(a) ModuleAddress(hModDaLib, a)
+#define FLSERVER_ADDR(a) ModuleAddress(hProcFL, a)
+#define CONTENT_ADDR(a) ModuleAddress(hModContent, a)
 
 #ifndef DISABLE_EXTENDED_EXCEPTION_LOGGING
 	#pragma warning(disable : 4091)

@@ -38,7 +38,7 @@ namespace Hk::Player
 
 		for (uint i : vMembers)
 		{
-			GroupMember gm = {i, (wchar_t*)Players.GetActiveCharacterName(i)};
+			GroupMember gm = {i, ToWChar(Players.GetActiveCharacterName(i))};
 			members.push_back(gm);
 		}
 

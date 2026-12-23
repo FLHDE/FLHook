@@ -3,7 +3,6 @@
 
 namespace Hk::Player
 {
-	using _FLAntiCheat = void(__stdcall*)();
 	using _FLPossibleCheatingDetected = void(__stdcall*)(int iReason);
 	constexpr auto AddrAntiCheat1 = 0x70120;
 	constexpr auto AddrAntiCheat2 = 0x6FD20;
@@ -63,7 +62,7 @@ namespace Hk::Player
 		if (id.has_error())
 			return cpp::fail(id.error());
 
-		st6::wstring flStr((ushort*)id.value().c_str());
+		st6::wstring flStr(ToUShort(id.value().c_str()));
 		Players.BanAccount(flStr, bBan);
 		return {};
 	}
@@ -141,16 +140,10 @@ namespace Hk::Player
 	// Anti cheat checking code by mc_horst. Will always return okay if the user is in space.
 	cpp::result<void, Error> AntiCheat(ClientId client)
 	{
-		const auto AntiCheat1 = (_FLAntiCheat)((char*)hModServer + AddrAntiCheat1);
-		const auto AntiCheat2 = (_FLAntiCheat)((char*)hModServer + AddrAntiCheat2);
-		const auto AntiCheat3 = (_FLAntiCheat)((char*)hModServer + AddrAntiCheat3);
-		const auto AntiCheat4 = (_FLAntiCheat)((char*)hModServer + AddrAntiCheat4);
-
-		// Hack to make the linter happy
-		(void)AntiCheat1;
-		(void)AntiCheat2;
-		(void)AntiCheat3;
-		(void)AntiCheat4;
+		const char* AntiCheat1 = SRV_ADDR(AddrAntiCheat1);
+		const char* AntiCheat2 = SRV_ADDR(AddrAntiCheat2);
+		const char* AntiCheat3 = SRV_ADDR(AddrAntiCheat3);
+		const char* AntiCheat4 = SRV_ADDR(AddrAntiCheat4);
 
 		// Check if ship in space
 		if (const auto ship = Hk::Player::GetShip(client); ship.has_value())

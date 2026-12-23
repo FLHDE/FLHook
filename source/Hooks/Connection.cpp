@@ -82,7 +82,7 @@ namespace IServerImplHook
 				fclose(file);
 
 				// Ban the player
-				st6::wstring flStr((ushort*)acc->wszAccId);
+				st6::wstring flStr(ToUShort(acc->wszAccId));
 				Players.BanAccount(flStr, true);
 
 				// Kick them

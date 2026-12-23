@@ -47,16 +47,20 @@ struct __vcrt_ptd
 
 extern "C" __vcrt_ptd* __cdecl __current_exception_context();
 
+inline const __vcrt_ptd* GetExceptionData()
+{
+	// The runtime only gives the address of one member
+	return reinterpret_cast<const __vcrt_ptd*>(reinterpret_cast<const BYTE*>(__current_exception_context()) - offsetof(__vcrt_ptd, _curcontext));
+}
+
 inline const EXCEPTION_RECORD* GetCurrentExceptionRecord()
 {
-	auto p = (__vcrt_ptd*)(((BYTE*)__current_exception_context()) - offsetof(__vcrt_ptd, _curcontext));
-	return (EXCEPTION_RECORD*)p->_curexception;
+	return static_cast<const EXCEPTION_RECORD*>(GetExceptionData()->_curexception);
 }
 
 inline const _CONTEXT* GetCurrentExceptionContext()
 {
-	auto p = (__vcrt_ptd*)(((BYTE*)__current_exception_context()) - offsetof(__vcrt_ptd, _curcontext));
-	return (_CONTEXT*)p->_curcontext;
+	return static_cast<const _CONTEXT*>(GetExceptionData()->_curcontext);
 }
 
 //-----------------------------------------------------------------------------------------------------------

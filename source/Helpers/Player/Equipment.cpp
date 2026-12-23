@@ -85,7 +85,7 @@ namespace Hk::Player
 			return cpp::fail(Error::InvalidGood);
 
 		bool bMultiCount = false;
-		memcpy(&bMultiCount, (char*)gi + 0x70, 1);
+		memcpy(&bMultiCount, reinterpret_cast<const char*>(gi) + 0x70, 1);
 
 		uint iBase = 0;
 		pub::Player::GetBase(client, iBase);
@@ -231,9 +231,7 @@ namespace Hk::Player
 	cpp::result<void, Error> AddEquip(const std::variant<uint, std::wstring>& player, uint iGoodId, const std::string& scHardpoint, bool bMounted)
 	{
 		using _AddCargoDocked = bool(__stdcall*)(uint iGoodId, CacheString * &hardpoint, int iNumItems, float fHealth, int bMounted, int bMission, uint iOne);
-		static _AddCargoDocked AddCargoDocked = nullptr;
-		if (!AddCargoDocked)
-			AddCargoDocked = (_AddCargoDocked)((char*)hModServer + 0x6EFC0);
+		static const auto AddCargoDocked = reinterpret_cast<_AddCargoDocked>(SRV_ADDR(0x6EFC0));
 
 		ClientId client = Hk::Client::ExtractClientID(player);
 		if (client == UINT_MAX || Hk::Client::IsInCharSelectMenu(client))

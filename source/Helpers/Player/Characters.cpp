@@ -74,7 +74,7 @@ namespace Hk::Player
 	void DeleteCharacter(CAccount* acc, const std::wstring& character)
 	{
 		Hk::Client::LockAccountAccess(acc, true); // kick player if online
-		st6::wstring str((ushort*)character.c_str());
+		st6::wstring str(ToUShort(character.c_str()));
 		Players.DeleteCharacterFromName(str);
 		Hk::Client::UnlockAccountAccess(acc);
 	}

@@ -12,7 +12,7 @@ namespace Hk::Ini
 
 	std::string GetAccountDir(ClientId client)
 	{
-		static _GetFLName GetFLName = (_GetFLName)((char*)hModServer + 0x66370);
+		static const auto GetFLName = reinterpret_cast<_GetFLName>(SRV_ADDR(0x66370));
 		char dirname[1024] = "";
 		if (const PlayerData& player = Players[client]; player.Account && player.Account->wszAccId)
 			GetFLName(dirname, player.Account->wszAccId);
@@ -21,7 +21,7 @@ namespace Hk::Ini
 
 	std::string GetCharfilename(const std::wstring& charname)
 	{
-		static _GetFLName GetFLName = (_GetFLName)((char*)hModServer + 0x66370);
+		static const auto GetFLName = reinterpret_cast<_GetFLName>(SRV_ADDR(0x66370));
 		char filename[1024];
 		GetFLName(filename, charname.c_str());
 		return filename;
@@ -161,8 +161,8 @@ namespace Hk::Ini
 		if (patched)
 			return;
 
-		Cb_UpdateFileOriginal = PatchCallAddr((char*)hModServer, 0x6c547, (char*)Cb_UpdateFileNaked);
-		PatchCallAddr((char*)hModServer, 0x6c9cd, (char*)Cb_UpdateFileNaked);
+		Cb_UpdateFileOriginal = PatchCallAddr(hModServer, 0x6c547, Cb_UpdateFileNaked);
+		PatchCallAddr(hModServer, 0x6c9cd, Cb_UpdateFileNaked);
 
 		patched = true;
 	}
@@ -173,10 +173,10 @@ namespace Hk::Ini
 			return;
 
 		BYTE patch[] = {0xE8, 0x84, 0x07, 0x00, 0x00};
-		WriteProcMem((char*)hModServer + 0x6c547, patch, 5);
+		WriteProcMem(SRV_ADDR(0x6c547), patch, 5);
 
 		BYTE patch2[] = {0xE8, 0xFE, 0x2, 0x00, 0x00};
-		WriteProcMem((char*)hModServer + 0x6c9cd, patch2, 5);
+		WriteProcMem(SRV_ADDR(0x6c9cd), patch2, 5);
 
 		Cb_UpdateFileOriginal = nullptr;
 		patched = false;

@@ -120,7 +120,7 @@ namespace Plugins::Bank
 
 		if (global->config.minimumTime > 0)
 		{
-			const auto timePlayed = Hk::Player::GetOnlineTime(reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client)));
+			const auto timePlayed = Hk::Player::GetOnlineTime(ToWChar(Players.GetActiveCharacterName(client)));
 			if (timePlayed.has_error())
 			{
 				PrintUserCmdText(client, Hk::Err::ErrGetText(timePlayed.error()));

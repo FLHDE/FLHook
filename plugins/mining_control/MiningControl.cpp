@@ -420,7 +420,7 @@ namespace Plugins::MiningControl
 
 		if (const float average = static_cast<float>(data.MineAsteroidEvents) / 30.0f; average > 2.0f)
 		{
-			const std::wstring charName = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
+			const std::wstring charName = ToWChar(Players.GetActiveCharacterName(client));
 			AddLog(LogType::Normal,
 			    LogLevel::Info,
 			    std::format("High mining rate charname={} rate={:.1f}/sec location={:.1f},{:.1f},{:.1f} system={} zone={}",

@@ -14,7 +14,7 @@ namespace Hk::Admin
 		char* szP1 = nullptr;
 		char* szIdirectPlay8Address = nullptr;
 		wchar_t wszHostname[] = L"hostname";
-		memcpy(&szP1, (char*)cdpSrv + 4, 4);
+		memcpy(&szP1, reinterpret_cast<const char*>(cdpSrv) + 4, 4);
 
 		wchar_t wszIP[1024] = L"";
 		long lSize = sizeof(wszIP);
@@ -66,7 +66,7 @@ some_error:
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
 		PlayerInfo pi;
-		const wchar_t* wszActiveCharname = (wchar_t*)Players.GetActiveCharacterName(client);
+		const wchar_t* wszActiveCharname = ToWChar(Players.GetActiveCharacterName(client));
 
 		pi.client = client;
 		pi.character = wszActiveCharname ? wszActiveCharname : L"";

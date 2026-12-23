@@ -93,7 +93,7 @@ namespace Hk::Message
 		std::wstring wscMsg = L"<?xml version=\"1.0\" encoding=\"UTF-16\"?><RDL><PUSH/>";
 		wscMsg += xmlString;
 		wscMsg += L"<PARA/><POP/></RDL>\x000A\x000A";
-		if (!rdr.read_buffer(rdl, (const char*)wscMsg.c_str(), wscMsg.length() * 2))
+		if (!rdr.read_buffer(rdl, reinterpret_cast<const char*>(wscMsg.c_str()), wscMsg.length() * 2))
 			return cpp::fail(Error::WrongXmlSyntax);
 
 		BinaryRDLWriter rdlwrite;
@@ -287,7 +287,7 @@ namespace Hk::Message
 	/** Send a player to system message */
 	void SendSystemChat(uint fromClientId, const std::wstring& text)
 	{
-		const std::wstring wscSender = (const wchar_t*)Players.GetActiveCharacterName(fromClientId);
+		const std::wstring wscSender = ToWChar(Players.GetActiveCharacterName(fromClientId));
 
 		// Get the player's current system.
 		uint systemId = 0;
@@ -351,7 +351,7 @@ namespace Hk::Message
 	/** Send a player to group message */
 	void SendGroupChat(uint fromClientId, const std::wstring& text)
 	{
-		auto wscSender = (const wchar_t*)Players.GetActiveCharacterName(fromClientId);
+		auto wscSender = ToWChar(Players.GetActiveCharacterName(fromClientId));
 		// Format and send the message a player in this group.
 		auto lstMembers = Hk::Player::GetGroupMembers(wscSender);
 		if (lstMembers.has_error())

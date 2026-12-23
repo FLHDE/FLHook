@@ -151,7 +151,7 @@ void __stdcall ShipDestroyed(DamageList* dmgList, DWORD* ecx, uint kill)
 	{
 		if (kill == 1)
 		{
-			CShip* cship = (CShip*)ecx[4];
+			auto* cship = reinterpret_cast<CShip*>(ecx[4]);
 			ClientId client = cship->GetOwnerPlayer();
 
 			if (client)

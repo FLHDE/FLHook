@@ -7,7 +7,7 @@ const std::unique_ptr<FunctionDetour<SendCommType>> func = std::make_unique<Func
 
 int SendComm(uint fromShipId, uint toShipId, uint voiceId, const Costume* costume, uint infocardId, uint* a5, int a6, uint infocardId2, float a8, bool a9)
 {
-	if (auto* ship = (CShip*)CObject::Find(toShipId, CObject::Class::CSHIP_OBJECT); ship)
+	if (auto* ship = static_cast<CShip*>(CObject::Find(toShipId, CObject::Class::CSHIP_OBJECT)); ship)
 	{
 		if (ship->is_player())
 		{
@@ -18,20 +18,20 @@ int SendComm(uint fromShipId, uint toShipId, uint voiceId, const Costume* costum
 
 			static std::array<byte, 8> num1RewriteBytes = {0xBA, 0x00, 0x00, 0x00, 0x00, 0x90, 0x90, 0x90};
 
-			const auto content = DWORD(GetModuleHandle("content.dll"));
+			const HMODULE content = GetModuleHandle("content.dll");
 			constexpr DWORD factionOffset = 0x6fb632c + 18 - 0x6ea0000;
 			constexpr DWORD numberOffset1 = 0x6eeb49b - 0x6ea0000;
 			constexpr DWORD numberOffset2 = 0x6eeb523 + 1 - 0x6ea0000;
 			constexpr DWORD formationOffset = 0x6fb7524 + 25 - 0x6ea0000;
 
-			const auto playerFactionAddr = PVOID(content + factionOffset);
-			const auto playerNumber1 = PVOID(content + numberOffset1);
-			const auto playerNumber2 = PVOID(content + numberOffset2);
-			const auto playerFormation = PCHAR(content + formationOffset);
+			const auto playerFactionAddr = ModuleAddress(content, factionOffset);
+			const auto playerNumber1 = ModuleAddress(content, numberOffset1);
+			const auto playerNumber2 = ModuleAddress(content, numberOffset2);
+			const auto playerFormation = ModuleAddress(content, formationOffset);
 
 			if (!conf->callsign.disableRandomisedFormations)
 			{
-				*(int*)(num1RewriteBytes.data() + 1) = ci.formationNumber1;
+				memcpy(num1RewriteBytes.data() + 1, &ci.formationNumber1, 4);
 				WriteProcMem(playerNumber1, num1RewriteBytes.data(), num1RewriteBytes.size());
 				WriteProcMem(playerNumber2, &ci.formationNumber2, 1);
 				DWORD _ = 0;

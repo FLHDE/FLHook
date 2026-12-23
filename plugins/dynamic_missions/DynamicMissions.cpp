@@ -136,7 +136,7 @@ namespace Plugins::DynamicMissions
 	void WriteJump(DWORD address, const void* target)
 	{
 		WriteProcMem(CONTENT_ADDR(address), "\xE9", 1);
-		PatchCallAddr(CONTENT_ADDR(0), address, static_cast<const char*>(target));
+		PatchCallAddr(hModContent, address, target);
 	}
 
 	/** @ingroup DynamicMissions

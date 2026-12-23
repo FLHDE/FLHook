@@ -110,7 +110,7 @@ namespace Plugins::CrashCatcher
 		global->returncode = ReturnCode::SkipFunctionCall;
 		try
 		{
-			Server.RequestBestPath(p1, (unsigned char*)p2, p3);
+			Server.RequestBestPath(p1, reinterpret_cast<uchar*>(p2), p3);
 		}
 		catch (...)
 		{
@@ -134,32 +134,6 @@ namespace Plugins::CrashCatcher
 			Console::ConErr(std::format("Crash suppression in GetRoot(child={})", child->get_archetype()->iArchId));
 			return child;
 		}
-	}
-
-	static FARPROC fpCrashProc1b221Old = nullptr;
-	/** @ingroup CrashCatcher
-	 * @brief This crash will happen if you have broken path finding or more than 10 connections per system.
-	 */
-	int __cdecl Cb_CrashProc1b221(unsigned int const& system, struct pub::System::ConnectionEnumerator& conn, int type)
-	{
-		__try
-		{
-			return pub::System::EnumerateConnections(system, conn, (enum ConnectionType)type);
-		}
-		__except (EXCEPTION_EXECUTE_HANDLER)
-		{
-			AddLogInternal("Crash suppression in pub::System::EnumerateConnections(system=%08x,type=%d)", system, type);
-			LOG_EXCEPTION_INTERNAL()
-			return -2;
-		}
-	}
-
-	static FARPROC fpCrashProc1b113470Old = nullptr;
-	uint __cdecl Cb_PubZoneSystem(uint system)
-	{
-		int res = pub::Zone::GetSystem(system);
-		// AddLog(LogType::Normal, LogLevel::Info,L"pub::Zone::GetSystem %u %u", system, res);
-		return res;
 	}
 
 	static void* dwSavedECX = nullptr;
@@ -226,6 +200,7 @@ namespace Plugins::CrashCatcher
 		}
 	}
 
+	constexpr std::array<DWORD, 10> callsToCrashProc6F671A0 = {0xBDC80, 0xBDCF9, 0xBE41C, 0xC67E2, 0xC6AA5, 0xC6BE8, 0xC6F71, 0xC702A, 0xC713B, 0xC7180};
 	static FARPROC fpCrashProc6F671A0Old = nullptr;
 	void __cdecl Cb_CrashProc6F671A0(int arg1)
 	{
@@ -249,35 +224,20 @@ namespace Plugins::CrashCatcher
 
 	static char cmp[256], part[256];
 
+	/// The name that belongs to a part, or an empty text. The address is where the pointer to the part is.
+	static const char* GetPartName(const BYTE* address)
+	{
+		const auto* part = *reinterpret_cast<const char* const* const*>(address);
+		return part && part[1] ? part[1] : "";
+	}
+
 	const BYTE* __stdcall EngBase124BD_Log(const BYTE* data)
 	{
 		__try
 		{
-			DWORD addr = *(DWORD*)(data + 12);
-			if (addr)
-				addr = *(DWORD*)(addr + 4);
-			if (addr)
-			{
-				strncpy_s(cmp, (LPCSTR)addr, sizeof(cmp));
-				cmp[sizeof(cmp) - 1] = '\0';
-			}
-			else
-			{
-				*cmp = '\0';
-			}
-			addr = *(DWORD*)(data + 8);
-			if (addr)
-				addr = *(DWORD*)(addr + 4);
-			if (addr)
-			{
-				strncpy_s(part, (LPCSTR)addr, sizeof(part));
-				part[sizeof(part) - 1] = '\0';
-			}
-			else
-			{
-				*part = '\0';
-			}
-			data = *(PBYTE*)(data + 16);
+			strncpy_s(cmp, GetPartName(data + 12), _TRUNCATE);
+			strncpy_s(part, GetPartName(data + 8), _TRUNCATE);
+			data = *reinterpret_cast<const BYTE* const*>(data + 16);
 		}
 		__except (EXCEPTION_EXECUTE_HANDLER)
 		{
@@ -303,7 +263,7 @@ namespace Plugins::CrashCatcher
 	{
 		__try
 		{
-			return *(DWORD*)(data + 0x28);
+			return *reinterpret_cast<const DWORD*>(data + 0x28);
 		}
 		__except (EXCEPTION_EXECUTE_HANDLER)
 		{
@@ -420,18 +380,18 @@ will_crash:
 					// Patch the NPC visibility distance in MP to 6.5km (default
 					// is 2.5km)
 					float visDistance = std::powf(config.npcVisibilityDistance, 2.f);
-					WriteProcMem((char*)global->hModServerAC + 0x86AEC, &visDistance, 4);
+					WriteProcMem(ModuleAddress(global->hModServerAC, 0x86AEC), &visDistance, 4);
 
-					FARPROC fpHook = (FARPROC)Cb_GetRoot;
-					ReadProcMem((char*)global->hModServerAC + 0x84018, &fpOldGetRootProc, 4);
-					WriteProcMem((char*)global->hModServerAC + 0x84018, &fpHook, 4);
+					const auto fpHook = &Cb_GetRoot;
+					ReadProcMem(ModuleAddress(global->hModServerAC, 0x84018), &fpOldGetRootProc, 4);
+					WriteProcMem(ModuleAddress(global->hModServerAC, 0x84018), &fpHook, 4);
 				}
 
 				// Patch the time functions to work around bugs on multiprocessor
 				// and virtual machines.
-				FARPROC fpTimingSeconds = (FARPROC)Cb_TimingSeconds;
-				ReadProcMem((char*)GetModuleHandle(nullptr) + 0x1B0A0, &global->fpOldTimingSeconds, 4);
-				WriteProcMem((char*)GetModuleHandle(nullptr) + 0x1B0A0, &fpTimingSeconds, 4);
+				const auto fpTimingSeconds = &Cb_TimingSeconds;
+				ReadProcMem(ModuleAddress(GetModuleHandle(nullptr), 0x1B0A0), &global->fpOldTimingSeconds, 4);
+				WriteProcMem(ModuleAddress(GetModuleHandle(nullptr), 0x1B0A0), &fpTimingSeconds, 4);
 
 				global->hEngBase = GetModuleHandle("engbase.dll");
 				global->hModContentAC = GetModuleHandle("content.dll");
@@ -442,7 +402,7 @@ will_crash:
 
 					// Patch for crash at content.dll + blarg
 					{
-						PatchCallAddr((char*)global->hModContentAC, 0xC608D, (char*)Cb_C4800Hook);
+						PatchCallAddr(global->hModContentAC, 0xC608D, Cb_C4800Hook);
 					}
 
 					// Patch for crash at content.dll + c458f ~ adoxa (thanks man)
@@ -457,7 +417,7 @@ will_crash:
 					{
 						// alternative: 0C458F, 8B0482->33C090
 						uchar patch[] = {0x74, 0x11, 0xeb, 0x05};
-						WriteProcMem((char*)global->hModContentAC + 0xC457F, patch, 4);
+						WriteProcMem(ModuleAddress(global->hModContentAC, 0xC457F), patch, 4);
 					}
 
 					// Patch for crash at content.dll + 47bc4
@@ -466,76 +426,51 @@ will_crash:
 					// (amongst other stuff). Original Bytes: 8B F8 8B 17 8B CF
 					{
 						uchar patch[] = {0x90, 0xe8}; // nop call
-						WriteProcMem((char*)global->hModContentAC + 0x47bc2, patch, 2);
-						PatchCallAddr((char*)global->hModContentAC, 0x47bc2 + 1, (char*)Cb_47bc4Naked);
+						WriteProcMem(ModuleAddress(global->hModContentAC, 0x47bc2), patch, 2);
+						PatchCallAddr(global->hModContentAC, 0x47bc2 + 1, Cb_47bc4Naked);
 					}
 
 					// Patch for crash at engbase.dll + 0x0124BD ~ adoxa (thanks
 					// man) This is caused by a bad cmp.
 					{
 						uchar patch[] = {0xe8};
-						WriteProcMem((char*)global->hEngBase + 0x0124BD, patch, 1);
-						PatchCallAddr((char*)global->hEngBase, 0x0124BD, (char*)Cb_EngBase124BDNaked);
+						WriteProcMem(ModuleAddress(global->hEngBase, 0x0124BD), patch, 1);
+						PatchCallAddr(global->hEngBase, 0x0124BD, Cb_EngBase124BDNaked);
 					}
 
 					// Patch for crash at engbase.dll + 0x011a6d
 					// This is caused by a bad cmp I suspect
 					{
 						uchar patch[] = {0x90, 0xe9}; // nop jmpr
-						WriteProcMem((char*)global->hEngBase + 0x011a6d, patch, 2);
-						PatchCallAddr((char*)global->hEngBase, 0x011a6d + 1, (char*)Cb_EngBase11a6dNaked);
+						WriteProcMem(ModuleAddress(global->hEngBase, 0x011a6d), patch, 2);
+						PatchCallAddr(global->hEngBase, 0x011a6d + 1, Cb_EngBase11a6dNaked);
 					}
 
-					// Hook for crash at 1b221 in server.dll
-					//{
-					//	FARPROC fpHook = (FARPROC)Cb_CrashProc1b221;
-					//	ReadProcMem((char*)hModContentAC + 0x1134f4,
-					//&fpCrashProc1b221Old, 4); WriteProcMem((char*)hModContentAC
-					//+
-					// 0x1134f4, &fpHook, 4);
-					//}
-
-					//{
-					//	FARPROC fpHook = (FARPROC)Cb_PubZoneSystem;
-					//	ReadProcMem((char*)hModContentAC + 0x113470,
-					//&fpCrashProc1b113470Old, 4); WriteProcMem((char*)hModContentAC
-					//+
-					// 0x113470, &fpHook, 4);
-					//}
-
 					// Hook for crash at 0xEB4B5 (confirmed)
-					auto fpHook = (FARPROC)Cb_CrashProc6F8B330Naked;
-					ReadProcMem((char*)global->hModContentAC + 0x11C970, &fpCrashProc6F8B330Old, 4);
-					WriteProcMem((char*)global->hModContentAC + 0x11C970, &fpHook, 4);
-					WriteProcMem((char*)global->hModContentAC + 0x11CA00, &fpHook, 4);
+					const auto fpHook = &Cb_CrashProc6F8B330Naked;
+					ReadProcMem(ModuleAddress(global->hModContentAC, 0x11C970), &fpCrashProc6F8B330Old, 4);
+					WriteProcMem(ModuleAddress(global->hModContentAC, 0x11C970), &fpHook, 4);
+					WriteProcMem(ModuleAddress(global->hModContentAC, 0x11CA00), &fpHook, 4);
 
 					// Hook for crash at 0xD8E14 (confirmed)
-					fpCrashProc6F78DD0Old = PatchCallAddr((char*)global->hModContentAC, 0x5ED4B, (char*)Cb_CrashProc6F78DD0Naked);
-					PatchCallAddr((char*)global->hModContentAC, 0xBD96A, (char*)Cb_CrashProc6F78DD0Naked);
+					fpCrashProc6F78DD0Old = PatchCallAddr(global->hModContentAC, 0x5ED4B, Cb_CrashProc6F78DD0Naked);
+					PatchCallAddr(global->hModContentAC, 0xBD96A, Cb_CrashProc6F78DD0Naked);
 
 					// Hook for crash at 0xC71AE (confirmed)
-					fpCrashProc6F671A0Old = PatchCallAddr((char*)global->hModContentAC, 0xBDC80, (char*)Cb_CrashProc6F671A0);
-					PatchCallAddr((char*)global->hModContentAC, 0xBDCF9, (char*)Cb_CrashProc6F671A0);
-					PatchCallAddr((char*)global->hModContentAC, 0xBE41C, (char*)Cb_CrashProc6F671A0);
-					PatchCallAddr((char*)global->hModContentAC, 0xC67E2, (char*)Cb_CrashProc6F671A0);
-					PatchCallAddr((char*)global->hModContentAC, 0xC6AA5, (char*)Cb_CrashProc6F671A0);
-					PatchCallAddr((char*)global->hModContentAC, 0xC6BE8, (char*)Cb_CrashProc6F671A0);
-					PatchCallAddr((char*)global->hModContentAC, 0xC6F71, (char*)Cb_CrashProc6F671A0);
-					PatchCallAddr((char*)global->hModContentAC, 0xC702A, (char*)Cb_CrashProc6F671A0);
-					PatchCallAddr((char*)global->hModContentAC, 0xC713B, (char*)Cb_CrashProc6F671A0);
-					PatchCallAddr((char*)global->hModContentAC, 0xC7180, (char*)Cb_CrashProc6F671A0);
+					for (const DWORD call : callsToCrashProc6F671A0)
+						fpCrashProc6F671A0Old = PatchCallAddr(global->hModContentAC, call, Cb_CrashProc6F671A0);
 
 					// Patch the NPC persist distance in MP to 6.5km and patch the
 					// max spawn distance to 6.5km
 
 					if (config.npcPersistDistance > 0.f)
 					{
-						WriteProcMem((char*)global->hModContentAC + 0xD3D6E, &config.npcPersistDistance, 4);
+						WriteProcMem(ModuleAddress(global->hModContentAC, 0xD3D6E), &config.npcPersistDistance, 4);
 					}
 
 					if (config.npcSpawnDistance > 0.f)
 					{
-						WriteProcMem((char*)global->hModContentAC + 0x58F46, &config.npcSpawnDistance, 4);
+						WriteProcMem(ModuleAddress(global->hModContentAC, 0x58F46), &config.npcSpawnDistance, 4);
 					}
 				}
 			}
@@ -556,11 +491,11 @@ will_crash:
 			// Unhook getroot
 			if (global->hModServerAC)
 			{
-				WriteProcMem((char*)global->hModServerAC + 0x84018, &fpOldGetRootProc, 4);
+				WriteProcMem(ModuleAddress(global->hModServerAC, 0x84018), &fpOldGetRootProc, 4);
 			}
 
 			// Unload the timing patches.
-			WriteProcMem((char*)GetModuleHandle(nullptr) + 0x1B0A0, &global->fpOldTimingSeconds, 4);
+			WriteProcMem(ModuleAddress(GetModuleHandle(nullptr), 0x1B0A0), &global->fpOldTimingSeconds, 4);
 
 			if (global->hModContentAC)
 			{
@@ -569,44 +504,32 @@ will_crash:
 
 				{
 					uchar patch[] = {0xe8, 0x6e, 0xe7, 0xff, 0xff};
-					WriteProcMem((char*)global->hModContentAC + 0xC608D, patch, 5);
+					WriteProcMem(ModuleAddress(global->hModContentAC, 0xC608D), patch, 5);
 				}
 
 				{
 					uchar patch[] = {0x8B, 0xF8, 0x8B, 0x17, 0x8B, 0xCF};
-					WriteProcMem((char*)global->hModContentAC + 0x47bc2, patch, 6);
+					WriteProcMem(ModuleAddress(global->hModContentAC, 0x47bc2), patch, 6);
 				}
 
 				{
 					uchar patch[] = {0x8B, 0x40, 0x10, 0x85, 0xc0};
-					WriteProcMem((char*)global->hEngBase + 0x0124BD, patch, 5);
+					WriteProcMem(ModuleAddress(global->hEngBase, 0x0124BD), patch, 5);
 				}
 
 				{
 					uchar patch[] = {0x8B, 0x40, 0x28, 0xC2, 0x08, 0x00};
-					WriteProcMem((char*)global->hEngBase + 0x011a6d, patch, 6);
+					WriteProcMem(ModuleAddress(global->hEngBase, 0x011a6d), patch, 6);
 				}
 
-				// WriteProcMem((char*)hModContentAC + 0x1134f4,
-				// &fpCrashProc1b221Old, 4); WriteProcMem((char*)hModContentAC +
-				// 0x113470, &fpCrashProc1b113470Old, 4);
+				WriteProcMem(ModuleAddress(global->hModContentAC, 0x11C970), &fpCrashProc6F8B330Old, 4);
+				WriteProcMem(ModuleAddress(global->hModContentAC, 0x11CA00), &fpCrashProc6F8B330Old, 4);
 
-				WriteProcMem((char*)global->hModContentAC + 0x11C970, &fpCrashProc6F8B330Old, 4);
-				WriteProcMem((char*)global->hModContentAC + 0x11CA00, &fpCrashProc6F8B330Old, 4);
+				PatchCallAddr(global->hModContentAC, 0x5ED4B, fpCrashProc6F78DD0Old);
+				PatchCallAddr(global->hModContentAC, 0xBD96A, fpCrashProc6F78DD0Old);
 
-				PatchCallAddr((char*)global->hModContentAC, 0x5ED4B, (char*)fpCrashProc6F78DD0Old);
-				PatchCallAddr((char*)global->hModContentAC, 0xBD96A, (char*)fpCrashProc6F78DD0Old);
-
-				PatchCallAddr((char*)global->hModContentAC, 0xBDC80, (char*)fpCrashProc6F671A0Old);
-				PatchCallAddr((char*)global->hModContentAC, 0xBDCF9, (char*)fpCrashProc6F671A0Old);
-				PatchCallAddr((char*)global->hModContentAC, 0xBE41C, (char*)fpCrashProc6F671A0Old);
-				PatchCallAddr((char*)global->hModContentAC, 0xC67E2, (char*)fpCrashProc6F671A0Old);
-				PatchCallAddr((char*)global->hModContentAC, 0xC6AA5, (char*)fpCrashProc6F671A0Old);
-				PatchCallAddr((char*)global->hModContentAC, 0xC6BE8, (char*)fpCrashProc6F671A0Old);
-				PatchCallAddr((char*)global->hModContentAC, 0xC6F71, (char*)fpCrashProc6F671A0Old);
-				PatchCallAddr((char*)global->hModContentAC, 0xC702A, (char*)fpCrashProc6F671A0Old);
-				PatchCallAddr((char*)global->hModContentAC, 0xC713B, (char*)fpCrashProc6F671A0Old);
-				PatchCallAddr((char*)global->hModContentAC, 0xC7180, (char*)fpCrashProc6F671A0Old);
+				for (const DWORD call : callsToCrashProc6F671A0)
+					PatchCallAddr(global->hModContentAC, call, fpCrashProc6F671A0Old);
 			}
 		}
 	}

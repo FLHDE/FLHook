@@ -93,7 +93,7 @@ bool InitLogs()
 		localtime_s(&t, &tNow);
 		strftime(szDate, sizeof szDate, "%d.%m.%Y_%H.%M", &t);
 
-		std::string sDebugLog = "./logs/debug/FLHookDebug_" + (std::string)szDate;
+		std::string sDebugLog = std::string("./logs/debug/FLHookDebug_") + szDate;
 		sDebugLog += ".log";
 
 		if (!EnsureDirectory("./logs/debug"))
@@ -200,7 +200,7 @@ void HandleCheater(ClientId client, bool bBan, const std::string& reason)
 
 	if (reason[0] != '#' && Players.GetActiveCharacterName(client))
 	{
-		std::wstring character = (wchar_t*)Players.GetActiveCharacterName(client);
+		std::wstring character = ToWChar(Players.GetActiveCharacterName(client));
 		Hk::Message::MsgU(std::format(L"Possible cheating detected: {}", character));
 	}
 
@@ -244,7 +244,7 @@ bool AddCheaterLog(const std::variant<uint, std::wstring>& player, const std::st
 
 bool AddKickLog(ClientId client, const std::string& wscReason)
 {
-	const wchar_t* wszCharname = (wchar_t*)Players.GetActiveCharacterName(client);
+	const wchar_t* wszCharname = ToWChar(Players.GetActiveCharacterName(client));
 	if (!wszCharname)
 		wszCharname = L"";
 
@@ -261,7 +261,7 @@ bool AddKickLog(ClientId client, const std::string& wscReason)
 
 bool AddConnectLog(ClientId client, const std::string& wscReason)
 {
-	const wchar_t* wszCharname = (wchar_t*)Players.GetActiveCharacterName(client);
+	const wchar_t* wszCharname = ToWChar(Players.GetActiveCharacterName(client));
 	if (!wszCharname)
 		wszCharname = L"";
 

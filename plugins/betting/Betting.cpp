@@ -45,7 +45,7 @@ namespace Plugins::Betting
 				{
 					global->freeForAlls[system].contestants[client].loser = true;
 					PrintLocalUserCmdText(client,
-					    std::wstring(reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client))) + L" has been knocked out the FFA.",
+					    std::wstring(ToWChar(Players.GetActiveCharacterName(client))) + L" has been knocked out the FFA.",
 					    100000);
 				}
 
@@ -67,7 +67,7 @@ namespace Plugins::Betting
 					if (Hk::Client::IsValidClientID(contestantId))
 					{
 						// Announce and pay winner
-						std::wstring winner = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(contestantId));
+						std::wstring winner = ToWChar(Players.GetActiveCharacterName(contestantId));
 						Hk::Player::AddCash(winner, global->freeForAlls[system].pot);
 						const std::wstring message =
 						    winner + L" has won the FFA and receives " + std::to_wstring(global->freeForAlls[system].pot) + L" credits.";
@@ -104,7 +104,7 @@ namespace Plugins::Betting
 		}
 
 		// Check the player can afford it
-		std::wstring characterName = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
+		std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
 		const auto cash = Hk::Player::GetCash(client);
 		if (cash.has_error())
 		{
@@ -188,7 +188,7 @@ namespace Plugins::Betting
 		}
 		else
 		{
-			std::wstring characterName = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
+			std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
 
 			// Check the player can afford it
 			const auto cash = Hk::Player::GetCash(client);
@@ -250,8 +250,8 @@ namespace Plugins::Betting
 			if (duel->accepted)
 			{
 				// Get player names
-				std::wstring victim = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
-				std::wstring killer = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(clientKiller));
+				std::wstring victim = ToWChar(Players.GetActiveCharacterName(client));
+				std::wstring killer = ToWChar(Players.GetActiveCharacterName(clientKiller));
 
 				// Prepare and send message
 				const std::wstring msg = std::format(L"{} has won a duel against {} for {} credits.", killer, victim, duel->amount);
@@ -301,7 +301,7 @@ namespace Plugins::Betting
 			return;
 		}
 
-		std::wstring characterName = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
+		std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
 
 		// Check the player can afford it
 		auto const cash = Hk::Player::GetCash(client);
@@ -342,7 +342,7 @@ namespace Plugins::Betting
 		global->duels.push_back(duel);
 
 		// Message players
-		const std::wstring characterName2 = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(clientTarget.value()));
+		const std::wstring characterName2 = ToWChar(Players.GetActiveCharacterName(clientTarget.value()));
 		const std::wstring message = characterName + L" has challenged " + characterName2 + L" to a duel for " + std::to_wstring(amount) + L" credits.";
 		PrintLocalUserCmdText(client, message, 10000);
 		PrintUserCmdText(clientTarget.value(), L"Type \"/acceptduel\" to accept.");
@@ -372,7 +372,7 @@ namespace Plugins::Betting
 				}
 
 				// Check the player can afford it
-				std::wstring characterName = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
+				std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
 				const auto cash = Hk::Player::GetCash(client);
 				if (cash.has_error())
 				{
@@ -388,7 +388,7 @@ namespace Plugins::Betting
 
 				duel.accepted = true;
 				const std::wstring message = characterName + L" has accepted the duel with " +
-				    reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(duel.client)) + L" for " + std::to_wstring(duel.amount) + L" credits.";
+				    ToWChar(Players.GetActiveCharacterName(duel.client)) + L" for " + std::to_wstring(duel.amount) + L" credits.";
 				PrintLocalUserCmdText(client, message, 10000);
 				return;
 			}

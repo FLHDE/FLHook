@@ -60,20 +60,18 @@ BOOL WINAPI DllMain(HINSTANCE /*hinstDLL*/, DWORD /*fdwReason*/, LPVOID /*lpvRes
 		bExecuted = true;
 
 		// redirect IServerImpl::Update
-		FARPROC fpLoop = (FARPROC)IServerImplHook::Update;
-		void* pAddress = (void*)((char*)GetModuleHandle(nullptr) + ADDR_UPDATE);
-		ReadProcMem(pAddress, &fpOldUpdate, 4);
-		WriteProcMem(pAddress, &fpLoop, 4);
+		const HMODULE server = GetModuleHandle(nullptr);
+		const auto fpLoop = &IServerImplHook::Update;
+		ReadProcMem(ModuleAddress(server, ADDR_UPDATE), &fpOldUpdate, 4);
+		WriteProcMem(ModuleAddress(server, ADDR_UPDATE), &fpLoop, 4);
 
 		// install startup hook
-		FARPROC fpStartup = (FARPROC)IServerImplHook::Startup;
-		pAddress = (void*)((char*)GetModuleHandle(nullptr) + ADDR_STARTUP);
-		WriteProcMem(pAddress, &fpStartup, 4);
+		const auto fpStartup = &IServerImplHook::Startup;
+		WriteProcMem(ModuleAddress(server, ADDR_STARTUP), &fpStartup, 4);
 
 		// install shutdown hook
-		FARPROC fpShutdown = (FARPROC)IServerImplHook::Shutdown;
-		pAddress = (void*)((char*)GetModuleHandle(nullptr) + ADDR_SHUTDOWN);
-		WriteProcMem(pAddress, &fpShutdown, 4);
+		const auto fpShutdown = &IServerImplHook::Shutdown;
+		WriteProcMem(ModuleAddress(server, ADDR_SHUTDOWN), &fpShutdown, 4);
 
 		// create log dirs
 		CreateDirectoryA("./logs/", nullptr);
@@ -252,13 +250,11 @@ void FLHookInit_Pre()
 			void* dwOrgEntry = GetProcAddress(ernel32, "SetUnhandledExceptionFilter");
 			if (dwOrgEntry)
 			{
-				DWORD offset = (char*)dwOrgEntry - (char*)ernel32;
-
-				ReadProcMem((char*)ernel32 + offset, oldSetUnhandledExceptionFilter, 5);
+				ReadProcMem(dwOrgEntry, oldSetUnhandledExceptionFilter, 5);
 
 				BYTE patch[] = {0xE9};
-				WriteProcMem((char*)ernel32 + offset, patch, 1);
-				PatchCallAddr((char*)ernel32, offset, (char*)Cb_SetUnhandledExceptionFilter);
+				WriteProcMem(dwOrgEntry, patch, 1);
+				PatchCallAddr(dwOrgEntry, 0, Cb_SetUnhandledExceptionFilter);
 			}
 		}
 #endif
@@ -357,8 +353,7 @@ void FLHookShutdown()
 	TerminateThread(hThreadResolver, 0);
 
 	// unload update hook
-	void* pAddress = (void*)((char*)hProcFL + ADDR_UPDATE);
-	WriteProcMem(pAddress, &fpOldUpdate, 4);
+	WriteProcMem(FLSERVER_ADDR(ADDR_UPDATE), &fpOldUpdate, 4);
 
 	// unload hooks
 	UnloadHookExports();
@@ -370,10 +365,7 @@ void FLHookShutdown()
 	{
 		void* dwOrgEntry = GetProcAddress(ernel32, "SetUnhandledExceptionFilter");
 		if (dwOrgEntry)
-		{
-			DWORD offset = (char*)dwOrgEntry - (char*)ernel32;
-			WriteProcMem((char*)ernel32 + offset, oldSetUnhandledExceptionFilter, 5);
-		}
+			WriteProcMem(dwOrgEntry, oldSetUnhandledExceptionFilter, 5);
 	}
 	// And restore the default exception filter.
 	SetUnhandledExceptionFilter(nullptr);

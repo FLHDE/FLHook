@@ -52,21 +52,21 @@ namespace IServerImplHook
 	SERVER_FUNCTION(SetManeuver, (ClientId client, XSetManeuver const& sm), client, sm)
 	SERVER_FUNCTION(InterfaceItemUsed, (uint _genArg1, uint _genArg2), _genArg1, _genArg2)
 	SERVER_FUNCTION(AbortMission, (ClientId client, uint _genArg1), client, _genArg1)
-	SERVER_FUNCTION_AS(
-	    SetWeaponGroup, (ClientId client, uint _genArg1, int _genArg2), Server.SetWeaponGroup(client, (uchar*)_genArg1, _genArg2), client, _genArg1, _genArg2)
-	SERVER_FUNCTION_AS(
-	    SetVisitedState, (ClientId client, uint objHash, int state), Server.SetVisitedState(client, (uchar*)objHash, state), client, objHash, state)
+	SERVER_FUNCTION_AS(SetWeaponGroup, (ClientId client, uint _genArg1, int _genArg2),
+	    Server.SetWeaponGroup(client, reinterpret_cast<uchar*>(_genArg1), _genArg2), client, _genArg1, _genArg2)
+	SERVER_FUNCTION_AS(SetVisitedState, (ClientId client, uint objHash, int state), Server.SetVisitedState(client, reinterpret_cast<uchar*>(objHash), state),
+	    client, objHash, state)
 	SERVER_FUNCTION_AS(RequestBestPath, (ClientId client, BestPathInfo* bpi, int bestPathInfoStructSize),
-	    Server.RequestBestPath(client, (uchar*)bpi, bestPathInfoStructSize), client, bpi, bestPathInfoStructSize)
-	SERVER_FUNCTION_AS(RequestPlayerStats, (ClientId client, uint _genArg1, int _genArg2), Server.RequestPlayerStats(client, (uchar*)_genArg1, _genArg2),
-	    client, _genArg1, _genArg2)
+	    Server.RequestBestPath(client, reinterpret_cast<uchar*>(bpi), bestPathInfoStructSize), client, bpi, bestPathInfoStructSize)
+	SERVER_FUNCTION_AS(RequestPlayerStats, (ClientId client, uint _genArg1, int _genArg2),
+	    Server.RequestPlayerStats(client, reinterpret_cast<uchar*>(_genArg1), _genArg2), client, _genArg1, _genArg2)
 	SERVER_FUNCTION_AS(PopupDialog, (ClientId client, uint buttonClicked), Server.PopUpDialog(client, buttonClicked), client, buttonClicked)
-	SERVER_FUNCTION_AS(RequestGroupPositions, (ClientId client, uint _genArg1, int _genArg2), Server.RequestGroupPositions(client, (uchar*)_genArg1, _genArg2),
-	    client, _genArg1, _genArg2)
-	SERVER_FUNCTION_AS(SetInterfaceState, (ClientId client, uint _genArg1, int _genArg2), Server.SetInterfaceState(client, (uchar*)_genArg1, _genArg2), client,
-	    _genArg1, _genArg2)
-	SERVER_FUNCTION_AS(RequestRankLevel, (ClientId client, uint _genArg1, int _genArg2), Server.RequestRankLevel(client, (uchar*)_genArg1, _genArg2), client,
-	    _genArg1, _genArg2)
+	SERVER_FUNCTION_AS(RequestGroupPositions, (ClientId client, uint _genArg1, int _genArg2),
+	    Server.RequestGroupPositions(client, reinterpret_cast<uchar*>(_genArg1), _genArg2), client, _genArg1, _genArg2)
+	SERVER_FUNCTION_AS(SetInterfaceState, (ClientId client, uint _genArg1, int _genArg2),
+	    Server.SetInterfaceState(client, reinterpret_cast<uchar*>(_genArg1), _genArg2), client, _genArg1, _genArg2)
+	SERVER_FUNCTION_AS(RequestRankLevel, (ClientId client, uint _genArg1, int _genArg2),
+	    Server.RequestRankLevel(client, reinterpret_cast<uchar*>(_genArg1), _genArg2), client, _genArg1, _genArg2)
 	SERVER_FUNCTION(AcceptTrade, (ClientId client, bool _genArg1), client, _genArg1)
 	SERVER_FUNCTION(SetTradeMoney, (ClientId client, ulong _genArg1), client, _genArg1)
 	SERVER_FUNCTION(AddTradeEquip, (ClientId client, EquipDesc const& ed), client, ed)
