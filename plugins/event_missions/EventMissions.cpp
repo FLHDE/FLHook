@@ -17,22 +17,24 @@
  *     "CargoMissions": {
  *         "Example": {
  *             "base": "li01_01_base",
- *             "current_amount": 0,
  *             "item": "commodity_gold",
  *             "required_amount": 99
  *         }
  *     },
  *     "NpcMissions": {
  *         "Example": {
- *             "current_amount": 0,
- *             "reputation": "li_n_grp",
+ *             "reputation": "fc_lr_grp",
  *             "required_amount": 99,
- *             "sector": "D1",
+ *             "sector": "D-6",
  *             "system": "li01"
  *         }
  *     }
  * }
  * @endcode
+ * Missions with the name "Example" are ignored. Without a sector, the ships of the whole system count.
+ *
+ * The amounts reached so far are in EventMissions.json, next to the folder with the player accounts ("Accts"). To start a mission again, remove it from
+ * that file while the server is off, or give it a new name in the configuration.
  *
  * @paragraph ipc IPC Interfaces Exposed
  * This plugin does not expose any functionality.
@@ -49,125 +51,81 @@ namespace Plugins::EventMissions
 
 	void LoadSettings()
 	{
-		global->CargoMissions.clear();
-		global->NpcMissions.clear();
+		global->config = Serializer::JsonToObject<Config>();
+		global->progress = Serializer::JsonToObject<Progress>();
 
-		auto config = Serializer::JsonToObject<Config>();
+		global->config.CargoMissions.erase("Example");
+		global->config.NpcMissions.erase("Example");
 
-		for (const auto& [missionName, cargoMission] : config.CargoMissions)
+		for (auto& [name, mission] : global->config.CargoMissions)
 		{
-			if (missionName == "Example")
-				continue;
-
-			CARGO_MISSION cargo_mission;
-			cargo_mission.nickname = missionName;
-			cargo_mission.base = CreateID(cargoMission.base.c_str());
-			global->nicknameToNameMap[cargo_mission.base] = cargoMission.base;
-			cargo_mission.item = CreateID(cargoMission.item.c_str());
-			global->nicknameToNameMap[cargo_mission.item] = cargoMission.item;
-			cargo_mission.required_amount = cargoMission.required_amount;
-			cargo_mission.current_amount = cargoMission.current_amount;
-			global->CargoMissions.push_back(cargo_mission);
+			mission.baseId = CreateID(mission.base.c_str());
+			mission.itemId = CreateID(mission.item.c_str());
 		}
 
-		for (const auto& [missionName, mission] : config.NpcMissions)
+		for (auto& [name, mission] : global->config.NpcMissions)
 		{
-			if (missionName == "Example")
-				continue;
-
-			NPC_MISSION npc_mission;
-			npc_mission.nickname = missionName;
-			npc_mission.system = CreateID(mission.system.c_str());
-			global->nicknameToNameMap[npc_mission.system] = mission.system;
-			npc_mission.sector = mission.sector;
-			pub::Reputation::GetReputationGroup(npc_mission.reputation, mission.reputation.c_str());
-			global->nicknameToNameMap[npc_mission.reputation] = mission.reputation;
-			npc_mission.required_amount = mission.required_amount;
-			npc_mission.current_amount = mission.current_amount;
-			global->NpcMissions.push_back(npc_mission);
+			mission.systemId = CreateID(mission.system.c_str());
+			pub::Reputation::GetReputationGroup(mission.reputationId, mission.reputation.c_str());
 		}
 
-		global->config = std::make_unique<Config>(config);
-
-		Console::ConInfo(std::format("CargoMissionSettings loaded [{}]", global->CargoMissions.size()));
-		Console::ConInfo(std::format("NpcMissionSettings loaded [{}]", global->NpcMissions.size()));
+		Console::ConInfo(std::format("CargoMissionSettings loaded [{}]", global->config.CargoMissions.size()));
+		Console::ConInfo(std::format("NpcMissionSettings loaded [{}]", global->config.NpcMissions.size()));
 	}
-
-	/** @ingroup EventMissions
-	 * @brief Save mission status every 100 seconds.
-	 */
-	void SaveMissionStatus()
-	{
-		if (global->CargoMissions.empty() && global->NpcMissions.empty())
-			return;
-
-		std::ofstream out("config/event_missions.json");
-		if (!out.is_open())
-		{
-			// Called from a timer, so only complain about an unwritable config directory once.
-			static bool warned = false;
-			if (!warned)
-			{
-				warned = true;
-				Console::ConWarn("Event Missions: unable to open config/event_missions.json for writing. Mission progress will not be saved.");
-			}
-			return;
-		}
-
-		nlohmann::json jExport;
-
-		for (auto& mission : global->CargoMissions)
-		{
-			nlohmann::json jsonMission = {{"base", global->nicknameToNameMap[mission.base]},
-			    {"item", global->nicknameToNameMap[mission.item]},
-			    {"current_amount", mission.current_amount},
-			    {"required_amount", mission.required_amount}};
-			jExport["CargoMissions"][mission.nickname] = jsonMission;
-		}
-
-		for (auto& mission : global->NpcMissions)
-		{
-			nlohmann::json jsonMission = {{"system", global->nicknameToNameMap[mission.system]},
-			    {"reputation", global->nicknameToNameMap[mission.reputation]},
-			    {"sector", mission.sector},
-			    {"current_amount", mission.current_amount},
-			    {"required_amount", mission.required_amount}};
-			jExport["NpcMissions"][mission.nickname] = jsonMission;
-		}
-		out << std::setw(4) << jExport;
-		out.close();
-	}
-
-	const std::vector<Timer> timers = {{SaveMissionStatus, 100}};
 
 	/** @ingroup EventMissions
 	 * @brief Hook on ShipDestroyed to see if an NPC mission needs to be updated.
 	 */
 	void ShipDestroyed([[maybe_unused]] DamageList** _dmg, const DWORD** ecx, const uint& iKill)
 	{
-		if (iKill)
+		if (!iKill || global->config.NpcMissions.empty())
+			return;
+
+		const CShip* cShip = Hk::Player::CShipFromShipDestroyed(ecx);
+
+		int reputation;
+		pub::SpaceObj::GetRep(cShip->get_id(), reputation);
+
+		uint affiliation;
+		pub::Reputation::GetAffiliation(reputation, affiliation);
+
+		const auto sector = Hk::Math::VectorToSectorCoord<std::string>(cShip->iSystem, cShip->get_position());
+
+		for (const auto& [name, mission] : global->config.NpcMissions)
 		{
-			const CShip* cShip = Hk::Player::CShipFromShipDestroyed(ecx);
+			int& amount = global->progress.NpcMissions[name];
+			if (affiliation != mission.reputationId || cShip->iSystem != mission.systemId || (!mission.sector.empty() && mission.sector != sector) ||
+			    amount >= mission.required_amount)
+				continue;
 
-			int Reputation;
-			pub::SpaceObj::GetRep(cShip->get_id(), Reputation);
+			amount++;
+			Serializer::SaveToJson(global->progress);
+		}
+	}
 
-			uint Affiliation;
-			pub::Reputation::GetAffiliation(Reputation, Affiliation);
+	/** @ingroup EventMissions
+	 * @brief Updates the cargo missions for this item at the base of the player. The count is negative if the player has bought the item. A mission that is
+	 * completed stays completed.
+	 */
+	void UpdateCargoMissions(ClientId client, uint itemId, int count)
+	{
+		const auto base = Hk::Player::GetCurrentBase(client);
+		if (base.has_error())
+			return;
 
-			SystemId System = Hk::Solar::GetSystemBySpaceId(cShip->get_id()).value();
+		for (const auto& [name, mission] : global->config.CargoMissions)
+		{
+			int& amount = global->progress.CargoMissions[name];
+			if (mission.baseId != base.value() || mission.itemId != itemId || amount >= mission.required_amount)
+				continue;
 
-			const Vector position = cShip->get_position();
-			const std::string sector = Hk::Math::VectorToSectorCoord<std::string>(System, position);
+			amount = std::clamp(amount + count, 0, mission.required_amount);
+			Serializer::SaveToJson(global->progress);
 
-			for (auto& mission : global->NpcMissions)
-			{
-				if (Affiliation == mission.reputation && System == mission.system && (mission.sector.empty() || mission.sector == sector) &&
-				    mission.current_amount < mission.required_amount)
-				{
-					mission.current_amount++;
-				}
-			}
+			if (amount == mission.required_amount)
+				PrintUserCmdText(client, L"Mission objective completed");
+			else if (count > 0)
+				PrintUserCmdText(client, std::format(L"{} units remaining to complete mission objective", mission.required_amount - amount));
 		}
 	}
 
@@ -176,52 +134,25 @@ namespace Plugins::EventMissions
 	 */
 	void GFGoodBuy(struct SGFGoodBuyInfo const& gbi, ClientId& client)
 	{
-		auto base = Hk::Player::GetCurrentBase(client);
-
-		for (auto& mission : global->CargoMissions)
-		{
-			if (mission.base == base.value() && mission.item == gbi.iGoodId)
-			{
-				mission.current_amount -= gbi.iCount;
-				if (mission.current_amount < 0)
-					mission.current_amount = 0;
-			}
-		}
+		UpdateCargoMissions(client, gbi.iGoodId, -gbi.iCount);
 	}
 
 	/** @ingroup EventMissions
-	 * @brief Hook on GFGoodSell to see if a cargo mission needs to be updated.
+	 * @brief Hook on GFGoodSell to see if a cargo mission needs to be updated. It runs after the sale, because FLHook refuses to sell items that the player
+	 * does not have.
 	 */
 	void GFGoodSell(const struct SGFGoodSellInfo& gsi, ClientId& client)
 	{
-		auto base = Hk::Player::GetCurrentBase(client);
-
-		for (auto& mission : global->CargoMissions)
-		{
-			if (mission.base == base.value() && mission.item == gsi.iArchId && mission.current_amount < mission.required_amount)
-			{
-				int needed = mission.required_amount - mission.current_amount;
-				if (needed > gsi.iCount)
-				{
-					mission.current_amount += gsi.iCount;
-					needed = mission.required_amount - mission.current_amount;
-					PrintUserCmdText(client, std::format(L"{} units remaining to complete mission objective", needed));
-				}
-				else
-				{
-					PrintUserCmdText(client, L"Mission objective completed");
-				}
-			}
-		}
+		UpdateCargoMissions(client, gsi.iArchId, gsi.iCount);
 	}
 } // namespace Plugins::EventMissions
 
 using namespace Plugins::EventMissions;
 
-REFL_AUTO(type(Config::CARGO_MISSION_REFLECTABLE), field(nickname), field(base), field(item), field(required_amount), field(current_amount))
-REFL_AUTO(
-    type(Config::NPC_MISSION_REFLECTABLE), field(nickname), field(system), field(sector), field(reputation), field(required_amount), field(current_amount))
+REFL_AUTO(type(Config::CargoMission), field(base), field(item), field(required_amount))
+REFL_AUTO(type(Config::NpcMission), field(system), field(sector), field(reputation), field(required_amount))
 REFL_AUTO(type(Config), field(CargoMissions), field(NpcMissions))
+REFL_AUTO(type(Progress), field(CargoMissions), field(NpcMissions))
 
 DefaultDllMainSettings(LoadSettings);
 
@@ -231,12 +162,11 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("Event Missions");
 	pi->shortName("event_missions");
 	pi->mayUnload(true);
-	pi->timers(&timers);
 	pi->returnCode(&global->returncode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);
 	pi->versionMinor(PluginMinorVersion::VERSION_00);
 	pi->emplaceHook(HookedCall::IServerImpl__Startup, &LoadSettings, HookStep::After);
 	pi->emplaceHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
 	pi->emplaceHook(HookedCall::IServerImpl__GFGoodBuy, &GFGoodBuy);
-	pi->emplaceHook(HookedCall::IServerImpl__GFGoodSell, &GFGoodSell);
+	pi->emplaceHook(HookedCall::IServerImpl__GFGoodSell, &GFGoodSell, HookStep::After);
 }
