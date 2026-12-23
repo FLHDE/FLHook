@@ -140,6 +140,7 @@ set(plugins
 	crash_catcher
 	daily_tasks
 	death_penalty
+	depot
 	event
 	ip_ban
 	kill_tracker
@@ -161,13 +162,8 @@ set(plugins
 	tax
 	wardrobe)
 
-# These are compiled too, so that they keep working, but they do not end up in dist. The template is only there to be copied, and
-# depot has been held back since April 2023 because of a suspected exploit.
-set(unreleased_plugins
-	_plugin_template
-	depot)
-
-foreach(plugin IN LISTS plugins unreleased_plugins)
+# The template is only there to be copied. It is compiled too, so that it keeps working, but it does not end up in dist.
+foreach(plugin IN LISTS plugins ITEMS _plugin_template)
 	file(GLOB sources CONFIGURE_DEPENDS plugins/${plugin}/*.cpp plugins/${plugin}/*.h plugins/${plugin}/*.hpp)
 	add_library(${plugin} MODULE ${sources})
 	target_link_libraries(${plugin} PRIVATE FLHook)
