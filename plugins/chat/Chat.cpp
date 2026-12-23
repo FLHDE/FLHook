@@ -165,17 +165,13 @@ namespace Plugins::Chat
 		{
 			const auto location = Hk::Solar::GetLocation(client, IdType::Client);
 			const auto system = Hk::Player::GetSystem(client);
-			const Vector& position = location.value().first;
-			if (location.has_value() && system.has_value())
+			if (location.has_error() || system.has_error())
 			{
-				const std::wstring curLocation = Hk::Math::VectorToSectorCoord(system.value(), position);
-				msg = ReplaceStr(msg, L"#c", curLocation);
-			}
-			else
-			{
-				PrintUserCmdText(client, L"ERR Target not available");
+				PrintUserCmdText(client, L"ERR Not in space");
 				return false;
 			}
+
+			msg = ReplaceStr(msg, L"#c", Hk::Math::VectorToSectorCoord(system.value(), location.value().first));
 		}
 
 		return true;

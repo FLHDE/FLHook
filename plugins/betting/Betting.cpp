@@ -173,7 +173,7 @@ namespace Plugins::Betting
 	void UserCmd_AcceptFFA(ClientId client)
 	{
 		// Is player in space?
-		if (uint ship = Hk::Player::GetShip(client).value(); !ship)
+		if (Hk::Player::GetShip(client).has_error())
 		{
 			PrintUserCmdText(client, L"You must be in space to accept this.");
 			return;
@@ -354,7 +354,7 @@ namespace Plugins::Betting
 	void UserCmdAcceptDuel(ClientId client)
 	{
 		// Is player in space?
-		if (uint ship = Hk::Player::GetShip(client).value(); !ship)
+		if (Hk::Player::GetShip(client).has_error())
 		{
 			PrintUserCmdText(client, L"You must be in space to accept this.");
 			return;
