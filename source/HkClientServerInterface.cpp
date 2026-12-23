@@ -74,16 +74,20 @@ namespace IServerImplHook
 
 		for (std::shared_ptr<PluginData> plugin : PluginManager::ir())
 		{
-			if (plugin->timers)
+			if (!plugin->timers)
+				continue;
+
+			for (auto& timer : *plugin->timers)
 			{
-				for (auto& timer : *plugin->timers)
+				if ((currentTime - timer.lastTime) < (timer.intervalInSeconds * 1000))
+					continue;
+
+				timer.lastTime = currentTime;
+				TRY_HOOK
 				{
-					if ((currentTime - timer.lastTime) >= (timer.intervalInSeconds * 1000))
-					{
-						timer.lastTime = currentTime;
-						timer.func();
-					}
+					timer.func();
 				}
+				CATCH_HOOK({ AddLog(LogType::Normal, LogLevel::Err, std::format("Exception in a timer of plugin '{}'", plugin->name)); })
 			}
 		}
 
