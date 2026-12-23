@@ -398,6 +398,7 @@ bool CharacterSelect__Inner(const CHARACTER_ID& cid, ClientId client)
 		g_CharBefore = charName ? ToWChar(Players.GetActiveCharacterName(client)) : L"";
 		ClientInfo[client].iLastExitedBaseId = 0;
 		ClientInfo[client].iTradePartner = 0;
+		ClientInfo[client].iGroupId = Players.GetGroupID(client);
 	}
 	catch (...)
 	{
@@ -444,6 +445,10 @@ void CharacterSelect__InnerAfter(const CHARACTER_ID& cId, unsigned int client)
 					return;
 				}
 			}
+
+			// The server has just taken the player out of the group. This fails if there was no group or nobody is left in it.
+			if (FLHookConfig::i()->general.persistGroup)
+				Hk::Player::AddToGroup(client, ClientInfo[client].iGroupId);
 
 			// event
 			CAccount* acc = Players.FindAccountFromClientID(client);

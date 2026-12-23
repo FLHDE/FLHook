@@ -159,6 +159,8 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		bool localTime = false;
 		//! Maximum amount of players in a group.
 		uint maxGroupSize = 8;
+		//! If true, players stay in their group when they switch to another character.
+		bool persistGroup = false;
 		//! Number of slots reserved to specified accounts.
 		uint reservedSlots = 0;
 		//! Global damage multiplier to missile and torpedo type weapons.
