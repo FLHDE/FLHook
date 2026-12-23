@@ -136,7 +136,7 @@ namespace Plugins::Warehouse
 		const auto paramCheck = GetParam(param, ' ', 1);
 		if (paramCheck == L"all")
 		{
-			const auto baseMap = GetAllBases(sqlPlayerId);
+			const auto baseMap = GetAllBases(account);
 			if (baseMap.empty())
 			{
 				PrintUserCmdText(client, L"You have no items stored anywhere.");
@@ -145,14 +145,19 @@ namespace Plugins::Warehouse
 
 			for (auto& i : baseMap)
 			{
-				const auto base = Universe::get_base(static_cast<uint>(i.first));
+				const auto base = Universe::get_base(i.first);
+				if (!base)
+				{
+					Console::ConWarn(std::format("Base {} no longer exists, but has items stored in the warehouse", i.first));
+					continue;
+				}
 				const auto baseName = Hk::Message::GetWStringFromIdS(base->baseIdS);
 				PrintUserCmdText(client, std::format(L"{} : {} item(s)", baseName, i.second.size()));
 			}
 			return;
 		}
 
-		const auto itemList = GetAllItemsOnBase(sqlPlayerId, baseId);
+		const auto itemList = GetAllItemsOnBase(sqlPlayerId, sqlBaseId);
 		if (itemList.empty())
 		{
 			PrintUserCmdText(client, L"You have no items stored at this warehouse.");
@@ -162,13 +167,14 @@ namespace Plugins::Warehouse
 		int index = 0;
 		for (const auto& info : itemList)
 		{
+			// Skipped items still use up a number, as /warehouse withdraw counts them too.
+			index++;
 			const auto* equip = Archetype::GetEquipment(info.equipArchId);
 			if (!equip)
 			{
-				Console::ConWarn(std::format("Item archetype {} no loner exists", info.equipArchId));
+				Console::ConWarn(std::format("Item archetype {} no longer exists", info.equipArchId));
 				continue;
 			}
-			index++;
 			PrintUserCmdText(client, std::format(L"{}) {} x{}", index, Hk::Message::GetWStringFromIdS(equip->iIdsName), info.quantity));
 		}
 	}

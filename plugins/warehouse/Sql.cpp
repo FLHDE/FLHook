@@ -120,13 +120,13 @@ namespace Plugins::Warehouse
 		return quantity;
 	}
 
-	std::vector<WareHouseItem> GetAllItemsOnBase(int64 sqlPlayerId, int64 flBaseId)
+	std::vector<WareHouseItem> GetAllItemsOnBase(int64 sqlPlayerId, int64 sqlBaseId)
 	{
 		std::vector<WareHouseItem> itemList;
 		SQLite::Statement query(global->sql, "SELECT items.id, itemId, quantity FROM items INNER JOIN players "
 									   "ON items.playerId = players.id WHERE players.id = ? AND baseId = ? ;");
 		query.bind(1, sqlPlayerId);
-		query.bind(2, flBaseId);
+		query.bind(2, sqlBaseId);
 		while (query.executeStep())
 		{
 			WareHouseItem item = {query.getColumn(0).getInt64(), query.getColumn(1).getUInt(), query.getColumn(2).getInt64()};
@@ -135,22 +135,22 @@ namespace Plugins::Warehouse
 		return itemList;
 	}
 
-	std::map<int64, std::vector<WareHouseItem>> GetAllBases(int64 playerId)
+	std::map<uint, std::vector<WareHouseItem>> GetAllBases(const CAccount* acc)
 	{
-		std::map<int64, std::vector<WareHouseItem>> basesWithItems;
+		std::map<uint, std::vector<WareHouseItem>> basesWithItems;
 
-		SQLite::Statement query(global->sql, "SELECT bases.baseId FROM bases INNER JOIN "
-									   "players ON players.baseId = bases.id WHERE players.id = ?;");
-		query.bind(1, playerId);
+		// An account has a separate entry in players for each base it has used.
+		SQLite::Statement query(global->sql, "SELECT bases.baseId, bases.id, players.id FROM bases INNER JOIN "
+									   "players ON players.baseId = bases.id WHERE players.accountId = ?;");
+		query.bind(1, wstos(acc->wszAccId));
 
 		while (query.executeStep())
 		{
-			int64 baseId = query.getColumn(0).getInt64();
-			auto itemsOnBase = GetAllItemsOnBase(playerId, baseId);
+			auto itemsOnBase = GetAllItemsOnBase(query.getColumn(2).getInt64(), query.getColumn(1).getInt64());
 
 			if (!itemsOnBase.empty())
 			{
-				basesWithItems[baseId] = itemsOnBase;
+				basesWithItems[query.getColumn(0).getUInt()] = itemsOnBase;
 			}
 		}
 
