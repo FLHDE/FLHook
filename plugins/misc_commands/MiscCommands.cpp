@@ -221,8 +221,8 @@ namespace Plugins::MiscCommands
 	{
 		const std::wstring charName = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
 
-		const uint max = sides && *sides > 1 ? *sides : 6;
-		const uint number = rand() % max + 1;
+		const int max = sides && *sides > 1 ? static_cast<int>(std::min<uint>(*sides, INT_MAX)) : 6;
+		const int number = Hk::Math::RandomInt(1, max);
 		std::wstring msg = global->config->diceMessage;
 		msg = ReplaceStr(msg, L"%player", charName);
 		msg = ReplaceStr(msg, L"%number", std::to_wstring(number));
@@ -237,10 +237,9 @@ namespace Plugins::MiscCommands
 	{
 		const std::wstring charName = (const wchar_t*)Players.GetActiveCharacterName(client);
 
-		const uint number = (rand() % 2);
 		std::wstring msg = global->config->coinMessage;
 		msg = ReplaceStr(msg, L"%player", charName);
-		msg = ReplaceStr(msg, L"%result", (number == 1) ? L"heads" : L"tails");
+		msg = ReplaceStr(msg, L"%result", Hk::Math::RandomInt(0, 1) == 1 ? L"heads" : L"tails");
 		PrintLocalUserCmdText(client, msg, 6000.0f);
 	}
 

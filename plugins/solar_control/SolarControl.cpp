@@ -106,14 +106,6 @@ namespace Plugins::SolarControl
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
 	/** @ingroup SolarControl
-	 * @brief Returns a random float between two numbers
-	 */
-	float RandomFloatRange(const float firstNumber, const float secondNumber)
-	{
-		return ((secondNumber - firstNumber) * (static_cast<float>(rand()) / RAND_MAX)) + firstNumber;
-	}
-
-	/** @ingroup SolarControl
 	 * @brief Sends a custom Solar Packet for the spaceId using the solarInfo struct. A modified packet is needed because vanilla misses the loadout
 	 */
 	void SendSolarPacket(uint& spaceId, pub::SpaceObj::SolarInfo& solarInfo)
@@ -318,9 +310,9 @@ namespace Plugins::SolarControl
 		si.vPos = position;
 		if (varyPosition)
 		{
-			si.vPos.x = position.x + RandomFloatRange(0, 1000);
-			si.vPos.y = position.y + RandomFloatRange(0, 1000);
-			si.vPos.z = position.z + RandomFloatRange(0, 2000);
+			si.vPos.x = position.x + Hk::Math::RandomFloat(0, 1000);
+			si.vPos.y = position.y + Hk::Math::RandomFloat(0, 1000);
+			si.vPos.z = position.z + Hk::Math::RandomFloat(0, 2000);
 		}
 		else
 		{

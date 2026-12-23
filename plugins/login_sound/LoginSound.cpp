@@ -43,8 +43,8 @@ namespace Plugins::LoginSound
 	{
 		// Player sound when player logs in
 
-		if (global->config->sound_ids.size())
-			Hk::Client::PlaySoundEffect(client, global->config->sound_ids[rand() % global->config->sound_ids.size()]);
+		if (const auto& sounds = global->config->sound_ids; !sounds.empty())
+			Hk::Client::PlaySoundEffect(client, sounds[Hk::Math::RandomInt(0, sounds.size() - 1)]);
 	}
 } // namespace Plugins::LoginSound
 

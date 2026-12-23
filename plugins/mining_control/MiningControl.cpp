@@ -460,7 +460,7 @@ namespace Plugins::MiningControl
 						}
 
 						// Calculate the loot drop count
-						const float random = static_cast<float>(rand()) / static_cast<float>(RAND_MAX);
+						const float random = Hk::Math::RandomFloat(0, 1);
 
 						// Calculate the loot drop and drop it.
 						auto lootCount = static_cast<int>(

@@ -57,10 +57,6 @@ namespace Plugins::LootTables
 	 */
 	void ShipDestroyed([[maybe_unused]] DamageList** dmgList, const DWORD** ecx, [[maybe_unused]] const uint& kill)
 	{
-		// Calculate what Item to drop
-		static std::random_device randomDevice;                    // Used to obtain a seed
-		static std::mt19937 mersenneTwisterEngine(randomDevice()); //  Mersenne Twister algorithm seeded with the variable above
-
 		// Get cShip from NPC?
 		CShip* ship = Hk::Player::CShipFromShipDestroyed(ecx);
 		for (auto const& lootTable : global->config->lootTables)
@@ -83,13 +79,12 @@ namespace Plugins::LootTables
 			for (int i = 0; i < lootTable.rollCount; i++)
 			{
 				// Accumulate weights
-				std::vector<uint> weights;
+				std::vector<int> weights;
 				weights.reserve(lootTable.dropWeights.size());
 				std::ranges::transform(lootTable.dropWeights, std::back_inserter(weights), [](const DropWeight& dw) { return dw.weighting; });
 
 				// Choose a random index
-				std::discrete_distribution<> discreteDistribution(weights.begin(), weights.end());
-				auto chosenIndex = discreteDistribution(mersenneTwisterEngine);
+				const auto chosenIndex = Hk::Math::RandomIndex(weights);
 
 				// Drop item corresponding to said index
 				Server.MineAsteroid(ship->iSystem,

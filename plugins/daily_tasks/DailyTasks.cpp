@@ -173,22 +173,10 @@ namespace Plugins::DailyTasks
 		AddLog(LogType::Normal, LogLevel::Debug, std::format("Loaded {} goods into the reward pool", global->goodList.size()));
 	}
 
-	// Function: Generates a random int between min and max
-	int RandomNumber(int min, int max)
-	{
-		static std::random_device dev;
-		static auto engine = std::mt19937(dev());
-		auto range = std::uniform_int_distribution(min, max);
-		return range(engine);
-	}
-
 	// Function: Picks a random key from a map
-	uint RandomIdKey(std::map<uint, std::vector<int>> map)
+	uint RandomIdKey(const std::map<uint, std::vector<int>>& map)
 	{
-		auto iterator = map.begin();
-		std::advance(iterator, RandomNumber(0, map.size() - 1));
-		auto& outputId = iterator->first;
-		return outputId;
+		return std::next(map.begin(), Hk::Math::RandomInt(0, map.size() - 1))->first;
 	}
 
 	/** @ingroup DailyTasks
@@ -227,9 +215,9 @@ namespace Plugins::DailyTasks
 
 	void GenerateReward(ClientId& client, float holdSize = 0.f)
 	{
-		auto creditReward = RandomNumber(global->config->minCreditsReward, global->config->maxCreditsReward);
+		auto creditReward = Hk::Math::RandomInt(global->config->minCreditsReward, global->config->maxCreditsReward);
 		auto itemReward = RandomIdKey(global->itemRewardPool);
-		auto itemQuantity = RandomNumber(global->itemRewardPool[itemReward][0], global->itemRewardPool[itemReward][1]);
+		auto itemQuantity = Hk::Math::RandomInt(global->itemRewardPool[itemReward][0], global->itemRewardPool[itemReward][1]);
 		int surplusCreditReward = 0;
 
 		if (itemQuantity > static_cast<int>(holdSize))
@@ -411,14 +399,14 @@ namespace Plugins::DailyTasks
 			task.taskType = GetItem;
 			task.itemTarget = itemAcquisitionTarget;
 			task.quantity =
-			    RandomNumber(global->taskItemAcquisitionTargets.at(itemAcquisitionTarget)[0], global->taskItemAcquisitionTargets.at(itemAcquisitionTarget)[1]);
+			    Hk::Math::RandomInt(global->taskItemAcquisitionTargets.at(itemAcquisitionTarget)[0], global->taskItemAcquisitionTargets.at(itemAcquisitionTarget)[1]);
 			task.taskDescription = std::format("Buy {} units of {}.", task.quantity, wstos(Hk::Message::GetWStringFromIdS(itemArch->iIdsName)));
 			AddLog(LogType::Normal, LogLevel::Debug, std::format("Creating an 'Acquire Items' task to '{}'", task.taskDescription));
 		}
 		else if (taskType == KillNpc)
 		{
 			const auto& npcFactionTarget = RandomIdKey(global->taskNpcKillTargets);
-			auto npcQuantity = RandomNumber(global->taskNpcKillTargets.at(npcFactionTarget)[0], global->taskNpcKillTargets.at(npcFactionTarget)[1]);
+			auto npcQuantity = Hk::Math::RandomInt(global->taskNpcKillTargets.at(npcFactionTarget)[0], global->taskNpcKillTargets.at(npcFactionTarget)[1]);
 			uint npcFactionIds;
 			pub::Reputation::GetGroupName(npcFactionTarget, npcFactionIds);
 
@@ -431,13 +419,13 @@ namespace Plugins::DailyTasks
 		else if (taskType == KillPlayer)
 		{
 			task.taskType = KillPlayer;
-			task.quantity = RandomNumber(global->config->taskPlayerKillTargets[0], global->config->taskPlayerKillTargets[1]);
+			task.quantity = Hk::Math::RandomInt(global->config->taskPlayerKillTargets[0], global->config->taskPlayerKillTargets[1]);
 			task.taskDescription = std::format("Destroy {} player ships.", task.quantity);
 			AddLog(LogType::Normal, LogLevel::Debug, std::format("Creating a 'Kill Players' task to '{}'", task.taskDescription));
 		}
 		else if (taskType == SellItem)
 		{
-			const auto& tradeBaseTarget = global->taskTradeBaseTargets[RandomNumber(0, global->taskTradeBaseTargets.size() - 1)];
+			const auto& tradeBaseTarget = global->taskTradeBaseTargets[Hk::Math::RandomInt(0, global->taskTradeBaseTargets.size() - 1)];
 			auto tradeItemTarget = RandomIdKey(global->taskTradeItemTargets);
 			auto baseArch = Universe::get_base(tradeBaseTarget);
 			auto itemArch = Archetype::GetEquipment(tradeItemTarget);
@@ -453,7 +441,7 @@ namespace Plugins::DailyTasks
 			task.taskType = SellItem;
 			task.baseTarget = tradeBaseTarget;
 			task.itemTarget = tradeItemTarget;
-			task.quantity = RandomNumber(global->taskTradeItemTargets.at(tradeItemTarget)[0], global->taskTradeItemTargets.at(tradeItemTarget)[1]);
+			task.quantity = Hk::Math::RandomInt(global->taskTradeItemTargets.at(tradeItemTarget)[0], global->taskTradeItemTargets.at(tradeItemTarget)[1]);
 			task.taskDescription = std::format("Sell {} units of {} at {}.",
 			    task.quantity,
 			    wstos(Hk::Message::GetWStringFromIdS(itemArch->iIdsName)),
@@ -474,7 +462,7 @@ namespace Plugins::DailyTasks
 	{
 		using enum TaskType;
 		// Choose and create a random task from the available pool.
-		const auto& randomTask = global->taskTypePool[RandomNumber(0, global->taskTypePool.size() - 1)];
+		const auto& randomTask = global->taskTypePool[Hk::Math::RandomInt(0, global->taskTypePool.size() - 1)];
 
 		if (randomTask == GetItem)
 		{

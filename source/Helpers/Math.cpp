@@ -1,4 +1,5 @@
 #include "Global.hpp"
+#include <random>
 
 namespace Hk::Math
 {
@@ -123,4 +124,16 @@ constexpr float PI = std::numbers::pi_v<float>;
 		stream << std::setfill(L'0') << std::setw(width) << std::hex << number;
 		return stream.str();
 	}
+
+	static std::mt19937& RandomEngine()
+	{
+		static std::mt19937 engine(std::random_device {}());
+		return engine;
+	}
+
+	int RandomInt(int min, int max) { return max > min ? std::uniform_int_distribution(min, max)(RandomEngine()) : min; }
+
+	float RandomFloat(float min, float max) { return max > min ? std::uniform_real_distribution(min, max)(RandomEngine()) : min; }
+
+	size_t RandomIndex(const std::vector<int>& weights) { return std::discrete_distribution<size_t>(weights.begin(), weights.end())(RandomEngine()); }
 }

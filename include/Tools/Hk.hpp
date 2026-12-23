@@ -171,6 +171,12 @@ namespace Hk
 		DLL Vector MatrixToEuler(const Matrix& mat);
 		DLL uint RgbToBgr(uint color);
 		DLL std::wstring UintToHexString(uint number, uint width, bool addPrefix = false);
+		//! A random whole number from min to max, both included
+		DLL int RandomInt(int min, int max);
+		//! A random number from min to max
+		DLL float RandomFloat(float min, float max);
+		//! A random position in the list. A position with twice the weight is chosen twice as often.
+		DLL size_t RandomIndex(const std::vector<int>& weights);
 	} // namespace Math
 
 	namespace Message

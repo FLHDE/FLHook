@@ -1,6 +1,5 @@
 #include "Hooks/Interface.hpp"
 #include "Features/Mail.hpp"
-#include <random>
 
 namespace IServerImplHook
 {
@@ -123,17 +122,13 @@ namespace IServerImplHook
 				// Assign their random formation id.
 				// Numbers are between 0-20 (inclusive)
 				// Formations are between 1-29 (inclusive)
-				std::random_device dev;
-				std::mt19937 rng(dev());
-				std::uniform_int_distribution<std::mt19937::result_type> distNum(1, 20);
-				const auto* conf = FLHookConfig::c();
-				std::uniform_int_distribution<std::mt19937::result_type> distForm(0, conf->callsign.allowedFormations.size() - 1);
-
+				const auto& formations = FLHookConfig::c()->callsign.allowedFormations;
 				auto& ci = ClientInfo[client];
 
-				ci.formationNumber1 = distNum(rng);
-				ci.formationNumber2 = distNum(rng);
-				ci.formationTag = conf->callsign.allowedFormations[distForm(rng)];
+				ci.formationNumber1 = Hk::Math::RandomInt(1, 20);
+				ci.formationNumber2 = Hk::Math::RandomInt(1, 20);
+				if (!formations.empty())
+					ci.formationTag = formations[Hk::Math::RandomInt(0, formations.size() - 1)];
 			}
 		}
 		CATCH_HOOK({})

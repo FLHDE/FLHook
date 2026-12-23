@@ -67,43 +67,22 @@
 // Includes
 #include "StartupSolars.hpp"
 
-#include <random>
-
 namespace Plugins::StartupSolars
 {
 	const auto global = std::make_unique<Global>();
 
-	// Function: Generates a random int between min and max
-	int RandomNumber(int min, int max)
+	const SolarFormation& SelectSolarFormation(const SolarFamily& family)
 	{
-		static std::random_device dev;
-		static auto engine = std::mt19937(dev());
-		auto range = std::uniform_int_distribution(min, max);
-		return range(engine);
-	}
-
-	SolarFormation SelectSolarFormation(SolarFamily family)
-	{
-		std::vector<int> weights {};
-
-		for (auto formation : family.solarFormations)
-		{
+		std::vector<int> weights;
+		for (const auto& formation : family.solarFormations)
 			weights.emplace_back(formation.spawnWeight);
-		}
 
-		std::discrete_distribution<> dist(weights.begin(), weights.end());
-		static std::mt19937 engine;
-		auto numberIndex = dist(engine);
-
-		auto solarFormation = family.solarFormations[numberIndex];
-		family.solarFormations.erase(family.solarFormations.begin() + numberIndex);
-
-		return solarFormation;
+		return family.solarFormations[Hk::Math::RandomIndex(weights)];
 	}
 
 	Position SelectSpawnLocation(SolarFamily& family)
 	{
-		auto locationIndex = RandomNumber(0, family.spawnLocations.size() - 1);
+		auto locationIndex = Hk::Math::RandomInt(0, family.spawnLocations.size() - 1);
 
 		Position spawnPosition;
 
@@ -179,14 +158,12 @@ namespace Plugins::StartupSolars
 
 		for (auto& family : global->config->solarFamilies)
 		{
-			auto dist = RandomNumber(0, 100);
-
-			if (dist <= family.spawnChance)
+			if (Hk::Math::RandomInt(1, 100) <= family.spawnChance)
 			{
 				for (int i = 0; i < family.spawnQuantity; i++)
 				{
 					auto spawnPosition = SelectSpawnLocation(family);
-					auto solarFormation = SelectSolarFormation(family);
+					const auto& solarFormation = SelectSolarFormation(family);
 					auto spawnSystem = CreateID(spawnPosition.system.c_str());
 
 					Vector spawnLocation = {{spawnPosition.location[0]}, {spawnPosition.location[1]}, {spawnPosition.location[2]}};

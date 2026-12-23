@@ -2,7 +2,6 @@
 
 #include <FLHook.hpp>
 #include <plugin.h>
-#include <random>
 
 namespace Plugins::LootTables
 {

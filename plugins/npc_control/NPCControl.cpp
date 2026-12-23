@@ -77,20 +77,12 @@ namespace Plugins::NPCControl
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
 	/** @ingroup NPCControl
-	 * @brief Returns a random float between two numbers
-	 */
-	float RandomFloatRange(float a, float b)
-	{
-		return ((b - a) * (static_cast<float>(rand()) / RAND_MAX)) + a;
-	}
-
-	/** @ingroup NPCControl
 	 * @brief Return random infocard Id from list that was loaded in
 	 */
 	uint RandomInfocardID()
 	{
-		int randomIndex = rand() % global->config->npcInfocardIds.size();
-		return global->config->npcInfocardIds.at(randomIndex);
+		const auto& infocards = global->config->npcInfocardIds;
+		return infocards.at(Hk::Math::RandomInt(0, infocards.size() - 1));
 	}
 
 	/** @ingroup NPCControl
@@ -213,9 +205,9 @@ namespace Plugins::NPCControl
 
 		if (varyPosition)
 		{
-			si.vPos.x = position.x + RandomFloatRange(0, 1000);
-			si.vPos.y = position.y + RandomFloatRange(0, 1000);
-			si.vPos.z = position.z + RandomFloatRange(0, 2000);
+			si.vPos.x = position.x + Hk::Math::RandomFloat(0, 1000);
+			si.vPos.y = position.y + Hk::Math::RandomFloat(0, 1000);
+			si.vPos.z = position.z + Hk::Math::RandomFloat(0, 2000);
 		}
 		else
 		{
@@ -346,10 +338,6 @@ namespace Plugins::NPCControl
 			CheckNpc(key);
 		}
 
-		// Initalize for random number generator (new C++ 11 standard)
-		std::random_device rd; // Used to obtain a seed
-		std::mt19937 mt(rd()); //  Mersenne Twister algorithm seeded with the variable above
-		std::uniform_real_distribution<float> dist(0.0f, 1.0f);
 		int spawned = 0;
 
 		// Some checks on load, to ensure that values provided for NPCs are valid. Unfortunately we can't easily check loadouts or the state graph here
@@ -386,7 +374,7 @@ namespace Plugins::NPCControl
 			}
 
 			// Spawn NPC if spawn chance allows it
-			if (dist(mt) <= npc.spawnChance)
+			if (Hk::Math::RandomFloat(0, 1) <= npc.spawnChance)
 			{
 				CreateNPC(npc.name, npc.positionVector, npc.rotationMatrix, npc.systemId, false);
 				spawned++;
@@ -473,9 +461,9 @@ namespace Plugins::NPCControl
 			pub::AI::DirectiveGotoOp go;
 			go.iGotoType = 1;
 			go.vPos = pos;
-			go.vPos.x = pos.x + RandomFloatRange(0, 500);
-			go.vPos.y = pos.y + RandomFloatRange(0, 500);
-			go.vPos.z = pos.z + RandomFloatRange(0, 500);
+			go.vPos.x = pos.x + Hk::Math::RandomFloat(0, 500);
+			go.vPos.y = pos.y + Hk::Math::RandomFloat(0, 500);
+			go.vPos.z = pos.z + Hk::Math::RandomFloat(0, 500);
 			go.fRange = 0;
 			pub::AI::SubmitDirective(npc, &go);
 		}
