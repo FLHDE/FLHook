@@ -107,9 +107,6 @@ template<typename Str>
 Str Trim(const Str& stringInput)
     requires StringRestriction<Str>
 {
-	if (stringInput.empty())
-		return stringInput;
-
 	using Char = typename Str::value_type;
 	constexpr auto trimmable = []() constexpr {
 		if constexpr (std::is_same_v<Char, char>)
@@ -118,13 +115,11 @@ Str Trim(const Str& stringInput)
 			return L" \t\n\r";
 	}();
 
-	auto start = stringInput.find_first_not_of(trimmable);
-	auto end = stringInput.find_last_not_of(trimmable);
+	const auto start = stringInput.find_first_not_of(trimmable);
+	if (start == Str::npos)
+		return Str();
 
-	if (start == end)
-		return stringInput;
-
-	return stringInput.substr(start, end - start + 1);
+	return stringInput.substr(start, stringInput.find_last_not_of(trimmable) - start + 1);
 }
 
 template<typename TString>
