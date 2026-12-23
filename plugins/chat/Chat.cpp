@@ -168,7 +168,7 @@ namespace Plugins::Chat
 			const Vector& position = location.value().first;
 			if (location.has_value() && system.has_value())
 			{
-				const std::wstring curLocation = Hk::Math::VectorToSectorCoord<std::wstring>(system.value(), position);
+				const std::wstring curLocation = Hk::Math::VectorToSectorCoord(system.value(), position);
 				msg = ReplaceStr(msg, L"#c", curLocation);
 			}
 			else
@@ -257,7 +257,7 @@ namespace Plugins::Chat
 	/** @ingroup Chat
 	 * @brief On client disconnect remove any references to this client.
 	 */
-	void DisConnect(ClientId& client, const enum EFLConnection [[maybe_unused]])
+	void DisConnect(ClientId& client, const enum EFLConnection)
 	{
 		auto iter = global->info.begin();
 		while (iter != global->info.end())
@@ -274,7 +274,7 @@ namespace Plugins::Chat
 	/** @ingroup Chat
 	 * @brief On client F1 or entry to char select menu.
 	 */
-	void CharacterInfoReq(unsigned int client, bool [[maybe_unused]])
+	void CharacterInfoReq(unsigned int client, bool)
 	{
 		auto iter = global->info.begin();
 		while (iter != global->info.end())
@@ -309,7 +309,7 @@ namespace Plugins::Chat
 	/** @ingroup Chat
 	 * @brief Hook on SubmitChat. Suppresses swearing. Records the last user to PM.
 	 */
-	bool SubmitChat(const ClientId& client, const unsigned long& msgSize, const void** rdlReader, const uint& cIdTo, const int [[maybe_unused]])
+	bool SubmitChat(const ClientId& client, const unsigned long& msgSize, const void** rdlReader, const uint& cIdTo, const int)
 	{
 		// Ignore group join/leave commands
 		if (cIdTo == 0x10004)

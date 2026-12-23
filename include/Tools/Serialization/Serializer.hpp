@@ -266,10 +266,10 @@ class Serializer
 			}
 			else if constexpr (IsMap<DeclType>::value)
 			{
-				typedef std::remove_const<DeclType::value_type::first_type>::type MapType;
+				using MapType = std::remove_const_t<typename DeclType::value_type::first_type>;
 				if constexpr (IsWString<MapType> || IsString<MapType>)
 				{
-					ReadMap<MapType, DeclType::value_type::second_type>(json, ptr, member);
+					ReadMap<MapType, typename DeclType::value_type::second_type>(json, ptr, member);
 				}
 				else
 				{

@@ -42,8 +42,7 @@ namespace Hk::Math
 		return quaternion;
 	}
 
-	template<typename Str>
-	Str VectorToSectorCoord(uint systemId, Vector vPos)
+	std::wstring VectorToSectorCoord(uint systemId, Vector vPos)
 	{
 		float scale = 1.0;
 		if (const Universe::ISystem* iSystem = Universe::get_system(systemId))
@@ -54,18 +53,12 @@ namespace Hk::Math
 		int gridRefZ = (int)((vPos.z + (fGridSize * 5)) / fGridSize) - 1;
 
 		gridRefX = std::min(std::max(gridRefX, 0), 7);
-		char scXPos = 'A' + char(gridRefX);
+		const wchar_t xPos = static_cast<wchar_t>(L'A' + gridRefX);
 
 		gridRefZ = std::min(std::max(gridRefZ, 0), 7);
-		char scZPos = '1' + char(gridRefZ);
+		const wchar_t zPos = static_cast<wchar_t>(L'1' + gridRefZ);
 
-		typename Str::value_type szCurrentLocation[100];
-		if constexpr (std::is_same_v<Str, std::string>)
-			_snprintf_s(szCurrentLocation, sizeof(szCurrentLocation), "%c-%c", scXPos, scZPos);
-		else
-			_snwprintf_s(szCurrentLocation, sizeof(szCurrentLocation), L"%C-%C", scXPos, scZPos);
-
-		return szCurrentLocation;
+		return std::format(L"{}-{}", xPos, zPos);
 	}
 
 constexpr float PI = std::numbers::pi_v<float>;

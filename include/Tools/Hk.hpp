@@ -165,10 +165,8 @@ namespace Hk
 		 * Converts a 3x3 rotation matrix into an equivalent quaternion.
 		 */
 		DLL Quaternion MatrixToQuaternion(const Matrix& m);
-		template<typename Str>
-		Str VectorToSectorCoord(uint systemId, Vector vPos);
-		template DLL std::string VectorToSectorCoord(uint systemId, Vector vPos);
-		template DLL std::wstring VectorToSectorCoord(uint systemId, Vector vPos);
+		//! The sector of the navigation map, e.g. "D-4"
+		DLL std::wstring VectorToSectorCoord(uint systemId, Vector vPos);
 		DLL float Degrees(float rad);
 		DLL Vector MatrixToEuler(const Matrix& mat);
 		DLL uint RgbToBgr(uint color);

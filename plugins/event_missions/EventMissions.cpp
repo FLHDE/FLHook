@@ -89,7 +89,7 @@ namespace Plugins::EventMissions
 		uint affiliation;
 		pub::Reputation::GetAffiliation(reputation, affiliation);
 
-		const auto sector = Hk::Math::VectorToSectorCoord<std::string>(cShip->iSystem, cShip->get_position());
+		const auto sector = wstos(Hk::Math::VectorToSectorCoord(cShip->iSystem, cShip->get_position()));
 
 		for (const auto& [name, mission] : global->config.NpcMissions)
 		{

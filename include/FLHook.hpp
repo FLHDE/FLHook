@@ -4,6 +4,7 @@
 
 #define _WINSOCKAPI_
 #include <Windows.h>
+#undef GetCurrentTime // a macro of Windows, but also a function of the game
 #include <string>
 #include <set>
 #include <list>

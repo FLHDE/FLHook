@@ -212,7 +212,7 @@ namespace Plugins::SystemSensor
 					const auto location = Hk::Solar::GetLocation(client, IdType::Client);
 					const auto playerSystem = Hk::Player::GetSystem(client);
 					const Vector& position = location.value().first;
-					const std::wstring curLocation = Hk::Math::VectorToSectorCoord<std::wstring>(playerSystem.value(), position);
+					const std::wstring curLocation = Hk::Math::VectorToSectorCoord(playerSystem.value(), position);
 					PrintUserCmdText(
 					    playerId, std::format(L"{}[${}] {} at {} {}", Hk::Client::GetCharacterNameByID(client).value(), client, type, sysName, curLocation));
 				}
