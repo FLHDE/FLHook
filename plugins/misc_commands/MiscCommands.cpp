@@ -294,7 +294,7 @@ namespace Plugins::MiscCommands
 	//! Smite all players in radar range
 	void AdminCmdSmiteAll(CCmds* cmds)
 	{
-		if (!(cmds->rights & RIGHT_SUPERADMIN))
+		if (cmds->rights != RIGHT_SUPERADMIN)
 		{
 			cmds->Print("ERR No permission");
 			return;

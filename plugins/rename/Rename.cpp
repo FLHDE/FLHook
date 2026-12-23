@@ -724,7 +724,7 @@ namespace Plugins::Rename
 		if (!global->config->enableMoveChar)
 			return;
 
-		if (!(cmds->rights & RIGHT_SUPERADMIN))
+		if (cmds->rights != RIGHT_SUPERADMIN)
 		{
 			cmds->Print("ERR No permission");
 			return;
@@ -782,7 +782,7 @@ namespace Plugins::Rename
 	/// Set the move char code for all characters in the account
 	void AdminCmd_ShowTags(CCmds* cmds)
 	{
-		if (!(cmds->rights & RIGHT_SUPERADMIN))
+		if (cmds->rights != RIGHT_SUPERADMIN)
 		{
 			cmds->Print("ERR No permission");
 			return;
@@ -805,7 +805,7 @@ namespace Plugins::Rename
 
 	void AdminCmd_AddTag(CCmds* cmds, const std::wstring& tag, const std::wstring& password, [[maybe_unused]] const std::wstring& description)
 	{
-		if (!(cmds->rights & RIGHT_SUPERADMIN))
+		if (cmds->rights != RIGHT_SUPERADMIN)
 		{
 			cmds->Print("ERR No permission");
 			return;
@@ -849,7 +849,7 @@ namespace Plugins::Rename
 
 	void AdminCmd_DropTag(CCmds* cmds, const std::wstring& tag)
 	{
-		if (!(cmds->rights & RIGHT_SUPERADMIN))
+		if (cmds->rights != RIGHT_SUPERADMIN)
 		{
 			cmds->Print("ERR No permission");
 			return;

@@ -240,7 +240,7 @@ namespace Plugins::IPBan
 	 */
 	void AdminCmd_AuthenticateChar(CCmds* cmds, const std::wstring& wscCharname)
 	{
-		if (!(cmds->rights & RIGHT_SUPERADMIN))
+		if (cmds->rights != RIGHT_SUPERADMIN)
 		{
 			cmds->Print("ERR No permission");
 			return;

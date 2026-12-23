@@ -400,7 +400,7 @@ namespace Plugins::Npc
 	 */
 	void AdminCmdAIMake(CCmds* cmds, int amount, const std::wstring& NpcType)
 	{
-		if (!(cmds->rights & RIGHT_SUPERADMIN))
+		if (cmds->rights != RIGHT_SUPERADMIN)
 		{
 			cmds->Print("ERR No permission");
 			return;
@@ -435,7 +435,7 @@ namespace Plugins::Npc
 	 */
 	void AdminCmdAIKill(CCmds* commands)
 	{
-		if (!(commands->rights & RIGHT_SUPERADMIN))
+		if (commands->rights != RIGHT_SUPERADMIN)
 		{
 			commands->Print("ERR No permission");
 			return;
@@ -467,7 +467,7 @@ namespace Plugins::Npc
 	 */
 	void AdminCmdAICome(CCmds* commands)
 	{
-		if (!(commands->rights & RIGHT_SUPERADMIN))
+		if (commands->rights != RIGHT_SUPERADMIN)
 		{
 			commands->Print("ERR No permission");
 			return;
@@ -511,7 +511,7 @@ namespace Plugins::Npc
 	 */
 	void AdminCmdAIFollow(CCmds* commands, std::wstring characterName)
 	{
-		if (!(commands->rights & RIGHT_SUPERADMIN))
+		if (commands->rights != RIGHT_SUPERADMIN)
 		{
 			commands->Print("ERR No permission");
 			return;
@@ -562,7 +562,7 @@ namespace Plugins::Npc
 	 */
 	void AdminCmdAICancel(CCmds* commands)
 	{
-		if (!(commands->rights & RIGHT_SUPERADMIN))
+		if (commands->rights != RIGHT_SUPERADMIN)
 		{
 			commands->Print("ERR No permission");
 			return;
@@ -594,7 +594,7 @@ namespace Plugins::Npc
 	 */
 	void AdminCmdListNPCs(CCmds* commands)
 	{
-		if (!(commands->rights & RIGHT_SUPERADMIN))
+		if (commands->rights != RIGHT_SUPERADMIN)
 		{
 			commands->Print("ERR No permission");
 			return;
@@ -611,7 +611,7 @@ namespace Plugins::Npc
 	 */
 	void AdminCmdListNPCFleets(CCmds* cmds)
 	{
-		if (!(cmds->rights & RIGHT_SUPERADMIN))
+		if (cmds->rights != RIGHT_SUPERADMIN)
 		{
 			cmds->Print("ERR No permission");
 			return;
@@ -628,7 +628,7 @@ namespace Plugins::Npc
 	 */
 	void AdminCmdAIFleet(CCmds* commands, const std::wstring& fleetName)
 	{
-		if (!(commands->rights & RIGHT_SUPERADMIN))
+		if (commands->rights != RIGHT_SUPERADMIN)
 		{
 			commands->Print("ERR No permission");
 			return;

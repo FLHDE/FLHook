@@ -424,7 +424,7 @@ namespace Plugins::SolarControl
 	 */
 	void AdminCommandSolarCreate(CCmds* commands, int amount, const std::wstring& solarType)
 	{
-		if (!(commands->rights & RIGHT_SUPERADMIN))
+		if (commands->rights != RIGHT_SUPERADMIN)
 		{
 			commands->Print("ERR No permission\n");
 			return;
@@ -468,7 +468,7 @@ namespace Plugins::SolarControl
 
 	void AdminCommandSolarFormationCreate(CCmds* commands, const std::wstring& formationName)
 	{
-		if (!(commands->rights & RIGHT_SUPERADMIN))
+		if (commands->rights != RIGHT_SUPERADMIN)
 		{
 			commands->Print("ERR No permission\n");
 			return;
@@ -508,7 +508,7 @@ namespace Plugins::SolarControl
 	 */
 	void AdminCommandSolarKill(CCmds* commands)
 	{
-		if (!(commands->rights & RIGHT_SUPERADMIN))
+		if (commands->rights != RIGHT_SUPERADMIN)
 		{
 			commands->Print("ERR No permission\n");
 			return;

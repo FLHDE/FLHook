@@ -789,7 +789,7 @@ void CCmds::CmdUnloadPlugin(const std::wstring& wscPlugin)
 
 void CCmds::CmdShutdown()
 {
-	RIGHT_CHECK(RIGHT_SUPERADMIN);
+	RIGHT_CHECK_SUPERADMIN();
 
 	Print("Shutting down Server");
 

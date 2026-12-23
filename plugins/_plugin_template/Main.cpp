@@ -59,7 +59,7 @@ namespace Plugins::Template
 			return;
 		}
 
-		if (!(cmds->rights & RIGHT_SUPERADMIN))
+		if (cmds->rights != RIGHT_SUPERADMIN)
 		{
 			cmds->Print("ERR No permission");
 			return;
