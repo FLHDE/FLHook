@@ -274,6 +274,13 @@ namespace Hk::Client
 	{
 		return GetCharFileName(player, false);
 	}
+
+	/// The file of a character of this account, whether it exists or not.
+	std::string GetCharFilePath(const CAccount* acc, const std::wstring& character)
+	{
+		return CoreGlobals::c()->accPath + wstos(GetAccountDirName(acc)) + "\\" + wstos(GetCharFileName(character, true).value()) + ".fl";
+	}
+
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	cpp::result<const std::wstring, Error> GetBaseNickByID(uint baseId)

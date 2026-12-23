@@ -66,8 +66,8 @@ namespace Plugins::CharacterRestarts
 	void UserCmd_Restart(ClientId client, const std::wstring& restartTemplate)
 	{
 		// Get the character name for this connection.
-		Restart restart;
-		restart.characterName = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
+		const std::wstring characterName = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
+		std::string restartFile;
 
 		// Searching restart
 		std::filesystem::path directory = "config\\restarts";
@@ -86,10 +86,10 @@ namespace Plugins::CharacterRestarts
 			}
 			if (entity.path().filename().string() == wstos(restartTemplate + L".fl"))
 			{
-				restart.restartFile = entity.path().string();
+				restartFile = entity.path().string();
 			}
 		}
-		if (restart.restartFile.empty())
+		if (restartFile.empty())
 		{
 			PrintUserCmdText(client, L"ERR Template does not exist");
 			return;
@@ -109,7 +109,7 @@ namespace Plugins::CharacterRestarts
 
 		if (global->config->maxRank != 0)
 		{
-			const auto rank = Hk::Player::GetRank(restart.characterName);
+			const auto rank = Hk::Player::GetRank(characterName);
 			if (rank.has_error() || rank.value() > global->config->maxRank)
 			{
 				PrintUserCmdText(client,
@@ -119,7 +119,7 @@ namespace Plugins::CharacterRestarts
 			}
 		}
 
-		const auto cash = Hk::Player::GetCash(restart.characterName);
+		const auto cash = Hk::Player::GetCash(characterName);
 		if (cash.has_error())
 		{
 			PrintUserCmdText(client, L"ERR " + Hk::Err::ErrGetText(cash.error()));
@@ -134,6 +134,7 @@ namespace Plugins::CharacterRestarts
 			return;
 		}
 
+		uint newCash = cash.value();
 		if (global->config->enableRestartCost)
 		{
 			if (cash < global->config->availableRestarts[restartTemplate])
@@ -142,65 +143,33 @@ namespace Plugins::CharacterRestarts
 				    L"You need $" + std::to_wstring(global->config->availableRestarts[restartTemplate] - cash.value()) + L" more credits to use this template");
 				return;
 			}
-			restart.cash = cash.value() - global->config->availableRestarts[restartTemplate];
+			newCash -= global->config->availableRestarts[restartTemplate];
 		}
-		else
-			restart.cash = cash.value();
 
-		if (const CAccount* acc = Players.FindAccountFromClientID(client))
-		{
-			restart.directory = Hk::Client::GetAccountDirName(acc);
-			restart.characterFile = Hk::Client::GetCharFileName(restart.characterName).value();
-			global->pendingRestarts.push_back(restart);
-			Hk::Player::KickReason(restart.characterName, L"Updating character, please wait 10 seconds before reconnecting");
-		}
-		return;
+		const std::string file = Hk::Client::GetCharFilePath(Players.FindAccountFromClientID(client), characterName);
+		global->offlineChanges.Add(std::format("User restart {} for {}", restartFile, wstos(characterName)),
+		    {characterName},
+		    L"Updating character, please wait 10 seconds before reconnecting",
+		    [characterName, restartFile, newCash, file] {
+			    OfflineChanges::EditCharFile(file, [&] {
+				    const std::string description = IniGetS(file, "Player", "description", "");
+				    const std::string timeStamp = IniGetS(file, "Player", "tstamp", "0");
+
+				    // Overwrite the existing character file
+				    if (!::CopyFileA(restartFile.c_str(), file.c_str(), FALSE))
+					    throw std::runtime_error("copy template");
+
+				    FlcDecodeFile(file.c_str(), file.c_str()); // The template may be encrypted as well
+				    IniWriteW(file, "Player", "name", characterName);
+				    IniWrite(file, "Player", "description", description);
+				    IniWrite(file, "Player", "tstamp", timeStamp);
+				    IniWrite(file, "Player", "money", std::to_string(newCash));
+			    });
+		    });
 	}
 
 	/* Hooks */
-	void ProcessPendingRestarts()
-	{
-		while (global->pendingRestarts.size())
-		{
-			Restart restart = global->pendingRestarts.back();
-			if (!Hk::Client::GetClientIdFromCharName(restart.characterName).has_error())
-				return;
-
-			global->pendingRestarts.pop_back();
-
-			try
-			{
-				// Overwrite the existing character file
-				std::string scCharFile = CoreGlobals::c()->accPath + wstos(restart.directory) + "\\" + wstos(restart.characterFile) + ".fl";
-				std::string scTimeStampDesc = IniGetS(scCharFile, "Player", "description", "");
-				std::string scTimeStamp = IniGetS(scCharFile, "Player", "tstamp", "0");
-				if (!::CopyFileA(restart.restartFile.c_str(), scCharFile.c_str(), FALSE))
-					throw std::runtime_error("copy template");
-
-				FlcDecodeFile(scCharFile.c_str(), scCharFile.c_str());
-				IniWriteW(scCharFile, "Player", "name", restart.characterName);
-				IniWrite(scCharFile, "Player", "description", scTimeStampDesc);
-				IniWrite(scCharFile, "Player", "tstamp", scTimeStamp);
-				IniWrite(scCharFile, "Player", "money", std::to_string(restart.cash));
-
-				if (!FLHookConfig::i()->general.disableCharfileEncryption)
-					FlcEncodeFile(scCharFile.c_str(), scCharFile.c_str());
-
-				AddLog(
-				    LogType::Normal, LogLevel::Info, std::format("User restart {} for {}", restart.restartFile.c_str(), wstos(restart.characterName).c_str()));
-			}
-			catch (char* err)
-			{
-				AddLog(LogType::Normal, LogLevel::Err, std::format("User restart failed ({}) for {}", err, wstos(restart.characterName).c_str()));
-			}
-			catch (...)
-			{
-				AddLog(LogType::Normal, LogLevel::Err, std::format("User restart failed for {}", wstos(restart.characterName)));
-			}
-		}
-	}
-
-	const std::vector<Timer> timers = {{ProcessPendingRestarts, 1}};
+	const std::vector<Timer> timers = {{[] { global->offlineChanges.Process(); }, 1}};
 
 	// Client command processing
 	const std::vector commands = {

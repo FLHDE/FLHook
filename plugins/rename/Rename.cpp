@@ -226,132 +226,60 @@ namespace Plugins::Rename
 		}
 	}
 
-	void RenameTimer()
+	/// Kicks everyone from this account, so that nobody uses its characters.
+	void KickFromAccount(CAccount* acc)
 	{
-		// Check for pending renames and execute them. We do this on a timer so that
-		// the player is definitely not online when we do the rename.
-		while (!global->pendingRenames.empty())
+		Hk::Client::LockAccountAccess(acc, true);
+		Hk::Client::UnlockAccountAccess(acc);
+	}
+
+	void MoveCharFile(const std::string& sourceFile, const std::string& destFile)
+	{
+		if (!::MoveFileExA(sourceFile.c_str(), destFile.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+			throw std::runtime_error("move failed");
+		if (std::filesystem::exists(sourceFile))
+			throw std::runtime_error("src still exists");
+		if (!std::filesystem::exists(destFile))
+			throw std::runtime_error("dest does not exist");
+	}
+
+	/// Renames a character that is offline.
+	void RenameCharacter(const std::wstring& charName, const std::wstring& newCharName)
+	{
+		CAccount* acc = Hk::Client::GetAccountByCharName(charName).value();
+		const auto sourceFile = Hk::Client::GetCharFilePath(acc, charName);
+		const auto destFile = Hk::Client::GetCharFilePath(acc, newCharName);
+
+		KickFromAccount(acc);
+		MoveCharFile(sourceFile, destFile);
+		OfflineChanges::EditCharFile(destFile, [&] { IniWriteW(destFile, "Player", "Name", newCharName); });
+
+		// Update any mail references this character had before
+		MailManager::i()->UpdateCharacterName(wstos(charName), wstos(newCharName));
+	}
+
+	/// Moves a character to the account of another one. Both are offline.
+	void MoveCharacter(const std::wstring& destinationCharName, const std::wstring& movingCharName)
+	{
+		CAccount* acc = Hk::Client::GetAccountByCharName(destinationCharName).value();
+		CAccount* oldAcc = Hk::Client::GetAccountByCharName(movingCharName).value();
+		const auto sourceFile = Hk::Client::GetCharFilePath(oldAcc, movingCharName);
+		const auto destFile = Hk::Client::GetCharFilePath(acc, movingCharName);
+
+		KickFromAccount(acc);
+		KickFromAccount(oldAcc);
+		MoveCharFile(sourceFile, destFile);
+
+		// The time of the last rename belongs to the character
+		const std::string oldRenameIni = CoreGlobals::c()->accPath + wstos(Hk::Client::GetAccountDirName(oldAcc)) + "\\rename.ini";
+		if (const std::wstring lastRename = IniGetWS(oldRenameIni, "General", wstos(movingCharName), L""); !lastRename.empty())
 		{
-			Rename o = global->pendingRenames.front();
-			if (Hk::Client::GetClientIdFromCharName(o.charName).has_value())
-				return;
-
-			global->pendingRenames.erase(global->pendingRenames.begin());
-
-			CAccount* acc = Hk::Client::GetAccountByCharName(o.charName).value();
-
-			// Delete the character from the existing account, create a new
-			// character with the same name in this account and then copy over it
-			// with the save character file.
-			try
-			{
-				if (!acc)
-					throw std::runtime_error("no acc");
-
-				Hk::Client::LockAccountAccess(acc, true);
-				Hk::Client::UnlockAccountAccess(acc);
-
-				// Move files around
-				if (!::MoveFileExA(o.sourceFile.c_str(), o.destFile.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
-					throw std::runtime_error("move failed");
-				if (std::filesystem::exists(o.sourceFile.c_str()))
-					throw std::runtime_error("src still exists");
-				if (!std::filesystem::exists(o.destFile.c_str()))
-					throw std::runtime_error("dest does not exist");
-
-				// Decode the char file, update the char name and re-encode it.
-				// Add a space to the value so the ini file line looks like "<key> =
-				// <value>" otherwise Ioncross Server Operator can't decode the file
-				// correctly
-				FlcDecodeFile(o.destFile.c_str(), o.destFile.c_str());
-				IniWriteW(o.destFile, "Player", "Name", o.newCharName);
-				if (!FLHookConfig::i()->general.disableCharfileEncryption)
-				{
-					FlcEncodeFile(o.destFile.c_str(), o.destFile.c_str());
-				}
-
-				// Update any mail references this character had before
-				MailManager::i()->UpdateCharacterName(wstos(o.charName), wstos(o.newCharName));
-
-				// The rename worked. Log it and save the rename time.
-				AddLog(LogType::Normal,
-				    LogLevel::Info,
-				    wstos(std::format(L"User rename {} to {} ({})", o.charName.c_str(), o.newCharName.c_str(), Hk::Client::GetAccountID(acc).value().c_str())));
-			}
-			catch (const std::exception& err)
-			{
-				AddLog(LogType::Normal,
-				    LogLevel::Err,
-				    wstos(std::format(L"User rename failed ({}) from {} to {} ({})",
-				        stows(err.what()),
-				        o.charName.c_str(),
-				        o.newCharName.c_str(),
-				        Hk::Client::GetAccountID(acc).value().c_str())));
-			}
-		}
-
-		while (!global->pendingMoves.empty())
-		{
-			Move o = global->pendingMoves.front();
-			if (Hk::Client::GetClientIdFromCharName(o.destinationCharName).has_value() || Hk::Client::GetClientIdFromCharName(o.movingCharName).has_value())
-				return;
-
-			global->pendingMoves.erase(global->pendingMoves.begin());
-
-			CAccount* acc = Hk::Client::GetAccountByCharName(o.destinationCharName).value();
-			CAccount* oldAcc = Hk::Client::GetAccountByCharName(o.movingCharName).value();
-
-			// Delete the character from the existing account, create a new
-			// character with the same name in this account and then copy over it
-			// with the save character file.
-			try
-			{
-				Hk::Client::LockAccountAccess(acc, true);
-				Hk::Client::UnlockAccountAccess(acc);
-
-				Hk::Client::LockAccountAccess(oldAcc, true);
-				Hk::Client::UnlockAccountAccess(oldAcc);
-
-				// Move files around
-				if (!::MoveFileExA(o.sourceFile.c_str(), o.destFile.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
-					throw std::runtime_error("move failed");
-				if (std::filesystem::exists(o.sourceFile.c_str()))
-					throw std::runtime_error("src still exists");
-				if (!std::filesystem::exists(o.destFile.c_str()))
-					throw std::runtime_error("dest does not exist");
-
-				std::string oldAccDir = CoreGlobals::c()->accPath + wstos(Hk::Client::GetAccountDirName(oldAcc));
-
-				if (std::wstring oldCharRenameLimit = IniGetWS(oldAccDir + "\\rename.ini", "General", wstos(o.movingCharName), L"");
-				    !oldCharRenameLimit.empty())
-				{
-					std::string newAccDir = CoreGlobals::c()->accPath + wstos(Hk::Client::GetAccountDirName(acc));
-					IniWriteW(newAccDir + "\\rename.ini", "General", wstos(o.movingCharName), oldCharRenameLimit);
-					IniDelete(oldAccDir + "\\rename.ini", "General", wstos(o.movingCharName));
-				}
-
-				// The move worked. Log it.
-				AddLog(LogType::Normal,
-				    LogLevel::Info,
-				    wstos(std::format(L"Character {} moved from {} to {}",
-				        o.movingCharName.c_str(),
-				        Hk::Client::GetAccountID(oldAcc).value().c_str(),
-				        Hk::Client::GetAccountID(acc).value().c_str())));
-			}
-			catch (const std::exception& err)
-			{
-				AddLog(LogType::Normal,
-				    LogLevel::Err,
-				    wstos(std::format(L"Character {} move failed ({}) from {} to {}",
-				        o.movingCharName,
-				        stows(err.what()),
-				        Hk::Client::GetAccountID(oldAcc).value().c_str(),
-				        Hk::Client::GetAccountID(acc).value().c_str())));
-			}
+			IniWriteW(CoreGlobals::c()->accPath + wstos(Hk::Client::GetAccountDirName(acc)) + "\\rename.ini", "General", wstos(movingCharName), lastRename);
+			IniDelete(oldRenameIni, "General", wstos(movingCharName));
 		}
 	}
 
-	const std::vector<Timer> timers = {{RenameTimer, 5}};
+	const std::vector<Timer> timers = {{[] { global->offlineChanges.Process(); }, 5}};
 
 	void UserCmd_Rename(ClientId client, const std::wstring& newCharName, const std::optional<std::wstring>& password)
 	{
@@ -451,35 +379,15 @@ namespace Plugins::Rename
 			return;
 		}
 
-		std::string accPath = CoreGlobals::c()->accPath;
-
-		const auto sourceFile = Hk::Client::GetCharFileName(charname);
-		if (sourceFile.has_error())
-		{
-			PrintUserCmdText(client, Hk::Err::ErrGetText(sourceFile.error()));
-			return;
-		}
-
-		const auto destFile = Hk::Client::GetCharFileName(newCharName, true);
-		if (destFile.has_error())
-		{
-			PrintUserCmdText(client, Hk::Err::ErrGetText(destFile.error()));
-			return;
-		}
-
 		// Remove cash if we're charging for it.
 		if (global->config->renameCost > 0)
 			Hk::Player::RemoveCash(charname, global->config->renameCost);
 
-		Rename o;
-		o.charName = charname;
-		o.newCharName = newCharName;
-		o.sourceFile = accPath + wstos(dir) + "\\" + wstos(sourceFile.value()) + ".fl";
-		o.destFile = accPath + wstos(dir) + "\\" + wstos(destFile.value()) + ".fl";
-		global->pendingRenames.emplace_back(o);
-
-		Hk::Player::KickReason(o.charName, L"Updating character, please wait 10 seconds before reconnecting");
-		IniWrite(renameFile, "General", wstos(o.newCharName), std::to_string(Hk::Time::GetUnixSeconds()));
+		IniWrite(renameFile, "General", wstos(newCharName), std::to_string(Hk::Time::GetUnixSeconds()));
+		global->offlineChanges.Add(wstos(std::format(L"User rename {} to {} ({})", charname, newCharName, Hk::Client::GetAccountIdByClientID(client))),
+		    {charname},
+		    L"Updating character, please wait 10 seconds before reconnecting",
+		    [charname, newCharName] { RenameCharacter(charname, newCharName); });
 	}
 
 	/** Process a set the move char code command */
@@ -598,19 +506,7 @@ namespace Plugins::Rename
 			return;
 		}
 
-		// Copy character file into this account with a temp name.
-		std::string acctPath = CoreGlobals::c()->accPath;
-
 		const auto sourceAcc = Hk::Client::GetAccountByCharName(movingCharName);
-
-		std::wstring dir = Hk::Client::GetAccountDirName(acc);
-		std::wstring sourceDir = Hk::Client::GetAccountDirName(sourceAcc.value());
-		const auto sourceFile = Hk::Client::GetCharFileName(movingCharName);
-		if (sourceFile.has_error())
-		{
-			PrintUserCmdText(client, Hk::Err::ErrGetText(sourceFile.error()));
-			return;
-		}
 
 		// Remove cash if we're charging for it.
 		if (global->config->moveCost > 0)
@@ -620,20 +516,16 @@ namespace Plugins::Rename
 
 		Hk::Player::SaveChar(charname);
 
-		// Schedule the move
-		Move o;
-		o.destinationCharName = charname;
-		o.movingCharName = movingCharName;
-		o.sourceFile = acctPath + wstos(sourceDir) + "\\" + wstos(sourceFile.value()) + ".fl";
-		o.destFile = acctPath + wstos(dir) + "\\" + wstos(sourceFile.value()) + ".fl";
-		global->pendingMoves.emplace_back(o);
-
 		// Delete the move code
 		::DeleteFileA(scFile.c_str());
 
-		// Kick
-		Hk::Player::KickReason(o.destinationCharName, L"Moving character, please wait 10 seconds before reconnecting");
-		Hk::Player::KickReason(o.movingCharName, L"Moving character, please wait 10 seconds before reconnecting");
+		global->offlineChanges.Add(wstos(std::format(L"Move of character {} from {} to {}",
+		                               movingCharName,
+		                               Hk::Client::GetAccountID(sourceAcc.value()).value(),
+		                               Hk::Client::GetAccountIdByClientID(client))),
+		    {charname, movingCharName},
+		    L"Moving character, please wait 10 seconds before reconnecting",
+		    [charname, movingCharName] { MoveCharacter(charname, movingCharName); });
 	}
 
 	/// Set the move char code for all characters in the account

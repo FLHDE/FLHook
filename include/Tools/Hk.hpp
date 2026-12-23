@@ -131,6 +131,7 @@ namespace Hk
 		DLL std::wstring GetAccountDirName(const CAccount* acc);
 		DLL cpp::result<const std::wstring, Error> GetCharFileName(const std::variant<uint, std::wstring>& player);
 		DLL cpp::result<const std::wstring, Error> GetCharFileName(const std::variant<uint, std::wstring>& player, bool returnValueIfNoFile);
+		DLL std::string GetCharFilePath(const CAccount* acc, const std::wstring& character);
 		DLL cpp::result<const std::wstring, Error> GetBaseNickByID(uint baseId);
 		DLL cpp::result<const std::wstring, Error> GetPlayerSystem(ClientId client);
 		DLL cpp::result<const std::wstring, Error> GetSystemNickByID(uint systemId);

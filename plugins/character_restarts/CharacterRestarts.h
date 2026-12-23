@@ -2,24 +2,10 @@
 
 #include <FLHook.hpp>
 #include <plugin.h>
+#include "Features/OfflineChanges.hpp"
 
 namespace Plugins::CharacterRestarts
 {
-	//! A struct containing a pending restart
-	struct Restart final
-	{
-		//! Name of the character
-		std::wstring characterName;
-		//! The name of the restart .fl file they wish to be applied to them
-		std::string restartFile;
-		//! The directory of the character file
-		std::wstring directory;
-		//! The name of the character file
-		std::wstring characterFile;
-		//! The amount of cash to be saved to the character file
-		uint cash;
-	};
-
 	//! Config data for this plugin
 	struct Config final : Reflectable
 	{
@@ -30,7 +16,7 @@ namespace Plugins::CharacterRestarts
 		int maxRank = 5;
 
 		//! Where to enable the restarts costing money or being free
-		bool enableRestartCost;
+		bool enableRestartCost = false;
 
 		//! File path of the json config file
 		std::string File() override { return "config/character_restarts.json"; }
@@ -45,7 +31,7 @@ namespace Plugins::CharacterRestarts
 		std::unique_ptr<Config> config = nullptr;
 		ReturnCode returnCode = ReturnCode::Default;
 
-		//! A vector of currently pending restarts
-		std::vector<Restart> pendingRestarts;
+		//! The restarts of players who have not left the server yet
+		OfflineChanges offlineChanges;
 	};
 } // namespace Plugins::CharacterRestarts

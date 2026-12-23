@@ -1,19 +1,10 @@
 #pragma once
 #include <FLHook.hpp>
 #include <plugin.h>
+#include "Features/OfflineChanges.hpp"
 
 namespace Plugins::Wardrobe
 {
-	//! Struct that holds a pending wardrobe change
-	struct Wardrobe final
-	{
-		std::wstring characterName;
-		std::wstring directory;
-		std::wstring characterFile;
-		std::string costume;
-		bool head; // 1 Head, 0 Body
-	};
-
 	//! Config data for this plugin
 	struct Config final : Reflectable
 	{
@@ -30,7 +21,7 @@ namespace Plugins::Wardrobe
 		ReturnCode returncode = ReturnCode::Default;
 		std::unique_ptr<Config> config = nullptr;
 
-		//! A vector containing the restarts (wardrobe changes) that are currently pending
-		std::vector<Wardrobe> pendingRestarts;
+		//! The changes of players who have not left the server yet
+		OfflineChanges offlineChanges;
 	};
 } // namespace Plugins::Wardrobe

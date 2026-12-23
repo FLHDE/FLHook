@@ -75,6 +75,7 @@ add_library(FLHook SHARED
 	source/Features/Error.cpp
 	source/Features/Logging.cpp
 	source/Features/Mail.cpp
+	source/Features/OfflineChanges.cpp
 	source/Features/PluginManager.cpp
 	source/Features/StartupCache.cpp
 	source/Features/TempBan.cpp

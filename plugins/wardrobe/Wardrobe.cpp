@@ -78,68 +78,24 @@ namespace Plugins::Wardrobe
 			return;
 		}
 
-		Wardrobe restart;
-		restart.head = part == Part::Head;
-		restart.costume = costume->second;
-
 		// Saving the characters forces an anti-cheat checks and fixes
 		// up a multitude of other problems.
 		Hk::Player::SaveChar(client);
 		if (!Hk::Client::IsValidClientID(client))
 			return;
 
-		restart.characterName = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
+		const std::wstring characterName = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
+		const std::string file = Hk::Client::GetCharFilePath(Players.FindAccountFromClientID(client), characterName);
+		const std::string key = part == Part::Head ? "head" : "body";
+		const std::string value = " " + costume->second;
 
-		if (const CAccount* account = Players.FindAccountFromClientID(client))
-		{
-			restart.directory = Hk::Client::GetAccountDirName(account);
-			restart.characterFile = Hk::Client::GetCharFileName(restart.characterName).value();
-			global->pendingRestarts.push_back(restart);
-			Hk::Player::KickReason(restart.characterName, L"Updating character, please wait 10 seconds before reconnecting");
-		}
+		global->offlineChanges.Add(std::format("User {} costume change to {}", wstos(characterName), costume->second),
+		    {characterName},
+		    L"Updating character, please wait 10 seconds before reconnecting",
+		    [file, key, value] { OfflineChanges::EditCharFile(file, [&] { IniWrite(file, "Player", key, value); }); });
 	}
 
-	void ProcessWardrobeRestarts()
-	{
-		while (!global->pendingRestarts.empty())
-		{
-			Wardrobe restart = global->pendingRestarts.back();
-			if (Hk::Client::GetClientIdFromCharName(restart.characterName).has_value())
-				return;
-
-			global->pendingRestarts.pop_back();
-
-			try
-			{
-				// Overwrite the existing character file
-				std::string scCharFile = CoreGlobals::c()->accPath + wstos(restart.directory) + "\\" + wstos(restart.characterFile) + ".fl";
-				FlcDecodeFile(scCharFile.c_str(), scCharFile.c_str());
-				if (restart.head)
-				{
-					IniWrite(scCharFile, "Player", "head", " " + restart.costume);
-				}
-				else
-					IniWrite(scCharFile, "Player", "body", " " + restart.costume);
-
-				if (!FLHookConfig::i()->general.disableCharfileEncryption)
-					FlcEncodeFile(scCharFile.c_str(), scCharFile.c_str());
-
-				AddLog(LogType::Normal, LogLevel::Info, std::format("User {} costume change to {}", wstos(restart.characterFile).c_str(), restart.costume));
-			}
-			catch (char* err)
-			{
-				AddLog(LogType::Normal,
-				    LogLevel::Err,
-				    std::format("User {} costume change to {} ({})", wstos(restart.characterName).c_str(), restart.costume, err));
-			}
-			catch (...)
-			{
-				AddLog(LogType::Normal, LogLevel::Err, std::format("User {} costume change to {}", wstos(restart.characterName).c_str(), restart.costume));
-			}
-		}
-	}
-
-	const std::vector<Timer> timers = {{ProcessWardrobeRestarts, 1}};
+	const std::vector<Timer> timers = {{[] { global->offlineChanges.Process(); }, 1}};
 
 	void LoadSettings()
 	{

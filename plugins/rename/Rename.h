@@ -2,6 +2,7 @@
 
 #include <FLHook.hpp>
 #include <plugin.h>
+#include "Features/OfflineChanges.hpp"
 
 namespace Plugins::Rename
 {
@@ -13,26 +14,6 @@ namespace Plugins::Rename
 		std::wstring renamePassword;
 		long long lastAccess;
 		std::wstring description;
-	};
-
-	//! Struct to hold a pending rename of a character
-	struct Rename
-	{
-		std::wstring charName;
-		std::wstring newCharName;
-
-		std::string sourceFile;
-		std::string destFile;
-	};
-
-	//! Struct to hold a pending move of a character to a new account
-	struct Move
-	{
-		std::wstring destinationCharName;
-		std::wstring movingCharName;
-
-		std::string sourceFile;
-		std::string destFile;
 	};
 
 	//! A struct to hold all the tags
@@ -93,8 +74,8 @@ namespace Plugins::Rename
 		ReturnCode returnCode = ReturnCode::Default;
 
 		std::unique_ptr<Config> config = nullptr;
-		std::vector<Move> pendingMoves;
-		std::vector<Rename> pendingRenames;
+		//! The renames and moves of characters that have not left the server yet
+		OfflineChanges offlineChanges;
 		TagList tagList;
 	};
 } // namespace Plugins::Rename
