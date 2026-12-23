@@ -29,89 +29,70 @@ namespace Plugins::IPBan
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
 	/** @ingroup IPBan
-	 * @brief Return true if this client is on a banned IP range.
+	 * @brief Read a file with the last login of a player. It has one line with the time, the login ID, the IP and sometimes a second login ID.
+	 */
+	static std::optional<Login> ReadLogin(const std::filesystem::path& path)
+	{
+		std::ifstream file(path);
+		std::string line;
+		if (!std::getline(file, line))
+			return std::nullopt;
+
+		// The values look like "id=1234", "ip=10.0.0.1" and "id2=5678"
+		const auto id = GetParam(line, '\t', 1);
+		const auto ip = GetParam(line, '\t', 2);
+		const auto secondId = GetParam(line, '\t', 3);
+		if (id.length() < 3 || ip.length() < 3)
+		{
+			Console::ConErr(std::format("ERR Corrupt loginid file {}", path.string()));
+			return std::nullopt;
+		}
+		return Login {Trim(ip.substr(3)), Trim(id.substr(3)), secondId.length() > 4 ? Trim(secondId.substr(4)) : ""};
+	}
+
+	/** @ingroup IPBan
+	 * @brief Return true if the login ID of this client is banned. The game does not tell us the login ID, so we look for it in the files that DSAM writes
+	 * into the folder of the account. The right one has the same IP as the client.
+	 */
+	static bool IsLoginIdBanned(ClientId client, const std::string& ip)
+	{
+		const CAccount* account = Players.FindAccountFromClientID(client);
+		if (!account)
+			return false;
+
+		std::error_code error;
+		for (const auto& file : std::filesystem::directory_iterator(CoreGlobals::c()->accPath + wstos(Hk::Client::GetAccountDirName(account)), error))
+		{
+			if (!Wildcard::Fit("login_*.ini", ToLower(file.path().filename().string()).c_str()))
+				continue;
+
+			const auto login = ReadLogin(file.path());
+			if (!login)
+				continue;
+
+			if (FLHookConfig::i()->general.debugMode)
+				Console::ConInfo(std::format("Checking for ban on IP {} Login Id1 {} Id2 {} Client {}", login->ip, login->id, login->secondId, client));
+
+			const auto isThisLogin = [&login](const std::string& ban) {
+				return ban == login->id || ban == login->secondId;
+			};
+			if (login->ip == ip && !login->id.empty() && std::ranges::any_of(global->loginIdBans.Bans, isThisLogin))
+			{
+				Console::ConWarn(std::format("* Kicking player on Id ban: ip={} id1={} id2={}", login->ip, login->id, login->secondId));
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** @ingroup IPBan
+	 * @brief Return true if this client is on a banned IP range or has a banned login ID.
 	 */
 	static bool IsBanned(ClientId client)
 	{
-		std::wstring wscIP = Hk::Admin::GetPlayerIP(client);
-		std::string scIP = wstos(wscIP);
-
-		// Check for an IP range match.
-		for (const auto& ban : global->ipBans.Bans)
-			if (Wildcard::Fit(ban.c_str(), scIP.c_str()))
-				return true;
-		// To avoid plugin comms with DSAce because I ran out of time to make this
-		// work, I use something of a trick to get the login Id.
-		// Read all login Id files in the account and look for the one with a
-		// matching IP to this player. If we find a matching IP then we've got a
-		// login Id we can check.
-		if (const CAccount* acc = Players.FindAccountFromClientID(client))
-		{
-			bool isBannedLoginId = false;
-
-			std::wstring dir = Hk::Client::GetAccountDirName(acc);
-
-			WIN32_FIND_DATA findFileData;
-
-			std::string scFileSearchPath = CoreGlobals::c()->accPath + "\\" + wstos(dir) + "\\login_*.ini"; // Looks like DSAM generates this file
-			if (HANDLE hFileFind = FindFirstFile(scFileSearchPath.c_str(), &findFileData); hFileFind != INVALID_HANDLE_VALUE)
-			{
-				do
-				{
-					// Read the login Id and IP from the login Id record.
-					std::string loginId;
-					std::string loginId2;
-					std::string thisIP;
-					std::string filePath = CoreGlobals::c()->accPath + wstos(dir) + "\\" + findFileData.cFileName;
-					FILE* f = nullptr;
-					fopen_s(&f, filePath.c_str(), "r");
-					if (f)
-					{
-						if (char szBuf[200]; fgets(szBuf, sizeof(szBuf), f) != nullptr)
-						{
-							std::string sz = szBuf;
-							try
-							{
-								loginId = Trim(GetParam(sz, '\t', 1).substr(3, std::string::npos));
-								thisIP = Trim(GetParam(sz, '\t', 2).substr(3, std::string::npos));
-								if (GetParam(sz, '\t', 3).length() > 4)
-									loginId2 = Trim(GetParam(sz, '\t', 3).substr(4, std::string::npos));
-							}
-							catch (...)
-							{
-								Console::ConErr(std::format("ERR Corrupt loginid file {}", filePath));
-							}
-						}
-						fclose(f);
-					}
-
-					if (FLHookConfig::i()->general.debugMode)
-					{
-						Console::ConInfo(std::format("Checking for ban on IP {} Login Id1 {} Id2 {} Client {}\n", thisIP, loginId, loginId2, client));
-					}
-
-					// If the login Id has been read then check it to see if it has
-					// been banned
-					if (thisIP == scIP && !loginId.empty())
-					{
-						for (const auto& ban : global->loginIdBans.Bans)
-						{
-							if (ban == loginId || ban == loginId2)
-							{
-								Console::ConWarn(std::format("* Kicking player on Id ban: ip={} id1={} id2={}\n", thisIP, loginId, loginId2));
-								isBannedLoginId = true;
-								break;
-							}
-						}
-					}
-				} while (FindNextFile(hFileFind, &findFileData));
-				FindClose(hFileFind);
-			}
-
-			if (isBannedLoginId)
-				return true;
-		}
-		return false;
+		const auto ip = wstos(Hk::Admin::GetPlayerIP(client));
+		return std::ranges::any_of(global->ipBans.Bans, [&ip](const std::string& ban) { return Wildcard::Fit(ban.c_str(), ip.c_str()); }) ||
+		    IsLoginIdBanned(client, ip);
 	}
 
 	/** @ingroup IPBan
@@ -181,19 +162,27 @@ namespace Plugins::IPBan
 	}
 
 	/** @ingroup IPBan
+	 * @brief Check once per connection if a player is banned, and kick them after a delay in milliseconds if so.
+	 */
+	static void KickIfBanned(ClientId client, uint delay)
+	{
+		if (global->IPChecked[client])
+			return;
+
+		global->IPChecked[client] = true;
+		if (IsBanned(client) && !IsAuthenticated(client))
+		{
+			AddKickLog(client, "IP banned");
+			Hk::Player::MsgAndKick(client, global->config->BanMessage, delay);
+		}
+	}
+
+	/** @ingroup IPBan
 	 * @brief Hook on PlayerLaunch. Checks if player is banned and kicks if so.
 	 */
 	void PlayerLaunch([[maybe_unused]] const uint& ship, ClientId& client)
 	{
-		if (!global->IPChecked[client])
-		{
-			global->IPChecked[client] = true;
-			if (IsBanned(client) && !IsAuthenticated(client))
-			{
-				AddKickLog(client, "IP banned");
-				Hk::Player::MsgAndKick(client, global->config->BanMessage, 15000L);
-			}
-		}
+		KickIfBanned(client, 15000);
 	}
 
 	/** @ingroup IPBan
@@ -201,15 +190,7 @@ namespace Plugins::IPBan
 	 */
 	void BaseEnter([[maybe_unused]] const uint& baseId, ClientId& client)
 	{
-		if (!global->IPChecked[client])
-		{
-			global->IPChecked[client] = true;
-			if (IsBanned(client) && !IsAuthenticated(client))
-			{
-				AddKickLog(client, "IP banned");
-				Hk::Player::MsgAndKick(client, global->config->BanMessage, 7000L);
-			}
-		}
+		KickIfBanned(client, 7000);
 	}
 
 	/** @ingroup IPBan

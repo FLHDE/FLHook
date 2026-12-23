@@ -45,6 +45,14 @@ struct AuthenticatedAccounts : Reflectable
 	std::vector<std::wstring> Accounts;
 };
 
+//! The last login of a player from one of their IPs
+struct Login
+{
+	std::string ip;
+	std::string id;
+	std::string secondId;
+};
+
 struct Global final
 {
 	ReturnCode returncode = ReturnCode::Default;
