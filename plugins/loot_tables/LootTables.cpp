@@ -68,15 +68,15 @@ namespace Plugins::LootTables
 			// Check if the killed Ship has an Item on board, which would trigger the loot table
 			if (!CheckForItem(ship, lootTable.triggerItemHashed))
 			{
-				// Drop nothing
-				return;
+				// Drop nothing from this table
+				continue;
 			}
 
 			// Check if the Loot Table in question applies to the destroyed ship
 			if (const bool isPlayer = ship->is_player(); !((isPlayer && lootTable.applyToPlayers) || (!isPlayer && lootTable.applyToNpcs)))
 			{
-				// Drop nothing
-				return;
+				// Drop nothing from this table
+				continue;
 			}
 
 			// roll n times, depending on loottable
@@ -116,6 +116,10 @@ namespace Plugins::LootTables
 		for (auto& lootTable : config.lootTables)
 		{
 			lootTable.triggerItemHashed = CreateID(lootTable.triggerItem.c_str());
+			for (auto& dropWeight : lootTable.dropWeights)
+			{
+				dropWeight.itemHashed = CreateID(dropWeight.item.c_str());
+			}
 		}
 
 		global->config = std::make_unique<Config>(std::move(config));
