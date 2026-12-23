@@ -1,6 +1,5 @@
 #pragma once
 #include "Global.hpp"
-#include <Tools/Detour.hpp>
 
 /* Changes the code of the game, and remembers what was there before.
  *

@@ -56,8 +56,6 @@
  */
 
 #include "Chat.h"
-#include "Features/Mail.hpp"
-#include "Features/TempBan.hpp"
 
 namespace Plugins::Chat
 {

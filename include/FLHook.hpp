@@ -1,40 +1,58 @@
 #pragma once
 
-// Everything that plugins need. The parts are in files of their own, but they build on each other, so this is the only file to include.
+// Everything that FLHook offers to plugins, so that they only have to include this
 
-#define _CRT_SECURE_NO_WARNINGS
+#include <FLHook/Admin/AdminInterface.hpp>
+#include <FLHook/Admin/Blowfish.hpp>
+#include <FLHook/Config.hpp>
+#include <FLHook/CoreGlobals.hpp>
+#include <FLHook/Data/Bases.hpp>
+#include <FLHook/Data/DataManager.hpp>
+#include <FLHook/Data/PilotPersonalities.hpp>
+#include <FLHook/Data/Strings.hpp>
+#include <FLHook/Data/ZoneUtilities.hpp>
+#include <FLHook/Diagnostics/Exceptions.hpp>
+#include <FLHook/Diagnostics/Logging.hpp>
+#include <FLHook/Export.hpp>
+#include <FLHook/Features/ClientInfo.hpp>
+#include <FLHook/Features/Commands.hpp>
+#include <FLHook/Features/Mail.hpp>
+#include <FLHook/Features/OfflineChanges.hpp>
+#include <FLHook/Features/TempBan.hpp>
+#include <FLHook/FLCore.hpp>
+#include <FLHook/Helpers/Admin.hpp>
+#include <FLHook/Helpers/Client.hpp>
+#include <FLHook/Helpers/Concepts.hpp>
+#include <FLHook/Helpers/Error.hpp>
+#include <FLHook/Helpers/Files.hpp>
+#include <FLHook/Helpers/Flcodec.hpp>
+#include <FLHook/Helpers/FLPacket.hpp>
+#include <FLHook/Helpers/Game.hpp>
+#include <FLHook/Helpers/Ini.hpp>
+#include <FLHook/Helpers/Math.hpp>
+#include <FLHook/Helpers/Memory.hpp>
+#include <FLHook/Helpers/Message.hpp>
+#include <FLHook/Helpers/MessageStyle.hpp>
+#include <FLHook/Helpers/Player.hpp>
+#include <FLHook/Helpers/Solar.hpp>
+#include <FLHook/Helpers/Sql.hpp>
+#include <FLHook/Helpers/Text.hpp>
+#include <FLHook/Helpers/Time.hpp>
+#include <FLHook/Hooks/Detour.hpp>
+#include <FLHook/Hooks/HookedCall.hpp>
+#include <FLHook/Plugin.hpp>
+#include <FLHook/Serialization/Attributes.hpp>
+#include <FLHook/Serialization/Serializer.hpp>
+#include <FLHook/Singleton.hpp>
+#include <FLHook/Types.hpp>
+#include <FLHook/Windows.hpp>
 
-#define _WINSOCKAPI_
-#include <Windows.h>
-#undef GetCurrentTime // a macro of Windows, but also a function of the game
-#include <string>
-#include <set>
-#include <list>
-#include <map>
+#include <magic_enum/magic_enum.hpp>
+#include <magic_enum/magic_enum_iostream.hpp>
+
 #include <filesystem>
-#include <variant>
 #include <numbers>
+#include <set>
 
-#define _WINSOCK_DEPRECATED_NO_WARNINGS
-#include "WinSock2.h"
-
-#include "Tools/Hk.hpp"
-#include "Tools/Utils.hpp"
-
-// Magic Enum Extensions
 using namespace magic_enum::bitwise_operators; // NOLINT
 using namespace magic_enum::ostream_operators; // NOLINT
-
-#include "Tools/IniFile.hpp"
-#include "Tools/Encryption.hpp"
-#include "Tools/FLPacket.hpp"
-#include "Features/Logging.hpp"
-#include "Features/Config.hpp"
-#include "Features/DataManager.hpp"
-#include "Features/CoreGlobals.hpp"
-#include "Features/AdminInterface.hpp"
-#include "Commands.hpp"
-
-DLL void PrintUserCmdText(ClientId client, const std::wstring& text);
-DLL void PrintLocalUserCmdText(ClientId client, const std::wstring& text, float distance);
-DLL std::wstring GetTimeString(bool bLocalTime);

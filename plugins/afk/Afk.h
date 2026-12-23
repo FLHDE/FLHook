@@ -2,7 +2,6 @@
 
 // Includes
 #include <FLHook.hpp>
-#include <plugin.h>
 
 namespace Plugins::Afk
 {

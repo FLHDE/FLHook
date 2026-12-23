@@ -1,6 +1,5 @@
 ﻿#include "Global.hpp"
 #include "Features/Commands.hpp"
-#include "Features/Mail.hpp"
 
 #include <ranges>
 

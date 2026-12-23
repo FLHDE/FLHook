@@ -32,7 +32,6 @@
  */
 
 #include "SystemSensor.h"
-#include <Tools/Serialization/Attributes.hpp>
 
 namespace Plugins::SystemSensor
 {

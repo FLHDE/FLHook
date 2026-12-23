@@ -32,7 +32,6 @@
  */
 
 #include "Tax.h"
-#include <Tools/Serialization/Attributes.hpp>
 
 namespace Plugins::Tax
 {

@@ -24,7 +24,6 @@
 
 // Includes
 #include "AntiJumpDisconnect.h"
-#include "Features/TempBan.hpp"
 
 constexpr auto TempBanDurationMinutes = 5;
 

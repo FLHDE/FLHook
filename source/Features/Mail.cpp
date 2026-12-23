@@ -1,4 +1,4 @@
-#include "Features/Mail.hpp"
+#include "Global.hpp"
 #include "Global.hpp"
 #include "Helpers/Helpers.hpp"
 

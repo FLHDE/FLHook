@@ -3,7 +3,6 @@
 #include <fstream>
 #include <iostream>
 #include <nlohmann/json.hpp>
-#include <plugin.h>
 
 namespace Plugins::ServerStatus
 {

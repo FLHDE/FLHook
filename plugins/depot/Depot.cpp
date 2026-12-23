@@ -29,7 +29,6 @@
  */
 
 #include "Depot.h"
-#include <Tools/Serialization/Attributes.hpp>
 
 namespace Plugins::Depot
 {

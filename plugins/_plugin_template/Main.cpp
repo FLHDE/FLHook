@@ -19,7 +19,7 @@ namespace Plugins::Template
 		global->config = std::make_unique<Config>(std::move(config));
 	}
 
-	// Demo command. FLHook reads the number, and tells the player if they type something else. See Commands.hpp for the types that an argument can have
+	// Demo command. FLHook reads the number, and tells the player if they type something else. See FLHook/Features/Commands.hpp for the types that an argument can have
 	void UserCmdTemplate(ClientId client, uint number)
 	{
 		// Access our config value

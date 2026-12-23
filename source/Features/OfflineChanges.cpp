@@ -1,4 +1,4 @@
-#include "Features/OfflineChanges.hpp"
+#include "Global.hpp"
 
 void OfflineChanges::Add(
     const std::string& description, const std::vector<std::wstring>& characters, const std::wstring& kickMessage, const std::function<void()>& change)

@@ -56,7 +56,7 @@ have time to provide unpaid support for everyone who uses this code.
 */
 // NOLINTBEGIN: this is not our code, so clang-tidy should leave it alone
 
-#include "Tools/Typedefs.hpp"
+#include <FLHook/Admin/Blowfish.hpp>
 
 #define N 16
 

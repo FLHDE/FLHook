@@ -1,0 +1,43 @@
+#pragma once
+
+// What FLHook keeps about the server while it runs
+
+#include <FLHook/Data/Bases.hpp>
+#include <FLHook/Export.hpp>
+#include <FLHook/Singleton.hpp>
+#include <FLHook/Types.hpp>
+
+#include <list>
+#include <memory>
+#include <string>
+
+struct DLL CoreGlobals : Singleton<CoreGlobals>
+{
+	uint damageToClientId = 0;
+
+	bool messageSystem = false;
+	bool messageUniverse = false;
+
+	std::string accPath;
+
+	uint serverLoadInMs = 0;
+	uint playerCount = 0;
+	bool disableNpcs = false;
+
+	std::list<BaseInfo> allBases;
+
+	bool flhookReady = false;
+};
+
+namespace IServerImplHook
+{
+	struct SubmitData
+	{
+		bool inSubmitChat = false;
+		std::wstring characterName;
+	};
+	const DLL extern std::unique_ptr<SubmitData> chatData;
+} // namespace IServerImplHook
+
+DLL extern bool g_NonGunHitsBase;
+DLL extern float g_LastHitPts;

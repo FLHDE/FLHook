@@ -40,7 +40,6 @@
  */
 
 #include "Rename.h"
-#include "Features/Mail.hpp"
 
 namespace Plugins::Rename
 {

@@ -1,6 +1,5 @@
 #pragma once
 #include "Global.hpp"
-#include <Tools/Detour.hpp>
 
 /// In debug mode, each hash that the game or FLHook calculates is written to logs/flhook_hashmap.log together with its text.
 namespace HashLog

@@ -1,5 +1,4 @@
 ﻿#include "Features/Timers.hpp"
-#include "Features/TempBan.hpp"
 
 /*************************************************************************************************************
 check if temporary ban has expired

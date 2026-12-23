@@ -33,7 +33,7 @@ Checks: >
   readability-simplify-*
 
 # Everything of this project except the declarations of the game in include/FLCore
-HeaderFilterRegex: '[/\\](source|plugins|include[/\\](Tools|Features|FLHook|plugin)).*'
+HeaderFilterRegex: '[/\\](source|plugins|include[/\\]FLHook).*'
 
 CheckOptions:
   readability-simplify-boolean-expr.SimplifyDeMorgan: false

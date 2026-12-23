@@ -1,7 +1,7 @@
 #pragma once
 #include "Global.hpp"
 
-// Functions of the namespace Hk that only FLHook itself uses. Those for plugins are in Tools/Hk.hpp.
+// Functions of the namespace Hk that only FLHook itself uses. Those for plugins are in include/FLHook/Helpers.
 
 namespace Hk
 {

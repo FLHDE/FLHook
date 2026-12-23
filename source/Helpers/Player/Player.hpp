@@ -2,7 +2,7 @@
 #include "Global.hpp"
 #include "Helpers/Helpers.hpp"
 
-// What the files in this folder share. The functions for plugins are in Tools/Hk.hpp.
+// What the files in this folder share. The functions for plugins are in include/FLHook/Helpers/Player.hpp.
 
 // For functions that only work for players who are online: returns the error to the caller
 #define RETURN_IF_OFFLINE(client) \

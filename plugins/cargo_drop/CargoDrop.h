@@ -1,7 +1,6 @@
 #pragma once
 
 #include <FLHook.hpp>
-#include <plugin.h>
 
 namespace Plugins::CargoDrop
 {

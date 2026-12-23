@@ -1,7 +1,6 @@
 #include "Hooks/Interface.hpp"
 #include "Data/Bases.hpp"
 #include "Features/AddressBans.hpp"
-#include "Features/Mail.hpp"
 #include "Features/StartupCache.hpp"
 #include "Features/Timers.hpp"
 

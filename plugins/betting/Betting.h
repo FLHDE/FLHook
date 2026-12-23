@@ -1,6 +1,5 @@
 #pragma once
 #include <FLHook.hpp>
-#include <plugin.h>
 
 namespace Plugins::Betting
 {

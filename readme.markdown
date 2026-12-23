@@ -51,8 +51,11 @@ To work in Visual Studio, run the first command and then open the solution that 
 
 ### Where Things Are
 
-- `include`: the headers for plugins. A plugin only needs to include `FLHook.hpp`.
+- `include\FLHook`: what FLHook offers to plugins, in the same folders as in `source`. A plugin only needs to include `FLHook.hpp`, which includes everything.
+- `include\FLCore` and `lib`: what the game offers.
+- `external`: code from other projects that is not in vcpkg.
 - `plugins`: one folder for each plugin.
+- `source`: FLHook itself. Headers in here are only for FLHook. If one has the same name as a header for plugins, it has what plugins do not need.
 - `source\Hooks`: the functions that the game calls instead of its own ones. `Install.cpp` lists everything that FLHook changes in the game.
 - `source\Features`: what FLHook does by itself, such as commands, bans, mail and loading plugins.
 - `source\Admin`: the console, the admin socket and admins in the game.
@@ -70,11 +73,17 @@ msbuild build\FLHook.slnx -t:ClangTidy -p:Configuration=Release -p:ClangTidyChec
 
 To check a single plugin, use its project instead, such as `build\arena.vcxproj`, and add `-p:Platform=Win32`.
 
+To check that each header for plugins works on its own, which it has to, use this command:
+
+```
+cmake --build build --config Release --target FLHook_verify_interface_header_sets
+```
+
 ### Adding a Plugin
 
 Copy `plugins\_plugin_template`, give the copy the name of your plugin, and add that name to the list of plugins in `CMakeLists.txt`. All `.cpp` files in the folder are compiled, and the name of the folder is the name of the DLL. Use the same name for `shortName` and for the configuration file.
 
-The template shows how to add commands for players and admins. `include\Commands.hpp` explains what they can take as arguments.
+The template shows how to add commands for players and admins. `include\FLHook\Features\Commands.hpp` explains what they can take as arguments.
 
 ### Copying to a Server
 

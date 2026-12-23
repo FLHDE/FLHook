@@ -2,7 +2,6 @@
 
 // Included
 #include <FLHook.hpp>
-#include <plugin.h>
 
 namespace Plugins::Tax
 {

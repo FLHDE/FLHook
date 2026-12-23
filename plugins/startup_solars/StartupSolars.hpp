@@ -1,7 +1,6 @@
 ﻿#pragma once
 
 #include <FLHook.hpp>
-#include <plugin.h>
 #include <ranges>
 #include "../npc_control/NPCControl.h"
 #include "../solar_control/SolarControl.h"

@@ -23,6 +23,7 @@
  * This plugin has no dependencies.
  */
 #include "IPBan.h"
+#include <Wildcard.hpp>
 
 namespace Plugins::IPBan
 {

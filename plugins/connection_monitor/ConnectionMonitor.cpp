@@ -26,7 +26,6 @@
  */
 
 #include "ConnectionMonitor.h"
-#include "Features/TempBan.hpp"
 
 #define PRINT_OK() PrintUserCmdText(client, L"OK");
 #define PRINT_DISABLED() PrintUserCmdText(client, L"Command disabled");

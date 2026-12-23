@@ -1,6 +1,5 @@
 #pragma once
 #include <FLHook.hpp>
-#include <plugin.h>
 #include <spdlog/logger.h>
 #include <spdlog/async.h>
 #include <spdlog/sinks/basic_file_sink.h>

@@ -1,6 +1,5 @@
 #pragma once
 #include "Global.hpp"
-#include <Tools/Detour.hpp>
 
 /* The functions in this folder are called for what the game does inside of itself, for example when a ship is damaged.
  *

@@ -1,5 +1,4 @@
-#include "Features/TempBan.hpp"
-#include "Tools/Hk.hpp"
+#include "Global.hpp"
 
 void TempBanManager::ClearFinishedTempBans()
 {

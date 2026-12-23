@@ -1,7 +1,7 @@
 #pragma once
 #include "Global.hpp"
 
-// Finding and running the commands of the tables. How a command is written is in the header Commands.hpp for plugins.
+// Finding and running the commands of the tables. How a command is written is in include/FLHook/Features/Commands.hpp.
 
 using CommandTables = std::vector<const std::vector<Command>*>;
 

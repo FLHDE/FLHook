@@ -60,9 +60,10 @@ endfunction()
 
 # FLHook.dll
 
-file(GLOB_RECURSE headers CONFIGURE_DEPENDS include/*.h include/*.hpp source/*.h source/*.hpp)
+file(GLOB_RECURSE public_headers CONFIGURE_DEPENDS include/FLHook.hpp include/FLHook/*.hpp)
+file(GLOB_RECURSE other_headers CONFIGURE_DEPENDS include/FLCore/*.h source/*.h source/*.hpp)
 add_library(FLHook SHARED
-	${headers}
+	${other_headers}
 	source/Admin/AdminConsole.cpp
 	source/Admin/AdminSocket.cpp
 	source/Admin/Blowfish.cpp
@@ -137,10 +138,15 @@ add_library(FLHook SHARED
 	source/Hooks/Server/ServerInterface.cpp
 	source/Hooks/Server/Trade.cpp
 	source/Settings.cpp)
-source_group(TREE "${CMAKE_SOURCE_DIR}" FILES ${headers})
+source_group(TREE "${CMAKE_SOURCE_DIR}" FILES ${public_headers} ${other_headers})
 
-target_include_directories(FLHook PUBLIC include "${REFL_CPP_INCLUDE_DIRS}" PRIVATE source)
-target_compile_definitions(FLHook PUBLIC SERVER NOMINMAX PRIVATE FLHOOK)
+# Every header for plugins has to work on its own. The target FLHook_verify_interface_header_sets checks this, it compiles each of them separately.
+target_sources(FLHook PUBLIC FILE_SET HEADERS BASE_DIRS include FILES ${public_headers})
+set_target_properties(FLHook PROPERTIES VERIFY_INTERFACE_HEADER_SETS ON)
+
+target_include_directories(FLHook SYSTEM PUBLIC external "${REFL_CPP_INCLUDE_DIRS}")
+target_include_directories(FLHook PUBLIC include PRIVATE source)
+target_compile_definitions(FLHook PUBLIC SERVER NOMINMAX _CRT_SECURE_NO_WARNINGS _WINSOCK_DEPRECATED_NO_WARNINGS PRIVATE FLHOOK)
 target_link_directories(FLHook PUBLIC lib)
 target_link_libraries(FLHook
 	PUBLIC

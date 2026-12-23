@@ -1,5 +1,4 @@
 #include "Helpers/Player/Player.hpp"
-#include "Features/TempBan.hpp"
 
 namespace Hk::Player
 {

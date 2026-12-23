@@ -1,4 +1,6 @@
 #include "Features/AddressBans.hpp"
+
+#include <Wildcard.hpp>
 #include <WS2tcpip.h>
 
 namespace AddressBans

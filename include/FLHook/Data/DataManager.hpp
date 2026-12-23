@@ -1,0 +1,63 @@
+#pragma once
+
+#include <FLHook/Export.hpp>
+#include <FLHook/FLCore.hpp>
+#include <FLHook/Helpers/Error.hpp>
+#include <FLHook/Singleton.hpp>
+
+#include <map>
+#include <string>
+
+struct Light
+{
+	std::string nickname;
+	uint archId = 0;
+	float bulbSize = 0;
+	float glowSize = 0;
+	float intensity = 0;
+	Vector glowColor {};
+	Vector color {};
+	Vector minColor {};
+	bool dockingLight = false;
+	bool alwaysOn = false;
+	float flareConeMin = 0;
+	float flareConeMax = 0;
+	int lightSourceCone = 0;
+
+	bool blinks = false;
+	float delay = 0;
+	float blinkDuration = 0;
+};
+
+class DLL DataManager : public Singleton<DataManager>
+{
+  private:
+	std::string dataPath;
+	std::map<EquipId, Light> lights;
+
+  public:
+	DataManager()
+	{
+		INI_Reader ini;
+		ini.open("freelancer.ini", false);
+		ini.find_header("Freelancer");
+		while (ini.read_value())
+		{
+			if (ini.is_value("data path"))
+			{
+				dataPath = ini.get_value_string();
+				break;
+			}
+		}
+		ini.close();
+	};
+	DataManager(const DataManager&) = delete;
+
+#ifdef FLHOOK
+	void LoadLights();
+#endif
+
+	// Lights
+	const std::map<EquipId, Light>& GetLights() const;
+	cpp::result<const Light&, Error> FindLightByHash(EquipId hash) const;
+};

@@ -1,7 +1,5 @@
 #pragma once
 #include <FLHook.hpp>
-#include <plugin.h>
-#include "Features/OfflineChanges.hpp"
 
 namespace Plugins::Wardrobe
 {
