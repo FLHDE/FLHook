@@ -6,7 +6,7 @@ namespace Hk::Message
 {
 	static std::vector<HINSTANCE> vDLLs;
 
-	static void UnloadStringDLLs()
+	void UnloadStringDLLs()
 	{
 		for (auto* dll : vDLLs)
 			FreeLibrary(dll);

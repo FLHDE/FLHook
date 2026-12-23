@@ -10,7 +10,7 @@
 #include <string>
 
 //! What an admin may do
-enum CCMDS_RIGHTS
+enum CCMDS_RIGHTS : uint
 {
 	RIGHT_NOTHING = 0,
 	RIGHT_SUPERADMIN = 0xFFFFFFFF,

@@ -71,7 +71,7 @@ namespace AdminSocket
 			sockaddr_in adr {};
 			memset(&adr, 0, sizeof(adr));
 			adr.sin_family = AF_INET;
-			adr.sin_port = htons(port);
+			adr.sin_port = htons(static_cast<u_short>(port));
 			if (::bind(listener.s, reinterpret_cast<sockaddr*>(&adr), sizeof(adr)) != 0)
 				throw std::runtime_error(std::format("{}: socket-bind failed, port already in use?", listener.name));
 

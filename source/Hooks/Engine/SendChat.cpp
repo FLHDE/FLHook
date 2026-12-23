@@ -7,6 +7,8 @@ _RCSendChatMsg RCSendChatMsg;
 called when chat-text is being sent to a player, we reformat it(/set chatfont)
 **************************************************************************************************************/
 
+#pragma warning(push)
+#pragma warning(disable : 4731) // popad changes a register that the compiler uses, but only back to what it was
 void __stdcall IEngineHook::SendChat(ClientId client, ClientId clientTo, uint size, void* rdl)
 {
 	CallPluginsBefore(HookedCall::IChat__SendChat, client, clientTo, size, rdl);
@@ -63,3 +65,4 @@ void __stdcall IEngineHook::SendChat(ClientId client, ClientId clientTo, uint si
 	}
 	CATCH_HOOK({})
 }
+#pragma warning(pop)

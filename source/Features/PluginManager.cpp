@@ -18,9 +18,9 @@ void PluginCommunicator::Dispatch(int id, void* dataPack) const
 	}
 }
 
-void PluginCommunicator::AddListener(const std::string& plugin, EventSubscription event)
+void PluginCommunicator::AddListener(const std::string& listener, EventSubscription event)
 {
-	this->listeners[plugin] = event;
+	listeners[listener] = event;
 }
 
 PluginCommunicator* PluginCommunicator::ImportPluginCommunicator(const std::string& plugin, PluginCommunicator::EventSubscription subscription)

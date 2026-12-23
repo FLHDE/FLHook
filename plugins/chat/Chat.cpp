@@ -257,9 +257,9 @@ namespace Plugins::Chat
 		while (iter != global->info.end())
 		{
 			if (iter->second.lastPmClientId == client)
-				iter->second.lastPmClientId = -1;
+				iter->second.lastPmClientId = UINT_MAX;
 			if (iter->second.targetClientId == client)
-				iter->second.targetClientId = -1;
+				iter->second.targetClientId = UINT_MAX;
 			++iter;
 		}
 		global->info.erase(client);
@@ -274,9 +274,9 @@ namespace Plugins::Chat
 		while (iter != global->info.end())
 		{
 			if (iter->second.lastPmClientId == client)
-				iter->second.lastPmClientId = -1;
+				iter->second.lastPmClientId = UINT_MAX;
 			if (iter->second.targetClientId == client)
-				iter->second.targetClientId = -1;
+				iter->second.targetClientId = UINT_MAX;
 			++iter;
 		}
 	}

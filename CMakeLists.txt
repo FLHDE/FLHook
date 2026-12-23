@@ -42,9 +42,9 @@ set(CMAKE_CXX_FLAGS_RELEASEWITHDEBUG "/Od")
 # Debug information goes into the object files first, so that targets can share a precompiled header. The linker still creates one .pdb for each DLL.
 set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT Embedded)
 
-# 5222: attributes that MSVC does not know. 4251: a class for plugins has members that are not exported. That only matters if plugins are built with
-# another compiler or other settings than FLHook.
-add_compile_options(/W3 /permissive- /MP /wd5222 /wd4251)
+# 4251: a class for plugins has members that are not exported. That only matters if plugins are built with another compiler or other settings than FLHook.
+# 4714: the compiler decided not to inline a function of result.hpp.
+add_compile_options(/W4 /permissive- /MP /wd4251 /wd4714)
 # /DEBUG would keep code that nobody uses, and with it functions of Windows that older versions of Wine do not have.
 add_link_options(/DEBUG /INCREMENTAL:NO /OPT:REF)
 
@@ -147,7 +147,8 @@ source_group(TREE "${CMAKE_SOURCE_DIR}" FILES ${public_headers} ${other_headers}
 target_sources(FLHook PUBLIC FILE_SET HEADERS BASE_DIRS include FILES ${public_headers})
 set_target_properties(FLHook PROPERTIES VERIFY_INTERFACE_HEADER_SETS ON)
 
-target_include_directories(FLHook SYSTEM PUBLIC external "${REFL_CPP_INCLUDE_DIRS}")
+# SYSTEM turns off warnings about headers that are not ours, which includes those of the game.
+target_include_directories(FLHook SYSTEM PUBLIC external include/FLCore "${REFL_CPP_INCLUDE_DIRS}")
 target_include_directories(FLHook PUBLIC include PRIVATE source)
 target_compile_definitions(FLHook PUBLIC SERVER NOMINMAX _CRT_SECURE_NO_WARNINGS _WINSOCK_DEPRECATED_NO_WARNINGS PRIVATE FLHOOK)
 target_precompile_headers(FLHook PRIVATE source/Global.hpp)

@@ -144,7 +144,7 @@ namespace Plugins::SolarControl
 			// clang-format on
 			// Send packet to every client in the system
 			PlayerData* playerData = nullptr;
-			while (playerData = Players.traverse_active(playerData))
+			while ((playerData = Players.traverse_active(playerData)))
 			{
 				if (playerData->systemId == solarInfo.systemId)
 				{

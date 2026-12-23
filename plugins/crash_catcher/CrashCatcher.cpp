@@ -160,7 +160,7 @@ namespace Plugins::CrashCatcher
 			LOG_EXCEPTION_INTERNAL()
 		}
 
-		return res;
+		return static_cast<char>(res);
 	}
 
 	__declspec(naked) void Cb_CrashProc6F8B330Naked()
@@ -227,8 +227,8 @@ namespace Plugins::CrashCatcher
 	/// The name that belongs to a part, or an empty text. The address is where the pointer to the part is.
 	static const char* GetPartName(const BYTE* address)
 	{
-		const auto* part = *reinterpret_cast<const char* const* const*>(address);
-		return part && part[1] ? part[1] : "";
+		const auto* names = *reinterpret_cast<const char* const* const*>(address);
+		return names && names[1] ? names[1] : "";
 	}
 
 	const BYTE* __stdcall EngBase124BD_Log(const BYTE* data)

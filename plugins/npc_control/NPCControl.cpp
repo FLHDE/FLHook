@@ -200,7 +200,7 @@ namespace Plugins::NPCControl
 		si.iLook2 = CreateID("pl_female1_journeyman_body");
 		si.iComm = CreateID("comm_br_darcy_female");
 		si.iPilotVoice = CreateID("pilot_f_leg_f01a");
-		si.iHealth = -1;
+		si.iHealth = UINT_MAX; // the maximum of the ship
 		si.iLevel = 19;
 
 		if (varyPosition)

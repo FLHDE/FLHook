@@ -265,7 +265,7 @@ some_error:
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	/// Return the CEqObj from the IObjRW
-	__declspec(naked) CEqObj* __stdcall GetEqObjFromObjRW_(struct IObjRW* objRW)
+	__declspec(naked) CEqObj* __stdcall GetEqObjFromObjRW_(struct IObjRW* /*objRW*/)
 	{
 		__asm {
         push ecx
@@ -284,7 +284,7 @@ some_error:
 		return GetEqObjFromObjRW_(objRW);
 	}
 
-	__declspec(naked) bool __stdcall LightFuse_(IObjRW* ship, uint iFuseId, float fDelay, float fLifetime, float fSkip)
+	__declspec(naked) bool __stdcall LightFuse_(IObjRW* /*ship*/, uint /*iFuseId*/, float /*fDelay*/, float /*fLifetime*/, float /*fSkip*/)
 	{
 		__asm {
         lea eax, [esp+8] // iFuseId
@@ -308,7 +308,7 @@ some_error:
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	// Returns true if a fuse was unlit
-	__declspec(naked) bool __stdcall UnLightFuse_(IObjRW* ship, uint iFuseId, float fDunno)
+	__declspec(naked) bool __stdcall UnLightFuse_(IObjRW* /*ship*/, uint /*iFuseId*/, float /*fDunno*/)
 	{
 		__asm {
         mov ecx, [esp+4]

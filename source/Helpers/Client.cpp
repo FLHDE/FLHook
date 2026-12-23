@@ -475,7 +475,7 @@ namespace Hk::Client
 			const auto val = ResolveID(characterName);
 			if (val.has_error())
 			{
-				return -1;
+				return UINT_MAX;
 			}
 
 			return val.value();
@@ -484,7 +484,7 @@ namespace Hk::Client
 		const auto client = GetClientIdFromCharName(characterName);
 		if (client.has_error())
 		{
-			return -1;
+			return UINT_MAX;
 		}
 
 		return client.value();

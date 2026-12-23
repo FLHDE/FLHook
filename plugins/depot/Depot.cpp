@@ -157,7 +157,7 @@ namespace Plugins::Depot
 
 		// Only after the database has been updated, so that nothing is lost if that fails.
 		Hk::Player::RemoveCash(client, global->config.costPerStackStore);
-		Hk::Player::RemoveCargo(client, item.iId, itemCount);
+		Hk::Player::RemoveCargo(client, static_cast<ushort>(item.iId), itemCount);
 
 		PrintUserCmdText(client, std::format(L"Successfully stored {} item(s) for a total of {}", itemCount, depotItem.quantity, depotItem.id));
 

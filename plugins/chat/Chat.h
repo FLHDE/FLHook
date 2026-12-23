@@ -17,10 +17,10 @@ namespace Plugins::Chat
 		std::array<std::wstring, NumberOfSlots> slots;
 
 		//! Client Id of last PM.
-		uint lastPmClientId = -1;
+		uint lastPmClientId = UINT_MAX;
 
 		//! Client Id of selected target
-		uint targetClientId = -1;
+		uint targetClientId = UINT_MAX;
 
 		//! Current chat time settings
 		bool showChatTime = false;

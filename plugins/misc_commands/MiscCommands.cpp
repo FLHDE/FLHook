@@ -303,7 +303,7 @@ namespace Plugins::MiscCommands
 			return;
 		}
 
-		const auto& [fromShipPos, _] = Hk::Solar::GetLocation(playerInfo.value().ship, IdType::Ship).value();
+		const Vector fromShipPos = Hk::Solar::GetLocation(playerInfo.value().ship, IdType::Ship).value().first;
 
 		pub::Audio::Tryptich music {};
 		music.iDunno = 0;
@@ -328,7 +328,7 @@ namespace Plugins::MiscCommands
 			if (ship.has_error())
 				continue;
 
-			const auto& [playerPosition, _] = Hk::Solar::GetLocation(ship.value(), IdType::Ship).value();
+			const Vector playerPosition = Hk::Solar::GetLocation(ship.value(), IdType::Ship).value().first;
 			// Is player within scanner range (15K) of the sending char.
 			if (Hk::Math::Distance3D(playerPosition, fromShipPos) > 14999)
 				continue;
