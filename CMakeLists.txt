@@ -127,37 +127,37 @@ copy_to_server(FLHook .)
 # Plugins. Each folder in this list becomes plugins/<folder>.dll, made of all the .cpp files in it.
 
 set(plugins
-	advanced_startup_solars
 	afk
 	anti_jump_disconnect
 	arena
 	autobuy
 	bank
 	betting
-	bountyhunt
+	bounty_hunt
 	cargo_drop
-	condata
+	character_restarts
+	chat
+	connection_monitor
 	crash_catcher
 	daily_tasks
 	death_penalty
 	depot
-	event
+	event_missions
 	ip_ban
 	kill_tracker
-	light_control
+	login_sound
 	loot_tables
 	mark
-	message
-	minecontrol
+	mining_control
 	misc_commands
 	npc_control
-	npc_spin_protection
 	purchase_restrictions
 	rename
-	restarts
+	server_status
+	ship_lights
 	solar_control
-	sound_manager
-	stats
+	spin_protection
+	startup_solars
 	system_sensor
 	tax
 	wardrobe)
@@ -179,7 +179,6 @@ endforeach()
 
 # These DLLs have never been named after their folder, and servers have the names in their configuration.
 set_target_properties(death_penalty PROPERTIES OUTPUT_NAME deathpenalty)
-set_target_properties(light_control PROPERTIES OUTPUT_NAME lightcontrol)
 set_target_properties(loot_tables PROPERTIES OUTPUT_NAME loottables)
 set_target_properties(npc_control PROPERTIES OUTPUT_NAME npc)
 set_target_properties(solar_control PROPERTIES OUTPUT_NAME solar)
