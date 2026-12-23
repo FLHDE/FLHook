@@ -322,12 +322,14 @@ namespace Plugins::MiscCommands
 			if (client == playerInfo.value().client)
 				continue;
 
-			if (playerInfo.value().iSystem != Hk::Player::GetSystem(client).value())
+			if (Hk::Player::GetSystem(client) != playerInfo.value().iSystem)
 				continue;
 
-			uint ship = Hk::Player::GetShip(client).value();
+			const auto ship = Hk::Player::GetShip(client);
+			if (ship.has_error())
+				continue;
 
-			const auto& [playerPosition, _] = Hk::Solar::GetLocation(ship, IdType::Ship).value();
+			const auto& [playerPosition, _] = Hk::Solar::GetLocation(ship.value(), IdType::Ship).value();
 			// Is player within scanner range (15K) of the sending char.
 			if (Hk::Math::Distance3D(playerPosition, fromShipPos) > 14999)
 				continue;

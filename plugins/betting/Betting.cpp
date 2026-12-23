@@ -79,7 +79,7 @@ namespace Plugins::Betting
 						while ((playerData = Players.traverse_active(playerData)))
 						{
 							ClientId localClient = playerData->iOnlineId;
-							if (SystemId systemId = Hk::Player::GetSystem(localClient).value(); system == systemId)
+							if (Hk::Player::GetSystem(localClient) == system)
 								PrintUserCmdText(localClient, L"No one has won the FFA.");
 						}
 					}
@@ -131,7 +131,7 @@ namespace Plugins::Betting
 			{
 				// Get the this player's current system
 				ClientId client2 = playerData->iOnlineId;
-				if (SystemId clientSystemId = Hk::Player::GetSystem(client2).value(); systemId != clientSystemId)
+				if (Hk::Player::GetSystem(client2) != systemId)
 					continue;
 
 				// Add them to the contestants freeForAlls

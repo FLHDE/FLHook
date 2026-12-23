@@ -391,7 +391,7 @@ namespace Plugins::Chat
 		{
 			ClientId client = playerData->iOnlineId;
 
-			if (SystemId iClientSystemId = Hk::Player::GetSystem(client).value(); systemId == iClientSystemId)
+			if (Hk::Player::GetSystem(client) == systemId)
 				Hk::Message::FMsgSendChat(client, szBuf, iRet);
 		}
 	}
