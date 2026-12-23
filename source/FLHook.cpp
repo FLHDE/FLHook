@@ -10,6 +10,15 @@ struct SOCKET_CONNECTION
 	CSocket csock;
 };
 
+struct SOCKET_LISTENER
+{
+	const char* name;
+	int FLHookConfig::Socket::* port;
+	bool unicode;
+	bool encrypted;
+	SOCKET s = INVALID_SOCKET;
+};
+
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 HANDLE hProcFL = 0;
@@ -26,10 +35,13 @@ HANDLE hConsoleIn;
 HANDLE hConsoleOut;
 HANDLE hConsoleErr;
 
-SOCKET sListen = INVALID_SOCKET;
-SOCKET sWListen = INVALID_SOCKET;
-SOCKET sEListen = INVALID_SOCKET;
-SOCKET sEWListen = INVALID_SOCKET;
+// The admin socket listens on up to four ports, for ASCII and for Unicode text, each of them with and without encryption.
+std::array<SOCKET_LISTENER, 4> socketListeners = {{
+    {"ascii", &FLHookConfig::Socket::port, false, false},
+    {"unicode", &FLHookConfig::Socket::wPort, true, false},
+    {"encrypted-ascii", &FLHookConfig::Socket::ePort, false, true},
+    {"encrypted-unicode", &FLHookConfig::Socket::eWPort, true, true},
+}};
 
 std::list<std::wstring*> lstConsoleCmds;
 std::list<SOCKET_CONNECTION*> lstSockets;
@@ -317,6 +329,78 @@ void FLHookInit_Pre()
 	}
 }
 
+/**************************************************************************************************************
+admin socket
+**************************************************************************************************************/
+
+void OpenSocketListeners()
+{
+	WSADATA wsa;
+	WSAStartup(MAKEWORD(2, 0), &wsa);
+
+	for (auto& listener : socketListeners)
+	{
+		const int port = FLHookConfig::c()->socket.*listener.port;
+		if (port <= 0)
+			continue;
+
+		listener.s = socket(AF_INET, SOCK_STREAM, 0);
+		sockaddr_in adr;
+		memset(&adr, 0, sizeof(adr));
+		adr.sin_family = AF_INET;
+		adr.sin_port = htons(port);
+		if (::bind(listener.s, (sockaddr*)&adr, sizeof(adr)) != 0)
+			throw std::runtime_error(std::format("{}: socket-bind failed, port already in use?", listener.name));
+
+		if (listen(listener.s, SOMAXCONN) != 0)
+			throw std::runtime_error(std::format("{}: socket-listen failed", listener.name));
+
+		Console::ConInfo(std::format("socket({}): socket connection listening", listener.name));
+	}
+}
+
+void CloseSocketListeners()
+{
+	for (auto& listener : socketListeners)
+	{
+		if (listener.s != INVALID_SOCKET)
+			closesocket(listener.s);
+		listener.s = INVALID_SOCKET;
+	}
+}
+
+void AcceptSocketConnections()
+{
+	for (const auto& listener : socketListeners)
+	{
+		if (listener.s == INVALID_SOCKET)
+			continue;
+
+		FD_SET fds;
+		FD_ZERO(&fds);
+		FD_SET(listener.s, &fds);
+		struct timeval tv = {0, 0};
+		if (!select(0, &fds, 0, 0, &tv))
+			continue;
+
+		sockaddr_in adr;
+		int iLen = sizeof(adr);
+		SOCKET s = accept(listener.s, (sockaddr*)&adr, &iLen);
+		ulong lNB = 1;
+		ioctlsocket(s, FIONBIO, &lNB);
+		SOCKET_CONNECTION* sc = new SOCKET_CONNECTION;
+		sc->csock.s = s;
+		sc->csock.sIP = (std::string)inet_ntoa(adr.sin_addr);
+		sc->csock.iPort = adr.sin_port;
+		sc->csock.bUnicode = listener.unicode;
+		sc->csock.bEncrypted = listener.encrypted;
+		sc->csock.bfc = static_cast<BLOWFISH_CTX*>(FLHookConfig::c()->socket.bfCTX);
+		lstSockets.push_back(sc);
+		Console::ConInfo(std::format("socket({}): new socket connection from {}:{}", listener.name, sc->csock.sIP, sc->csock.iPort));
+		sc->csock.Print("Welcome to FLHack, please authenticate");
+	}
+}
+
 bool FLHookInit()
 {
 	bool bInitHookExports = false;
@@ -344,103 +428,12 @@ bool FLHookInit()
 			throw std::runtime_error("InitHookExports failed");
 
 		bInitHookExports = true;
-		const auto* config = FLHookConfig::c();
-
-		if (config->socket.activated)
-		{ // listen to socket
-			WSADATA wsa;
-			WSAStartup(MAKEWORD(2, 0), &wsa);
-			if (config->socket.port > 0)
-			{
-				sListen = socket(AF_INET, SOCK_STREAM, 0);
-				sockaddr_in adr;
-				memset(&adr, 0, sizeof(adr));
-				adr.sin_family = AF_INET;
-				adr.sin_port = htons(config->socket.port);
-				if (::bind(sListen, (sockaddr*)&adr, sizeof(adr)) != 0)
-					throw std::runtime_error("ascii: socket-bind failed, port already in use?");
-
-				if (listen(sListen, SOMAXCONN) != 0)
-					throw std::runtime_error("ascii: socket-listen failed");
-
-				Console::ConInfo("socket(ascii): socket connection listening");
-			}
-
-			if (config->socket.wPort > 0)
-			{
-				sWListen = socket(AF_INET, SOCK_STREAM, 0);
-				sockaddr_in adr;
-				memset(&adr, 0, sizeof(adr));
-				adr.sin_family = AF_INET;
-				adr.sin_port = htons(config->socket.wPort);
-				if (::bind(sWListen, (sockaddr*)&adr, sizeof(adr)) != 0)
-					throw std::runtime_error("unicode: socket-bind failed, port already in use?");
-
-				if (listen(sWListen, SOMAXCONN) != 0)
-					throw std::runtime_error("unicode: socket-listen failed");
-
-				Console::ConInfo("socket(unicode): socket connection listening");
-			}
-
-			if (config->socket.ePort > 0)
-			{
-				sEListen = socket(AF_INET, SOCK_STREAM, 0);
-				sockaddr_in adr;
-				memset(&adr, 0, sizeof(adr));
-				adr.sin_family = AF_INET;
-				adr.sin_port = htons(config->socket.ePort);
-				if (::bind(sEListen, (sockaddr*)&adr, sizeof(adr)) != 0)
-					throw std::runtime_error("encrypted: socket-bind failed, port already in use?");
-
-				if (listen(sEListen, SOMAXCONN) != 0)
-					throw std::runtime_error("encrypted: socket-listen failed");
-
-				Console::ConInfo("socket(encrypted-ascii): socket connection listening");
-			}
-
-			if (config->socket.eWPort > 0)
-			{
-				sEWListen = socket(AF_INET, SOCK_STREAM, 0);
-				sockaddr_in adr;
-				memset(&adr, 0, sizeof(adr));
-				adr.sin_family = AF_INET;
-				adr.sin_port = htons(config->socket.eWPort);
-				if (::bind(sEWListen, (sockaddr*)&adr, sizeof(adr)) != 0)
-					throw std::runtime_error("encrypted-unicode: socket-bind failed, port already in use?");
-
-				if (listen(sEWListen, SOMAXCONN) != 0)
-					throw std::runtime_error("encrypted-unicode: socket-listen failed");
-
-				Console::ConInfo("socket(encrypted-unicode): socket connection listening");
-			}
-		}
+		if (FLHookConfig::c()->socket.activated)
+			OpenSocketListeners();
 	}
 	catch (const std::exception& error)
 	{
-		if (sListen != INVALID_SOCKET)
-		{
-			closesocket(sListen);
-			sListen = INVALID_SOCKET;
-		}
-
-		if (sWListen != INVALID_SOCKET)
-		{
-			closesocket(sWListen);
-			sWListen = INVALID_SOCKET;
-		}
-
-		if (sEListen != INVALID_SOCKET)
-		{
-			closesocket(sEListen);
-			sEListen = INVALID_SOCKET;
-		}
-
-		if (sEWListen != INVALID_SOCKET)
-		{
-			closesocket(sEWListen);
-			sEWListen = INVALID_SOCKET;
-		}
-
+		CloseSocketListeners();
 		Console::ConErr(error.what());
 
 		// If only the admin socket is unavailable, everything else can still be used.
@@ -465,14 +458,7 @@ void FLHookUnload()
 	FreeConsole();
 
 	// quit network sockets
-	if (sListen != INVALID_SOCKET)
-		closesocket(sListen);
-	if (sWListen != INVALID_SOCKET)
-		closesocket(sWListen);
-	if (sEListen != INVALID_SOCKET)
-		closesocket(sEListen);
-	if (sEWListen != INVALID_SOCKET)
-		closesocket(sEWListen);
+	CloseSocketListeners();
 
 	for (auto i : lstSockets)
 	{
@@ -630,8 +616,6 @@ void ProcessEvent(std::wstring text)
 check for pending admin commands in console or socket and execute them
 **************************************************************************************************************/
 
-struct timeval tv = {0, 0};
-
 void ProcessPendingCommands()
 {
 	TRY_HOOK
@@ -650,111 +634,7 @@ void ProcessPendingCommands()
 		}
 		LeaveCriticalSection(&cs);
 
-		if (sListen != INVALID_SOCKET)
-		{ // check for new ascii socket connections
-			FD_SET fds;
-			FD_ZERO(&fds);
-			FD_SET(sListen, &fds);
-			if (select(0, &fds, 0, 0, &tv))
-			{ // accept new connection
-				sockaddr_in adr;
-
-				int iLen = sizeof(adr);
-				SOCKET s = accept(sListen, (sockaddr*)&adr, &iLen);
-				ulong lNB = 1;
-				ioctlsocket(s, FIONBIO, &lNB);
-				SOCKET_CONNECTION* sc = new SOCKET_CONNECTION;
-				sc->csock.s = s;
-				sc->csock.sIP = (std::string)inet_ntoa(adr.sin_addr);
-				sc->csock.iPort = adr.sin_port;
-				sc->csock.bUnicode = false;
-				sc->csock.bEncrypted = false;
-				sc->wscPending = L"";
-				lstSockets.push_back(sc);
-				Console::ConInfo(std::format("socket(ascii): new socket connection from {}:{}", sc->csock.sIP, sc->csock.iPort));
-				sc->csock.Print("Welcome to FLHack, please authenticate");
-			}
-		}
-
-		if (sWListen != INVALID_SOCKET)
-		{ // check for new ascii socket connections
-			FD_SET fds;
-			FD_ZERO(&fds);
-			FD_SET(sWListen, &fds);
-			if (select(0, &fds, 0, 0, &tv))
-			{ // accept new connection
-				sockaddr_in adr;
-
-				int iLen = sizeof(adr);
-				SOCKET s = accept(sWListen, (sockaddr*)&adr, &iLen);
-				ulong lNB = 1;
-				ioctlsocket(s, FIONBIO, &lNB);
-				SOCKET_CONNECTION* sc = new SOCKET_CONNECTION;
-				sc->csock.s = s;
-				sc->csock.sIP = (std::string)inet_ntoa(adr.sin_addr);
-				sc->csock.iPort = adr.sin_port;
-				sc->csock.bUnicode = true;
-				sc->wscPending = L"";
-				sc->csock.bEncrypted = false;
-				lstSockets.push_back(sc);
-				Console::ConInfo(std::format("socket(unicode): new socket connection from {}:{}", sc->csock.sIP, sc->csock.iPort));
-				sc->csock.Print("Welcome to FLHack, please authenticate");
-			}
-		}
-
-		if (sEListen != INVALID_SOCKET)
-		{ // check for new ascii socket connections
-			FD_SET fds;
-			FD_ZERO(&fds);
-			FD_SET(sEListen, &fds);
-			if (select(0, &fds, nullptr, 0, &tv))
-			{ // accept new connection
-				sockaddr_in adr;
-
-				int iLen = sizeof(adr);
-				SOCKET s = accept(sEListen, (sockaddr*)&adr, &iLen);
-				ulong lNB = 1;
-				ioctlsocket(s, FIONBIO, &lNB);
-				SOCKET_CONNECTION* sc = new SOCKET_CONNECTION;
-				sc->csock.s = s;
-				sc->csock.sIP = (std::string)inet_ntoa(adr.sin_addr);
-				sc->csock.iPort = adr.sin_port;
-				sc->csock.bUnicode = false;
-				sc->wscPending = L"";
-				sc->csock.bEncrypted = true;
-				sc->csock.bfc = static_cast<BLOWFISH_CTX*>(FLHookConfig::c()->socket.bfCTX);
-				lstSockets.push_back(sc);
-				Console::ConInfo(std::format("socket(encrypted-ascii): new socket connection from {}:{}", sc->csock.sIP, sc->csock.iPort));
-				sc->csock.Print("Welcome to FLHack, please authenticate");
-			}
-		}
-
-		if (sEWListen != INVALID_SOCKET)
-		{ // check for new ascii socket connections
-			FD_SET fds;
-			FD_ZERO(&fds);
-			FD_SET(sEWListen, &fds);
-			if (select(0, &fds, 0, 0, &tv))
-			{ // accept new connection
-				sockaddr_in adr;
-
-				int iLen = sizeof(adr);
-				SOCKET s = accept(sEWListen, (sockaddr*)&adr, &iLen);
-				ulong lNB = 1;
-				ioctlsocket(s, FIONBIO, &lNB);
-				SOCKET_CONNECTION* sc = new SOCKET_CONNECTION;
-				sc->csock.s = s;
-				sc->csock.sIP = (std::string)inet_ntoa(adr.sin_addr);
-				sc->csock.iPort = adr.sin_port;
-				sc->csock.bUnicode = true;
-				sc->wscPending = L"";
-				sc->csock.bEncrypted = true;
-				sc->csock.bfc = static_cast<BLOWFISH_CTX*>(FLHookConfig::c()->socket.bfCTX);
-				lstSockets.push_back(sc);
-				Console::ConInfo(std::format("socket(encrypted-unicode): new socket connection from {}:{}", sc->csock.sIP, sc->csock.iPort));
-				sc->csock.Print("Welcome to FLHack, please authenticate");
-			}
-		}
+		AcceptSocketConnections();
 
 		// check for pending socket-commands
 		for (auto& sc : lstSockets)
