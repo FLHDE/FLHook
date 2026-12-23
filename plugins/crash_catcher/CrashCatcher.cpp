@@ -305,35 +305,13 @@ will_crash:
 		}
 	}
 
-	static HMODULE modContentAc = nullptr; // or whatever value that is
-	void __stdcall Cb_C4800HookNaked()
-	{
-		modContentAc = global->hModContentAC;
-	}
-
-	int Cb_C4800Hook(const int* a1, const int* a2, const int* zone, const double* a4, int a5, int a6)
+	/// Replaces the call of a function in content.dll that belongs to the behaviour of NPCs, and which crashes sometimes.
+	int __cdecl Cb_C4800Hook(const int* a1, const int* a2, const int* zone, const double* a4, int a5, int a6)
 	{
 		__try
 		{
-			int res = 0;
-
-			__asm {
-            pushad
-            push a6
-            push a5
-            push a4
-            push zone
-            push a2
-            push a1
-			mov eax, [Cb_C4800HookNaked]
-            add eax, 0xC4800
-            call eax
-            add esp, 24
-            mov [res], eax
-            popad
-			}
-
-			return res;
+			const auto original = reinterpret_cast<decltype(&Cb_C4800Hook)>(ModuleAddress(global->hModContentAC, 0xC4800));
+			return original(a1, a2, zone, a4, a5, a6);
 		}
 		__except (EXCEPTION_EXECUTE_HANDLER)
 		{
