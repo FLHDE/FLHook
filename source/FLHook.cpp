@@ -1,9 +1,9 @@
 ﻿#include "Global.hpp"
-#include "AdminSocket.hpp"
-#include "CConsole.h"
+#include "Admin/AdminSocket.hpp"
+#include "Admin/CConsole.h"
 
 #include "Hooks/Interface.hpp"
-#include "Memory/MemoryManager.hpp"
+#include "Hooks/Engine/MemoryManager.hpp"
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 

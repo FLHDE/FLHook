@@ -63,19 +63,22 @@ endfunction()
 file(GLOB_RECURSE headers CONFIGURE_DEPENDS include/*.h include/*.hpp source/*.h source/*.hpp)
 add_library(FLHook SHARED
 	${headers}
-	source/AdminSocket.cpp
-	source/blowfish.cpp
-	source/CCmds.cpp
-	source/CConsole.cpp
-	source/CInGame.cpp
-	source/CSocket.cpp
+	source/Admin/AdminSocket.cpp
+	source/Admin/Blowfish.cpp
+	source/Admin/CCmds.cpp
+	source/Admin/CConsole.cpp
+	source/Admin/CInGame.cpp
+	source/Admin/CSocket.cpp
+	source/Data/Bases.cpp
 	source/Data/Lights.cpp
-	source/Debug.cpp
-	source/Exceptions.cpp
+	source/Data/PilotPersonalities.cpp
+	source/Data/ZoneUtilities.cpp
+	source/Diagnostics/Console.cpp
+	source/Diagnostics/Exceptions.cpp
+	source/Diagnostics/HashLog.cpp
+	source/Diagnostics/Logging.cpp
 	source/Features/AdminCommands.cpp
 	source/Features/Commands.cpp
-	source/Features/Error.cpp
-	source/Features/Logging.cpp
 	source/Features/Mail.cpp
 	source/Features/OfflineChanges.cpp
 	source/Features/PluginManager.cpp
@@ -83,15 +86,15 @@ add_library(FLHook SHARED
 	source/Features/TempBan.cpp
 	source/Features/Timers.cpp
 	source/Features/UserCommands.cpp
-	source/flcodec.cpp
 	source/FLHook.cpp
-	source/FLPacket.cpp
 	source/Helpers/Admin.cpp
 	source/Helpers/Client.cpp
+	source/Helpers/Error.cpp
+	source/Helpers/Flcodec.cpp
+	source/Helpers/FLPacket.cpp
 	source/Helpers/Ini.cpp
 	source/Helpers/Math.cpp
 	source/Helpers/Message.cpp
-	source/Helpers/PilotPersonalities.cpp
 	source/Helpers/Player/Cash.cpp
 	source/Helpers/Player/CharacterFile.cpp
 	source/Helpers/Player/Characters.cpp
@@ -104,29 +107,26 @@ add_library(FLHook SHARED
 	source/Helpers/Player/Statistics.cpp
 	source/Helpers/Solar.cpp
 	source/Helpers/Time.cpp
-	source/Helpers/ZoneUtilities.cpp
-	source/HkDataBaseMarket.cpp
-	source/HkIChatServer.cpp
-	source/HkIEngine.cpp
-	source/HkIEngineDamage.cpp
-	source/HkIEngineDeath.cpp
-	source/HkIEngineDisconnect.cpp
-	source/HkInit.cpp
-	source/Hooks/Character.cpp
-	source/Hooks/Chat.cpp
-	source/Hooks/ClientInterface.cpp
-	source/Hooks/Connection.cpp
-	source/Hooks/Docking.cpp
-	source/Hooks/Flight.cpp
-	source/Hooks/SendComm.cpp
-	source/Hooks/Server.cpp
-	source/Hooks/ServerInterface.cpp
-	source/Hooks/Trade.cpp
-	source/Memory/MemoryManager.cpp
-	source/Memory/SaveData.cpp
-	source/Settings.cpp
-	source/Tools.cpp
-	source/Tools/Console.cpp)
+	source/Helpers/Tools.cpp
+	source/Hooks/Client/ClientInterface.cpp
+	source/Hooks/Engine/Damage.cpp
+	source/Hooks/Engine/Death.cpp
+	source/Hooks/Engine/Disconnect.cpp
+	source/Hooks/Engine/Engine.cpp
+	source/Hooks/Engine/MemoryManager.cpp
+	source/Hooks/Engine/SaveFolder.cpp
+	source/Hooks/Engine/SendChat.cpp
+	source/Hooks/Engine/SendComm.cpp
+	source/Hooks/Install.cpp
+	source/Hooks/Server/Character.cpp
+	source/Hooks/Server/Chat.cpp
+	source/Hooks/Server/Connection.cpp
+	source/Hooks/Server/Docking.cpp
+	source/Hooks/Server/Flight.cpp
+	source/Hooks/Server/Server.cpp
+	source/Hooks/Server/ServerInterface.cpp
+	source/Hooks/Server/Trade.cpp
+	source/Settings.cpp)
 source_group(TREE "${CMAKE_SOURCE_DIR}" FILES ${headers})
 
 target_include_directories(FLHook PUBLIC include "${REFL_CPP_INCLUDE_DIRS}" PRIVATE source)
