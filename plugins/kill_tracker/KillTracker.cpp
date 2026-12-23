@@ -8,7 +8,7 @@
  *
  * @paragraph cmds Player Commands
  * All commands are prefixed with '/' unless explicitly specified.
- * - kills {client} - Shows the pvp kills for a player if a client id is specified, or if not, the player who typed it.
+ * - kills [charname] - Shows the pvp kills of this player, or if there is no name, of the player who typed it.
  *
  * @paragraph adminCmds Admin Commands
  * There are no admin commands in this plugin.
@@ -55,25 +55,9 @@ namespace Plugins::KillTracker
 	/** @ingroup KillTracker
 	 * @brief Called when a player types "/kills".
 	 */
-	void UserCmd_Kills(ClientId& client, const std::wstring& wscParam)
+	void UserCmd_Kills(ClientId client, const std::optional<OnlinePlayer>& player)
 	{
-		std::wstring targetCharName = GetParam(wscParam, ' ', 0);
-		uint clientId;
-
-		if (!targetCharName.empty())
-		{
-			const auto clientPlayer = Hk::Client::GetClientIdFromCharName(targetCharName);
-			if (clientPlayer.has_error())
-			{
-				PrintUserCmdText(client, Hk::Err::ErrGetText(clientPlayer.error()));
-				return;
-			}
-			clientId = clientPlayer.value();
-		}
-		else
-		{
-			clientId = client;
-		}
+		ClientId clientId = player ? player->client : client;
 
 		int numKills = Hk::Player::GetPvpKills(clientId).value();
 		PrintUserCmdText(client, std::format(L"PvP kills: {}", numKills));
@@ -292,9 +276,9 @@ namespace Plugins::KillTracker
 		}
 	}
 
-	const std::vector commands = {{
-	    CreateUserCommand(L"/kills", L"[playerName]", UserCmd_Kills, L"Displays how many pvp kills you (or player you named) have."),
-	}};
+	const std::vector commands = {
+	    PlayerCommand(L"/kills", L"[charname]", UserCmd_Kills, L"Displays how many pvp kills you (or player you named) have."),
+	};
 
 	/** @ingroup KillTracker
 	 * @brief LoadSettings hook. Loads/generates config file and sets up global variables

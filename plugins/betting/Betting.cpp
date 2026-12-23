@@ -94,11 +94,8 @@ namespace Plugins::Betting
 	/** @ingroup Betting
 	 * @brief This method is called when a player types /ffa in an attempt to start a pvp event
 	 */
-	void UserCmdStartFreeForAll(ClientId& client, const std::wstring& param)
+	void UserCmdStartFreeForAll(ClientId client, Credits amount)
 	{
-		// Convert string to uint
-		uint amount = MultiplyUIntBySuffix(param);
-
 		// Check its a valid amount of cash
 		if (amount == 0)
 		{
@@ -146,8 +143,9 @@ namespace Plugins::Betting
 				{
 					global->freeForAlls[systemId].contestants[client2].accepted = false;
 					PrintUserCmdText(client2,
-					    std::format(
-					        L"{} has started a Free-For-All tournament. Cost to enter is {} credits. Type \"/acceptffa\" to enter.", characterName, amount));
+					    std::format(L"{} has started a Free-For-All tournament. Cost to enter is {} credits. Type \"/acceptffa\" to enter.",
+					        characterName,
+					        amount.value));
 				}
 			}
 
@@ -172,7 +170,7 @@ namespace Plugins::Betting
 	/** @ingroup Betting
 	 * @brief This method is called when a player types /acceptffa
 	 */
-	void UserCmd_AcceptFFA(ClientId& client, [[maybe_unused]] const std::wstring& param)
+	void UserCmd_AcceptFFA(ClientId client)
 	{
 		// Is player in space?
 		if (uint ship = Hk::Player::GetShip(client).value(); !ship)
@@ -276,7 +274,7 @@ namespace Plugins::Betting
 	/** @ingroup Betting
 	 * @brief This method is called when a player types /duel in an attempt to start a duel
 	 */
-	void UserCmdDuel(ClientId& client, const std::wstring& param)
+	void UserCmdDuel(ClientId client, Credits amount)
 	{
 		// Get the object the player is targetting
 		const auto targetShip = Hk::Player::GetTarget(client);
@@ -293,9 +291,6 @@ namespace Plugins::Betting
 			PrintUserCmdText(client, Hk::Err::ErrGetText(clientTarget.error()));
 			return;
 		}
-
-		// Convert string to uint
-		const uint amount = MultiplyUIntBySuffix(param);
 
 		// Check its a valid amount of cash
 		if (amount == 0)
@@ -356,7 +351,7 @@ namespace Plugins::Betting
 	/** @ingroup Betting
 	 * @brief This method is called when a player types /acceptduel to accept a duel request.
 	 */
-	void UserCmdAcceptDuel(ClientId& client, [[maybe_unused]] const std::wstring& param)
+	void UserCmdAcceptDuel(ClientId client)
 	{
 		// Is player in space?
 		if (uint ship = Hk::Player::GetShip(client).value(); !ship)
@@ -406,7 +401,7 @@ namespace Plugins::Betting
 	/** @ingroup Betting
 	 * @brief This method is called when a player types /cancel to cancel a duel/ffa request.
 	 */
-	void UserCmd_Cancel(ClientId& client, [[maybe_unused]] const std::wstring& param)
+	void UserCmd_Cancel(ClientId client)
 	{
 		processFFA(client);
 		ProcessDuel(client);
@@ -416,11 +411,13 @@ namespace Plugins::Betting
 	// Client command processing
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	const std::vector commands = {CreateUserCommand(L"/acceptduel", L"", UserCmdAcceptDuel, L"Accepts the current duel request."),
-	    CreateUserCommand(L"/acceptffa", L"", UserCmd_AcceptFFA, L"Accept the current ffa request."),
-	    CreateUserCommand(L"/cancel", L"", UserCmd_Cancel, L"Cancel the current duel/ffa request."),
-	    CreateUserCommand(L"/duel", L"<amount>", UserCmdDuel, L"Create a duel request to the targeted player. Winner gets the pot."),
-	    CreateUserCommand(L"/ffa", L"<amount>", UserCmdStartFreeForAll, L"Create an ffa and send an invite to everyone in the system. Winner gets the pot.")};
+	const std::vector commands = {
+	    PlayerCommand(L"/acceptduel", L"", UserCmdAcceptDuel, L"Accepts the current duel request."),
+	    PlayerCommand(L"/acceptffa", L"", UserCmd_AcceptFFA, L"Accept the current ffa request."),
+	    PlayerCommand(L"/cancel", L"", UserCmd_Cancel, L"Cancel the current duel/ffa request."),
+	    PlayerCommand(L"/duel", L"<amount>", UserCmdDuel, L"Create a duel request to the targeted player. Winner gets the pot."),
+	    PlayerCommand(L"/ffa", L"<amount>", UserCmdStartFreeForAll, L"Create an ffa and send an invite to everyone in the system. Winner gets the pot."),
+	};
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	// Hooks

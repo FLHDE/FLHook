@@ -41,7 +41,7 @@ namespace Plugins::CharacterRestarts
 
 	/* User Commands */
 
-	void UserCmd_ShowRestarts(ClientId& client, [[maybe_unused]] const std::wstring& param)
+	void UserCmd_ShowRestarts(ClientId client)
 	{
 		if (global->config->availableRestarts.empty())
 		{
@@ -63,15 +63,8 @@ namespace Plugins::CharacterRestarts
 		}
 	}
 
-	void UserCmd_Restart(ClientId& client, const std::wstring& param)
+	void UserCmd_Restart(ClientId client, const std::wstring& restartTemplate)
 	{
-		std::wstring restartTemplate = GetParam(param, ' ', 0);
-		if (!restartTemplate.length())
-		{
-			PrintUserCmdText(client, L"ERR Invalid parameters");
-			PrintUserCmdText(client, L"/restart <template>");
-		}
-
 		// Get the character name for this connection.
 		Restart restart;
 		restart.characterName = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
@@ -210,10 +203,10 @@ namespace Plugins::CharacterRestarts
 	const std::vector<Timer> timers = {{ProcessPendingRestarts, 1}};
 
 	// Client command processing
-	const std::vector commands = {{
-	    CreateUserCommand(L"/restart", L"<name>", UserCmd_Restart, L"Restart with a template. This wipes your character!"),
-	    CreateUserCommand(L"/showrestarts", L"", UserCmd_ShowRestarts, L"Shows the available restarts on the server."),
-	}};
+	const std::vector commands = {
+	    PlayerCommand(L"/restart", L"<name>", UserCmd_Restart, L"Restart with a template. This wipes your character!"),
+	    PlayerCommand(L"/showrestarts", L"", UserCmd_ShowRestarts, L"Shows the available restarts on the server."),
+	};
 } // namespace Plugins::CharacterRestarts
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 

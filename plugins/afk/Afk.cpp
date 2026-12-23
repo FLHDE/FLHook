@@ -31,7 +31,7 @@ namespace Plugins::Afk
 	 * @brief This command is called when a player types /afk. It prints a message in red text to nearby players saying they are afk. It will also let anyone
 	 * who messages them know too.
 	 */
-	void UserCmdAfk(ClientId& client, [[maybe_unused]] const std::wstring& param)
+	void UserCmdAfk(ClientId client)
 	{
 		if (std::ranges::find(global->awayClients, client) == global->awayClients.end())
 			global->awayClients.emplace_back(client);
@@ -56,7 +56,7 @@ namespace Plugins::Afk
 	 * @brief This command is called when a player types /back. It removes the afk status and welcomes the player back.
 	 * who messages them know too.
 	 */
-	void UserCmdBack(ClientId& client)
+	void UserCmdBack(ClientId client)
 	{
 		if (const auto it = std::ranges::find(global->awayClients, client); it != global->awayClients.end())
 		{
@@ -101,10 +101,10 @@ namespace Plugins::Afk
 	}
 
 	// Client command processing
-	const std::vector commands = {{
-	    CreateUserCommand(L"/afk", L"", UserCmdAfk, L"Sets your status to \"Away from Keyboard\". Other players will notified if they try to speak to you."),
-	    CreateUserCommand(L"/back", L"", UserCmdBack, L"Removes the AFK status."),
-	}};
+	const std::vector commands = {
+	    PlayerCommand(L"/afk", L"", UserCmdAfk, L"Sets your status to \"Away from Keyboard\". Other players will notified if they try to speak to you."),
+	    PlayerCommand(L"/back", L"", UserCmdBack, L"Removes the AFK status."),
+	};
 } // namespace Plugins::Afk
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////

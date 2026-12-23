@@ -8,6 +8,7 @@
  * @paragraph cmds Player Commands
  * All commands are prefixed with '/' unless explicitly specified.
  * - dp - Shows the credits you would be charged if you died.
+ * - dp <on/off> - Turns the notices about the death penalty on or off.
  *
  * @paragraph adminCmds Admin Commands
  * There are no admin commands in this plugin.
@@ -247,7 +248,7 @@ namespace Plugins::DeathPenalty
 	/** @ingroup DeathPenalty
 	 * @brief /dp command. Shows information about death penalty
 	 */
-	void UserCmd_DP(ClientId& client, const std::wstring& wscParam)
+	void UserCmd_DP(ClientId client, std::optional<bool> showNotices)
 	{
 		// If there is no death penalty, no point in having death penalty commands
 		if (std::abs(global->config->DeathPenaltyFraction) < 0.0001f)
@@ -256,58 +257,39 @@ namespace Plugins::DeathPenalty
 			return;
 		}
 
-		const auto param = ViewToWString(wscParam);
-		if (wscParam.length()) // Arguments passed
+		if (showNotices)
 		{
-			if (ToLower(Trim(param)) == L"off")
-			{
-				global->MapClients[client].bDisplayDPOnLaunch = false;
-				SaveDPNoticeToCharFile(client, "no");
-				PrintUserCmdText(client, L"Death penalty notices disabled.");
-			}
-			else if (ToLower(Trim(param)) == L"on")
-			{
-				global->MapClients[client].bDisplayDPOnLaunch = true;
-				SaveDPNoticeToCharFile(client, "yes");
-				PrintUserCmdText(client, L"Death penalty notices enabled.");
-			}
-			else
-			{
-				PrintUserCmdText(client, L"ERR Invalid parameters");
-				PrintUserCmdText(client, L"/dp on | /dp off");
-			}
+			global->MapClients[client].bDisplayDPOnLaunch = *showNotices;
+			SaveDPNoticeToCharFile(client, *showNotices ? "yes" : "no");
+			PrintUserCmdText(client, *showNotices ? L"Death penalty notices enabled." : L"Death penalty notices disabled.");
+			return;
 		}
-		else
-		{
-			PrintUserCmdText(client, L"The death penalty is charged immediately when you die.");
-			if (!IsInExcludedSystem(client))
-			{
-				auto shipValue = Hk::Player::GetShipValue(client);
-				if (shipValue.has_error())
-				{
-					PrintUserCmdText(client, Hk::Err::ErrGetText(shipValue.error()));
-				}
-				auto cashOwed = static_cast<uint>(static_cast<float>(shipValue.value()) * GetShipFractionOverride(client));
-				uint playerCash = Hk::Player::GetCash(client).value();
 
-				PrintUserCmdText(client, std::format(L"The death penalty for your ship will be {} credits.", ToMoneyStr(std::min(cashOwed, playerCash))));
-				PrintUserCmdText(client,
-				    L"If you would like to turn off the death penalty notices, run "
-				    L"this command with the argument \"off\".");
-			}
-			else
-			{
-				PrintUserCmdText(client,
-				    L"You don't have to pay the death penalty "
-				    L"because you are in a specific system.");
-			}
+		PrintUserCmdText(client, L"The death penalty is charged immediately when you die.");
+		if (IsInExcludedSystem(client))
+		{
+			PrintUserCmdText(client, L"You don't have to pay the death penalty because you are in a specific system.");
+			return;
 		}
+
+		const auto shipValue = Hk::Player::GetShipValue(client);
+		if (shipValue.has_error())
+		{
+			PrintUserCmdText(client, Hk::Err::ErrGetText(shipValue.error()));
+			return;
+		}
+
+		const auto cashOwed = static_cast<uint>(static_cast<float>(shipValue.value()) * GetShipFractionOverride(client));
+		const uint playerCash = Hk::Player::GetCash(client).value();
+
+		PrintUserCmdText(client, std::format(L"The death penalty for your ship will be {} credits.", ToMoneyStr(std::min(cashOwed, playerCash))));
+		PrintUserCmdText(client, L"If you would like to turn off the death penalty notices, run this command with the argument \"off\".");
 	}
 
 	// Define usable chat commands here
-	const std::vector commands = {{
-	    CreateUserCommand(L"/dp", L"", UserCmd_DP, L"Shows the credits you would be charged if you died."),
-	}};
+	const std::vector commands = {
+	    PlayerCommand(L"/dp", L"[on/off]", UserCmd_DP, L"Shows the credits you would be charged if you died, or turns the notices about them on or off."),
+	};
 } // namespace Plugins::DeathPenalty
 
 using namespace Plugins::DeathPenalty;

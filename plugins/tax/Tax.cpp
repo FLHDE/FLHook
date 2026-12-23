@@ -45,7 +45,7 @@ namespace Plugins::Tax
 		global->lsttax.erase(taxToRemove);
 	}
 
-	void UserCmdTax(ClientId& client, const std::wstring& param)
+	void UserCmdTax(ClientId client, Credits amount)
 	{
 		const auto& noPvpSystems = FLHookConfig::c()->general.noPVPSystemsHashed;
 		// no-pvp check
@@ -55,16 +55,7 @@ namespace Plugins::Tax
 			return;
 		}
 
-		const std::wstring taxAmount = GetParam(param, ' ', 0);
-
-		if (taxAmount.empty())
-		{
-			PrintUserCmdText(client, L"Usage:");
-			PrintUserCmdText(client, L"/tax <credits>");
-			return;
-		}
-
-		const uint taxValue = MultiplyUIntBySuffix(taxAmount);
+		const uint taxValue = amount;
 
 		if (taxValue > global->config->maxTax)
 		{
@@ -127,7 +118,7 @@ namespace Plugins::Tax
 			PrintUserCmdText(client, std::vformat(global->config->huntingMessageOriginator, std::make_wformat_args(targetCharacterName.value())));
 	}
 
-	void UserCmdPay(ClientId& client, [[maybe_unused]] const std::wstring& param)
+	void UserCmdPay(ClientId client)
 	{
 		for (auto& it : global->lsttax)
 			if (it.targetId == client)
@@ -209,10 +200,10 @@ namespace Plugins::Tax
 	}
 
 	// Client command processing
-	const std::vector commands = {{
-	    CreateUserCommand(L"/tax", L"<amount>", UserCmdTax, L"Demand listed amount from your current target."),
-	    CreateUserCommand(L"/pay", L"", UserCmdPay, L"Pays a tax request that has been issued to you."),
-	}};
+	const std::vector commands = {
+	    PlayerCommand(L"/tax", L"<amount>", UserCmdTax, L"Demand listed amount from your current target. An amount of 0 declares hostilities."),
+	    PlayerCommand(L"/pay", L"", UserCmdPay, L"Pays a tax request that has been issued to you."),
+	};
 
 } // namespace Plugins::Tax
 

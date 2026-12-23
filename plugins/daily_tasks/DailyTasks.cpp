@@ -589,7 +589,7 @@ namespace Plugins::DailyTasks
 	/** @ingroup DailyTasks
 	 * @brief A user command to show the tasks a player currently has and their status.
 	 */
-	void UserCmdShowDailyTasks(ClientId& client, [[maybe_unused]] const std::wstring& param)
+	void UserCmdShowDailyTasks(ClientId client)
 	{
 		PrintTasks(client);
 	}
@@ -597,7 +597,7 @@ namespace Plugins::DailyTasks
 	/** @ingroup DailyTasks
 	 * @brief A user command to reset the user's tasks and reroll them if they have not already started to complete them.
 	 */
-	void UserCmdResetDailyTasks(ClientId& client, [[maybe_unused]] const std::wstring& param)
+	void UserCmdResetDailyTasks(ClientId client)
 	{
 		auto account = Hk::Client::GetAccountByClientID(client);
 		auto accountId = account->wszAccId;
@@ -670,10 +670,10 @@ namespace Plugins::DailyTasks
 		}
 	}
 
-	const std::vector commands = {{
-	    CreateUserCommand(L"/showtasks", L"", UserCmdShowDailyTasks, L"Shows a list of current daily tasks for the user"),
-	    CreateUserCommand(L"/resettasks", L"", UserCmdResetDailyTasks, L"Resets the user's daily tasks if none have already been completed"),
-	}};
+	const std::vector commands = {
+	    PlayerCommand(L"/showtasks", L"", UserCmdShowDailyTasks, L"Shows a list of current daily tasks for the user"),
+	    PlayerCommand(L"/resettasks", L"", UserCmdResetDailyTasks, L"Resets the user's daily tasks if none have already been completed"),
+	};
 
 } // namespace Plugins::DailyTasks
 
