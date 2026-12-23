@@ -11,8 +11,8 @@
  *
  * @paragraph adminCmds Admin Commands
  * All commands are prefixed with '.' unless explicitly specified.
- * - solarcreate [number] [name] - Creates X amount of the specified Solars. The name for the Solar is configured in the json file.
- * - solarcreateformation [name] - Creates a specified premade formation of solars. The name for the formation is configured in the json file.
+ * - solarcreate <number> <name> - Creates X amount of the specified Solars. The name for the Solar is configured in the json file.
+ * - solarformationcreate <name> - Creates a specified premade formation of solars. The name for the formation is configured in the json file.
  * - solardestroy - Destroys all spawned solars.
  *
  * @paragraph configuration Configuration
@@ -422,45 +422,33 @@ namespace Plugins::SolarControl
 	/** @ingroup SolarControl
 	 * @brief Admin command to create a user defined solar
 	 */
-	void AdminCommandSolarCreate(CCmds* commands, int amount, const std::wstring& solarType)
+	void AdminCommandSolarCreate(CCmds* commands, uint amount, const std::wstring& solarType)
 	{
-		if (commands->rights != RIGHT_SUPERADMIN)
-		{
-			commands->Print("ERR No permission\n");
-			return;
-		}
-
 		if (amount == 0)
 		{
 			amount = 1;
 		}
 
-		if (const auto iter = global->config->solarArches.find(solarType); iter != global->config->solarArches.end())
-		{
-			SolarArch arch = iter->second;
-		}
-		else
+		if (!global->config->solarArches.contains(solarType))
 		{
 			commands->Print("ERR Wrong Solar name\n");
 			return;
 		}
 
-		const uint client = Hk::Client::GetClientIdFromCharName(commands->GetAdminName()).value();
-		uint ship;
-		pub::Player::GetShip(client, ship);
-		if (!ship)
+		const auto ship = Hk::Player::GetShip(commands->GetAdminName());
+		if (ship.has_error())
 		{
+			commands->PrintError(ship.error());
 			return;
 		}
 
-		uint system;
-		pub::Player::GetSystem(client, system);
+		const uint system = Hk::Player::GetSystem(commands->GetAdminName()).value();
 
 		Vector pos {};
 		Matrix rot {};
-		pub::SpaceObj::GetLocation(ship, pos, rot);
+		pub::SpaceObj::GetLocation(ship.value(), pos, rot);
 
-		for (int i = 0; i < amount; i++)
+		for (uint i = 0; i < amount; i++)
 		{
 			CreateUserDefinedSolar(solarType, pos, rot, system, true, false);
 		}
@@ -468,37 +456,24 @@ namespace Plugins::SolarControl
 
 	void AdminCommandSolarFormationCreate(CCmds* commands, const std::wstring& formationName)
 	{
-		if (commands->rights != RIGHT_SUPERADMIN)
-		{
-			commands->Print("ERR No permission\n");
-			return;
-		}
-
-		if (const auto iter = global->config->solarArchFormations.find(formationName); iter != global->config->solarArchFormations.end())
-		{
-			SolarArchFormation arch = iter->second;
-		}
-
-		else
+		if (!global->config->solarArchFormations.contains(formationName))
 		{
 			commands->Print("ERR Wrong Solar formation name\n");
 			return;
 		}
 
-		const uint client = Hk::Client::GetClientIdFromCharName(commands->GetAdminName()).value();
-		uint ship;
-		pub::Player::GetShip(client, ship);
-		if (!ship)
+		const auto ship = Hk::Player::GetShip(commands->GetAdminName());
+		if (ship.has_error())
 		{
+			commands->PrintError(ship.error());
 			return;
 		}
 
-		uint system;
-		pub::Player::GetSystem(client, system);
+		const uint system = Hk::Player::GetSystem(commands->GetAdminName()).value();
 
 		Vector pos {};
 		Matrix rot {};
-		pub::SpaceObj::GetLocation(ship, pos, rot);
+		pub::SpaceObj::GetLocation(ship.value(), pos, rot);
 
 		CreateUserDefinedSolarFormation(formationName, pos, system);
 	}
@@ -508,12 +483,6 @@ namespace Plugins::SolarControl
 	 */
 	void AdminCommandSolarKill(CCmds* commands)
 	{
-		if (commands->rights != RIGHT_SUPERADMIN)
-		{
-			commands->Print("ERR No permission\n");
-			return;
-		}
-
 		for (auto const& [id, name] : global->spawnedSolars)
 		{
 			pub::SpaceObj::SetRelativeHealth(id, 0.0f);
@@ -525,45 +494,11 @@ namespace Plugins::SolarControl
 		return;
 	}
 
-	/** @ingroup SolarControl
-	 * @brief Lists the admin commands of this plugin when an admin uses the help command.
-	 */
-	void CmdHelp(CCmds* cmds)
-	{
-		cmds->Print("solarcreate <count> <solar name>");
-		cmds->Print("solarformationcreate <formation name>");
-		cmds->Print("solardestroy");
-	}
-
-	/** @ingroup SolarControl
-	 * @brief Processing for admin commands
-	 */
-	bool AdminCommandProcessing(CCmds* commands, const std::wstring& command)
-	{
-		if (command == L"solarcreate")
-		{
-			global->returnCode = ReturnCode::SkipAll;
-			AdminCommandSolarCreate(commands, commands->ArgInt(1), commands->ArgStr(2));
-			return true;
-		}
-		if (command == L"solarformationcreate")
-		{
-			global->returnCode = ReturnCode::SkipAll;
-			AdminCommandSolarFormationCreate(commands, commands->ArgStr(1));
-			return true;
-		}
-		else if (command == L"solardestroy")
-		{
-			global->returnCode = ReturnCode::SkipAll;
-			AdminCommandSolarKill(commands);
-			return true;
-		}
-		else
-		{
-			global->returnCode = ReturnCode::Default;
-			return false;
-		}
-	}
+	const std::vector adminCommands = {
+	    AdminCommand(RIGHT_SUPERADMIN, L"solarcreate", L"<count> <solar name>", AdminCommandSolarCreate),
+	    AdminCommand(RIGHT_SUPERADMIN, L"solarformationcreate", L"<formation name>", AdminCommandSolarFormationCreate),
+	    AdminCommand(RIGHT_SUPERADMIN, L"solardestroy", L"", AdminCommandSolarKill),
+	};
 
 	/** @ingroup SolarControl
 	 * @brief Load settings hook
@@ -774,13 +709,12 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pluginInfo)
 	pluginInfo->mayUnload(true);
 	pluginInfo->returnCode(&global->returnCode);
 	pluginInfo->timers(&timers);
+	pluginInfo->adminCommands(&adminCommands);
 	pluginInfo->versionMajor(PluginMajorVersion::VERSION_04);
 	pluginInfo->versionMinor(PluginMinorVersion::VERSION_00);
 
 	using enum HookStep;
 	pluginInfo->emplaceHook(HookedCall::IServerImpl__Login, &Login);
-	pluginInfo->emplaceHook(HookedCall::FLHook__AdminCommand__Process, &AdminCommandProcessing);
-	pluginInfo->emplaceHook(HookedCall::FLHook__AdminCommand__Help, &CmdHelp);
 	pluginInfo->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, After);
 	pluginInfo->emplaceHook(HookedCall::IServerImpl__SetTarget, &SetTarget, After);
 	pluginInfo->emplaceHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter);

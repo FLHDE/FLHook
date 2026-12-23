@@ -229,12 +229,6 @@ namespace Plugins::IPBan
 	 */
 	void AdminCmd_ReloadBans(CCmds* cmds)
 	{
-		if (cmds->rights != RIGHT_SUPERADMIN)
-		{
-			cmds->Print("ERR No permission");
-			return;
-		}
-
 		ReloadLoginIdBans();
 		ReloadIPBans();
 		ReloadAuthenticatedAccounts();
@@ -244,59 +238,24 @@ namespace Plugins::IPBan
 	/** @ingroup IPBan
 	 * @brief Is called when an admin types ".authchar".
 	 */
-	void AdminCmd_AuthenticateChar(CCmds* cmds, const std::wstring& wscCharname)
+	void AdminCmd_AuthenticateChar(CCmds* cmds, const CharacterName& characterName)
 	{
-		if (cmds->rights != RIGHT_SUPERADMIN)
+		const auto acc = Hk::Client::GetAccountByCharName(characterName);
+		if (acc.has_error())
 		{
-			cmds->Print("ERR No permission");
+			cmds->PrintError(acc.error());
 			return;
 		}
 
-		st6::wstring str((ushort*)wscCharname.c_str());
-		const CAccount* acc = Players.FindAccountFromCharacterName(str);
-
-		if (!acc)
-			return;
-
-		if (std::wstring directory = Hk::Client::GetAccountDirName(acc);
+		if (std::wstring directory = Hk::Client::GetAccountDirName(acc.value());
 		    std::ranges::find(global->authenticatedAccounts.Accounts, directory) == global->authenticatedAccounts.Accounts.end())
 			global->authenticatedAccounts.Accounts.emplace_back(directory);
-
-		return;
 	}
 
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-	// ADMIN COMMAND PROCESSING
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-	/** @ingroup IPBan
-	 * @brief Is called when an admin types ".help".
-	 */
-	void CmdHelp_Callback(CCmds* classptr)
-	{
-		classptr->Print("authchar <charname>");
-		classptr->Print("reloadbans");
-	}
-
-	/** @ingroup IPBan
-	 * @brief Admin command callback. Compare the chat entry to see if it match a command
-	 */
-	bool ExecuteCommandString_Callback(CCmds* cmds, const std::wstring& cmd)
-	{
-		if (cmd == L"authchar")
-		{
-			global->returncode = ReturnCode::SkipAll;
-			AdminCmd_AuthenticateChar(cmds, cmds->ArgStr(1));
-			return true;
-		}
-		else if (cmd == L"reloadbans")
-		{
-			global->returncode = ReturnCode::SkipAll;
-			AdminCmd_ReloadBans(cmds);
-			return true;
-		}
-		return false;
-	}
+	const std::vector adminCommands = {
+	    AdminCommand(RIGHT_SUPERADMIN, L"authchar", L"<charname>", AdminCmd_AuthenticateChar),
+	    AdminCommand(RIGHT_SUPERADMIN, L"reloadbans", L"", AdminCmd_ReloadBans),
+	};
 } // namespace Plugins::IPBan
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -317,13 +276,12 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("IP Ban");
 	pi->shortName("ip_ban");
 	pi->mayUnload(true);
+	pi->adminCommands(&adminCommands);
 	pi->returnCode(&global->returncode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);
 	pi->versionMinor(PluginMinorVersion::VERSION_00);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 	pi->emplaceHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter);
-	pi->emplaceHook(HookedCall::FLHook__AdminCommand__Process, &ExecuteCommandString_Callback);
-	pi->emplaceHook(HookedCall::FLHook__AdminCommand__Help, &CmdHelp_Callback);
 	pi->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
 	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo);
 }

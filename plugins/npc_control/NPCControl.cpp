@@ -11,12 +11,12 @@
  *
  * @paragraph adminCmds Admin Commands
  * All commands are prefixed with '.' unless explicitly specified.
- * - aicreate [number] [name] - Creates X amount of the specified NPCs. The name for the NPC is configured in the json file.
+ * - aicreate <number> <name> - Creates X amount of the specified NPCs. The name for the NPC is configured in the json file.
  * - aidestroy - Destroys the targeted ship if it was spawned using this plugin. Otherwise, destroy all spawned ships.
- * - aicancel - Cancels the current command given to the npcs.
- * - aifollow [player] - Instructs all spawned ships to follow the targeted player, or the character specified in the command.
+ * - aicancel - Cancels the current command given to the targeted ship, or to all spawned ships.
+ * - aifollow [player] - Instructs the ship that this player targets, or else all spawned ships, to follow the player. Without a name, they follow you.
  * - aicome - Make the spawned ships fly to your position.
- * - aifleet [name] - Spawn a fleet of ships specified in the config file.
+ * - aifleet <name> - Spawn a fleet of ships specified in the config file.
  * - fleetlist - List available fleets to spawn.
  * - npclist - List available singular NPCs.
  *
@@ -398,14 +398,8 @@ namespace Plugins::NPCControl
 	/** @ingroup NPCControl
 	 * @brief Admin command to make NPCs
 	 */
-	void AdminCmdAIMake(CCmds* cmds, int amount, const std::wstring& NpcType)
+	void AdminCmdAIMake(CCmds* cmds, uint amount, const std::wstring& NpcType)
 	{
-		if (cmds->rights != RIGHT_SUPERADMIN)
-		{
-			cmds->Print("ERR No permission");
-			return;
-		}
-
 		if (!amount)
 			amount = 1;
 
@@ -415,19 +409,34 @@ namespace Plugins::NPCControl
 			return;
 		}
 
-		const auto ship = Hk::Player::GetShip(Hk::Client::GetClientIdFromCharName(cmds->GetAdminName()).value());
-		if (!ship.has_value())
+		const auto ship = Hk::Player::GetShip(cmds->GetAdminName());
+		if (ship.has_error())
+		{
+			cmds->PrintError(ship.error());
 			return;
+		}
 
-		SystemId system = Hk::Player::GetSystem(Hk::Client::GetClientIdFromCharName(cmds->GetAdminName()).value()).value();
+		SystemId system = Hk::Player::GetSystem(cmds->GetAdminName()).value();
 
 		auto [position, rotation] = Hk::Solar::GetLocation(ship.value(), IdType::Ship).value();
 
 		// Creation counter
-		for (int i = 0; i < amount; i++)
+		for (uint i = 0; i < amount; i++)
 		{
 			CreateNPC(NpcType, position, rotation, system, true);
 		}
+	}
+
+	/** @ingroup NPCControl
+	 * @brief The NPCs that an order is for: the one that this player targets, or all of them if the target is something else.
+	 */
+	std::vector<uint> GetNpcsToOrder(const std::wstring& characterName)
+	{
+		if (const auto target = Hk::Player::GetTarget(characterName);
+		    target.has_value() && std::ranges::find(global->spawnedNpcs, target.value()) != global->spawnedNpcs.end())
+			return {target.value()};
+
+		return global->spawnedNpcs;
 	}
 
 	/** @ingroup NPCControl
@@ -435,28 +444,8 @@ namespace Plugins::NPCControl
 	 */
 	void AdminCmdAIKill(CCmds* commands)
 	{
-		if (commands->rights != RIGHT_SUPERADMIN)
-		{
-			commands->Print("ERR No permission");
-			return;
-		}
-
-		// Destroy targeted ship
-		if (commands->IsPlayer())
-		{
-			if (auto const target = Hk::Player::GetTarget(commands->GetAdminName()); target.has_value())
-			{
-				if (const auto it = std::ranges::find(global->spawnedNpcs, target.value()); target.value() && it != global->spawnedNpcs.end())
-				{
-					pub::SpaceObj::Destroy(target.value(), DestroyType::FUSE);
-					commands->Print("OK");
-					return;
-				}
-			}
-		}
-
-		// Destroy all ships - Copy into new vector since the old one will be modified in ShipDestroy hook
-		for (std::vector<uint> tempSpawnedNpcs = global->spawnedNpcs; const auto& npc : tempSpawnedNpcs)
+		// GetNpcsToOrder returns a copy, because the ShipDestroy hook modifies the list.
+		for (const auto& npc : GetNpcsToOrder(commands->GetAdminName()))
 			pub::SpaceObj::Destroy(npc, DestroyType::FUSE);
 
 		commands->Print("OK");
@@ -467,33 +456,31 @@ namespace Plugins::NPCControl
 	 */
 	void AdminCmdAICome(CCmds* commands)
 	{
-		if (commands->rights != RIGHT_SUPERADMIN)
+		const auto ship = Hk::Player::GetShip(commands->GetAdminName());
+		if (ship.has_error())
 		{
-			commands->Print("ERR No permission");
+			commands->PrintError(ship.error());
 			return;
 		}
 
-		if (auto ship = Hk::Player::GetShip(Hk::Client::GetClientIdFromCharName(commands->GetAdminName()).value()); ship.has_value())
+		auto [pos, rot] = Hk::Solar::GetLocation(ship.value(), IdType::Ship).value();
+
+		for (const auto& npc : global->spawnedNpcs)
 		{
-			auto [pos, rot] = Hk::Solar::GetLocation(ship.value(), IdType::Ship).value();
+			pub::AI::DirectiveCancelOp cancelOP;
+			pub::AI::SubmitDirective(npc, &cancelOP);
 
-			for (const auto& npc : global->spawnedNpcs)
-			{
-				pub::AI::DirectiveCancelOp cancelOP;
-				pub::AI::SubmitDirective(npc, &cancelOP);
-
-				pub::AI::DirectiveGotoOp go;
-				go.iGotoType = 1;
-				go.vPos = pos;
-				go.vPos.x = pos.x + RandomFloatRange(0, 500);
-				go.vPos.y = pos.y + RandomFloatRange(0, 500);
-				go.vPos.z = pos.z + RandomFloatRange(0, 500);
-				go.fRange = 0;
-				pub::AI::SubmitDirective(npc, &go);
-			}
+			pub::AI::DirectiveGotoOp go;
+			go.iGotoType = 1;
+			go.vPos = pos;
+			go.vPos.x = pos.x + RandomFloatRange(0, 500);
+			go.vPos.y = pos.y + RandomFloatRange(0, 500);
+			go.vPos.z = pos.z + RandomFloatRange(0, 500);
+			go.fRange = 0;
+			pub::AI::SubmitDirective(npc, &go);
 		}
+
 		commands->Print("OK");
-		return;
 	}
 
 	void AiFollow(uint ship, uint npc)
@@ -509,52 +496,21 @@ namespace Plugins::NPCControl
 	/** @ingroup NPCControl
 	 * @brief Admin command to make AI follow target (or admin) until death
 	 */
-	void AdminCmdAIFollow(CCmds* commands, std::wstring characterName)
+	void AdminCmdAIFollow(CCmds* commands, const std::optional<CharacterName>& player)
 	{
-		if (commands->rights != RIGHT_SUPERADMIN)
+		// If no player specified follow the admin
+		const std::wstring characterName = player.value_or(CharacterName {commands->GetAdminName()});
+		const auto ship = Hk::Player::GetShip(characterName);
+		if (ship.has_error())
 		{
-			commands->Print("ERR No permission");
+			commands->PrintError(ship.error());
 			return;
 		}
 
-		// If no player specified follow the admin
-		uint client;
-		if (characterName == L"")
-		{
-			client = Hk::Client::GetClientIdFromCharName(commands->GetAdminName()).value();
-			characterName = commands->GetAdminName();
-		}
-		// Follow the player specified
-		else
-			client = Hk::Client::GetClientIdFromCharName(characterName).value();
+		for (const auto& npc : GetNpcsToOrder(characterName))
+			AiFollow(ship.value(), npc);
 
-		if (client == UINT_MAX)
-			commands->Print(std::format("{} is not online", wstos(characterName)));
-
-		else
-		{
-			const auto ship = Hk::Player::GetShip(client);
-			if (ship.has_value())
-			{
-				if (const auto target = Hk::Player::GetTarget(client); target.has_value())
-				{
-					if (const auto it = std::ranges::find(global->spawnedNpcs, target.value()); target.value() && it != global->spawnedNpcs.end())
-					{
-						AiFollow(ship.value(), target.value());
-					}
-					else
-					{
-						for (const auto& npc : global->spawnedNpcs)
-							AiFollow(ship.value(), npc);
-					}
-					commands->Print(std::format("Following {}", wstos(characterName)));
-				}
-			}
-			else
-			{
-				commands->Print(std::format("{} is not in space", wstos(characterName)));
-			}
-		}
+		commands->Print(std::format("Following {}", wstos(characterName)));
 	}
 
 	/** @ingroup NPCControl
@@ -562,30 +518,12 @@ namespace Plugins::NPCControl
 	 */
 	void AdminCmdAICancel(CCmds* commands)
 	{
-		if (commands->rights != RIGHT_SUPERADMIN)
+		for (const auto& npc : GetNpcsToOrder(commands->GetAdminName()))
 		{
-			commands->Print("ERR No permission");
-			return;
+			pub::AI::DirectiveCancelOp cancelOp;
+			pub::AI::SubmitDirective(npc, &cancelOp);
 		}
 
-		// Is the admin targeting an NPC?
-		if (const auto target = Hk::Player::GetTarget(commands->GetAdminName()); target.has_value())
-		{
-			if (const auto it = std::ranges::find(global->spawnedNpcs, target.value()); target.value() && it != global->spawnedNpcs.end())
-			{
-				pub::AI::DirectiveCancelOp cancelOp;
-				pub::AI::SubmitDirective(target.value(), &cancelOp);
-			}
-		}
-		// Cancel all NPC actions
-		else
-		{
-			for (const auto& npc : global->spawnedNpcs)
-			{
-				pub::AI::DirectiveCancelOp cancelOp;
-				pub::AI::SubmitDirective(npc, &cancelOp);
-			}
-		}
 		commands->Print("OK");
 	}
 
@@ -594,12 +532,6 @@ namespace Plugins::NPCControl
 	 */
 	void AdminCmdListNPCs(CCmds* commands)
 	{
-		if (commands->rights != RIGHT_SUPERADMIN)
-		{
-			commands->Print("ERR No permission");
-			return;
-		}
-
 		commands->Print(std::format("Available NPCs: {}", global->config->npcInfo.size()));
 
 		for (auto const& [name, npc] : global->config->npcInfo)
@@ -611,12 +543,6 @@ namespace Plugins::NPCControl
 	 */
 	void AdminCmdListNPCFleets(CCmds* cmds)
 	{
-		if (cmds->rights != RIGHT_SUPERADMIN)
-		{
-			cmds->Print("ERR No permission");
-			return;
-		}
-
 		cmds->Print(std::format("Available fleets: {}", global->config->fleetInfo.size()));
 
 		for (auto const& [name, npc] : global->config->fleetInfo)
@@ -628,15 +554,9 @@ namespace Plugins::NPCControl
 	 */
 	void AdminCmdAIFleet(CCmds* commands, const std::wstring& fleetName)
 	{
-		if (commands->rights != RIGHT_SUPERADMIN)
-		{
-			commands->Print("ERR No permission");
-			return;
-		}
-
 		if (const auto& iter = global->config->fleetInfo.find(fleetName); iter != global->config->fleetInfo.end())
 			for (auto const& [name, amount] : iter->second.member)
-				AdminCmdAIMake(commands, amount, name);
+				AdminCmdAIMake(commands, static_cast<uint>(std::max(amount, 1)), name);
 		else
 		{
 			commands->Print("ERR Wrong Fleet name");
@@ -644,52 +564,16 @@ namespace Plugins::NPCControl
 		}
 	}
 
-	/** @ingroup NPCControl
-	 * @brief Lists the admin commands of this plugin when an admin uses the help command.
-	 */
-	void CmdHelp(CCmds* cmds)
-	{
-		cmds->Print("aicreate <count> <npc name>");
-		cmds->Print("aidestroy");
-		cmds->Print("aicancel");
-		cmds->Print("aifollow <charname>");
-		cmds->Print("aicome");
-		cmds->Print("aifleet <fleet name>");
-		cmds->Print("fleetlist");
-		cmds->Print("npclist");
-	}
-
-	/** @ingroup NPCControl
-	 * @brief Admin command processing
-	 */
-	bool ExecuteCommandString(CCmds* commands, const std::wstring& cmd)
-	{
-		global->returnCode = ReturnCode::SkipAll;
-
-		if (cmd == L"aicreate")
-			AdminCmdAIMake(commands, commands->ArgInt(1), commands->ArgStr(2));
-		else if (cmd == L"aidestroy")
-			AdminCmdAIKill(commands);
-		else if (cmd == L"aicancel")
-			AdminCmdAICancel(commands);
-		else if (cmd == L"aifollow")
-			AdminCmdAIFollow(commands, commands->ArgCharname(1));
-		else if (cmd == L"aicome")
-			AdminCmdAICome(commands);
-		else if (cmd == L"aifleet")
-			AdminCmdAIFleet(commands, commands->ArgStr(1));
-		else if (cmd == L"fleetlist")
-			AdminCmdListNPCFleets(commands);
-		else if (cmd == L"npclist")
-			AdminCmdListNPCs(commands);
-		else
-		{
-			global->returnCode = ReturnCode::Default;
-			return false;
-		}
-
-		return true;
-	}
+	const std::vector adminCommands = {
+	    AdminCommand(RIGHT_SUPERADMIN, L"aicreate", L"<count> <npc name>", AdminCmdAIMake),
+	    AdminCommand(RIGHT_SUPERADMIN, L"aidestroy", L"", AdminCmdAIKill),
+	    AdminCommand(RIGHT_SUPERADMIN, L"aicancel", L"", AdminCmdAICancel),
+	    AdminCommand(RIGHT_SUPERADMIN, L"aifollow", L"[charname]", AdminCmdAIFollow),
+	    AdminCommand(RIGHT_SUPERADMIN, L"aicome", L"", AdminCmdAICome),
+	    AdminCommand(RIGHT_SUPERADMIN, L"aifleet", L"<fleet name>", AdminCmdAIFleet),
+	    AdminCommand(RIGHT_SUPERADMIN, L"fleetlist", L"", AdminCmdListNPCFleets),
+	    AdminCommand(RIGHT_SUPERADMIN, L"npclist", L"", AdminCmdListNPCs),
+	};
 
 	NpcCommunicator::NpcCommunicator(const std::string& plug) : PluginCommunicator(plug)
 	{
@@ -711,12 +595,11 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name(NpcCommunicator::pluginName);
 	pi->shortName("npc_control");
 	pi->mayUnload(true);
+	pi->adminCommands(&adminCommands);
 	pi->returnCode(&global->returnCode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);
 	pi->versionMinor(PluginMinorVersion::VERSION_00);
 	pi->emplaceHook(HookedCall::IServerImpl__Startup, &AfterStartup, HookStep::After);
-	pi->emplaceHook(HookedCall::FLHook__AdminCommand__Process, &ExecuteCommandString);
-	pi->emplaceHook(HookedCall::FLHook__AdminCommand__Help, &CmdHelp);
 	pi->emplaceHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
 
 	// Register IPC

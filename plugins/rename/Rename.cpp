@@ -15,7 +15,11 @@
  * movechar <name> <code> - moves the selected character onto the account of currently logged-in character.
  *
  * @paragraph adminCmds Admin Commands
- * None
+ * All commands are prefixed with '.' unless explicitly specified.
+ * - setaccmovecode <charname> <code> - sets the move code of all characters on the account of this character, "none" clears it
+ * - showtags - lists all tags with their passwords
+ * - addtag <tag> <master password> <description> - registers a tag
+ * - droptag <tag> - deregisters a tag
  *
  * @paragraph configuration Configuration
  * @code
@@ -118,21 +122,11 @@ namespace Plugins::Rename
 		}
 	}
 
-	void UserCmd_MakeTag(ClientId& client, const std::wstring& param)
+	void UserCmd_MakeTag(ClientId client, const std::wstring& tag, const std::wstring& pass, const Text& description)
 	{
 		if (!global->config->enableTagProtection)
 		{
 			PrintUserCmdText(client, L"Command disabled");
-			return;
-		}
-
-		const std::wstring usage = L"Usage: /maketag <tag> <master password> <description>";
-		// Indicate an error if the command does not appear to be formatted
-		// correctly and stop processing but tell FLHook that we processed the command.
-		if (param.empty())
-		{
-			PrintUserCmdText(client, L"ERR Invalid parameters");
-			PrintUserCmdText(client, usage);
 			return;
 		}
 
@@ -142,28 +136,9 @@ namespace Plugins::Rename
 			return;
 		}
 
-		std::wstring tag = GetParam(param, ' ', 0);
-		std::wstring pass = GetParam(param, ' ', 1);
-		std::wstring description = GetParamToEnd(param, ' ', 2);
-
 		if (tag.size() < MinCharacterNameLength)
 		{
 			PrintUserCmdText(client, L"ERR Tag too short");
-			PrintUserCmdText(client, usage);
-			return;
-		}
-
-		if (pass.empty())
-		{
-			PrintUserCmdText(client, L"ERR Password not set");
-			PrintUserCmdText(client, usage);
-			return;
-		}
-
-		if (description.empty())
-		{
-			PrintUserCmdText(client, L"ERR Description not set");
-			PrintUserCmdText(client, usage);
 			return;
 		}
 
@@ -204,7 +179,7 @@ namespace Plugins::Rename
 		SaveSettings();
 	}
 
-	void UserCmd_DropTag(ClientId& client, const std::wstring& param)
+	void UserCmd_DropTag(ClientId client, const std::wstring& tag, const std::wstring& pass)
 	{
 		if (!global->config->enableTagProtection)
 		{
@@ -212,19 +187,7 @@ namespace Plugins::Rename
 			return;
 		}
 
-		// Indicate an error if the command does not appear to be formatted
-		// correctly and stop processing but tell FLHook that we processed the
-		// command.
-		if (param.empty())
-		{
-			PrintUserCmdText(client, L"ERR Invalid parameters");
-			PrintUserCmdText(client, L"Usage: /droptag <tag> <master password>");
-			return;
-		}
-
 		std::wstring charname = (const wchar_t*)Players.GetActiveCharacterName(client);
-		std::wstring tag = GetParam(param, ' ', 0);
-		std::wstring pass = GetParam(param, ' ', 1);
 
 		// If this tag is in use then reject the request.
 		if (const auto& data = global->tagList.FindTag(tag); data != global->tagList.tags.end() && pass == data->masterPassword)
@@ -243,23 +206,10 @@ namespace Plugins::Rename
 	}
 
 	// Make tag password
-	void UserCmd_SetTagPass(ClientId& client, const std::wstring& param)
+	void UserCmd_SetTagPass(ClientId client, const std::wstring& tag, const std::wstring& masterPassword, const std::wstring& renamePassword)
 	{
 		if (global->config->enableTagProtection)
 		{
-			// Indicate an error if the command does not appear to be formatted
-			// correctly and stop processing but tell FLHook that we processed the command.
-			if (param.empty())
-			{
-				PrintUserCmdText(client, L"ERR Invalid parameters");
-				PrintUserCmdText(client, L"Usage: /settagpass <tag> <master password> <rename password>");
-				return;
-			}
-
-			const std::wstring tag = GetParam(param, ' ', 0);
-			const std::wstring masterPassword = GetParam(param, ' ', 1);
-			const std::wstring renamePassword = GetParam(param, ' ', 2);
-
 			// If this tag is in use then reject the request.
 			if (const auto& data = global->tagList.FindTag(tag); data != global->tagList.tags.end() && masterPassword == data->masterPassword)
 			{
@@ -403,21 +353,11 @@ namespace Plugins::Rename
 
 	const std::vector<Timer> timers = {{RenameTimer, 5}};
 
-	void UserCmd_Rename(ClientId& client, const std::wstring& param)
+	void UserCmd_Rename(ClientId client, const std::wstring& newCharName, const std::optional<std::wstring>& password)
 	{
 		if (!global->config->enableRename)
 		{
 			PrintUserCmdText(client, L"Command disabled");
-			return;
-		}
-
-		// Indicate an error if the command does not appear to be formatted
-		// correctly and stop processing but tell FLHook that we processed the
-		// command.
-		if (param.empty())
-		{
-			PrintUserCmdText(client, L"ERR Invalid parameters");
-			PrintUserCmdText(client, L"Usage: /renameme <charname> [password]");
 			return;
 		}
 
@@ -427,10 +367,8 @@ namespace Plugins::Rename
 			return;
 		}
 
-		// If the new name contains spaces then flag this as an
-		// error.
-		std::wstring newCharName = Trim(GetParam(param, L' ', 0));
-		if (newCharName.find(L" ") != -1)
+		// Without protected tags there are no passwords, so what looks like one is the rest of a name with spaces.
+		if (password && !global->config->enableTagProtection)
 		{
 			PrintUserCmdText(client, L"ERR Space characters not allowed in name");
 			return;
@@ -456,18 +394,16 @@ namespace Plugins::Rename
 
 		if (global->config->enableTagProtection)
 		{
-			std::wstring password = Trim(GetParam(param, L' ', 1));
-
 			for (const auto& i : global->tagList.tags)
 			{
 				if (newCharName.find(i.tag) == 0 && !i.renamePassword.empty())
 				{
-					if (!password.length())
+					if (!password)
 					{
 						PrintUserCmdText(client, L"ERR Name starts with an owned tag. Password is required.");
 						return;
 					}
-					else if (password != i.masterPassword && password != i.renamePassword)
+					else if (*password != i.masterPassword && *password != i.renamePassword)
 					{
 						PrintUserCmdText(client, L"ERR Name starts with an owned tag. Password is wrong.");
 						return;
@@ -547,18 +483,11 @@ namespace Plugins::Rename
 	}
 
 	/** Process a set the move char code command */
-	void UserCmd_SetMoveCharCode(ClientId& client, const std::wstring& param)
+	void UserCmd_SetMoveCharCode(ClientId client, const std::wstring& code)
 	{
 		if (!global->config->enableMoveChar)
 		{
 			PrintUserCmdText(client, L"Command disabled");
-			return;
-		}
-
-		if (param.empty())
-		{
-			PrintUserCmdText(client, L"ERR Invalid parameters");
-			PrintUserCmdText(client, L"Usage: /setmovecode <code>");
 			return;
 		}
 
@@ -570,7 +499,7 @@ namespace Plugins::Rename
 			return;
 		}
 
-		if (std::wstring code = Trim(GetParam(param, L' ', 0)); code == L"none")
+		if (code == L"none")
 		{
 			IniWriteW(scFile, "Settings", "Code", L"");
 			PrintUserCmdText(client, L"OK Movechar code cleared");
@@ -603,21 +532,11 @@ namespace Plugins::Rename
 	/**
 	 Move a character from a remote account into this one.
 	*/
-	void UserCmd_MoveChar(ClientId& client, const std::wstring& param)
+	void UserCmd_MoveChar(ClientId client, const std::wstring& movingCharName, const std::wstring& code)
 	{
 		if (!global->config->enableMoveChar)
 		{
 			PrintUserCmdText(client, L"Command disabled");
-			return;
-		}
-
-		// Indicate an error if the command does not appear to be formatted
-		// correctly and stop processing but tell FLHook that we processed the
-		// command.
-		if (param.empty())
-		{
-			PrintUserCmdText(client, L"ERR Invalid parameters");
-			PrintUserCmdText(client, L"Usage: /movechar <charname> <code>");
 			return;
 		}
 
@@ -628,7 +547,6 @@ namespace Plugins::Rename
 		}
 
 		// Get the target account directory.
-		std::wstring movingCharName = Trim(GetParam(param, L' ', 0));
 		std::string scFile = GetUserFilePath(movingCharName, "-movechar.ini");
 		if (scFile.empty())
 		{
@@ -637,7 +555,6 @@ namespace Plugins::Rename
 		}
 
 		// Check the move char code. Without one, the owner has not allowed anyone to move the character.
-		std::wstring code = Trim(GetParam(param, L' ', 1));
 		if (std::wstring targetCode = IniGetWS(scFile, "Settings", "Code", L""); targetCode.empty() || targetCode != code)
 		{
 			PrintUserCmdText(client, L"ERR Move character access denied");
@@ -720,29 +637,17 @@ namespace Plugins::Rename
 	}
 
 	/// Set the move char code for all characters in the account
-	void AdminCmd_SetAccMoveCode(CCmds* cmds, const std::wstring& charname, const std::wstring& code)
+	void AdminCmd_SetAccMoveCode(CCmds* cmds, const CharacterName& charname, const std::wstring& code)
 	{
 		// Don't indicate an error if moving is disabled.
 		if (!global->config->enableMoveChar)
 			return;
-
-		if (cmds->rights != RIGHT_SUPERADMIN)
-		{
-			cmds->Print("ERR No permission");
-			return;
-		}
 
 		const auto acc = Hk::Client::GetAccountByCharName(charname);
 
 		if (acc.has_error())
 		{
 			cmds->Print("ERR Charname not found");
-			return;
-		}
-
-		if (code.length() == 0)
-		{
-			cmds->Print("ERR Code too small, set to none to clear.");
 			return;
 		}
 
@@ -781,15 +686,9 @@ namespace Plugins::Rename
 		cmds->Print("OK");
 	}
 
-	/// Set the move char code for all characters in the account
+	/// List all tags, with their passwords
 	void AdminCmd_ShowTags(CCmds* cmds)
 	{
-		if (cmds->rights != RIGHT_SUPERADMIN)
-		{
-			cmds->Print("ERR No permission");
-			return;
-		}
-
 		const auto curr_time = Hk::Time::GetUnixSeconds();
 		for (const auto& tag : global->tagList.tags)
 		{
@@ -805,29 +704,11 @@ namespace Plugins::Rename
 		cmds->Print("OK");
 	}
 
-	void AdminCmd_AddTag(CCmds* cmds, const std::wstring& tag, const std::wstring& password, [[maybe_unused]] const std::wstring& description)
+	void AdminCmd_AddTag(CCmds* cmds, const std::wstring& tag, const std::wstring& password, const Text& description)
 	{
-		if (cmds->rights != RIGHT_SUPERADMIN)
-		{
-			cmds->Print("ERR No permission");
-			return;
-		}
-
 		if (tag.size() < 3)
 		{
 			cmds->Print("ERR Tag too short");
-			return;
-		}
-
-		if (password.empty())
-		{
-			cmds->Print("ERR Password not set");
-			return;
-		}
-
-		if (description.empty())
-		{
-			cmds->Print("ERR Description not set");
 			return;
 		}
 
@@ -851,12 +732,6 @@ namespace Plugins::Rename
 
 	void AdminCmd_DropTag(CCmds* cmds, const std::wstring& tag)
 	{
-		if (cmds->rights != RIGHT_SUPERADMIN)
-		{
-			cmds->Print("ERR No permission");
-			return;
-		}
-
 		if (global->tagList.FindTag(tag) != global->tagList.tags.end())
 		{
 			auto [first, last] = std::ranges::remove_if(global->tagList.tags, [&tag](const TagData& tg) { return tg.tag == tag; });
@@ -874,56 +749,26 @@ namespace Plugins::Rename
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	// Client command processing
-	const std::vector commands = {{
-	    CreateUserCommand(L"/maketag", L"<tag> <master password> <description>", UserCmd_MakeTag,
+	const std::vector commands = {
+	    PlayerCommand(L"/maketag", L"<tag> <master password> <description>", UserCmd_MakeTag,
 	        L"Creates a faction tag and prevents others from creating said tag without a password."),
-	    CreateUserCommand(L"/droptag", L"<tag> <master password>", UserCmd_DropTag, L"Deletes a faction tag"),
-	    CreateUserCommand(L"/tagpass", L"<tag> <master password> <rename password>", UserCmd_SetTagPass,
+	    PlayerCommand(L"/droptag", L"<tag> <master password>", UserCmd_DropTag, L"Deletes a faction tag"),
+	    PlayerCommand(L"/tagpass", L"<tag> <master password> <rename password>", UserCmd_SetTagPass,
 	        L"Set the passwords. Master is to manage the tag. Rename is the password to give to people who you wish to use the tag with the /rename command."),
-	    CreateUserCommand(L"/rename", L"<charname> [password]", UserCmd_Rename, L"Renames the current character"),
-	    CreateUserCommand(L"/movechar", L"<charname> <code>", UserCmd_MoveChar, L"Move a character from a remote account into this one"),
-	    CreateUserCommand(
-	        L"/movecode", L"<code>", UserCmd_SetMoveCharCode, L"Set the password for this account if you wish to move it's characters to another account"),
-	}};
+	    PlayerCommand(L"/rename", L"<charname> [password]", UserCmd_Rename, L"Renames the current character"),
+	    PlayerCommand(L"/movechar", L"<charname> <code>", UserCmd_MoveChar, L"Move a character from a remote account into this one"),
+	    PlayerCommand(L"/movecode", L"<code>", UserCmd_SetMoveCharCode,
+	        L"Set the code that is needed to move this character to another account. The code \"none\" stops anyone from moving it."),
+	};
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	/** Admin help command callback */
-	void CmdHelp(CCmds* classptr)
-	{
-		classptr->Print("setaccmovecode <charname> <code>");
-		classptr->Print("showtags");
-		classptr->Print("addtag <tag> <master password> <description>");
-		classptr->Print("droptag <tag>");
-	}
-
-	bool ExecuteCommandString(CCmds* cmds, const std::wstring& cmd)
-	{
-		if (cmd == L"setaccmovecode")
-		{
-			global->returnCode = ReturnCode::SkipAll;
-			AdminCmd_SetAccMoveCode(cmds, cmds->ArgCharname(1), cmds->ArgStr(2));
-			return true;
-		}
-		if (cmd == L"showtags")
-		{
-			global->returnCode = ReturnCode::SkipAll;
-			AdminCmd_ShowTags(cmds);
-			return true;
-		}
-		if (cmd == L"addtag")
-		{
-			global->returnCode = ReturnCode::SkipAll;
-			AdminCmd_AddTag(cmds, cmds->ArgStr(1), cmds->ArgStr(2), cmds->ArgStrToEnd(3));
-			return true;
-		}
-		if (cmd == L"droptag")
-		{
-			global->returnCode = ReturnCode::SkipAll;
-			AdminCmd_DropTag(cmds, cmds->ArgStr(1));
-		}
-		return true;
-	}
+	const std::vector adminCommands = {
+	    AdminCommand(RIGHT_SUPERADMIN, L"setaccmovecode", L"<charname> <code>", AdminCmd_SetAccMoveCode),
+	    AdminCommand(RIGHT_SUPERADMIN, L"showtags", L"", AdminCmd_ShowTags),
+	    AdminCommand(RIGHT_SUPERADMIN, L"addtag", L"<tag> <master password> <description>", AdminCmd_AddTag),
+	    AdminCommand(RIGHT_SUPERADMIN, L"droptag", L"<tag>", AdminCmd_DropTag),
+	};
 
 	std::vector<TagData>::iterator TagList::FindTag(const std::wstring& tag)
 	{
@@ -957,6 +802,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->shortName("rename");
 	pi->mayUnload(true);
 	pi->commands(&commands);
+	pi->adminCommands(&adminCommands);
 	pi->timers(&timers);
 	pi->returnCode(&global->returnCode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);
@@ -965,6 +811,4 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->emplaceHook(HookedCall::IServerImpl__CreateNewCharacter, &CreateNewCharacter);
 	pi->emplaceHook(HookedCall::IServerImpl__DestroyCharacter, &DeleteCharacter);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	pi->emplaceHook(HookedCall::FLHook__AdminCommand__Process, &ExecuteCommandString);
-	pi->emplaceHook(HookedCall::FLHook__AdminCommand__Help, &CmdHelp);
 }

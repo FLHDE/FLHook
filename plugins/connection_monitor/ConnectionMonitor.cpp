@@ -28,12 +28,6 @@
 #include "ConnectionMonitor.h"
 #include "Features/TempBan.hpp"
 
-#define PRINT_ERROR()                                                        \
-	{                                                                        \
-		for (uint i = 0; (i < sizeof(wscError) / sizeof(std::wstring)); i++) \
-			PrintUserCmdText(client, wscError[i]);                           \
-		return;                                                              \
-	}
 #define PRINT_OK() PrintUserCmdText(client, L"OK");
 #define PRINT_DISABLED() PrintUserCmdText(client, L"Command disabled");
 
@@ -308,7 +302,7 @@ namespace Plugins::ConnectionMonitor
 	/** @ingroup ConnectionMonitor
 	 * @brief Gets called when the player types /ping
 	 */
-	void UserCmdPing(ClientId& client, [[maybe_unused]] const std::wstring& param)
+	void UserCmdPing(ClientId client)
 	{
 		if (!global->config->allowPing)
 		{
@@ -391,9 +385,9 @@ namespace Plugins::ConnectionMonitor
 		PrintUserCmdText(client, response);
 	}
 
-	const std::vector commands = {{
-	    CreateUserCommand(L"/ping", L"", UserCmdPing, L"Gets the ping of your current target, if you have no player as a target it will return your ping."),
-	}};
+	const std::vector commands = {
+	    PlayerCommand(L"/ping", L"", UserCmdPing, L"Gets the ping of your current target, if you have no player as a target it will return your ping."),
+	};
 
 	/** @ingroup ConnectionMonitor
 	 * @brief Receive Exception from inter-plugin communication.
@@ -418,81 +412,70 @@ namespace Plugins::ConnectionMonitor
 	}
 
 	/** @ingroup ConnectionMonitor
-	 * @brief Lists the admin commands of this plugin when an admin uses the help command.
+	 * @brief Admin command to get the connection stats of all players
 	 */
-	void CmdHelp(CCmds* cmds)
+	void AdminCmdGetStats(CCmds* admin)
 	{
-		cmds->Print("getstats");
+		struct PlayerData* playerData = nullptr;
+		while ((playerData = Players.traverse_active(playerData)))
+		{
+			ClientId client = playerData->iOnlineId;
+			if (Hk::Client::IsInCharSelectMenu(client))
+				continue;
+
+			CDPClientProxy* cdpClient = clientProxyArray[client - 1];
+			if (!cdpClient)
+				continue;
+
+			auto& con = global->connections[client];
+
+			auto saturation = static_cast<int>(cdpClient->GetLinkSaturation() * 100);
+			int txqueue = cdpClient->GetSendQSize();
+			admin->Print(wstos(std::format(L"charname={} clientid={} loss={} lag={} pingfluct={} saturation={} txqueue={}\n",
+			    Hk::Client::GetCharacterNameByID(client).value(),
+			    client,
+			    con.averageLoss,
+			    con.lags,
+			    con.pingFluctuation,
+			    saturation,
+			    txqueue)));
+		}
+		admin->Print("OK");
 	}
 
+	const std::vector adminCommands = {
+	    AdminCommand(RIGHT_OTHER, L"getstats", L"", AdminCmdGetStats),
+	};
+
 	/** @ingroup ConnectionMonitor
-	 * @brief Process admin commands.
+	 * @brief Hook on admin commands. Lets the kick command of FLHook also log out players whose connection hangs.
 	 */
-	bool ExecuteCommandString(CCmds* classptr, const std::wstring& command)
+	bool ExecuteCommandString(CCmds* admin, const std::wstring& command)
 	{
-		if (command == L"getstats")
+		if (command != L"kick")
+			return false;
+
+		// The default behaviour tells the admin that they do not have permission.
+		if (!(admin->rights & RIGHT_KICKBAN))
+			return false;
+
+		// Find by charname. If this fails, fall through to default behaviour.
+		const auto acc = Hk::Client::GetAccountByCharName(admin->ArgCharname(1));
+		if (acc.has_error())
+			return false;
+
+		// Logout.
+		global->returncode = ReturnCode::SkipAll;
+		acc.value()->ForceLogout();
+		admin->Print("OK");
+
+		// If the client is still active then force the disconnect.
+		if (const auto client = Hk::Client::GetClientIdFromAccount(acc.value()); client.has_value())
 		{
-			if (!(classptr->rights & RIGHT_OTHER))
-			{
-				classptr->Print("ERR No permission");
-				global->returncode = ReturnCode::SkipAll;
-				return true;
-			}
-
-			struct PlayerData* playerData = nullptr;
-			while ((playerData = Players.traverse_active(playerData)))
-			{
-				ClientId client = playerData->iOnlineId;
-				if (Hk::Client::IsInCharSelectMenu(client))
-					continue;
-
-				CDPClientProxy* cdpClient = clientProxyArray[client - 1];
-				if (!cdpClient)
-					continue;
-
-				auto& con = global->connections[client];
-
-				auto saturation = static_cast<int>(cdpClient->GetLinkSaturation() * 100);
-				int txqueue = cdpClient->GetSendQSize();
-				classptr->Print(wstos(std::format(L"charname={} clientid={} loss={} lag={} pingfluct={} saturation={} txqueue={}\n",
-				    Hk::Client::GetCharacterNameByID(client).value(),
-				    client,
-				    con.averageLoss,
-				    con.lags,
-				    con.pingFluctuation,
-				    saturation,
-				    txqueue)));
-			}
-			classptr->Print("OK");
-			global->returncode = ReturnCode::SkipAll;
-			return true;
+			admin->Print(std::format("Forcing logout on client={}", client.value()));
+			Players.logout(client.value());
 		}
-		else if (command == L"kick")
-		{
-			// The default behaviour tells the admin that they do not have permission.
-			if (!(classptr->rights & RIGHT_KICKBAN))
-				return false;
-
-			// Find by charname. If this fails, fall through to default behaviour.
-			const auto acc = Hk::Client::GetAccountByCharName(classptr->ArgCharname(1));
-			if (acc.has_error())
-				return false;
-
-			// Logout.
-			global->returncode = ReturnCode::SkipAll;
-			acc.value()->ForceLogout();
-			classptr->Print("OK");
-
-			// If the client is still active then force the disconnect.
-			if (const auto client = Hk::Client::GetClientIdFromAccount(acc.value()); client.has_value())
-			{
-				classptr->Print(std::format("Forcing logout on client={}", client.value()));
-				Players.logout(client.value());
-			}
-			return true;
-		}
-
-		return false;
+		return true;
 	}
 
 	/** @ingroup ConnectionMonitor
@@ -537,6 +520,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->shortName("connection_monitor");
 	pi->mayUnload(true);
 	pi->commands(&commands);
+	pi->adminCommands(&adminCommands);
 	pi->timers(&timers);
 	pi->returnCode(&global->returncode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);
@@ -547,7 +531,6 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->emplaceHook(HookedCall::IServerImpl__SPObjUpdate, &SPObjUpdate);
 	pi->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
 	pi->emplaceHook(HookedCall::FLHook__AdminCommand__Process, &ExecuteCommandString);
-	pi->emplaceHook(HookedCall::FLHook__AdminCommand__Help, &CmdHelp);
 
 	// Register plugin for IPC
 	global->communicator = new ConnectionMonitorCommunicator(ConnectionMonitorCommunicator::pluginName);
