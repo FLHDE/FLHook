@@ -32,19 +32,15 @@ namespace IEngineHook
 	extern FARPROC g_OldDisconnectPacketSent;
 	void Naked__DisconnectPacketSent();
 
-	// Engine.cpp
-	extern FARPROC g_OldInitCShip;
-	extern FARPROC g_OldDestroyCShip;
+	// Docking.cpp
 	extern FARPROC g_OldLaunchPosition;
-	extern FARPROC g_OldLoadReputationFromCharacterFile;
-	void Naked__CShip__Init();
-	void Naked__CShip__Destroy();
-	void Naked__LaunchPosition();
-	void Naked__LoadReputationFromCharacterFile();
-	void __cdecl UpdateTime(double interval);
-	void __stdcall ElapseTime(float interval);
 	int __cdecl DockCall(const uint& shipId, const uint& spaceId, int dockPortIndex, DOCK_HOST_RESPONSE response);
+	void Naked__LaunchPosition();
+
+	// Reputation.cpp
+	extern FARPROC g_OldLoadReputationFromCharacterFile;
 	int __cdecl FreeReputationVibe(int const& p1);
+	void Naked__LoadReputationFromCharacterFile();
 
 	// SaveFolder.cpp
 	void FindSaveFolder();
@@ -56,4 +52,14 @@ namespace IEngineHook
 	// SendComm.cpp
 	extern FunctionDetour<decltype(&pub::SpaceObj::SendComm)> sendCommDetour;
 	int SendComm(uint fromShipId, uint toShipId, uint voiceId, const Costume* costume, uint infocardId, uint* a5, int a6, uint infocardId2, float a8, bool a9);
+
+	// Ship.cpp
+	extern FARPROC g_OldInitCShip;
+	extern FARPROC g_OldDestroyCShip;
+	void Naked__CShip__Init();
+	void Naked__CShip__Destroy();
+
+	// Time.cpp
+	void __cdecl UpdateTime(double interval);
+	void __stdcall ElapseTime(float interval);
 } // namespace IEngineHook

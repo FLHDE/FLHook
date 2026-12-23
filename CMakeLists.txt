@@ -115,10 +115,13 @@ add_library(FLHook SHARED
 	source/Hooks/Engine/Damage.cpp
 	source/Hooks/Engine/Death.cpp
 	source/Hooks/Engine/Disconnect.cpp
-	source/Hooks/Engine/Engine.cpp
+	source/Hooks/Engine/Docking.cpp
+	source/Hooks/Engine/Reputation.cpp
 	source/Hooks/Engine/SaveFolder.cpp
 	source/Hooks/Engine/SendChat.cpp
 	source/Hooks/Engine/SendComm.cpp
+	source/Hooks/Engine/Ship.cpp
+	source/Hooks/Engine/Time.cpp
 	source/Hooks/Install.cpp
 	source/Hooks/PatchList.cpp
 	source/Hooks/Server/Character.cpp
