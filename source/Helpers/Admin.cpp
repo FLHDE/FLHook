@@ -1,7 +1,5 @@
 #include "Global.hpp"
 
-bool g_bNPCDisabled;
-
 namespace Hk::Admin
 {
 	std::wstring GetPlayerIP(ClientId client)
@@ -225,7 +223,7 @@ some_error:
 		WriteProcMem(pAddress, &szJump, 1);
 		pAddress = CONTENT_ADDR(ADDR_DISABLENPCSPAWNS2);
 		WriteProcMem(pAddress, &szCmp, 1);
-		g_bNPCDisabled = bDisable;
+		CoreGlobals::i()->disableNpcs = bDisable;
 		return {};
 	}
 
