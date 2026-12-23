@@ -30,10 +30,8 @@ int IniGetI(const std::string& scFile, const std::string& scApp, const std::stri
 float IniGetF(const std::string& scFile, const std::string& scApp, const std::string& scKey, float fDefault)
 {
 	char szRet[2048 * 2];
-	char szDefault[16];
-	sprintf_s(szDefault, "%f", fDefault);
-	GetPrivateProfileString(scApp.c_str(), scKey.c_str(), szDefault, szRet, sizeof(szRet), scFile.c_str());
-	return (float)atof(szRet);
+	GetPrivateProfileString(scApp.c_str(), scKey.c_str(), std::to_string(fDefault).c_str(), szRet, sizeof(szRet), scFile.c_str());
+	return std::strtof(szRet, nullptr);
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////

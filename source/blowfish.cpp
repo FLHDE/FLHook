@@ -54,6 +54,7 @@ have time to provide unpaid support for everyone who uses this code.
 
                                              -- Paul Kocher
 */
+// NOLINTBEGIN: this is not our code, so clang-tidy should leave it alone
 
 #include "Tools/Typedefs.hpp"
 
@@ -353,3 +354,4 @@ void Blowfish_Init(BLOWFISH_CTX* ctx, unsigned char* key, int keyLen)
 		}
 	}
 }
+// NOLINTEND

@@ -91,7 +91,8 @@ cpp::result<std::wstring, Error> PluginManager::unload(const std::string& name)
 	if (pluginIterator == end())
 		return cpp::fail(Error::PluginNotFound);
 
-	const auto plugin = *pluginIterator;
+	// Still needed after erase()
+	const auto plugin = *pluginIterator; // NOLINT(performance-unnecessary-copy-initialization)
 
 	if (!plugin->mayUnload)
 	{

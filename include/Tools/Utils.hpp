@@ -161,8 +161,8 @@ TString ExpandEnvironmentVariables(const TString& input)
 	return ret;
 }
 
-template<typename TStr, typename TChar>
-inline TStr GetParam(const TStr& line, TChar splitChar, uint pos)
+template<typename TStr>
+inline TStr GetParam(const TStr& line, typename TStr::value_type splitChar, uint pos)
     requires StringRestriction<TStr>
 {
 	uint i = 0;
@@ -186,8 +186,8 @@ inline TStr GetParam(const TStr& line, TChar splitChar, uint pos)
 	return result;
 }
 
-template<typename TString, typename TChar>
-TString GetParamToEnd(const TString& line, TChar splitChar, uint pos)
+template<typename TString>
+TString GetParamToEnd(const TString& line, typename TString::value_type splitChar, uint pos)
     requires StringRestriction<TString>
 {
 	for (uint i = 0, j = 0; (i <= pos) && (j < line.length()); j++)

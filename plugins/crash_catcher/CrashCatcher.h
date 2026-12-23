@@ -40,5 +40,3 @@ namespace Plugins::CrashCatcher
 		AddExceptionInfoLog();                                 \
 	};
 } // namespace Plugins::CrashCatcher
-
-IMPORT struct CObject* __cdecl GetRoot(struct CObject const*);

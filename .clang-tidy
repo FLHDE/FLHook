@@ -1,0 +1,42 @@
+# Checks that find likely bugs and needless code. The readme has the command that runs them on the whole project.
+# Left out are checks that mostly report what has to be done to change the memory of another program,
+# and checks for things that are common and harmless here, such as the conversion of the size of a list to int.
+# clang-analyzer-* finds bugs across several functions, but needs minutes for some files. Add it here to run it once in a while.
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-assignment-in-if-condition,
+  -bugprone-bitwise-pointer-cast,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-exception-escape,
+  -bugprone-macro-parentheses,
+  -bugprone-multi-level-implicit-pointer-conversion,
+  -bugprone-narrowing-conversions,
+  -bugprone-raw-memory-call-on-non-trivial-type,
+  -bugprone-reserved-identifier,
+  -bugprone-throwing-static-initialization,
+  -bugprone-undefined-memory-manipulation,
+  cppcoreguidelines-init-variables,
+  cppcoreguidelines-pro-type-member-init,
+  cppcoreguidelines-slicing,
+  misc-redundant-expression,
+  misc-throw-by-value-catch-by-reference,
+  misc-unused-*,
+  performance-*,
+  -performance-enum-size,
+  -performance-no-int-to-ptr,
+  readability-container-size-empty,
+  readability-delete-null-pointer,
+  readability-duplicate-include,
+  readability-misleading-indentation,
+  readability-redundant-*,
+  readability-simplify-*
+
+# Everything of this project except the declarations of the game in include/FLCore
+HeaderFilterRegex: '[/\\](source|plugins|include[/\\](Tools|Features|FLHook|plugin)).*'
+
+CheckOptions:
+  readability-simplify-boolean-expr.SimplifyDeMorgan: false
+
+# Freelancer is a 32-bit program. The compiler of Microsoft already shows the usual warnings.
+ExtraArgs: ['--target=i686-pc-windows-msvc', '-Wno-everything']

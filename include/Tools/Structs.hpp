@@ -86,11 +86,10 @@ struct CLIENT_INFO
 	std::list<IGNORE_INFO> lstIgnore;
 
 	// user settings
-	DIEMSGTYPE dieMsg;
-	CHATSIZE dieMsgSize;
-	CHATSTYLE dieMsgStyle;
-	CHATSIZE chatSize;
-	CHATSTYLE chatStyle;
+	DIEMSGTYPE dieMsg = DIEMSG_ALL;
+	CHATSIZE dieMsgSize = CS_DEFAULT;
+	CHATSIZE chatSize = CS_DEFAULT;
+	CHATSTYLE chatStyle = CST_DEFAULT;
 
 	// bans
 	uint iConnects = 0; // incremented when player connects

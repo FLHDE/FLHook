@@ -254,7 +254,7 @@ namespace Plugins::Betting
 				std::wstring killer = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(clientKiller));
 
 				// Prepare and send message
-				const std::wstring msg = killer + L" has won a duel against " + victim + L" for " + std::to_wstring(duel->amount) + L" credits.";
+				const std::wstring msg = std::format(L"{} has won a duel against {} for {} credits.", killer, victim, duel->amount);
 				PrintLocalUserCmdText(clientKiller, msg, 10000);
 
 				// Change cash

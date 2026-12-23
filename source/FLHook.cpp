@@ -136,15 +136,7 @@ handles console events
 
 BOOL WINAPI ConsoleHandler(DWORD dwCtrlType)
 {
-	switch (dwCtrlType)
-	{
-		case CTRL_CLOSE_EVENT: {
-			return TRUE;
-		}
-		break;
-	}
-
-	return FALSE;
+	return dwCtrlType == CTRL_CLOSE_EVENT;
 }
 
 /**************************************************************************************************************

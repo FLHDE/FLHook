@@ -335,7 +335,7 @@ namespace Hk::Personalities
 			return;
 
 		if (const auto block = blocks<T>.find(GetName(ini)); block != blocks<T>.end())
-			member = block->second;
+			member = block->second; // NOLINT(cppcoreguidelines-slicing): only the loader needs the counter in Job
 	}
 
 	static void ReadValue(INI_Reader& ini, Pilot& data)

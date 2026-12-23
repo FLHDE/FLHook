@@ -48,6 +48,16 @@ Other terminals don't know where the CMake and vcpkg of Visual Studio are. To us
 
 To work in Visual Studio, run the first command and then open the solution that it creates in `build`, or open the folder of the repository directly. Don't change settings or add files in the solution itself, because it is created again whenever `CMakeLists.txt` changes.
 
+### Checking the Code
+
+`.clang-tidy` lists checks that find likely bugs and needless code. To run them on everything, which takes a few minutes, use this command after `cmake --preset default`:
+
+```
+msbuild build\FLHook.slnx -t:ClangTidy -p:Configuration=Release -p:ClangTidyChecks=-clang-analyzer-* -m
+```
+
+To check a single plugin, use its project instead, such as `build\arena.vcxproj`, and add `-p:Platform=Win32`.
+
 ### Adding a Plugin
 
 Copy `plugins\_plugin_template`, give the copy the name of your plugin, and add that name to the list of plugins in `CMakeLists.txt`. All `.cpp` files in the folder are compiled, and the name of the folder is the name of the DLL. Use the same name for `shortName` and for the configuration file.

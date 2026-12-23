@@ -12,7 +12,7 @@ namespace Hk::Player
 		if (file.has_error())
 			return cpp::fail(file.error());
 
-		const std::string path = CoreGlobals::c()->accPath + wstos(Hk::Client::GetAccountDirName(acc.value())) + "\\" + wstos(file.value()) + ".fl";
+		std::string path = CoreGlobals::c()->accPath + wstos(Hk::Client::GetAccountDirName(acc.value())) + "\\" + wstos(file.value()) + ".fl";
 		if (!std::filesystem::exists(path))
 			return cpp::fail(Error::CharacterDoesNotExist);
 

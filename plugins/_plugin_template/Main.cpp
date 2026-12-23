@@ -7,7 +7,6 @@
 // Includes
 #include "Main.hpp"
 
-
 namespace Plugins::Template
 {
 	const auto global = std::make_unique<Global>();

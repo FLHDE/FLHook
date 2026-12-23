@@ -74,6 +74,7 @@ namespace Plugins::StartupSolars
 	const SolarFormation& SelectSolarFormation(const SolarFamily& family)
 	{
 		std::vector<int> weights;
+		weights.reserve(family.solarFormations.size());
 		for (const auto& formation : family.solarFormations)
 			weights.emplace_back(formation.spawnWeight);
 

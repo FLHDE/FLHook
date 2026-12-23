@@ -68,7 +68,8 @@ class Serializer
 			    json.is_array() ? json.get<std::vector<std::string>>() : json[member.name.c_str()].template get<std::vector<std::string>>();
 
 			std::vector<std::wstring> vectorOfWstring;
-			for (auto& i : vectorOfString)
+			vectorOfWstring.reserve(vectorOfString.size());
+			for (const auto& i : vectorOfString)
 			{
 				vectorOfWstring.emplace_back(Utf8ToWString(i));
 			}

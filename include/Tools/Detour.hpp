@@ -23,9 +23,9 @@ class FunctionDetour final
 
 	void Detour(const CallSig hookedFunc)
 	{
-		DWORD dwOldProtection = 0;  // Create a DWORD for VirtualProtect calls to allow us to write.
+		DWORD dwOldProtection = 0;     // Create a DWORD for VirtualProtect calls to allow us to write.
 		std::array<byte, 5> bPatch {}; // We need to change 5 bytes and I'm going to use memcpy so this is the simplest way.
-		bPatch[0] = 0xE9;           // Set the first byte of the byte array to the op code for the JMP instruction.
+		bPatch[0] = 0xE9;              // Set the first byte of the byte array to the op code for the JMP instruction.
 		VirtualProtect((void*)originalFunc, 5, PAGE_EXECUTE_READWRITE, &dwOldProtection); // Allow us to write to the memory we need to change
 		DWORD dwRelativeAddress = (DWORD)hookedFunc - (DWORD)originalFunc - 5;            // Calculate the relative JMP address.
 		memcpy(&bPatch[1], &dwRelativeAddress, 4);                                        // Copy the relative address to the byte array.

@@ -131,9 +131,18 @@ constexpr float PI = std::numbers::pi_v<float>;
 		return engine;
 	}
 
-	int RandomInt(int min, int max) { return max > min ? std::uniform_int_distribution(min, max)(RandomEngine()) : min; }
+	int RandomInt(int min, int max)
+	{
+		return max > min ? std::uniform_int_distribution(min, max)(RandomEngine()) : min;
+	}
 
-	float RandomFloat(float min, float max) { return max > min ? std::uniform_real_distribution(min, max)(RandomEngine()) : min; }
+	float RandomFloat(float min, float max)
+	{
+		return max > min ? std::uniform_real_distribution(min, max)(RandomEngine()) : min;
+	}
 
-	size_t RandomIndex(const std::vector<int>& weights) { return std::discrete_distribution<size_t>(weights.begin(), weights.end())(RandomEngine()); }
+	size_t RandomIndex(const std::vector<int>& weights)
+	{
+		return std::discrete_distribution<size_t>(weights.begin(), weights.end())(RandomEngine());
+	}
 }

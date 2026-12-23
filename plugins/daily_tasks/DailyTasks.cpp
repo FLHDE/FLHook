@@ -398,8 +398,8 @@ namespace Plugins::DailyTasks
 			}
 			task.taskType = GetItem;
 			task.itemTarget = itemAcquisitionTarget;
-			task.quantity =
-			    Hk::Math::RandomInt(global->taskItemAcquisitionTargets.at(itemAcquisitionTarget)[0], global->taskItemAcquisitionTargets.at(itemAcquisitionTarget)[1]);
+			task.quantity = Hk::Math::RandomInt(
+			    global->taskItemAcquisitionTargets.at(itemAcquisitionTarget)[0], global->taskItemAcquisitionTargets.at(itemAcquisitionTarget)[1]);
 			task.taskDescription = std::format("Buy {} units of {}.", task.quantity, wstos(Hk::Message::GetWStringFromIdS(itemArch->iIdsName)));
 			AddLog(LogType::Normal, LogLevel::Debug, std::format("Creating an 'Acquire Items' task to '{}'", task.taskDescription));
 		}
