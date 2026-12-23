@@ -57,39 +57,9 @@ bool IClientImpl::SendPacket(ClientId client, void* _genArg1)
 	return CallClient([&] { return SendPacket(client, _genArg1); });
 }
 
-static void IClientImpl__Startup__Inner(uint, uint)
-{
-	// load the universe directly before the server becomes internet accessible
-	CoreGlobals::i()->allBases.clear();
-	Universe::IBase* base = Universe::GetFirstBase();
-	while (base)
-	{
-		BaseInfo bi;
-		bi.bDestroyed = false;
-		bi.iObjectId = base->lSpaceObjId;
-		char const* szBaseName = "";
-		__asm {
-            pushad
-            mov ecx, [base]
-            mov eax, [base]
-            mov eax, [eax]
-            call [eax+4]
-            mov [szBaseName], eax
-            popad
-		}
-
-		bi.scBasename = szBaseName;
-		bi.baseId = CreateID(szBaseName);
-		CoreGlobals::i()->allBases.push_back(bi);
-		pub::System::LoadSystem(base->systemId);
-
-		base = Universe::GetNextBase();
-	}
-}
-
 bool IClientImpl::Startup(uint _genArg1, uint _genArg2)
 {
-	IClientImpl__Startup__Inner(_genArg1, _genArg2);
+	LoadBases(); // before players can connect
 	return CallClient([&] { return Startup(_genArg1, _genArg2); });
 }
 

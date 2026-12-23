@@ -110,7 +110,8 @@ void TimerTempBanCheck();
 void TimerCheckKick();
 void TimerNPCAndF1Check();
 
-// DataBaseMarket
+// Data/Bases.cpp
+void LoadBases();
 bool LoadBaseMarket();
 
 #define ADDR_DALIB_DISC_SUPPRESS 0x49C6 // 065C49C6

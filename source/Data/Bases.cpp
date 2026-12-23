@@ -1,5 +1,34 @@
 ﻿#include "Global.hpp"
 
+void LoadBases()
+{
+	CoreGlobals::i()->allBases.clear();
+	Universe::IBase* base = Universe::GetFirstBase();
+	while (base)
+	{
+		BaseInfo bi;
+		bi.bDestroyed = false;
+		bi.iObjectId = base->lSpaceObjId;
+		char const* szBaseName = "";
+		__asm {
+            pushad
+            mov ecx, [base]
+            mov eax, [base]
+            mov eax, [eax]
+            call [eax+4]
+            mov [szBaseName], eax
+            popad
+		}
+
+		bi.scBasename = szBaseName;
+		bi.baseId = CreateID(szBaseName);
+		CoreGlobals::i()->allBases.push_back(bi);
+		pub::System::LoadSystem(base->systemId);
+
+		base = Universe::GetNextBase();
+	}
+}
+
 bool LoadBaseMarket()
 {
 	INI_Reader ini;
