@@ -180,10 +180,17 @@ namespace AdminSocket
 			SwapBytes(data.data(), size);
 		}
 
+		// Encrypted text is filled up with zeros.
 		if (socket.bUnicode)
+		{
 			pending.append(reinterpret_cast<const wchar_t*>(data.data()), size / 2);
+			std::erase(pending, L'\0');
+		}
 		else
-			pending += stows(data.c_str()); // encrypted text can end with zeros
+		{
+			std::erase(data, '\0');
+			pending += stows(data);
+		}
 
 		// Those who are not logged in have no reason to send much.
 		const size_t limit = socket.bAuthed ? 500 * 1024 : 1024;
