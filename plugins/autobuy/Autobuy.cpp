@@ -356,11 +356,17 @@ namespace Plugins::Autobuy
 				{
 					auto baseRep = Hk::Solar::GetAffiliation(bi->iObjectId);
 					if (baseRep.has_error())
+					{
 						PrintUserCmdText(client, Hk::Err::ErrGetText(baseRep.error()));
+						break;
+					}
 
 					const auto playerRep = Hk::Player::GetRep(client, baseRep.value());
 					if (playerRep.has_error())
+					{
 						PrintUserCmdText(client, Hk::Err::ErrGetText(playerRep.error()));
+						break;
+					}
 
 					// good rep, allowed to buy
 					if (playerRep.value() >= available.fRep)
