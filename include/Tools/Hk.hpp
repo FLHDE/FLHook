@@ -20,9 +20,6 @@ extern DLL st6_free_t st6_free;
 #include "Concepts.hpp"
 
 #include "Deps.hpp"
-struct CARGO_INFO;
-
-#pragma once
 
 namespace Hk
 {

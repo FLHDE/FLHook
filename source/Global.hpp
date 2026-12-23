@@ -66,10 +66,6 @@ bool AllowPlayerDamage(ClientId client, ClientId clientTarget);
 //! Tells the players, and the admin socket with an event, who killed the player.
 void AnnounceDeath(ClientId client, DamageList dmg);
 
-// Logs
-//! Whether anyone reads the debug messages. Use this if it takes time to put the message together.
-bool IsDebugLogUsed();
-
 // FuncCache
 namespace StartupCache
 {

@@ -8,12 +8,6 @@
 	#endif
 #endif
 
-#ifndef FLHOOK
-	#define EXTERN extern
-#else
-	#define EXTERN
-#endif
-
 #define SRV_ADDR(a) ModuleAddress(hModServer, a)
 #define DALIB_ADDR(a) ModuleAddress(hModDaLib, a)
 #define FLSERVER_ADDR(a) ModuleAddress(hProcFL, a)
@@ -80,8 +74,6 @@ DLL void AddExceptionInfoLog(SEHException* ex);
 			AddLog(LogType::Normal, LogLevel::Err, std::format("ERROR: Exception in {}", __FUNCTION__)); \
 		}
 #endif
-
-#define GetPluginClientData(id, info) ((&ClientInfo[(id)])->mapPluginData[(info)].data())
 
 #define DefaultDllMain(x)                                                                                                   \
 	BOOL WINAPI DllMain([[maybe_unused]] HINSTANCE dll, [[maybe_unused]] DWORD reason, [[maybe_unused]] LPVOID reserved)    \
