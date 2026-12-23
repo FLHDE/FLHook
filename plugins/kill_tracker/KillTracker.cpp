@@ -75,14 +75,14 @@ namespace Plugins::KillTracker
 			clientId = client;
 		}
 
-		int numKills = Hk::Player::GetPvpKills(client).value();
+		int numKills = Hk::Player::GetPvpKills(clientId).value();
 		PrintUserCmdText(client, std::format(L"PvP kills: {}", numKills));
 		if (global->config->enableNPCKillOutput)
 		{
 			std::wstring printCharname = Hk::Client::GetCharacterNameByID(clientId).value();
 			PrintNPCKills(client, printCharname, numKills);
 		}
-		int rank = Hk::Player::GetRank(client).value();
+		int rank = Hk::Player::GetRank(clientId).value();
 		PrintUserCmdText(client, std::format(L"Level: {}", rank));
 	}
 
