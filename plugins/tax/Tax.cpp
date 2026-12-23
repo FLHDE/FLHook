@@ -103,6 +103,7 @@ namespace Plugins::Tax
 		Tax tax;
 		tax.initiatorId = client;
 		tax.targetId = clientTarget;
+		tax.target = targetCharacterName.value();
 		tax.cash = taxValue;
 		global->lsttax.push_back(tax);
 
@@ -158,67 +159,46 @@ namespace Plugins::Tax
 		PrintUserCmdText(client, L"Error: No tax request was found that could be accepted!");
 	}
 
-	void TimerF1Check()
+	/** @ingroup Tax
+	 * @brief Ends the tax of a player who leaves without having paid, and kills them if they are in space.
+	 */
+	void AbortTax(ClientId client)
 	{
-		PlayerData* playerData = nullptr;
-		while ((playerData = Players.traverse_active(playerData)))
+		const auto tax = std::ranges::find(global->lsttax, client, &Tax::targetId);
+		if (tax == global->lsttax.end())
+			return;
+
+		if (const auto ship = Hk::Player::GetShip(client); ship.has_value() && global->config->killDisconnectingPlayers)
 		{
-			ClientId client = playerData->iOnlineId;
-
-			if (ClientInfo[client].tmF1TimeDisconnect)
-				continue;
-
-			if (ClientInfo[client].tmF1Time && (Hk::Time::GetUnixMiliseconds() >= ClientInfo[client].tmF1Time)) // f1
-			{
-				// tax
-				for (const auto& it : global->lsttax)
-				{
-					if (it.targetId == client)
-					{
-						if (uint ship = Hk::Player::GetShip(client).value(); ship && global->config->killDisconnectingPlayers)
-						{
-							// F1 -> Kill
-							pub::SpaceObj::SetRelativeHealth(ship, 0.0);
-						}
-						const auto characterName = Hk::Client::GetCharacterNameByID(it.targetId);
-						PrintUserCmdText(it.initiatorId, std::format(L"Tax request to {} aborted.", characterName.value()));
-						RemoveTax(it);
-						break;
-					}
-				}
-			}
-			else if (ClientInfo[client].tmF1TimeDisconnect && (Hk::Time::GetUnixMiliseconds() >= ClientInfo[client].tmF1TimeDisconnect))
-			{
-				// tax
-				for (const auto& it : global->lsttax)
-				{
-					if (it.targetId == client)
-					{
-						if (uint ship = Hk::Player::GetShip(client).value())
-						{
-							// F1 -> Kill
-							pub::SpaceObj::SetRelativeHealth(ship, 0.0);
-						}
-						const auto characterName = Hk::Client::GetCharacterNameByID(it.targetId);
-						PrintUserCmdText(it.initiatorId, std::format(L"Tax request to {} aborted.", characterName.value()));
-						RemoveTax(it);
-						break;
-					}
-				}
-			}
+			pub::SpaceObj::SetRelativeHealth(ship.value(), 0.0f);
 		}
+
+		PrintUserCmdText(tax->initiatorId, std::format(L"Tax request to {} aborted.", tax->target));
+		global->lsttax.erase(tax);
 	}
 
 	// Hooks
 
-	const std::vector<Timer> timers = {{TimerF1Check, 1}};
+	/** @ingroup Tax
+	 * @brief Hook on TimerNPCAndF1Check. Once their F1 time is over, FLHook lets players leave right after this.
+	 */
+	void F1Check()
+	{
+		const auto now = Hk::Time::GetUnixMiliseconds();
+		for (auto tax = global->lsttax.begin(); tax != global->lsttax.end();)
+		{
+			const ClientId client = (tax++)->targetId;
+			if (ClientInfo[client].tmF1Time && now >= ClientInfo[client].tmF1Time)
+				AbortTax(client);
+		}
+	}
 
 	void DisConnect(ClientId& client, [[maybe_unused]] const enum EFLConnection& state)
 	{
-		TimerF1Check();
+		AbortTax(client);
 
 		// The next player to join can get the same client id, and must not end up with this tax.
-		global->lsttax.remove_if([&client](const Tax& tax) { return tax.targetId == client || tax.initiatorId == client; });
+		global->lsttax.remove_if([&client](const Tax& tax) { return tax.initiatorId == client; });
 	}
 
 	// Load Settings
@@ -253,10 +233,10 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->shortName("tax");
 	pi->mayUnload(true);
 	pi->commands(&commands);
-	pi->timers(&timers);
 	pi->returnCode(&global->returnCode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);
 	pi->versionMinor(PluginMinorVersion::VERSION_00);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	pi->emplaceHook(HookedCall::FLHook__TimerNPCAndF1Check, &F1Check);
 	pi->emplaceHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
 }
