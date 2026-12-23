@@ -73,7 +73,7 @@ namespace Plugins::MiningControl
 	 */
 	static float GetBonus(uint reputation, uint shipId, const std::list<CARGO_INFO>& cargoList, uint lootId)
 	{
-		if (!global->PlayerBonus.size())
+		if (global->PlayerBonus.empty())
 			return 0.0f;
 
 		// Get all player bonuses for this commodity.
@@ -498,7 +498,7 @@ namespace Plugins::MiningControl
 								AddLog(LogType::Normal,
 								    LogLevel::Info,
 								    std::format("High mining rate charname={} rate={:.1f}/sec location={:.1f},{:.1f},{:.1f} system={} zone={}",
-								        wstos(CharName.c_str()),
+								        wstos(CharName),
 								        average,
 								        shipPosition.x,
 								        shipPosition.y,
@@ -513,7 +513,7 @@ namespace Plugins::MiningControl
 
 						if (lootCount)
 						{
-							float fHoldRemaining;
+							float fHoldRemaining = 0;
 							pub::Player::GetRemainingHoldSize(sendToClientId, fHoldRemaining);
 							if (fHoldRemaining < static_cast<float>(lootCount))
 							{
@@ -543,7 +543,6 @@ namespace Plugins::MiningControl
 	    [[maybe_unused]] const uint& lootId, [[maybe_unused]] const uint& count, [[maybe_unused]] ClientId& client)
 	{
 		global->returnCode = ReturnCode::SkipAll;
-		return;
 	}
 } // namespace Plugins::MiningControl
 

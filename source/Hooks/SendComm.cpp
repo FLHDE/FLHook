@@ -34,7 +34,7 @@ int SendComm(uint fromShipId, uint toShipId, uint voiceId, const Costume* costum
 				*(int*)(num1RewriteBytes.data() + 1) = ci.formationNumber1;
 				WriteProcMem(playerNumber1, num1RewriteBytes.data(), num1RewriteBytes.size());
 				WriteProcMem(playerNumber2, &ci.formationNumber2, 1);
-				DWORD _;
+				DWORD _ = 0;
 				VirtualProtect(playerFormation, 2, PAGE_READWRITE, &_);
 				std::sprintf(playerFormation, "%02d", ci.formationTag);
 			}

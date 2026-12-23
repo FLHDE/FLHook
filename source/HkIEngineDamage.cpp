@@ -23,18 +23,18 @@ int __stdcall GuidedHit(char* ecx, char* p1, DamageList* dmgList)
 
 	TRY_HOOK
 	{
-		char* p;
+		char* p = nullptr;
 		memcpy(&p, ecx + 0x10, 4);
-		uint client;
+		uint client = 0;
 		memcpy(&client, p + 0xB4, 4);
-		uint spaceId;
+		uint spaceId = 0;
 		memcpy(&spaceId, p + 0xB0, 4);
 
 		g_DmgTo = client;
 		g_DmgToSpaceId = spaceId;
 		if (client)
 		{ // a player was hit
-			uint inflictorShip;
+			uint inflictorShip = 0;
 			memcpy(&inflictorShip, p1 + 4, 4);
 			const auto clientInflictor = Hk::Client::GetClientIdByShip(inflictorShip);
 			if (clientInflictor.has_error())
@@ -94,7 +94,7 @@ void __stdcall AddDamageEntry(
 		// check if player should be protected (f.e. in a docking cut scene)
 		bool unk1 = false;
 		bool unk2 = false;
-		float unk;
+		float unk = 0;
 		pub::SpaceObj::GetInvincible(ClientInfo[g_DmgTo].ship, unk1, unk2, unk);
 		// if so, suppress the damage
 		if (unk1 && unk2)
@@ -127,7 +127,7 @@ void __stdcall AddDamageEntry(
 		// check for base kill (when hull health = 0)
 		if (hitPts == 0 && subObjId == 1)
 		{
-			uint type;
+			uint type = 0;
 			pub::SpaceObj::GetType(g_DmgToSpaceId, type);
 			const auto clientKiller = Hk::Client::GetClientIdByShip(dmgList->get_inflictor_id());
 			if (clientKiller.has_value() && type & (OBJ_DOCKING_RING | OBJ_STATION | OBJ_WEAPONS_PLATFORM))
@@ -173,11 +173,11 @@ void __stdcall DamageHit(char* ecx)
 
 	TRY_HOOK
 	{
-		char* p;
+		char* p = nullptr;
 		memcpy(&p, ecx + 0x10, 4);
-		uint client;
+		uint client = 0;
 		memcpy(&client, p + 0xB4, 4);
-		uint spaceId;
+		uint spaceId = 0;
 		memcpy(&spaceId, p + 0xB0, 4);
 
 		g_DmgTo = client;
@@ -239,7 +239,7 @@ bool AllowPlayerDamage(ClientId client, ClientId clientTarget)
 		}
 
 		// no-pvp check
-		uint systemId;
+		uint systemId = 0;
 		pub::Player::GetSystem(client, systemId);
 		if (std::ranges::find(config->general.noPVPSystemsHashed, systemId) != config->general.noPVPSystemsHashed.end())
 			return false;
@@ -253,9 +253,9 @@ bool AllowPlayerDamage(ClientId client, ClientId clientTarget)
 
 FARPROC g_OldNonGunWeaponHitsBase;
 
-void __stdcall NonGunWeaponHitsBaseBefore(const char* ECX, [[maybe_unused]] const char* p1, const DamageList* dmg)
+void __stdcall NonGunWeaponHitsBaseBefore(const char* ECX, [[maybe_unused]] const char* p1, const DamageList* /*dmg*/)
 {
-	CSimple* simple;
+	CSimple* simple = nullptr;
 	memcpy(&simple, ECX + 0x10, 4);
 	g_LastHitPts = simple->get_hit_pts();
 

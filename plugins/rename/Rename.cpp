@@ -99,7 +99,7 @@ namespace Plugins::Rename
 		if (!std::filesystem::exists(renameIniDir))
 			return true;
 
-		const std::string charDir = accDir + charFilename.c_str();
+		const std::string charDir = accDir + charFilename;
 		std::wstring charName = IniGetWS(charDir, "Player", "Name", L"");
 
 		IniDelete(renameIniDir, "General", wstos(charName));
@@ -175,7 +175,7 @@ namespace Plugins::Rename
 		PrintUserCmdText(client, std::format(L"Created faction tag {} with master password {}", tag, pass));
 		AddLog(LogType::Normal,
 		    LogLevel::Info,
-		    wstos(std::format(L"Tag {} created by {} ({})", tag.c_str(), charName.value().c_str(), Hk::Client::GetAccountIdByClientID(client).c_str())));
+		    wstos(std::format(L"Tag {} created by {} ({})", tag, charName.value(), Hk::Client::GetAccountIdByClientID(client))));
 		SaveSettings();
 	}
 
@@ -196,9 +196,8 @@ namespace Plugins::Rename
 			global->tagList.tags.erase(first, last);
 			SaveSettings();
 			PrintUserCmdText(client, L"OK Tag dropped");
-			AddLog(LogType::Normal,
-			    LogLevel::Info,
-			    wstos(std::format(L"Tag {} dropped by {} ({})", tag.c_str(), charname.c_str(), Hk::Client::GetAccountIdByClientID(client).c_str())));
+			AddLog(
+			    LogType::Normal, LogLevel::Info, wstos(std::format(L"Tag {} dropped by {} ({})", tag, charname, Hk::Client::GetAccountIdByClientID(client))));
 			return;
 		}
 
@@ -417,7 +416,6 @@ namespace Plugins::Rename
 			IniWriteW(scFile, "Settings", "Code", code);
 			PrintUserCmdText(client, L"OK Movechar code set to " + code);
 		}
-		return;
 	}
 
 	static bool IsBanned(const std::wstring& charname)
@@ -427,7 +425,7 @@ namespace Plugins::Rename
 		std::string banfile = CoreGlobals::c()->accPath + wstos(dir) + "\\banned";
 
 		// Prevent ships from banned accounts from being moved.
-		FILE* f;
+		FILE* f = nullptr;
 		fopen_s(&f, banfile.c_str(), "r");
 		if (f)
 		{
@@ -635,7 +633,6 @@ namespace Plugins::Rename
 		}
 
 		cmds->Print("ERR tag is invalid");
-		return;
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////

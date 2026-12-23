@@ -23,7 +23,7 @@
 using namespace magic_enum::bitwise_operators; // NOLINT
 using namespace magic_enum::ostream_operators; // NOLINT
 
-DLL void ProcessEvent(std::wstring text);
+DLL void ProcessEvent(const std::wstring& text);
 
 // Tools
 class DLL Console
@@ -208,7 +208,7 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		    "rh02_07_base",
 		    "li04_06_base",
 		    "li01_15_base"};
-		std::vector<uint> noBeamBasesHashed = {};
+		std::vector<uint> noBeamBasesHashed;
 	};
 
 	struct Plugins final : Reflectable
@@ -217,7 +217,7 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		bool loadAllPlugins = true;
 		//! Contains a list of plugins to be enabled on startup if loadAllPlugins is false,
 		//! or plugins to be excluded from being loaded on startup if loadAllPlugins is true.
-		std::vector<std::string> plugins = {};
+		std::vector<std::string> plugins;
 	};
 
 	struct MsgStyle final : Reflectable
@@ -562,20 +562,19 @@ class CCmds
 	~CCmds() = default;
 
   private:
-	bool bId;
-	bool bShortCut;
-	bool bSelf;
-	bool bTarget;
+	bool bId = false;
+	bool bShortCut = false;
+	bool bSelf = false;
+	bool bTarget = false;
 
   public:
-	DWORD rights;
+	DWORD rights = 0;
 #ifdef FLHOOK
 	void ExecuteCommandString(const std::wstring& wscCmd);
 	void SetRightsByString(const std::string& scRightStr);
 	std::wstring wscCurCmdString;
 #endif
 
-  public:
 	virtual void DoPrint(const std::string& text) = 0;
 	DLL void PrintError(Error err);
 	DLL std::wstring ArgCharname(uint iArg);
@@ -592,7 +591,7 @@ class CCmds
 class CInGame final : public CCmds
 {
   public:
-	uint client;
+	uint client = 0;
 	std::wstring wscAdminName;
 	DLL void DoPrint(const std::string& text) override;
 	DLL void ReadRights(const std::string& scIniFile);
@@ -603,14 +602,14 @@ class CInGame final : public CCmds
 class CSocket final : public CCmds
 {
   public:
-	SOCKET s;
-	BLOWFISH_CTX* bfc;
+	SOCKET s {};
+	BLOWFISH_CTX* bfc {};
 	bool bAuthed;
 	bool bEventMode;
 	bool bUnicode;
-	bool bEncrypted;
+	bool bEncrypted = false;
 	std::string sIP;
-	ushort iPort;
+	ushort iPort = 0;
 
 	CSocket()
 	{
@@ -642,7 +641,7 @@ namespace IServerImplHook
 {
 	struct SubmitData
 	{
-		bool inSubmitChat;
+		bool inSubmitChat = false;
 		std::wstring characterName;
 	};
 	const DLL extern std::unique_ptr<SubmitData> chatData;
@@ -650,22 +649,22 @@ namespace IServerImplHook
 
 struct DLL CoreGlobals : Singleton<CoreGlobals>
 {
-	uint damageToClientId;
-	uint damageToSpaceId;
+	uint damageToClientId = 0;
+	uint damageToSpaceId = 0;
 
-	bool messagePrivate;
-	bool messageSystem;
-	bool messageUniverse;
+	bool messagePrivate = false;
+	bool messageSystem = false;
+	bool messageUniverse = false;
 
 	std::string accPath;
 
-	uint serverLoadInMs;
-	uint playerCount;
-	bool disableNpcs;
+	uint serverLoadInMs = 0;
+	uint playerCount = 0;
+	bool disableNpcs = false;
 
 	std::list<BaseInfo> allBases;
 
-	bool flhookReady;
+	bool flhookReady = false;
 };
 
 extern DLL CDPServer* cdpSrv;

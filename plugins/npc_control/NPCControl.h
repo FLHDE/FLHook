@@ -74,8 +74,8 @@ namespace Plugins::NPCControl
 	{
 		std::unique_ptr<Config> config = nullptr;
 		ReturnCode returnCode = ReturnCode::Default;
-		std::vector<const char*> listGraphs {};
-		std::vector<uint> spawnedNpcs {};
+		std::vector<const char*> listGraphs;
+		std::vector<uint> spawnedNpcs;
 		std::shared_ptr<spdlog::logger> log = nullptr;
 		uint dockNpc = 0;
 		NpcCommunicator* communicator = nullptr;

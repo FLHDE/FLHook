@@ -109,7 +109,7 @@ namespace Plugins::SystemSensor
 						case ET_CM:
 						case ET_TORPEDO:
 						case ET_OTHER:
-							if (eqList.length())
+							if (!eqList.empty())
 								eqList += L",";
 							result = Hk::Message::GetWStringFromIdS(eq->iIdsName);
 							eqList += result;
@@ -137,7 +137,7 @@ namespace Plugins::SystemSensor
 	static void EnableSensorAccess(ClientId client)
 	{
 		// Retrieve the location and cargo list.
-		int holdSize;
+		int holdSize = 0;
 		const auto cargo = Hk::Player::EnumCargo(client, holdSize);
 
 		SystemId systemId = Hk::Player::GetSystem(client).value();
@@ -195,7 +195,7 @@ namespace Plugins::SystemSensor
 		}
 
 		// Record the ship's cargo.
-		int holdSize;
+		int holdSize = 0;
 		global->networks[client].lastScanList = Hk::Player::EnumCargo(client, holdSize).value();
 		global->networks[client].lastScanNetworkId = siter->second.networkId;
 

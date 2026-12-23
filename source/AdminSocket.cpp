@@ -5,10 +5,10 @@ namespace AdminSocket
 {
 	struct Listener
 	{
-		const char* name;
-		int FLHookConfig::Socket::* port;
-		bool unicode;
-		bool encrypted;
+		const char* name {};
+		int FLHookConfig::Socket::* port {};
+		bool unicode = false;
+		bool encrypted = false;
 		SOCKET s = INVALID_SOCKET;
 	};
 
@@ -39,7 +39,7 @@ namespace AdminSocket
 				continue;
 
 			listener.s = socket(AF_INET, SOCK_STREAM, 0);
-			sockaddr_in adr;
+			sockaddr_in adr {};
 			memset(&adr, 0, sizeof(adr));
 			adr.sin_family = AF_INET;
 			adr.sin_port = htons(port);
@@ -89,7 +89,7 @@ namespace AdminSocket
 			if (listener.s == INVALID_SOCKET || !IsReady(listener.s))
 				continue;
 
-			sockaddr_in adr;
+			sockaddr_in adr {};
 			int length = sizeof(adr);
 			auto& socket = connections.emplace_back().socket;
 			socket.s = accept(listener.s, (sockaddr*)&adr, &length);
@@ -203,7 +203,7 @@ namespace AdminSocket
 		}
 
 		// Commands end with \n or \r\n.
-		for (size_t end; (end = pending.find(L'\n')) != std::wstring::npos;)
+		for (size_t end = 0; (end = pending.find(L'\n')) != std::wstring::npos;)
 		{
 			std::wstring command = pending.substr(0, end);
 			pending.erase(0, end + 1);
@@ -236,7 +236,7 @@ namespace AdminSocket
 } // namespace AdminSocket
 
 /// Sends an event to all connections that asked for events, and to the plugins.
-void ProcessEvent(std::wstring text)
+void ProcessEvent(const std::wstring& text)
 {
 	CallPluginsBefore(HookedCall::FLHook__ProcessEvent, text);
 

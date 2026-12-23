@@ -74,7 +74,7 @@ void TimerCheckKick()
 			const auto* config = FLHookConfig::c();
 			if (config->general.antiBaseIdle)
 			{ // anti base-idle check
-				uint baseId;
+				uint baseId = 0;
 				pub::Player::GetBase(client, baseId);
 				if (baseId && ClientInfo[client].iBaseEnterTime
 				&&	(time(0) - ClientInfo[client].iBaseEnterTime) >= config->general.antiBaseIdle)
@@ -191,7 +191,7 @@ void ThreadResolver()
 			EnterCriticalSection(&csIPResolve);
 			for (auto& ip : lstMyResolveIPs)
 			{
-				if (ip.wscHostname.length())
+				if (!ip.wscHostname.empty())
 					g_lstResolveIPsResult.push_back(ip);
 			}
 			LeaveCriticalSection(&csIPResolve);
@@ -221,7 +221,7 @@ void TimerCheckResolveResults()
 			{
 				if (Wildcard::Fit(wstos(ban).c_str(), wstos(ip.wscHostname).c_str()))
 				{
-					AddKickLog(ip.client, wstos(std::format(L"IP/Hostname ban({} matches {})", ip.wscHostname.c_str(), ban.c_str())));
+					AddKickLog(ip.client, wstos(std::format(L"IP/Hostname ban({} matches {})", ip.wscHostname, ban)));
 					if (config->bans.banAccountOnMatch)
 						Hk::Player::Ban(ip.client, true);
 					Hk::Player::Kick(ip.client);

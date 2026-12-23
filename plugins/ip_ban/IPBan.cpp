@@ -63,7 +63,7 @@ namespace Plugins::IPBan
 					std::string loginId2;
 					std::string thisIP;
 					std::string filePath = CoreGlobals::c()->accPath + wstos(dir) + "\\" + findFileData.cFileName;
-					FILE* f;
+					FILE* f = nullptr;
 					fopen_s(&f, filePath.c_str(), "r");
 					if (f)
 					{
@@ -92,7 +92,7 @@ namespace Plugins::IPBan
 
 					// If the login Id has been read then check it to see if it has
 					// been banned
-					if (thisIP == scIP && loginId.length())
+					if (thisIP == scIP && !loginId.empty())
 					{
 						for (const auto& ban : global->loginIdBans.Bans)
 						{

@@ -44,7 +44,7 @@ DllMain
 
 FARPROC fpOldUpdate;
 
-BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
+BOOL WINAPI DllMain(HINSTANCE /*hinstDLL*/, DWORD /*fdwReason*/, LPVOID /*lpvReserved*/)
 {
 	if (bExecuted)
 		return TRUE;
@@ -96,7 +96,7 @@ LONG WINAPI FLHookTopLevelFilter(struct _EXCEPTION_POINTERS* pExceptionInfo)
 	return EXCEPTION_EXECUTE_HANDLER; // EXCEPTION_CONTINUE_SEARCH;
 }
 
-LPTOP_LEVEL_EXCEPTION_FILTER WINAPI Cb_SetUnhandledExceptionFilter(LPTOP_LEVEL_EXCEPTION_FILTER lpTopLevelExceptionFilter)
+LPTOP_LEVEL_EXCEPTION_FILTER WINAPI Cb_SetUnhandledExceptionFilter(LPTOP_LEVEL_EXCEPTION_FILTER /*lpTopLevelExceptionFilter*/)
 {
 	return NULL;
 }
@@ -110,7 +110,7 @@ void __stdcall ReadConsoleEvents()
 {
 	while (true)
 	{
-		DWORD dwBytesRead;
+		DWORD dwBytesRead = 0;
 		std::string cmd;
 		cmd.resize(1024);
 		if (ReadConsole(hConsoleIn, cmd.data(), cmd.size(), &dwBytesRead, nullptr))
@@ -193,7 +193,7 @@ void FLHookInit_Pre()
  |_|    |______|_|  |_|\___/ \___/|_|\_\    |_(_)\___/                              
                                                                        )";
 	welcomeText += "\n\n";
-	DWORD _;
+	DWORD _ = 0;
 	WriteConsole(GetStdHandle(STD_OUTPUT_HANDLE), welcomeText.c_str(), DWORD(welcomeText.length()), &_, nullptr);
 	try
 	{
@@ -215,7 +215,7 @@ void FLHookInit_Pre()
 		if (!(hModServer = GetModuleHandle("server")))
 			throw std::runtime_error("server.dll not loaded");
 
-		DWORD id;
+		DWORD id = 0;
 		hConsoleThread = CreateThread(nullptr, 0, reinterpret_cast<LPTHREAD_START_ROUTINE>(ReadConsoleEvents), nullptr, 0, &id);
 		PluginManager::i();
 
@@ -404,8 +404,8 @@ void FLHookShutdown()
 	AddLog(LogType::Normal, LogLevel::Err, "-------------------");
 
 	// unload rest
-	DWORD id;
-	DWORD dwParam;
+	DWORD id = 0;
+	DWORD dwParam = 0;
 	CreateThread(0, 0, (LPTHREAD_START_ROUTINE)FLHookUnload, &dwParam, 0, &id);
 }
 

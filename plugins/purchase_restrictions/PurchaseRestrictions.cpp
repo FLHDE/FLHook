@@ -54,9 +54,7 @@ namespace Plugins::PurchaseRestrictions
 		if (iter != global->itemsOfInterestHashed.end())
 		{
 			const auto charName = Hk::Client::GetCharacterNameByID(client);
-			AddLog(LogType::Normal,
-			    LogLevel::Info,
-			    std::format("Item '{}' found in cargo of {} - {}", iter->second.c_str(), wstos(charName.value()), details.c_str()));
+			AddLog(LogType::Normal, LogLevel::Info, std::format("Item '{}' found in cargo of {} - {}", iter->second, wstos(charName.value()), details));
 		}
 	}
 
@@ -100,7 +98,7 @@ namespace Plugins::PurchaseRestrictions
 		if (validItem == list.end())
 			return true;
 
-		int remainingHoldSize;
+		int remainingHoldSize = 0;
 		const auto cargoList = Hk::Player::EnumCargo(client, remainingHoldSize);
 		return std::ranges::any_of(cargoList.value(),
 		    [validItem](const CARGO_INFO& cargo) { return cargo.bMounted && std::ranges::find(validItem->second, cargo.iArchId) != validItem->second.end(); });

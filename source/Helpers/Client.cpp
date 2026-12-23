@@ -104,7 +104,7 @@ namespace Hk::Client
 	bool IsEncoded(const std::string& scFilename)
 	{
 		bool bRet = false;
-		FILE* f;
+		FILE* f = nullptr;
 		fopen_s(&f, scFilename.c_str(), "r");
 		if (!f)
 			return false;
@@ -131,10 +131,7 @@ namespace Hk::Client
 		uint iSystem = 0;
 		pub::Player::GetBase(client, iBase);
 		pub::Player::GetSystem(client, iSystem);
-		if (!iBase && !iSystem)
-			return true;
-		else
-			return false;
+		return !iBase && !iSystem;
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -318,7 +315,7 @@ namespace Hk::Client
 		if (!IsValidClientID(client))
 			return cpp::fail(Error::InvalidClientId);
 
-		uint systemId;
+		uint systemId = 0;
 		pub::Player::GetSystem(client, systemId);
 		return GetSystemNickByID(systemId);
 	}
@@ -368,8 +365,7 @@ namespace Hk::Client
 		const std::array<char, 2> jnz = {'\x75', '\x1D'};
 		WriteProcMem(SRV_ADDR(ADDR_SRV_GETCOMMODITIES), nop.data(), 2); // patch, else we only get commodities
 
-
-		std::array<int, 1024> arr;
+		std::array<int, 1024> arr {};
 		int size = 256;
 		pub::Market::GetCommoditiesForSale(baseId, reinterpret_cast<uint* const>(arr.data()), &size);
 		WriteProcMem(SRV_ADDR(ADDR_SRV_GETCOMMODITIES), jnz.data(), 2);
@@ -381,10 +377,10 @@ namespace Hk::Client
 
 	cpp::result<IObjInspectImpl*, Error> GetInspect(ClientId client)
 	{
-		uint ship;
+		uint ship = 0;
 		pub::Player::GetShip(client, ship);
-		uint iDunno;
-		IObjInspectImpl* inspect;
+		uint iDunno = 0;
+		IObjInspectImpl* inspect = nullptr;
 		if (!GetShipInspect(ship, inspect, iDunno))
 			return cpp::fail(Error::InvalidShip);
 		else
@@ -429,7 +425,7 @@ namespace Hk::Client
 		{
 			Archetype::Gun const* gun = (Archetype::Gun*)eq;
 			Archetype::Equipment* eqAmmo = Archetype::GetEquipment(gun->iProjectileArchId);
-			int iMissile;
+			int iMissile = 0;
 			memcpy(&iMissile, (char*)eqAmmo + 0x90, 4);
 			uint iGunType = gun->get_hp_type_by_index(0);
 			if (iGunType == 36)

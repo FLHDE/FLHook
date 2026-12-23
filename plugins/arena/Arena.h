@@ -31,15 +31,15 @@ namespace Plugins::Arena
 		std::string restrictedSystem;
 
 		// Non-reflectable fields
-		uint targetBaseId;
-		uint targetSystemId;
-		uint restrictedSystemId;
+		uint targetBaseId = 0;
+		uint targetSystemId = 0;
+		uint restrictedSystemId = 0;
 	};
 
 	//! Global data for this plugin
 	struct Global
 	{
-		std::array<ClientState, MaxClientId + 1> transferFlags;
+		std::array<ClientState, MaxClientId + 1> transferFlags {};
 		//! This plugin can communicate with the base plugin if loaded.
 		// BaseCommunicator* baseCommunicator = nullptr;
 		//! Return code for the plugin

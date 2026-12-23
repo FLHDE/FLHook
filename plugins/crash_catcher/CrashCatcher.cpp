@@ -33,12 +33,12 @@ namespace Plugins::CrashCatcher
 	void AddLogInternal(const char* szString, ...)
 	{
 		char szBufString[1024];
-		va_list marker;
+		va_list marker = nullptr;
 		va_start(marker, szString);
 		_vsnprintf_s(szBufString, sizeof(szBufString) - 1, szString, marker);
 		va_end(marker);
 
-		FILE* log;
+		FILE* log = nullptr;
 		fopen_s(&log, "logs\\crashes.log", "a");
 
 		// The log cannot be opened if FLHook was installed somewhere the account running FLServer cannot

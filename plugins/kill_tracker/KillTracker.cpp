@@ -41,7 +41,7 @@ namespace Plugins::KillTracker
 			if (std::wstring lineName = Trim(GetParam(str, '=', 0)); lineName == L"ship_type_killed")
 			{
 				uint shipArchId = ToUInt(GetParam(str, '=', 1));
-				int count = ToInt(GetParam(str, ',', 1).c_str());
+				int count = ToInt(GetParam(str, ',', 1));
 				numKills += count;
 				const Archetype::Ship* ship = Archetype::GetShip(shipArchId);
 				if (!ship)

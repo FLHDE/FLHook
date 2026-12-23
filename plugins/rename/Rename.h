@@ -12,7 +12,7 @@ namespace Plugins::Rename
 		std::wstring tag;
 		std::wstring masterPassword;
 		std::wstring renamePassword;
-		long long lastAccess;
+		long long lastAccess = 0;
 		std::wstring description;
 	};
 

@@ -13,15 +13,15 @@ namespace Hk::Math
 
 	cpp::result<float, Error> Distance3DByShip(uint ship1, uint ship2)
 	{
-		Vector v1;
-		Matrix m1;
+		Vector v1 {};
+		Matrix m1 {};
 		pub::SpaceObj::GetLocation(ship1, v1, m1);
 
 		if (v1.x == 0.f && v1.y == 0.f && v1.z == 0.f)
 			return cpp::fail(Error::InvalidShip);
 
-		Vector v2;
-		Matrix m2;
+		Vector v2 {};
+		Matrix m2 {};
 		pub::SpaceObj::GetLocation(ship2, v2, m2);
 
 		if (v2.x == 0.f && v2.y == 0.f && v2.z == 0.f)
@@ -32,7 +32,7 @@ namespace Hk::Math
 
 	Quaternion MatrixToQuaternion(const Matrix& m)
 	{
-		Quaternion quaternion;
+		Quaternion quaternion {};
 		quaternion.w = sqrt(std::max(0.0f, 1.0f + m.data[0][0] + m.data[1][1] + m.data[2][2])) / 2;
 		quaternion.x = sqrt(std::max(0.0f, 1.0f + m.data[0][0] - m.data[1][1] - m.data[2][2])) / 2;
 		quaternion.y = sqrt(std::max(0.0f, 1.0f - m.data[0][0] + m.data[1][1] - m.data[2][2])) / 2;
@@ -96,7 +96,7 @@ constexpr float PI = std::numbers::pi_v<float>;
 		const Vector y = {mat.data[0][1], mat.data[1][1], mat.data[2][1]};
 		const Vector z = {mat.data[0][2], mat.data[1][2], mat.data[2][2]};
 
-		Vector vec;
+		Vector vec {};
 		if (const auto h = static_cast<float>(_hypot(x.x, x.y)); h > 1 / 524288.0f)
 		{
 			vec.x = Degrees(atan2f(y.z, z.z));

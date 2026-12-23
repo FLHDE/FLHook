@@ -263,7 +263,7 @@ namespace Plugins::DailyTasks
 					{
 						task.quantityCompleted++;
 					}
-					if (task.quantityCompleted == task.quantity && task.taskType == TaskType::KillPlayer && task.isCompleted == false)
+					if (task.quantityCompleted == task.quantity && task.taskType == TaskType::KillPlayer && !task.isCompleted)
 					{
 						auto remainingHoldSize = 0.f;
 						pub::Player::GetRemainingHoldSize(killerId.value(), remainingHoldSize);
@@ -280,9 +280,9 @@ namespace Plugins::DailyTasks
 				const DamageList* dmg = *damage;
 				const auto killerId = Hk::Client::GetClientIdByShip(
 				    dmg->get_cause() == DamageCause::Unknown ? ClientInfo[client].dmgLast.get_inflictor_id() : dmg->get_inflictor_id());
-				int reputation;
+				int reputation = 0;
 				pub::SpaceObj::GetRep(ship->get_id(), reputation);
-				uint affiliation;
+				uint affiliation = 0;
 				pub::Reputation::GetAffiliation(reputation, affiliation);
 
 				for (auto& task : global->accountTasks[Hk::Client::GetAccountByClientID(killerId.value())].tasks)
@@ -407,7 +407,7 @@ namespace Plugins::DailyTasks
 		{
 			const auto& npcFactionTarget = RandomIdKey(global->taskNpcKillTargets);
 			auto npcQuantity = Hk::Math::RandomInt(global->taskNpcKillTargets.at(npcFactionTarget)[0], global->taskNpcKillTargets.at(npcFactionTarget)[1]);
-			uint npcFactionIds;
+			uint npcFactionIds = 0;
 			pub::Reputation::GetGroupName(npcFactionTarget, npcFactionIds);
 
 			task.taskType = KillNpc;
@@ -562,7 +562,7 @@ namespace Plugins::DailyTasks
 		// Checks the current hour to see if global->dailyReset should be flipped back to false
 		if (std::chrono::duration_cast<std::chrono::hours>(std::chrono::system_clock::now().time_since_epoch()).count() % 24 == global->config->resetTime ||
 		    std::chrono::duration_cast<std::chrono::hours>(std::chrono::system_clock::now().time_since_epoch()).count() % 24 == global->config->resetTime + 1 &&
-		        global->dailyReset == false)
+		        !global->dailyReset)
 		{
 			global->dailyReset = true;
 			global->tasksReset.clear();
@@ -600,7 +600,7 @@ namespace Plugins::DailyTasks
 			}
 		}
 
-		if (global->tasksReset[account] == false)
+		if (!global->tasksReset[account])
 		{
 			AddLog(LogType::Normal, LogLevel::Debug, std::format("{} is resetting their daily tasks.", wstos(accountId)));
 

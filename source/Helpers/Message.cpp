@@ -19,7 +19,7 @@ namespace Hk::Message
 		const CHAT_ID ciClient = {client};
 
 		const std::wstring wscXML = L"<TRA data=\"0x19BD3A00\" mask=\"-1\"/><TEXT>" + XMLText(message) + L"</TEXT>";
-		uint iRet;
+		uint iRet = 0;
 		char szBuf[1024];
 		if (const auto err = FMsgEncodeXML(wscXML, szBuf, sizeof(szBuf), iRet); err.has_error())
 			return cpp::fail(err.error());
@@ -45,7 +45,7 @@ namespace Hk::Message
 
 		// prepare xml
 		const std::wstring xml = L"<TRA data=\"0xE6C68400\" mask=\"-1\"/><TEXT>" + XMLText(message) + L"</TEXT>";
-		uint ret;
+		uint ret = 0;
 		char buffer[1024];
 		if (const auto err = FMsgEncodeXML(xml, buffer, sizeof(buffer), ret); err.has_error())
 			return cpp::fail(err.error());
@@ -71,7 +71,7 @@ namespace Hk::Message
 		const CHAT_ID ciClient = {0x00010000};
 
 		const std::wstring xml = L"<TRA font=\"1\" color=\"#FFFFFF\"/><TEXT>" + XMLText(message) + L"</TEXT>";
-		uint iRet;
+		uint iRet = 0;
 		char szBuf[1024];
 		if (const auto err = FMsgEncodeXML(xml, szBuf, sizeof(szBuf), iRet); err.has_error())
 			return cpp::fail(err.error());
@@ -122,7 +122,7 @@ namespace Hk::Message
 	cpp::result<void, Error> FMsg(ClientId client, const std::wstring& xmlString)
 	{
 		char szBuf[0xFFFF];
-		uint iRet;
+		uint iRet = 0;
 		if (const auto err = FMsgEncodeXML(xmlString, szBuf, sizeof(szBuf), iRet); err.has_error())
 			return cpp::fail(err.error());
 
@@ -156,7 +156,7 @@ namespace Hk::Message
 		}
 		// encode xml std::string
 		char szBuf[0xFFFF];
-		uint iRet;
+		uint iRet = 0;
 		if (const auto err = FMsgEncodeXML(xmlString, szBuf, sizeof(szBuf), iRet); err.has_error())
 			return cpp::fail(err.error());
 
@@ -175,7 +175,7 @@ namespace Hk::Message
 	{
 		// encode xml std::string
 		char szBuf[0xFFFF];
-		uint iRet;
+		uint iRet = 0;
 		const auto err = FMsgEncodeXML(xmlString, szBuf, sizeof(szBuf), iRet);
 		if (err.has_error())
 			return cpp::fail(err.error());
@@ -286,7 +286,7 @@ namespace Hk::Message
 		const std::wstring wscSender = (const wchar_t*)Players.GetActiveCharacterName(fromClientId);
 
 		// Get the player's current system.
-		uint systemId;
+		uint systemId = 0;
 		pub::Player::GetSystem(fromClientId, systemId);
 
 		// For all players in system...
@@ -314,24 +314,24 @@ namespace Hk::Message
 		}
 
 		// Get the player's current system and location in the system.
-		uint systemId;
+		uint systemId = 0;
 		pub::Player::GetSystem(fromClientId, systemId);
 
-		uint iFromShip;
+		uint iFromShip = 0;
 		pub::Player::GetShip(fromClientId, iFromShip);
 
-		Vector vFromShipLoc;
-		Matrix mFromShipDir;
+		Vector vFromShipLoc {};
+		Matrix mFromShipDir {};
 		pub::SpaceObj::GetLocation(iFromShip, vFromShipLoc, mFromShipDir);
 
 		// For all players in system...
 		for (auto player : Hk::Client::getAllPlayersInSystem(systemId))
 		{
-			uint ship;
+			uint ship = 0;
 			pub::Player::GetShip(player, ship);
 
-			Vector vShipLoc;
-			Matrix mShipDir;
+			Vector vShipLoc {};
+			Matrix mShipDir {};
 			pub::SpaceObj::GetLocation(ship, vShipLoc, mShipDir);
 
 			// Cheat in the distance calculation. Ignore the y-axis

@@ -133,7 +133,7 @@ static void AnnounceDeath(ClientId client, DamageList dmg)
 
 	if (FLHookConfig::i()->messages.dieMsg && !text.empty())
 	{
-		uint systemId;
+		uint systemId = 0;
 		pub::Player::GetSystem(client, systemId);
 		SendDeathMessage(text, systemId, client, clientKiller.has_value() ? clientKiller.value() : 0);
 	}
@@ -201,7 +201,7 @@ void BaseDestroyed(uint objectId, ClientId clientBy)
 {
 	CallPluginsBefore(HookedCall::IEngine__BaseDestroyed, objectId, clientBy);
 
-	uint baseId;
+	uint baseId = 0;
 	pub::SpaceObj::GetDockingTarget(objectId, baseId);
 	Universe::IBase* base = Universe::get_base(baseId);
 

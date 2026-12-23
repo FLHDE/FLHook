@@ -236,7 +236,7 @@ void LoadUserSettings(ClientId client)
 	for (int i = 1;; i++)
 	{
 		std::wstring wscIgnore = IniGetWS(scUserFile, "IgnoreList", std::to_string(i), L"");
-		if (!wscIgnore.length())
+		if (wscIgnore.empty())
 			break;
 
 		IGNORE_INFO ii;
@@ -263,7 +263,7 @@ bool InitHookExports()
 {
 	// init critial sections
 	InitializeCriticalSection(&csIPResolve);
-	DWORD dwId;
+	DWORD dwId = 0;
 	DWORD dwParam[34]; // else release version crashes, dont ask me why...
 	hThreadResolver = CreateThread(0, 0, (LPTHREAD_START_ROUTINE)ThreadResolver, &dwParam, 0, &dwId);
 
@@ -333,7 +333,7 @@ bool InitHookExports()
 
 	// get client proxy array, used to retrieve player pings/ips
 	pAddress = (char*)hModRemoteClient + ADDR_CPLIST;
-	char* szTemp;
+	char* szTemp = nullptr;
 	ReadProcMem(pAddress, &szTemp, 4);
 	szTemp += 0x10;
 	memcpy(&clientProxyArray, &szTemp, 4);
@@ -380,7 +380,7 @@ uninstall the callback hooks
 
 void UnloadHookExports()
 {
-	char* pAddress;
+	char* pAddress = nullptr;
 
 	// uninstall IServerImpl callbacks in remoteclient.dll
 	char* pServer = (char*)&Server;
@@ -389,7 +389,7 @@ void UnloadHookExports()
 		memcpy(&pServer, pServer, 4);
 		for (uint i = 0; i < std::size(IServerImplEntries); i++)
 		{
-			void* pAddress = (void*)((char*)pServer + IServerImplEntries[i].dwRemoteAddress);
+			void* pAddress = (void*)(pServer + IServerImplEntries[i].dwRemoteAddress);
 			WriteProcMem(pAddress, &IServerImplEntries[i].fpOldProc, 4);
 		}
 	}
@@ -443,7 +443,7 @@ sometimes adjustments need to be made after a rehash
 
 void HookRehashed()
 {
-	char* pAddress;
+	char* pAddress = nullptr;
 
 	// anti-deathmsg
 	if (FLHookConfig::i()->messages.dieMsg)

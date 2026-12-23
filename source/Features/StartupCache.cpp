@@ -51,7 +51,7 @@ namespace StartupCache
 		std::string scPath = scBaseAcctPath + "namecache.bin";
 
 		Console::ConInfo("Loading character name cache");
-		FILE* file;
+		FILE* file = nullptr;
 		fopen_s(&file, scPath.c_str(), "rb");
 		if (file)
 		{
@@ -72,7 +72,7 @@ namespace StartupCache
 		// Save the name cache file
 		std::string scPath = scBaseAcctPath + "namecache.bin";
 
-		FILE* file;
+		FILE* file = nullptr;
 		fopen_s(&file, scPath.c_str(), "wb");
 		if (file)
 		{

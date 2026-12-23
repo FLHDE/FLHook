@@ -9,12 +9,12 @@ namespace Plugins::Tax
 	//! Structs
 	struct Tax
 	{
-		uint targetId;
-		uint initiatorId;
+		uint targetId = 0;
+		uint initiatorId = 0;
 		std::wstring target;
 		std::wstring initiator;
-		uint cash;
-		bool f1;
+		uint cash = 0;
+		bool f1 = false;
 	};
 
 	//! Configurable fields for this plugin

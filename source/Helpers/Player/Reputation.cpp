@@ -18,7 +18,7 @@ namespace Hk::Player
 			return cpp::fail(Error::MpNewCharacterFileNotFoundOrInvalid);
 		}
 
-		int iPlayerRep;
+		int iPlayerRep = 0;
 		pub::Player::GetRep(client, iPlayerRep);
 		while (ini.read_value())
 		{
@@ -27,7 +27,7 @@ namespace Hk::Player
 				float fRep = ini.get_value_float(0);
 				const char* szRepGroupName = ini.get_value_string(1);
 
-				uint iRepGroupId;
+				uint iRepGroupId = 0;
 				pub::Reputation::GetReputationGroup(iRepGroupId, szRepGroupName);
 				pub::Reputation::SetReputation(iPlayerRep, iRepGroupId, fRep);
 			}
@@ -42,12 +42,12 @@ namespace Hk::Player
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
 
-		uint iRepGroupId;
+		uint iRepGroupId = 0;
 		pub::Reputation::GetReputationGroup(iRepGroupId, wstos(wscRepGroup).c_str());
 		if (iRepGroupId == -1)
 			return cpp::fail(Error::InvalidRepGroup);
 
-		int iPlayerRep;
+		int iPlayerRep = 0;
 		pub::Player::GetRep(client, iPlayerRep);
 		pub::Reputation::SetReputation(iPlayerRep, iRepGroupId, fValue);
 		return {};
@@ -58,7 +58,7 @@ namespace Hk::Player
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
 
-		uint repGroupId;
+		uint repGroupId = 0;
 		if (repGroup.index() == 1)
 		{
 			pub::Reputation::GetReputationGroup(repGroupId, wstos(std::get<std::wstring>(repGroup)).c_str());
@@ -70,9 +70,9 @@ namespace Hk::Player
 			repGroupId = std::get<uint>(repGroup);
 		}
 
-		int playerRep;
+		int playerRep = 0;
 		pub::Player::GetRep(client, playerRep);
-		float playerFactionRep;
+		float playerFactionRep = 0;
 		pub::Reputation::GetGroupFeelingsTowards(playerRep, repGroupId, playerFactionRep);
 		return playerFactionRep;
 	}
@@ -83,11 +83,11 @@ namespace Hk::Player
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
 
-		int playerRep;
+		int playerRep = 0;
 		pub::Player::GetRep(client, playerRep);
 
 		// pub::Reputation::GetAffiliation does the same for NPCs, but never returns a faction for players.
-		uint affiliation;
+		uint affiliation = 0;
 		TString<16> nickname;
 		if (Reputation::Vibe::GetAffiliation(playerRep, affiliation, false) != 0 || Reputation::get_nickname(nickname, affiliation) != 0)
 			return cpp::fail(Error::InvalidRepGroup);

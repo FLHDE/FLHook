@@ -78,7 +78,7 @@ namespace Plugins::DailyTasks
 		std::vector<TaskType> taskTypePool;
 		std::map<CAccount*, Tasks> accountTasks;
 		std::map<CAccount*, bool> tasksReset;
-		bool dailyReset;
+		bool dailyReset = false;
 		std::map<uint, float> goodList;
 	};
 } // namespace Plugins::DailyTasks

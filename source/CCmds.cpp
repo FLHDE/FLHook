@@ -105,9 +105,9 @@ void CCmds::ExecuteCommandString(const std::wstring& wscCmdStr)
 	try
 	{
 		if (bSocket)
-			AddLog(LogType::SocketCmds, LogLevel::Info, std::format("{}: {}", wstos(wscAdminName).c_str(), wstos(wscCmdStr).c_str()));
+			AddLog(LogType::SocketCmds, LogLevel::Info, std::format("{}: {}", wstos(wscAdminName), wstos(wscCmdStr)));
 
-		AddLog(LogType::AdminCmds, LogLevel::Info, std::format("{}: {}", wstos(wscAdminName).c_str(), wstos(wscCmdStr).c_str()));
+		AddLog(LogType::AdminCmds, LogLevel::Info, std::format("{}: {}", wstos(wscAdminName), wstos(wscCmdStr)));
 
 		bId = false;
 		bShortCut = false;
@@ -116,7 +116,7 @@ void CCmds::ExecuteCommandString(const std::wstring& wscCmdStr)
 		wscCurCmdString = wscCmdStr;
 
 		std::wstring wscCmd = ToLower(GetParam(wscCmdStr, ' ', 0));
-		if (wscCmd.length() == 0)
+		if (wscCmd.empty())
 		{
 			Print("ERR unknown command");
 			return;

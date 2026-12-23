@@ -26,13 +26,13 @@ namespace Hk::Player
 
 		std::list<CARGO_INFO> cargo;
 
-		char* szClassPtr;
+		char* szClassPtr = nullptr;
 		memcpy(&szClassPtr, &Players, 4);
 		szClassPtr += 0x418 * (client - 1);
 
-		EQ_ITEM* eqLst;
+		EQ_ITEM* eqLst = nullptr;
 		memcpy(&eqLst, szClassPtr + 0x27C, 4);
-		EQ_ITEM* eq;
+		EQ_ITEM* eq = nullptr;
 		eq = eqLst->next;
 		while (eq != eqLst)
 		{
@@ -42,7 +42,7 @@ namespace Hk::Player
 			eq = eq->next;
 		}
 
-		float fRemHold;
+		float fRemHold = 0;
 		pub::Player::GetRemainingHoldSize(client, fRemHold);
 		iRemainingHoldSize = (int)fRemHold;
 		return cargo;
@@ -55,7 +55,7 @@ namespace Hk::Player
 		if (client == UINT_MAX || Hk::Client::IsInCharSelectMenu(client))
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
-		int iHold;
+		int iHold = 0;
 		const auto cargo = EnumCargo(player, iHold);
 		if (cargo.has_error())
 		{
@@ -80,11 +80,11 @@ namespace Hk::Player
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
 		// add
-		const GoodInfo* gi;
+		const GoodInfo* gi = nullptr;
 		if (!(gi = GoodList::find_by_id(iGoodId)))
 			return cpp::fail(Error::InvalidGood);
 
-		bool bMultiCount;
+		bool bMultiCount = false;
 		memcpy(&bMultiCount, (char*)gi + 0x70, 1);
 
 		uint iBase = 0;
@@ -105,7 +105,7 @@ namespace Hk::Player
 		if (bMultiCount)
 		{
 			// it's a good that can have multiple units(commodities missile ammo, etc)
-			int ret;
+			int ret = 0;
 
 			// we need to do this, else server or client may crash
 			for (const auto cargo = EnumCargo(player, ret); auto& item : cargo.value())
@@ -143,7 +143,7 @@ namespace Hk::Player
 
 	cpp::result<void, Error> AddCargo(const std::variant<uint, std::wstring>& player, const std::wstring& wscGood, int iCount, bool bMission)
 	{
-		uint iGoodId = ToInt(wscGood.c_str());
+		uint iGoodId = ToInt(wscGood);
 		if (!iGoodId)
 			pub::GetGoodID(iGoodId, wstos(wscGood).c_str());
 		if (!iGoodId)
@@ -170,7 +170,7 @@ namespace Hk::Player
 		std::vector<byte> items;
 		for (const auto& item : equip)
 		{
-			SetEquipmentItem setEquipItem;
+			SetEquipmentItem setEquipItem {};
 			setEquipItem.iCount = item.iCount;
 			setEquipItem.fHealth = item.fHealth;
 			setEquipItem.iArchId = item.iArchId;
@@ -253,7 +253,7 @@ namespace Hk::Player
 
 		PlayerData* pd = &Players[client];
 		const char* p = scHardpoint.c_str();
-		CacheString hardpoint;
+		CacheString hardpoint {};
 		hardpoint.value = StringAlloc(p, false);
 
 		int iOne = 1;
@@ -307,10 +307,10 @@ namespace Hk::Player
 
 		for (const auto& line : lstCharFile.value())
 		{
-			std::wstring wscKey = Trim(line.substr(0, line.find(L"=")));
+			std::wstring wscKey = Trim(line.substr(0, line.find(L'=')));
 			if (wscKey == L"base" || wscKey == L"last_base")
 			{
-				int iFindEqual = line.find(L"=");
+				int iFindEqual = line.find(L'=');
 				if (iFindEqual == -1)
 				{
 					continue;
@@ -328,21 +328,21 @@ namespace Hk::Player
 
 		for (const auto& line : lstCharFile.value())
 		{
-			std::wstring wscKey = Trim(line.substr(0, line.find(L"=")));
+			std::wstring wscKey = Trim(line.substr(0, line.find(L'=')));
 			if (wscKey == L"cargo" || wscKey == L"equip")
 			{
-				int iFindEqual = line.find(L"=");
+				int iFindEqual = line.find(L'=');
 				if (iFindEqual == -1)
 				{
 					continue;
 				}
-				int iFindComma = line.find(L",", iFindEqual);
+				int iFindComma = line.find(L',', iFindEqual);
 				if (iFindComma == -1)
 				{
 					continue;
 				}
 				uint iGoodId = ToUInt(Trim(line.substr(iFindEqual + 1, iFindComma)));
-				uint iGoodCount = ToUInt(Trim(line.substr(iFindComma + 1, line.find(L",", iFindComma + 1))));
+				uint iGoodCount = ToUInt(Trim(line.substr(iFindComma + 1, line.find(L',', iFindComma + 1))));
 
 				float fItemValue = 0.0f;
 				if (iBaseId && iGoodId && pub::Market::GetPrice(iBaseId, Arch2Good(iGoodId), fItemValue) == 0)
@@ -360,7 +360,7 @@ namespace Hk::Player
 			}
 			else if (wscKey == L"money")
 			{
-				int iFindEqual = line.find(L"=");
+				int iFindEqual = line.find(L'=');
 				if (iFindEqual == -1)
 				{
 					continue;
@@ -370,7 +370,7 @@ namespace Hk::Player
 			}
 			else if (wscKey == L"ship_archetype")
 			{
-				uint shipArchId = ToUInt(Trim(line.substr(line.find(L"=") + 1, line.length())));
+				uint shipArchId = ToUInt(Trim(line.substr(line.find(L'=') + 1, line.length())));
 				if (const GoodInfoList* goodList = GoodList_get(); goodList)
 				{
 					const GoodInfo* gi = goodList->find_by_ship_arch(shipArchId);

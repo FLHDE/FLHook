@@ -9,7 +9,7 @@ class DLL MailManager : public Singleton<MailManager>
   public:
 	struct MailItem
 	{
-		int64 id;
+		int64 id = 0;
 		bool unread = true;
 		std::string subject;
 		std::string author;

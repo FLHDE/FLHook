@@ -25,9 +25,9 @@ void CSocket::DoPrint(const std::string& textIn)
 
 	if (bEncrypted)
 	{
-		int iLen;
-		char* data;
-		const char* tempData;
+		int iLen = 0;
+		char* data = nullptr;
+		const char* tempData = nullptr;
 		if (bUnicode)
 		{
 			uint iRem = (uint)(text.length() % 4);

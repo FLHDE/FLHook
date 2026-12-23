@@ -26,13 +26,7 @@ struct MONEY_FIX
 	std::wstring character;
 	uint uAmount;
 
-	bool operator==(MONEY_FIX mf1) const
-	{
-		if (!character.compare(mf1.character))
-			return true;
-
-		return false;
-	};
+	bool operator==(const MONEY_FIX& mf1) const { return character.compare(mf1.character) == 0; };
 };
 
 // ignore
@@ -54,9 +48,9 @@ struct RESOLVE_IP
 struct CLIENT_INFO
 {
 	// kill msgs
-	uint ship;
-	uint shipOld;
-	mstime tmSpawnTime;
+	uint ship = 0;
+	uint shipOld = 0;
+	mstime tmSpawnTime = 0;
 
 	DamageList dmgLast;
 
@@ -64,29 +58,29 @@ struct CLIENT_INFO
 	std::list<MONEY_FIX> lstMoneyFix;
 
 	// anticheat
-	uint iTradePartner;
+	uint iTradePartner = 0;
 
 	// change cruise disruptor behaviour
-	bool bCruiseActivated;
-	bool bThrusterActivated;
-	bool bEngineKilled;
-	bool bTradelane;
+	bool bCruiseActivated = false;
+	bool bThrusterActivated = false;
+	bool bEngineKilled = false;
+	bool bTradelane = false;
 
 	// idle kicks
-	uint iBaseEnterTime;
-	uint iCharMenuEnterTime;
+	uint iBaseEnterTime = 0;
+	uint iCharMenuEnterTime = 0;
 
 	// msg, wait and kick
-	mstime tmKickTime;
+	mstime tmKickTime = 0;
 
 	// eventmode
-	uint iLastExitedBaseId;
-	bool bDisconnected;
+	uint iLastExitedBaseId = 0;
+	bool bDisconnected = false;
 
 	// f1 laming
-	bool bCharSelected;
-	mstime tmF1Time;
-	mstime tmF1TimeDisconnect;
+	bool bCharSelected = false;
+	mstime tmF1Time = 0;
+	mstime tmF1TimeDisconnect = 0;
 
 	// ignore usercommand
 	std::list<IGNORE_INFO> lstIgnore;
@@ -99,21 +93,21 @@ struct CLIENT_INFO
 	CHATSTYLE chatStyle;
 
 	// bans
-	uint iConnects; // incremented when player connects
+	uint iConnects = 0; // incremented when player connects
 
 	// Group
-	uint iGroupId;
+	uint iGroupId = 0;
 
 	// other
 	std::wstring wscHostname;
 
-	bool bSpawnProtected;
-	bool bUseServersideHitDetection; // used by AC Plugin
+	bool bSpawnProtected = false;
+	bool bUseServersideHitDetection = false; // used by AC Plugin
 
 	// Your randomly assigned formation tag, e.g. Navy Lambda 1-6
-	uint formationNumber1;
-	uint formationNumber2;
-	uint formationTag;
+	uint formationNumber1 = 0;
+	uint formationNumber2 = 0;
+	uint formationTag = 0;
 };
 
 // taken from directplay
@@ -146,13 +140,13 @@ typedef struct _DPN_CONNECTION_INFO
 
 struct PlayerInfo
 {
-	uint client;
+	uint client = 0;
 	std::wstring character;
 	std::wstring wscBase;
 	std::wstring wscSystem;
-	uint iSystem;
-	uint ship;
-	DPN_CONNECTION_INFO connectionInfo;
+	uint iSystem = 0;
+	uint ship = 0;
+	DPN_CONNECTION_INFO connectionInfo {};
 	std::wstring wscIP;
 	std::wstring wscHostname;
 };
@@ -188,10 +182,10 @@ struct DataMarketItem
 
 struct BaseInfo
 {
-	uint baseId;
+	uint baseId = 0;
 	std::string scBasename;
-	uint iObjectId;
-	bool bDestroyed;
+	uint iObjectId = 0;
+	bool bDestroyed = false;
 	std::list<DataMarketItem> lstMarketMisc;
 };
 
@@ -225,10 +219,10 @@ struct SystemInfo
 	std::string sysNick;
 
 	/** The system id */
-	uint systemId;
+	uint systemId = 0;
 
 	/** The system scale */
-	float scale;
+	float scale = 0;
 };
 
 struct TransformMatrix
@@ -245,22 +239,22 @@ struct Zone
 	std::string zoneNick;
 
 	/** The id of the system for this zone */
-	uint systemId;
+	uint systemId = 0;
 
 	/** The zone transformation matrix */
-	TransformMatrix transform;
+	TransformMatrix transform {};
 
 	/** The zone ellipsoid size */
-	Vector size;
+	Vector size {};
 
 	/** The zone position */
-	Vector pos;
+	Vector pos {};
 
 	/** The damage this zone causes per second */
-	int damage;
+	int damage = 0;
 
 	/** Is this an encounter zone */
-	bool encounter;
+	bool encounter = false;
 };
 
 class JumpPoint
@@ -276,13 +270,13 @@ class JumpPoint
 	std::string jumpDestSysNick;
 
 	/** The id of the system for this jump point. */
-	uint System;
+	uint System = 0;
 
 	/** The id of the jump point. */
-	uint jumpId;
+	uint jumpId = 0;
 
 	/** The jump point destination system id */
-	uint jumpDestSysId;
+	uint jumpDestSysId = 0;
 };
 
 struct LootableZone
@@ -291,48 +285,48 @@ struct LootableZone
 	std::string zoneNick;
 
 	/** The id of the system for this lootable zone */
-	uint systemId;
+	uint systemId = 0;
 
 	/** The nickname and arch id of the loot dropped by the asteroids */
 	std::string lootNick;
-	uint iLootId;
+	uint iLootId = 0;
 
 	/** The arch id of the crate the loot is dropped in */
-	uint iCrateId;
+	uint iCrateId = 0;
 
 	/** The minimum number of loot items to drop */
-	uint iMinLoot;
+	uint iMinLoot = 0;
 
 	/** The maximum number of loot items to drop */
-	uint iMaxLoot;
+	uint iMaxLoot = 0;
 
 	/** The drop difficultly */
-	uint iLootDifficulty;
+	uint iLootDifficulty = 0;
 
 	/** The lootable zone ellipsoid size */
-	Vector size;
+	Vector size {};
 
 	/** The lootable zone position */
-	Vector pos;
+	Vector pos {};
 };
 
 struct Light
 {
 	std::string nickname;
-	uint archId;
-	float bulbSize;
-	float glowSize;
-	float intensity;
-	Vector glowColor;
-	Vector color;
-	Vector minColor;
-	bool dockingLight;
-	bool alwaysOn;
-	float flareConeMin;
-	float flareConeMax;
-	int lightSourceCone;
+	uint archId = 0;
+	float bulbSize = 0;
+	float glowSize = 0;
+	float intensity = 0;
+	Vector glowColor {};
+	Vector color {};
+	Vector minColor {};
+	bool dockingLight = false;
+	bool alwaysOn = false;
+	float flareConeMin = 0;
+	float flareConeMax = 0;
+	int lightSourceCone = 0;
 
-	bool blinks;
-	float delay;
-	float blinkDuration;
+	bool blinks = false;
+	float delay = 0;
+	float blinkDuration = 0;
 };

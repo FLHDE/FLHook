@@ -152,7 +152,7 @@ namespace Plugins::CargoDrop
 			return;
 		}
 
-		int remainingHoldSize;
+		int remainingHoldSize = 0;
 		auto cargo = Hk::Player::EnumCargo(clientVictim, remainingHoldSize);
 		if (cargo.has_error())
 		{
@@ -172,7 +172,7 @@ namespace Plugins::CargoDrop
 			}
 		}
 
-		if (const auto hullDropTotal = int(global->config->hullDropFactor * float(ship->fMass)); hullDropTotal > 0)
+		if (const auto hullDropTotal = int(global->config->hullDropFactor * ship->fMass); hullDropTotal > 0)
 		{
 			Console::ConDebug(std::format("Cargo drop in system {:#X} at {:.2f}, {:.2f}, {:.2f} for ship size of shipMass={} iHullDrop={}\n",
 			    system,

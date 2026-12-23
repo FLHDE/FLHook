@@ -61,7 +61,7 @@ namespace IServerImplHook
 		CallPluginsAfter(HookedCall::IServerImpl__OnConnect, client);
 	}
 
-	static bool Login__InnerBefore(const SLoginInfo& li, ClientId client)
+	static bool Login__InnerBefore(ClientId client)
 	{
 		// The startup cache disables reading of the banned file. Check this manually on
 		// login and boot the player if they are banned.
@@ -95,7 +95,7 @@ namespace IServerImplHook
 		return true;
 	}
 
-	static bool Login__InnerAfter(const SLoginInfo& li, ClientId client)
+	static bool Login__InnerAfter(ClientId client)
 	{
 		TRY_HOOK
 		{
@@ -121,7 +121,7 @@ namespace IServerImplHook
 			{
 				if (Wildcard::Fit(wstos(ban).c_str(), wstos(ip).c_str()))
 				{
-					AddKickLog(client, wstos(std::format(L"IP/Hostname ban({} matches {})", ip.c_str(), ban.c_str())));
+					AddKickLog(client, wstos(std::format(L"IP/Hostname ban({} matches {})", ip, ban)));
 					if (FLHookConfig::i()->bans.banAccountOnMatch)
 						Hk::Player::Ban(client, true);
 					Hk::Player::Kick(client);
@@ -171,9 +171,9 @@ namespace IServerImplHook
 	void __stdcall Login(SLoginInfo const& li, ClientId client)
 	{
 		LOG_CALL(li, client);
-		if (!CallPluginsBefore<void>(HookedCall::IServerImpl__Login, li, client) && Login__InnerBefore(li, client))
+		if (!CallPluginsBefore<void>(HookedCall::IServerImpl__Login, li, client) && Login__InnerBefore(client))
 			CALL_SERVER(Server.Login(li, client));
-		Login__InnerAfter(li, client);
+		Login__InnerAfter(client);
 		if (TempBanManager::i()->CheckIfTempBanned(client))
 		{
 			Hk::Player::Kick(client);

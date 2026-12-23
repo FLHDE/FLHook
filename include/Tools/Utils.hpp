@@ -14,7 +14,7 @@ inline void SwapBytes(void* ptr, uint iLen)
 	for (uint i = 0; i < iLen; i += 4)
 	{
 		char* ptr1 = (char*)ptr + i;
-		unsigned long temp;
+		unsigned long temp = 0;
 		memcpy(&temp, ptr1, 4);
 		char* ptr2 = (char*)&temp;
 		memcpy(ptr1, ptr2 + 3, 1);
@@ -27,7 +27,7 @@ inline void SwapBytes(void* ptr, uint iLen)
 inline void WriteProcMem(void* pAddress, const void* pMem, int iSize)
 {
 	HANDLE hProc = OpenProcess(PROCESS_VM_OPERATION | PROCESS_VM_WRITE | PROCESS_VM_READ, FALSE, GetCurrentProcessId());
-	DWORD dwOld;
+	DWORD dwOld = 0;
 	VirtualProtectEx(hProc, pAddress, iSize, PAGE_EXECUTE_READWRITE, &dwOld);
 	WriteProcessMemory(hProc, pAddress, pMem, iSize, 0);
 	CloseHandle(hProc);
@@ -36,7 +36,7 @@ inline void WriteProcMem(void* pAddress, const void* pMem, int iSize)
 inline void ReadProcMem(void* pAddress, void* pMem, int iSize)
 {
 	HANDLE hProc = OpenProcess(PROCESS_VM_OPERATION | PROCESS_VM_WRITE | PROCESS_VM_READ, FALSE, GetCurrentProcessId());
-	DWORD dwOld;
+	DWORD dwOld = 0;
 	VirtualProtectEx(hProc, pAddress, iSize, PAGE_EXECUTE_READWRITE, &dwOld);
 	ReadProcessMemory(hProc, pAddress, pMem, iSize, 0);
 	CloseHandle(hProc);
@@ -54,7 +54,7 @@ inline int64 ToInt64(const std::wstring& str)
 
 inline uint ToUInt(const std::wstring& wscStr)
 {
-	if (wscStr.find(L"-") != std::wstring::npos)
+	if (wscStr.find(L'-') != std::wstring::npos)
 	{
 		return 0;
 	}
@@ -104,7 +104,7 @@ template<typename Str>
 Str Trim(const Str& stringInput)
     requires StringRestriction<Str>
 {
-	using Char = typename Str::value_type;
+	using Char = Str::value_type;
 	constexpr auto trimmable = []() constexpr {
 		if constexpr (std::is_same_v<Char, char>)
 			return " \t\n\r";
@@ -122,8 +122,8 @@ Str Trim(const Str& stringInput)
 template<typename TString>
 TString ExpandEnvironmentVariables(const TString& input)
 {
-	std::string accumulator = "";
-	std::string output = "";
+	std::string accumulator;
+	std::string output;
 	bool percentFound = false;
 
 	for (uint i = 0; i < input.length(); i++)
@@ -165,8 +165,8 @@ template<typename TStr, typename TChar>
 inline TStr GetParam(const TStr& line, TChar splitChar, uint pos)
     requires StringRestriction<TStr>
 {
-	uint i;
-	uint j;
+	uint i = 0;
+	uint j = 0;
 
 	TStr result;
 	for (i = 0, j = 0; (i <= pos) && (j < line.length()); j++)
@@ -243,7 +243,7 @@ TString ReplaceStr(const TString& source, const TTStr& searchForRaw, const TTTSt
 	const TString searchFor = searchForRaw;
 	const TString replaceWith = replaceWithRaw;
 
-	uint lPos, sPos = 0;
+	uint lPos = 0, sPos = 0;
 
 	TString result = source;
 	while ((lPos = static_cast<uint>(result.find(searchFor, sPos))) != UINT_MAX)
@@ -271,7 +271,7 @@ inline float ToFloat(const std::wstring& string)
 
 inline FARPROC PatchCallAddr(char* mod, DWORD installAddress, const char* hookFunction)
 {
-	DWORD dwRelAddr;
+	DWORD dwRelAddr = 0;
 	ReadProcMem(mod + installAddress + 1, &dwRelAddr, 4);
 
 	DWORD dwOffset = (DWORD)hookFunction - (DWORD)(mod + installAddress + 5);

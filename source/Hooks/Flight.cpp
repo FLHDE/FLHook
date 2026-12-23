@@ -47,7 +47,7 @@ namespace IServerImplHook
 	{
 		TRY_HOOK
 		{
-			int _;
+			int _ = 0;
 			const auto lstCargo = Hk::Player::EnumCargo(client, _);
 
 			for (auto& cargo : lstCargo.value())
@@ -120,7 +120,7 @@ namespace IServerImplHook
 		CallPluginsAfter(HookedCall::IServerImpl__ActivateThrusters, client, at);
 	}
 
-	static void GoTradelane__Inner(ClientId client, const XGoTradelane& gtl)
+	static void GoTradelane__Inner(ClientId client)
 	{
 		if (client <= MaxClientId && client > 0)
 			ClientInfo[client].bTradelane = true;
@@ -128,7 +128,7 @@ namespace IServerImplHook
 
 	static void GoTradelane__Catch(ClientId client, const XGoTradelane& gtl)
 	{
-		uint system;
+		uint system = 0;
 		pub::Player::GetSystem(client, system);
 		AddLog(LogType::Normal,
 		    LogLevel::Err,
@@ -143,7 +143,7 @@ namespace IServerImplHook
 	{
 		LOG_CALL(client, gt);
 		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__GoTradelane, client, gt);
-		GoTradelane__Inner(client, gt);
+		GoTradelane__Inner(client);
 		if (!skip)
 			CALL_SERVER_OR(GoTradelane__Catch(client, gt), Server.GoTradelane(client, gt));
 		CallPluginsAfter(HookedCall::IServerImpl__GoTradelane, client, gt);

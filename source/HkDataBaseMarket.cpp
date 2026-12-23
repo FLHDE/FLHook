@@ -38,7 +38,7 @@ bool LoadBaseMarket()
 
 		do
 		{
-			DataMarketItem mi;
+			DataMarketItem mi {};
 			const char* szEquipName = ini.get_value_string(0);
 			mi.iArchId = CreateID(szEquipName);
 			mi.fRep = ini.get_value_float(2);

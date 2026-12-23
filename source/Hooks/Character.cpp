@@ -72,7 +72,7 @@ namespace IServerImplHook
 		return true;
 	}
 
-	static void CharacterSelect__InnerAfter(const CHARACTER_ID& cId, unsigned int client)
+	static void CharacterSelect__InnerAfter(unsigned int client)
 	{
 		TRY_HOOK
 		{
@@ -87,7 +87,7 @@ namespace IServerImplHook
 					    L"To get a list of available commands, type "
 					    L"\"/help\" in chat.");
 
-				int iHold;
+				int iHold = 0;
 				auto lstCargo = Hk::Player::EnumCargo(client, iHold);
 				if (lstCargo.has_error())
 				{
@@ -100,7 +100,7 @@ namespace IServerImplHook
 					{
 						AddCheaterLog(charName, "Negative good-count, likely to have cheated in the past");
 
-						Hk::Message::MsgU(std::format(L"Possible cheating detected ({})", charName.c_str()));
+						Hk::Message::MsgU(std::format(L"Possible cheating detected ({})", charName));
 						Hk::Player::Ban(client, true);
 						Hk::Player::Kick(client);
 						return;
@@ -144,7 +144,7 @@ namespace IServerImplHook
 			return;
 		if (!skip)
 			CALL_SERVER(Server.CharacterSelect(cid, client));
-		CharacterSelect__InnerAfter(cid, client);
+		CharacterSelect__InnerAfter(client);
 		CallPluginsAfter(HookedCall::IServerImpl__CharacterSelect, charName, client);
 	}
 } // namespace IServerImplHook

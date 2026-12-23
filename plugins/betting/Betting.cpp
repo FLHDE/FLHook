@@ -54,7 +54,7 @@ namespace Plugins::Betting
 				uint contestantId = 0;
 				for (const auto& [id, contestant] : global->freeForAlls[system].contestants)
 				{
-					if (contestant.loser == false && contestant.accepted == true)
+					if (!contestant.loser && contestant.accepted)
 					{
 						count++;
 						contestantId = id;
@@ -204,7 +204,7 @@ namespace Plugins::Betting
 			}
 
 			// Accept
-			if (global->freeForAlls[systemId].contestants[client].accepted == false)
+			if (!global->freeForAlls[systemId].contestants[client].accepted)
 			{
 				global->freeForAlls[systemId].contestants[client].accepted = true;
 				global->freeForAlls[systemId].contestants[client].loser = false;
@@ -334,7 +334,7 @@ namespace Plugins::Betting
 		}
 
 		// Create duel
-		Duel duel;
+		Duel duel {};
 		duel.client = client;
 		duel.client2 = clientTarget.value();
 		duel.amount = amount;
@@ -365,7 +365,7 @@ namespace Plugins::Betting
 			if (duel.client2 == client)
 			{
 				// Has player already accepted the bet?
-				if (duel.accepted == true)
+				if (duel.accepted)
 				{
 					PrintUserCmdText(client, L"You have already accepted the challenge.");
 					return;

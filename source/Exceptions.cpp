@@ -7,7 +7,7 @@
 HMODULE GetModuleAddr(uint iAddr)
 {
 	HMODULE hModArr[1024];
-	DWORD iArrSizeNeeded;
+	DWORD iArrSizeNeeded = 0;
 	HANDLE hProcess = GetCurrentProcess();
 	if (EnumProcessModules(hProcess, hModArr, sizeof(hModArr), &iArrSizeNeeded))
 	{
@@ -68,7 +68,7 @@ void WriteMiniDump(SEHException* ex)
 
 			if (hFile != INVALID_HANDLE_VALUE)
 			{
-				_MINIDUMP_EXCEPTION_INFORMATION ExInfo;
+				_MINIDUMP_EXCEPTION_INFORMATION ExInfo {};
 
 				if (ex)
 				{
@@ -187,7 +187,7 @@ void AddExceptionInfoLog(SEHException* ex)
 
 void AddExceptionInfoLog()
 {
-	SEHException ex;
+	SEHException ex {};
 	ex.context = *GetCurrentExceptionContext();
 	ex.record = *GetCurrentExceptionRecord();
 	ex.code = ex.record.ExceptionCode;

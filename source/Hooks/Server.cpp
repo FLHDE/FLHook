@@ -7,7 +7,7 @@ namespace IServerImplHook
 	// Add one to the maximum number to allow renames
 	const int g_MaxPlayers = MaxClientId + 1;
 
-	static void Startup__Inner(const SStartupInfo& si)
+	static void Startup__Inner()
 	{
 		FLHookInit_Pre();
 
@@ -44,7 +44,7 @@ namespace IServerImplHook
 
 	bool __stdcall Startup(SStartupInfo const& si)
 	{
-		Startup__Inner(si);
+		Startup__Inner();
 		auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IServerImpl__Startup, si);
 		if (!skip)
 			CALL_SERVER(retVal = Server.Startup(si));
@@ -101,7 +101,7 @@ namespace IServerImplHook
 		}
 
 		auto globals = CoreGlobals::i();
-		char* data;
+		char* data = nullptr;
 		memcpy(&data, g_FLServerDataPtr + 0x40, 4);
 		memcpy(&globals->serverLoadInMs, data + 0x204, 4);
 		memcpy(&globals->playerCount, data + 0x208, 4);

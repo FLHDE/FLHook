@@ -15,12 +15,12 @@ void PluginCommunicator::Dispatch(int id, void* dataPack) const
 	}
 }
 
-void PluginCommunicator::AddListener(const std::string plugin, EventSubscription event)
+void PluginCommunicator::AddListener(const std::string& plugin, EventSubscription event)
 {
 	this->listeners[plugin] = event;
 }
 
-PluginCommunicator* PluginCommunicator::ImportPluginCommunicator(const std::string plugin, PluginCommunicator::EventSubscription subscription)
+PluginCommunicator* PluginCommunicator::ImportPluginCommunicator(const std::string& plugin, PluginCommunicator::EventSubscription subscription)
 {
 	const auto el = pluginCommunicators.find(plugin);
 	if (el == pluginCommunicators.end())
@@ -86,7 +86,7 @@ PluginManager::~PluginManager()
 
 cpp::result<std::wstring, Error> PluginManager::unload(const std::string& name)
 {
-	const auto pluginIterator = std::ranges::find_if(plugins_, [&name](const std::shared_ptr<PluginData> data) { return name == data->shortName; });
+	const auto pluginIterator = std::ranges::find_if(plugins_, [&name](const std::shared_ptr<PluginData>& data) { return name == data->shortName; });
 
 	if (pluginIterator == end())
 		return cpp::fail(Error::PluginNotFound);
@@ -137,7 +137,7 @@ void PluginManager::load(const std::wstring& fileName, CCmds* adminInterface, bo
 
 	std::wstring pathToDLL = L"./plugins/" + dllName;
 
-	FILE* fp;
+	FILE* fp = nullptr;
 	_wfopen_s(&fp, pathToDLL.c_str(), L"r");
 	if (!fp)
 		return adminInterface->Print(std::format("ERR plugin {} not found", wstos(dllName)));
@@ -258,7 +258,7 @@ void PluginManager::load(const std::wstring& fileName, CCmds* adminInterface, bo
 	plugin->pInfo = std::move(pi);
 	plugins_.emplace_back(plugin);
 
-	std::ranges::sort(plugins_, [](const std::shared_ptr<PluginData> a, std::shared_ptr<PluginData> b) { return a->name < b->name; });
+	std::ranges::sort(plugins_, [](const std::shared_ptr<PluginData>& a, const std::shared_ptr<PluginData>& b) { return a->name < b->name; });
 
 	adminInterface->Print(std::format("Plugin {} loaded ({})", plugin->shortName, wstos(plugin->dllName)));
 }

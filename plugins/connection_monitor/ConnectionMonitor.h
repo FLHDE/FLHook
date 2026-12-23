@@ -11,26 +11,26 @@ namespace Plugins::ConnectionMonitor
 	{
 		// connection data
 		std::list<uint> lossList;
-		uint lastLoss;
-		uint averageLoss;
+		uint lastLoss = 0;
+		uint averageLoss = 0;
 		std::list<uint> pingList;
-		uint averagePing;
+		uint averagePing = 0;
 		//! Variation in minimal and maximum ping between client and server.
-		uint pingFluctuation;
-		uint lastPacketsSent;
-		uint lastPacketsReceived;
-		uint lastPacketsDropped;
-		uint lags;
+		uint pingFluctuation = 0;
+		uint lastPacketsSent = 0;
+		uint lastPacketsReceived = 0;
+		uint lastPacketsDropped = 0;
+		uint lags = 0;
 		std::list<uint> objUpdateIntervalsList;
-		mstime lastObjUpdate;
-		mstime lastObjTimestamp;
+		mstime lastObjUpdate = 0;
+		mstime lastObjTimestamp = 0;
 
 		// exception
-		bool exception;
+		bool exception = false;
 		std::string exceptionReason;
 
 		// Client Id (for when receiving data)
-		uint client;
+		uint client = 0;
 	};
 
 	struct ConnectionDataException final

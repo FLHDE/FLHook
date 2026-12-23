@@ -7,7 +7,7 @@ namespace Hk::Player
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
 
-		uint base;
+		uint base = 0;
 		pub::Player::GetBase(client, base);
 		if (base)
 		{
@@ -22,7 +22,7 @@ namespace Hk::Player
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
 
-		uint system;
+		uint system = 0;
 		pub::Player::GetSystem(client, system);
 		if (!system)
 			return cpp::fail(Error::InvalidSystem);
@@ -32,7 +32,7 @@ namespace Hk::Player
 
 	std::string GetPlayerSystemS(ClientId client)
 	{
-		uint iSystemId;
+		uint iSystemId = 0;
 		pub::Player::GetSystem(client, iSystemId);
 		char szSystemname[1024] = "";
 		pub::GetSystemNickname(szSystemname, sizeof(szSystemname), iSystemId);
@@ -59,14 +59,14 @@ namespace Hk::Player
 			return false;
 		}
 
-		uint ship;
+		uint ship = 0;
 		pub::Player::GetShip(client, ship);
 
-		Vector pos;
-		Matrix rot;
+		Vector pos {};
+		Matrix rot {};
 		pub::SpaceObj::GetLocation(ship, pos, rot);
 
-		uint iSystem;
+		uint iSystem = 0;
 		pub::Player::GetSystem(client, iSystem);
 
 		// For all players in system...
@@ -80,11 +80,11 @@ namespace Hk::Player
 			if (iSystem != iSystem2)
 				continue;
 
-			uint ship2;
+			uint ship2 = 0;
 			pub::Player::GetShip(client2, ship2);
 
-			Vector pos2;
-			Matrix rot2;
+			Vector pos2 {};
+			Matrix rot2 {};
 			pub::SpaceObj::GetLocation(ship2, pos2, rot2);
 
 			// Ignore players who are in your group.
@@ -111,7 +111,7 @@ namespace Hk::Player
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
-		uint baseId;
+		uint baseId = 0;
 
 		// check if ship in space
 		if (const auto ship = Hk::Player::GetShip(client); ship.has_error())
@@ -140,7 +140,7 @@ namespace Hk::Player
 			return cpp::fail(Error::InvalidBaseName);
 		}
 
-		uint iSysId;
+		uint iSysId = 0;
 		pub::Player::GetSystem(client, iSysId);
 		const Universe::IBase* base = Universe::get_base(baseId);
 
@@ -175,7 +175,7 @@ namespace Hk::Player
 	{
 		Quaternion qRotation = Math::MatrixToQuaternion(mOrientation);
 
-		FLPACKET_LAUNCH pLaunch;
+		FLPACKET_LAUNCH pLaunch {};
 		pLaunch.ship = ClientInfo[client].ship;
 		pLaunch.iBase = 0;
 		pLaunch.iState = 0xFFFFFFFF;
@@ -189,7 +189,7 @@ namespace Hk::Player
 
 		HookClient->Send_FLPACKET_SERVER_LAUNCH(client, pLaunch);
 
-		uint iSystem;
+		uint iSystem = 0;
 		pub::Player::GetSystem(client, iSystem);
 		pub::SpaceObj::Relocate(ClientInfo[client].ship, iSystem, vDestination, mOrientation);
 	}
@@ -199,13 +199,13 @@ namespace Hk::Player
 	{
 		RETURN_IF_OFFLINE(client);
 
-		uint ship;
+		uint ship = 0;
 		pub::Player::GetShip(client, ship);
 		if (!ship)
 			return cpp::fail(Error::PlayerNotInSpace);
 
-		uint iSystem;
-		uint iSystem2;
+		uint iSystem = 0;
+		uint iSystem2 = 0;
 		pub::SpaceObj::GetSystem(ship, iSystem);
 		pub::SpaceObj::GetSystem(iDockObj, iSystem2);
 		if (iSystem != iSystem2)
@@ -230,7 +230,7 @@ namespace Hk::Player
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
 
-		BestPathInfo bpi;
+		BestPathInfo bpi {};
 		bpi.iWaypointStartIndex = 1; // Use 1 as start index so the waypoints of the player get overwritten
 		bpi.iStartSysId = iStartSysId;
 		bpi.vStartPos = vStartPos;

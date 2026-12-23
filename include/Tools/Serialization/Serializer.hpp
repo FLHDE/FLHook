@@ -402,12 +402,12 @@ class Serializer
 	}
 
 	template<std::size_t I = 0, typename FuncT, typename... Tp>
-	static typename std::enable_if<I == sizeof...(Tp), void>::type for_each(std::tuple<Tp...>, FuncT) // Unused arguments are given no names.
+	static std::enable_if<I == sizeof...(Tp), void>::type for_each(const std::tuple<Tp...>&, const FuncT&) // Unused arguments are given no names.
 	{
 	}
 
 	template<std::size_t I = 0, typename FuncT, typename... Tp>
-	    static typename std::enable_if < I<sizeof...(Tp), void>::type for_each(std::tuple<Tp...> t, FuncT f)
+	    static std::enable_if < I<sizeof...(Tp), void>::type for_each(std::tuple<Tp...> t, const FuncT& f)
 	{
 		f(std::get<I>(t));
 		for_each<I + 1, FuncT, Tp...>(t, f);
@@ -465,7 +465,7 @@ class Serializer
 	/// <param name="fileToSave">Where you would like to save the file. Defaults to empty string. If empty, the class
 	/// meta data will be used.</param>
 	template<typename T>
-	inline static void SaveToJson(T& t, std::string fileToSave = "")
+	static void SaveToJson(T& t, std::string fileToSave = "")
 	{
 		// If no file is provided, we can search the class metadata.
 		if (fileToSave.empty())
@@ -517,7 +517,7 @@ class Serializer
 	}
 
 	template<typename T>
-	inline static T JsonToObject(std::string fileName = "", bool createIfNotExist = true)
+	static T JsonToObject(std::string fileName = "", bool createIfNotExist = true)
 	{
 		// If we cannot load, we return a default
 		T ret;

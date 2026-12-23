@@ -4,18 +4,18 @@
 
 void Console::Log(const std::string& str, void* addr)
 {
-	unsigned long iCharsWritten;
+	unsigned long iCharsWritten = 0;
 	std::string text = str + "\n";
 
 	// Get DLL Name
-	if (HMODULE hmod; RtlPcToFileHeader(addr, (void**)&hmod))
+	if (HMODULE hmod = nullptr; RtlPcToFileHeader(addr, (void**)&hmod))
 	{
 		CHAR sz[MAX_PATH];
 		// If successful, prepend
 		if (GetModuleFileName(hmod, sz, MAX_PATH))
 		{
 			std::string path = sz;
-			text = std::string("(") + wstos(GetTimeString(FLHookConfig::i()->general.localTime)) + path.substr(path.find_last_of("\\") + 1) + ") " + text;
+			text = std::string("(") + wstos(GetTimeString(FLHookConfig::i()->general.localTime)) + path.substr(path.find_last_of('\\') + 1) + ") " + text;
 		}
 	}
 

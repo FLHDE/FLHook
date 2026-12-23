@@ -54,7 +54,7 @@ namespace Plugins::Depot
 	 */
 	std::vector<CARGO_INFO> GetStorableItems(uint client)
 	{
-		int _;
+		int _ = 0;
 		const auto cargo = Hk::Player::EnumCargo(client, _);
 
 		std::vector<CARGO_INFO> items;
@@ -245,7 +245,7 @@ namespace Plugins::Depot
 		if (!base)
 			return;
 
-		int remainingCargo;
+		int remainingCargo = 0;
 		const auto cargo = Hk::Player::EnumCargo(client, remainingCargo);
 
 		const uint requestedCount = std::max(1u, count.value_or(1));

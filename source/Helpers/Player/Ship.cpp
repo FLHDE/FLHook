@@ -8,7 +8,7 @@ namespace Hk::Player
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
 
-		uint ship;
+		uint ship = 0;
 		pub::Player::GetShip(client, ship);
 		if (!ship)
 			return cpp::fail(Error::PlayerNotInSpace);
@@ -22,7 +22,7 @@ namespace Hk::Player
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
 
-		uint shipId;
+		uint shipId = 0;
 		pub::Player::GetShipID(client, shipId);
 		if (!shipId)
 			return cpp::fail(Error::PlayerNotInSpace);
@@ -42,7 +42,7 @@ namespace Hk::Player
 		if (ship.has_error())
 			return cpp::fail(ship.error());
 
-		uint target;
+		uint target = 0;
 		pub::SpaceObj::GetTarget(ship.value(), target);
 		if (!target)
 			return cpp::fail(Error::NoTargetSelected);

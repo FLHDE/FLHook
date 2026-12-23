@@ -83,10 +83,10 @@ namespace Plugins::EventMissions
 
 		const CShip* cShip = Hk::Player::CShipFromShipDestroyed(ecx);
 
-		int reputation;
+		int reputation = 0;
 		pub::SpaceObj::GetRep(cShip->get_id(), reputation);
 
-		uint affiliation;
+		uint affiliation = 0;
 		pub::Reputation::GetAffiliation(reputation, affiliation);
 
 		const auto sector = wstos(Hk::Math::VectorToSectorCoord(cShip->iSystem, cShip->get_position()));

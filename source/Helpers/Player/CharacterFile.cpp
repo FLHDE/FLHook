@@ -52,7 +52,7 @@ namespace Hk::Player
 		if (!ofs.is_open())
 			return cpp::fail(Error::UnknownError);
 
-		size_t iPos;
+		size_t iPos = 0;
 		while ((iPos = wscData.find(L"\\n")) != -1)
 		{
 			std::wstring wscLine = wscData.substr(0, iPos);
@@ -60,7 +60,7 @@ namespace Hk::Player
 			wscData.erase(0, iPos + 2);
 		}
 
-		if (wscData.length())
+		if (!wscData.empty())
 			ofs << wstos(wscData);
 
 		ofs.close();

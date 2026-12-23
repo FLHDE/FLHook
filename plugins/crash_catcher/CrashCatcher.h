@@ -27,9 +27,9 @@ namespace Plugins::CrashCatcher
 		bool bPatchInstalled = false;
 		FARPROC fpOldTimingSeconds = 0;
 
-		HMODULE hModServerAC;
-		HMODULE hEngBase;
-		HMODULE hModContentAC;
+		HMODULE hModServerAC {};
+		HMODULE hEngBase {};
+		HMODULE hModContentAC {};
 
 		std::map<uint, mstime> mapSaveTimes;
 	};

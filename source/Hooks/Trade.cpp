@@ -8,7 +8,7 @@ namespace IServerImplHook
 		{
 			// anti-cheat check
 
-			int _;
+			int _ = 0;
 			const auto lstCargo = Hk::Player::EnumCargo(client, _);
 			bool legalSell = false;
 			for (const auto& cargo : lstCargo.value())

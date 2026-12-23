@@ -26,7 +26,7 @@ namespace Hk::Player
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
 
-		if (wscReason.length())
+		if (!wscReason.empty())
 			MsgAndKick(client, wscReason, FLHookConfig::i()->messages.msgStyle.kickMsgPeriod);
 		else
 			Players.FindAccountFromClientID(client)->ForceLogout();
@@ -70,7 +70,7 @@ namespace Hk::Player
 
 	cpp::result<void, Error> TempBan(const std::variant<uint, std::wstring>& player, uint duration)
 	{
-		uint clientId;
+		uint clientId = 0;
 		if (player.index() != 0)
 		{
 			const auto& charName = std::get<std::wstring>(player);
@@ -99,7 +99,7 @@ namespace Hk::Player
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
 
-		uint ship;
+		uint ship = 0;
 		pub::Player::GetShip(client, ship);
 		if (!ship)
 			return cpp::fail(Error::PlayerNotInSpace);
@@ -113,7 +113,7 @@ namespace Hk::Player
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
-		const CAccount* acc;
+		const CAccount* acc = nullptr;
 		if (client != UINT_MAX)
 			acc = Players.FindAccountFromClientID(client);
 		else
@@ -165,7 +165,7 @@ namespace Hk::Player
 			return {};
 		}
 
-		char* szObjPtr;
+		char* szObjPtr = nullptr;
 		memcpy(&szObjPtr, &Players, 4);
 		szObjPtr += 0x418 * (client - 1);
 

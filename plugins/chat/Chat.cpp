@@ -140,7 +140,7 @@ namespace Plugins::Chat
 			if (global->config->standardBannerLines[curStandardBanner].find(L"<TRA") == 0)
 				Hk::Message::FMsg(client, global->config->standardBannerLines[curStandardBanner]);
 			else
-				PrintUserCmdText(client, global->config->standardBannerLines[curStandardBanner].c_str());
+				PrintUserCmdText(client, global->config->standardBannerLines[curStandardBanner]);
 		}
 	}
 
@@ -336,7 +336,7 @@ namespace Plugins::Chat
 						    wstos(std::format(L"Swearing tempban on {} ({}) reason='{}'",
 						        charname,
 						        Hk::Client::GetAccountID(Hk::Client::GetAccountByCharName(charname).value()).value(),
-						        chatMsg.c_str())));
+						        chatMsg)));
 
 						TempBanManager::i()->AddTempBan(client,
 						    global->config->swearingTempBanDuration,
@@ -375,7 +375,7 @@ namespace Plugins::Chat
 	void RedText(const std::wstring& XMLMsg, uint systemId)
 	{
 		char szBuf[0x1000];
-		uint iRet;
+		uint iRet = 0;
 		if (const auto err = Hk::Message::FMsgEncodeXML(XMLMsg, szBuf, sizeof(szBuf), iRet); err.has_error())
 			return;
 
@@ -655,7 +655,7 @@ namespace Plugins::Chat
 		if (!bSenderReceived)
 			Hk::Message::FormatSendChat(client, sender, msg, L"FF7BFF");
 
-		if (bMsgSent == false)
+		if (!bMsgSent)
 			PrintUserCmdText(client, L"ERR No chars found");
 	}
 

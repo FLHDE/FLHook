@@ -110,8 +110,8 @@ namespace Plugins::SolarControl
 	 */
 	void SendSolarPacket(uint& spaceId, pub::SpaceObj::SolarInfo& solarInfo)
 	{
-		uint unknown;
-		if (IObjInspectImpl * inspect; GetShipInspect(spaceId, inspect, unknown))
+		uint unknown = 0;
+		if (IObjInspectImpl* inspect = nullptr; GetShipInspect(spaceId, inspect, unknown))
 		{
 			auto const* solar = reinterpret_cast<CSolar const*>(inspect->cobject());
 
@@ -246,7 +246,7 @@ namespace Plugins::SolarControl
 		}
 
 		// Check if solar iff is valid
-		uint npcIff;
+		uint npcIff = 0;
 		pub::Reputation::GetReputationGroup(npcIff, arch.iff.c_str());
 		if (!arch.iff.empty() && npcIff == UINT_MAX)
 		{
@@ -348,7 +348,7 @@ namespace Plugins::SolarControl
 
 		if (!arch.iff.empty())
 		{
-			uint iff;
+			uint iff = 0;
 			pub::Reputation::GetReputationGroup(iff, arch.iff.c_str());
 			pub::Reputation::SetAffiliation(si.iRep, iff);
 		}
@@ -359,7 +359,7 @@ namespace Plugins::SolarControl
 		pub::System::LoadSystem(si.systemId);
 
 		// Spawn the solar object
-		uint spaceId;
+		uint spaceId = 0;
 		CreateSolar(spaceId, si);
 
 		if (!arch.pilot.empty())
@@ -482,8 +482,6 @@ namespace Plugins::SolarControl
 
 		global->spawnedSolars.clear();
 		commands->Print("OK\n");
-
-		return;
 	}
 
 	const std::vector adminCommands = {
@@ -574,7 +572,7 @@ namespace Plugins::SolarControl
 	 */
 	void SetTarget(const ClientId& client, struct XSetTarget const& target)
 	{
-		uint type;
+		uint type = 0;
 		pub::SpaceObj::GetType(target.iSpaceId, type);
 
 		if (!(type & OBJ_AIRLOCK_GATE) || std::ranges::find(global->pendingDockingRequests, client) != global->pendingDockingRequests.end())

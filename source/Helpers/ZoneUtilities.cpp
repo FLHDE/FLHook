@@ -37,7 +37,7 @@ namespace Hk::ZoneUtilities
 		smat.d[0][0] = smat.d[1][1] = smat.d[2][2] = smat.d[3][3] = 1;
 
 		// Translation matrix
-		TransformMatrix tmat;
+		TransformMatrix tmat {};
 		tmat.d[0][0] = 1;
 		tmat.d[0][1] = 0;
 		tmat.d[0][2] = 0;
@@ -56,7 +56,7 @@ namespace Hk::ZoneUtilities
 		tmat.d[3][3] = 1;
 
 		// X-axis rotation matrix
-		TransformMatrix xmat;
+		TransformMatrix xmat {};
 		xmat.d[0][0] = 1;
 		xmat.d[0][1] = 0;
 		xmat.d[0][2] = 0;
@@ -75,7 +75,7 @@ namespace Hk::ZoneUtilities
 		xmat.d[3][3] = 1;
 
 		// Y-axis rotation matrix
-		TransformMatrix ymat;
+		TransformMatrix ymat {};
 		ymat.d[0][0] = std::cos(ay);
 		ymat.d[0][1] = 0;
 		ymat.d[0][2] = -std::sin(ay);
@@ -94,7 +94,7 @@ namespace Hk::ZoneUtilities
 		ymat.d[3][3] = 1;
 
 		// Z-axis rotation matrix
-		TransformMatrix zmat;
+		TransformMatrix zmat {};
 		zmat.d[0][0] = std::cos(az);
 		zmat.d[0][1] = std::sin(az);
 		zmat.d[0][2] = 0;
@@ -112,7 +112,7 @@ namespace Hk::ZoneUtilities
 		zmat.d[3][2] = 0;
 		zmat.d[3][3] = 1;
 
-		TransformMatrix tm;
+		TransformMatrix tm {};
 		tm = MultiplyMatrix(smat, tmat);
 		tm = MultiplyMatrix(tm, xmat);
 		tm = MultiplyMatrix(tm, ymat);
@@ -139,8 +139,8 @@ namespace Hk::ZoneUtilities
 				if (ini.is_header("LootableZone"))
 				{
 					std::string zoneNick = defaultZoneNick;
-					std::string crateNick = "";
-					std::string lootNick = "";
+					std::string crateNick;
+					std::string lootNick;
 					int iMinLoot = 0;
 					int iMaxLoot = 0;
 					uint iLootDifficulty = 0;
@@ -212,8 +212,8 @@ namespace Hk::ZoneUtilities
 			{
 				if (ini.is_header("Asteroids"))
 				{
-					std::string lootableZonefile = "";
-					std::string zoneNick = "";
+					std::string lootableZonefile;
+					std::string zoneNick;
 					while (ini.read_value())
 					{
 						if (ini.is_value("zone"))
@@ -242,7 +242,7 @@ namespace Hk::ZoneUtilities
 			{
 				if (ini.is_header("zone"))
 				{
-					std::string zoneNick = "";
+					std::string zoneNick;
 					Vector size = {0, 0, 0};
 					Vector pos = {0, 0, 0};
 					Vector rotation = {0, 0, 0};
@@ -359,8 +359,8 @@ namespace Hk::ZoneUtilities
 			{
 				if (ini.is_header("System"))
 				{
-					std::string systemNick = "";
-					std::string file = "";
+					std::string systemNick;
+					std::string file;
 					float scale = 1.0f;
 					while (ini.read_value())
 					{
@@ -392,8 +392,8 @@ namespace Hk::ZoneUtilities
 			{
 				if (ini.is_header("System"))
 				{
-					std::string systemNick = "";
-					std::string file = "";
+					std::string systemNick;
+					std::string file;
 					while (ini.read_value())
 					{
 						if (ini.is_value("nickname"))

@@ -4,7 +4,7 @@ namespace Hk::Solar
 {
 	cpp::result<const SystemId, Error> GetSystemBySpaceId(uint spaceObjId)
 	{
-		uint system;
+		uint system = 0;
 		pub::SpaceObj::GetSystem(spaceObjId, system);
 		if (!system)
 			return cpp::fail(Error::InvalidSystem);
@@ -25,8 +25,8 @@ namespace Hk::Solar
 			}
 			[[fallthrough]];
 			case IdType::Solar: {
-				Vector pos;
-				Matrix rot;
+				Vector pos {};
+				Matrix rot {};
 				pub::SpaceObj::GetLocation(id, pos, rot);
 				return std::make_pair(pos, rot);
 				break;
@@ -38,13 +38,13 @@ namespace Hk::Solar
 
 	cpp::result<float, Error> GetMass(uint spaceObjId)
 	{
-		uint system;
+		uint system = 0;
 		pub::SpaceObj::GetSystem(spaceObjId, system);
 		if (!system)
 		{
 			return cpp::fail(Error::InvalidSpaceObjId);
 		}
-		float mass;
+		float mass = 0;
 		pub::SpaceObj::GetMass(spaceObjId, mass);
 
 		return mass;
@@ -52,27 +52,27 @@ namespace Hk::Solar
 
 	cpp::result<std::pair<Vector, Vector>, Error> GetMotion(uint spaceObjId)
 	{
-		uint system;
+		uint system = 0;
 		pub::SpaceObj::GetSystem(spaceObjId, system);
 		if (!system)
 		{
 			return cpp::fail(Error::InvalidSpaceObjId);
 		}
-		Vector v1;
-		Vector v2;
+		Vector v1 {};
+		Vector v2 {};
 		pub::SpaceObj::GetMotion(spaceObjId, v1, v2);
 		return std::make_pair(v1, v2);
 	}
 
 	cpp::result<uint, Error> GetType(uint spaceObjId)
 	{
-		uint system;
+		uint system = 0;
 		pub::SpaceObj::GetSystem(spaceObjId, system);
 		if (!system)
 		{
 			return cpp::fail(Error::InvalidSpaceObjId);
 		}
-		uint type;
+		uint type = 0;
 		pub::SpaceObj::GetType(spaceObjId, type);
 		return type;
 	}
@@ -109,15 +109,15 @@ namespace Hk::Solar
 
 	cpp::result<uint, Error> GetAffiliation(BaseId solarId)
 	{
-		int solarRep;
+		int solarRep = 0;
 		pub::SpaceObj::GetSolarRep(solarId, solarRep);
 		if (solarRep == -1)
 		{
 			return cpp::fail(Error::InvalidBase);
 		}
 
-		uint baseAff;
-	    pub::Reputation::GetAffiliation(solarRep, baseAff);
+		uint baseAff = 0;
+		pub::Reputation::GetAffiliation(solarRep, baseAff);
 		if (baseAff == UINT_MAX)
 		{
 			return cpp::fail(Error::InvalidRepGroup);
@@ -127,14 +127,14 @@ namespace Hk::Solar
 
 	cpp::result<float, Error> GetCommodityPrice(BaseId baseId, GoodId goodId)
 	{
-		float nomPrice;
+		float nomPrice = 0;
 		pub::Market::GetNominalPrice(goodId, nomPrice);
 		if (nomPrice == 0.0f)
 		{
 			return cpp::fail(Error::InvalidGood);
 		}
 
-		float price;
+		float price = 0;
 		pub::Market::GetPrice(baseId, goodId, price);
 		if (price == -1)
 		{

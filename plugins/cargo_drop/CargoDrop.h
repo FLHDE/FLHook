@@ -12,8 +12,8 @@ namespace Plugins::CargoDrop
 		Info() : f1DisconnectProcessed(false), lastTimestamp(0) {}
 		bool f1DisconnectProcessed;
 		double lastTimestamp;
-		Vector lastPosition;
-		Quaternion lastDirection;
+		Vector lastPosition {};
+		Quaternion lastDirection {};
 	};
 
 	//! Config data for this plugin
@@ -45,7 +45,7 @@ namespace Plugins::CargoDrop
 		//! Contains a list of nicknames of items that will always be dropped into space when a player is destroyed if hullDropFactor is above zero.
 		std::vector<std::string> playerOnDeathCargo = {"commodity_super_alloys", "commodity_engine_components"};
 		//! Contains a list of nicknames of items that will not be dropped into space under any circumstances.
-		std::vector<std::string> noLootItems = {};
+		std::vector<std::string> noLootItems;
 	};
 
 	//! Global data for this plugin
@@ -58,7 +58,7 @@ namespace Plugins::CargoDrop
 		//! Map of ClientIds and the Info Struct defined above
 		std::map<uint, Info> info;
 		//! The id of the container to drop
-		uint cargoDropContainerId;
+		uint cargoDropContainerId = 0;
 		//! This id is for commodities to represent the ship after destruction
 		std::vector<uint> playerOnDeathCargo;
 		//! Items we don't want to be looted

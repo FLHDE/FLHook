@@ -11,8 +11,8 @@ namespace Hk::Admin
 			return L"";
 
 		// get ip
-		char* szP1;
-		char* szIdirectPlay8Address;
+		char* szP1 = nullptr;
+		char* szIdirectPlay8Address = nullptr;
 		wchar_t wszHostname[] = L"hostname";
 		memcpy(&szP1, (char*)cdpSrv + 4, 4);
 
@@ -240,8 +240,8 @@ some_error:
 			return cpp::fail(Error::InvalidBaseName);
 		}
 
-		float curHealth;
-		float maxHealth;
+		float curHealth = 0;
+		float maxHealth = 0;
 
 		Universe::IBase const* base = Universe::get_base(baseId);
 		pub::SpaceObj::GetHealth(base->lSpaceObjId, curHealth, maxHealth);

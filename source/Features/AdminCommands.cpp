@@ -160,7 +160,7 @@ static void FMsg(CCmds* admin, const CharacterName& player, const Text& xml)
 
 static void FMsgS(CCmds* admin, const std::wstring& system, const Text& xml)
 {
-	uint systemId;
+	uint systemId = 0;
 	pub::GetSystemID(systemId, wstos(system).c_str());
 	if (!systemId)
 	{
@@ -356,7 +356,7 @@ static void MoneyFixList(CCmds* admin)
 	{
 		ClientId client = playerDb->iOnlineId;
 
-		if (ClientInfo[client].lstMoneyFix.size())
+		if (!ClientInfo[client].lstMoneyFix.empty())
 			admin->Print(std::format("id={}", client));
 	}
 
@@ -490,8 +490,8 @@ static void Chase(CCmds* admin, const CharacterName& player)
 		return;
 	}
 
-	Vector pos;
-	Matrix ornt;
+	Vector pos {};
+	Matrix ornt {};
 	pub::SpaceObj::GetLocation(target.value().ship, pos, ornt);
 	pos.y += 100;
 
@@ -511,8 +511,8 @@ static void Pull(CCmds* admin, const CharacterName& player)
 		return;
 	}
 
-	Vector pos;
-	Matrix ornt;
+	Vector pos {};
+	Matrix ornt {};
 	pub::SpaceObj::GetLocation(target.value().ship, pos, ornt);
 	pos.y += 400;
 
@@ -526,8 +526,8 @@ static void Move(CCmds* admin, float x, float y, float z)
 	if (HasFailed(admin, adminInfo))
 		return;
 
-	Vector pos;
-	Matrix rot;
+	Vector pos {};
+	Matrix rot {};
 	pub::SpaceObj::GetLocation(adminInfo.value().ship, pos, rot);
 	pos.x = x;
 	pos.y = y;

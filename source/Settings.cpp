@@ -28,7 +28,7 @@ void LoadSettings()
 	config.general.noPVPSystemsHashed.clear();
 	for (const auto& system : config.general.noPVPSystems)
 	{
-		uint systemId;
+		uint systemId = 0;
 		pub::GetSystemID(systemId, system.c_str());
 		config.general.noPVPSystemsHashed.emplace_back(systemId);
 	}

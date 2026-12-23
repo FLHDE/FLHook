@@ -10,7 +10,7 @@ namespace Hk::Player
 			if (Client::IsInCharSelectMenu(client))
 				return cpp::fail(Error::CharacterNotSelected);
 
-			int cash;
+			int cash = 0;
 			pub::Player::InspectCash(client, cash);
 			return static_cast<uint>(cash);
 		}

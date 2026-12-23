@@ -201,7 +201,7 @@ void HandleCheater(ClientId client, bool bBan, const std::string& reason)
 	if (reason[0] != '#' && Players.GetActiveCharacterName(client))
 	{
 		std::wstring character = (wchar_t*)Players.GetActiveCharacterName(client);
-		Hk::Message::MsgU(std::format(L"Possible cheating detected: {}", character.c_str()));
+		Hk::Message::MsgU(std::format(L"Possible cheating detected: {}", character));
 	}
 
 	if (bBan)
@@ -233,8 +233,10 @@ bool AddCheaterLog(const std::variant<uint, std::wstring>& player, const std::st
 
 	const std::wstring wscCharacterName = Hk::Client::GetCharacterNameByID(client).value();
 
-	AddLog(LogType::Cheater, LogLevel::Info, wstos(std::format(L"Possible cheating detected ({}) by {}({})({}) [{} {}]", 
-		stows(wscReason), wscCharacterName, wscAccountDir.c_str(), wscAccountId.c_str(), wscHostName.c_str(), wscIp.c_str())));
+	AddLog(LogType::Cheater,
+	    LogLevel::Info,
+	    wstos(std::format(
+	        L"Possible cheating detected ({}) by {}({})({}) [{} {}]", stows(wscReason), wscCharacterName, wscAccountDir, wscAccountId, wscHostName, wscIp)));
 	return true;
 }
 
@@ -249,7 +251,9 @@ bool AddKickLog(ClientId client, const std::string& wscReason)
 	CAccount* acc = Players.FindAccountFromClientID(client);
 	std::wstring wscAccountDir = Hk::Client::GetAccountDirName(acc);
 
-	AddLog(LogType::Kick, LogLevel::Info, wstos(std::format(L"Kick ({}): {}({})({})\n", stows(wscReason), wszCharname, wscAccountDir.c_str(), Hk::Client::GetAccountID(acc).value().c_str())));
+	AddLog(LogType::Kick,
+	    LogLevel::Info,
+	    wstos(std::format(L"Kick ({}): {}({})({})\n", stows(wscReason), wszCharname, wscAccountDir, Hk::Client::GetAccountID(acc).value())));
 	return true;
 }
 
@@ -264,6 +268,8 @@ bool AddConnectLog(ClientId client, const std::string& wscReason)
 	CAccount* acc = Players.FindAccountFromClientID(client);
 	std::wstring wscAccountDir = Hk::Client::GetAccountDirName(acc);
 
-	AddLog(LogType::Connects, LogLevel::Info, wstos(std::format(L"Connect ({}): {}({})({})\n", stows(wscReason), wszCharname, wscAccountDir.c_str(), Hk::Client::GetAccountID(acc).value().c_str())));
+	AddLog(LogType::Connects,
+	    LogLevel::Info,
+	    wstos(std::format(L"Connect ({}): {}({})({})\n", stows(wscReason), wszCharname, wscAccountDir, Hk::Client::GetAccountID(acc).value())));
 	return true;
 }

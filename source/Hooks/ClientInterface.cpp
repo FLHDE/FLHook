@@ -6,7 +6,7 @@ auto CallClient(const F& call)
 {
 	struct OriginalTable
 	{
-		char* hookedTable;
+		char* hookedTable {};
 
 		OriginalTable()
 		{

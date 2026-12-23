@@ -70,13 +70,13 @@ class DLL PluginCommunicator
   public:
 	using EventSubscription = void(*)(int id, void* dataPack);
 	void Dispatch(int id, void* dataPack) const;
-	void AddListener(std::string plugin, EventSubscription event);
+	void AddListener(const std::string& plugin, EventSubscription event);
 
 	std::string plugin;
 	explicit PluginCommunicator(std::string plugin) : plugin(std::move(plugin)) {}
 
 	static void ExportPluginCommunicator(PluginCommunicator* communicator);
-	static PluginCommunicator* ImportPluginCommunicator(std::string plugin, PluginCommunicator::EventSubscription subscription = nullptr);
+	static PluginCommunicator* ImportPluginCommunicator(const std::string& plugin, PluginCommunicator::EventSubscription subscription = nullptr);
 
   private:
 	std::map<std::string, EventSubscription> listeners;

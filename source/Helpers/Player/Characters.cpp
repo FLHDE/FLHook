@@ -48,7 +48,7 @@ namespace Hk::Player
 		// The server has room for one more client than there can be players
 		constexpr ClientId client = MaxClientId + 1;
 
-		SLoginInfo login;
+		SLoginInfo login {};
 		wcsncpy_s(login.wszAccount, Hk::Client::GetAccountID(acc).value().c_str(), 36);
 		Players.login(login, client);
 

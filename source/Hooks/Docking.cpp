@@ -152,10 +152,7 @@ namespace IServerImplHook
 			{
 				ClientInfo[client].tmSpawnTime = Hk::Time::GetUnixMiliseconds(); // save for anti-dockkill
 				// is there spawnprotection?
-				if (FLHookConfig::i()->general.antiDockKill > 0)
-					ClientInfo[client].bSpawnProtected = true;
-				else
-					ClientInfo[client].bSpawnProtected = false;
+				ClientInfo[client].bSpawnProtected = FLHookConfig::i()->general.antiDockKill > 0;
 			}
 
 			// event

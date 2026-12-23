@@ -168,7 +168,7 @@ namespace Plugins::ConnectionMonitor
 	void TimerUpdateLossData()
 	{
 		// for all players
-		float lossPercentage;
+		float lossPercentage = 0;
 		PlayerData* playerData = nullptr;
 		while ((playerData = Players.traverse_active(playerData)))
 		{
@@ -256,7 +256,7 @@ namespace Plugins::ConnectionMonitor
 			if (diff < 0)
 				diff = 0;
 
-			uint perc;
+			uint perc = 0;
 			if (timestampDiff != 0)
 				perc = static_cast<uint>(static_cast<float>(diff) / static_cast<float>(timestampDiff) * 100.0f);
 			else
@@ -355,7 +355,7 @@ namespace Plugins::ConnectionMonitor
 			response += L"n/a";
 		else
 		{
-			response += std::to_wstring(con.lags).c_str();
+			response += std::to_wstring(con.lags);
 			response += L"% ";
 			if (global->config->lagKick > 0)
 			{

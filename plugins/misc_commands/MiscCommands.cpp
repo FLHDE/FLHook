@@ -305,7 +305,7 @@ namespace Plugins::MiscCommands
 
 		const auto& [fromShipPos, _] = Hk::Solar::GetLocation(playerInfo.value().ship, IdType::Ship).value();
 
-		pub::Audio::Tryptich music;
+		pub::Audio::Tryptich music {};
 		music.iDunno = 0;
 		music.iDunno2 = 0;
 		music.iDunno3 = 0;
@@ -347,7 +347,6 @@ namespace Plugins::MiscCommands
 		}
 
 		cmds->Print("OK");
-		return;
 	}
 
 	const std::vector adminCommands = {

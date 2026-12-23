@@ -91,7 +91,7 @@ namespace Plugins::NPCControl
 	bool IsHookNPC(CShip* ship)
 	{
 		// If it's a player do nothing
-		if (ship->is_player() == true)
+		if (ship->is_player())
 		{
 			return false;
 		}
@@ -157,7 +157,7 @@ namespace Plugins::NPCControl
 		}
 
 		// Check if solar iff is valid
-		uint npcIff;
+		uint npcIff = 0;
 		pub::Reputation::GetReputationGroup(npcIff, npc->second.iff.c_str());
 		if (!npc->second.iff.empty() && npcIff == UINT_MAX)
 		{
@@ -261,7 +261,7 @@ namespace Plugins::NPCControl
 		personalityParams.personality = personality.value();
 
 		// Create the ship in space
-		uint spaceObj;
+		uint spaceObj = 0;
 		pub::SpaceObj::Create(spaceObj, si);
 
 		// Add the personality to the space obj
@@ -344,7 +344,7 @@ namespace Plugins::NPCControl
 		for (const auto& [key, value] : global->config->npcInfo)
 		{
 			// Check if NPC iff is valid
-			uint npcIff;
+			uint npcIff = 0;
 			pub::Reputation::GetReputationGroup(npcIff, value.iff.c_str());
 			if (npcIff == UINT_MAX)
 			{

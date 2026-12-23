@@ -41,7 +41,7 @@ namespace Plugins::SystemSensor
 	{
 		std::string systemId;
 		std::string equipId;
-		NetworkId networkId;
+		NetworkId networkId {};
 	};
 
 	struct Config final : Reflectable

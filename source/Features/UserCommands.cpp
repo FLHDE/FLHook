@@ -17,7 +17,7 @@
 
 void PrintUserCmdText(ClientId client, const std::wstring& text)
 {
-	auto newLineChar = text.find(L"\n");
+	auto newLineChar = text.find(L'\n');
 	if (newLineChar == std::wstring::npos)
 	{
 		std::wstring xml = std::format(L"<TRA data=\"{}\" mask=\"-1\"/><TEXT>{}</TEXT>", FLHookConfig::i()->messages.msgStyle.userCmdStyle, XMLText(text));
@@ -37,14 +37,14 @@ void PrintUserCmdText(ClientId client, const std::wstring& text)
 /// player.
 void PrintLocalUserCmdText(ClientId client, const std::wstring& msg, float distance)
 {
-	uint ship;
+	uint ship = 0;
 	pub::Player::GetShip(client, ship);
 
-	Vector pos;
-	Matrix rot;
+	Vector pos {};
+	Matrix rot {};
 	pub::SpaceObj::GetLocation(ship, pos, rot);
 
-	uint iSystem;
+	uint iSystem = 0;
 	pub::Player::GetSystem(client, iSystem);
 
 	// For all players in system...
@@ -58,11 +58,11 @@ void PrintLocalUserCmdText(ClientId client, const std::wstring& msg, float dista
 		if (iSystem != iSystem2)
 			continue;
 
-		uint ship2;
+		uint ship2 = 0;
 		pub::Player::GetShip(client2, ship2);
 
-		Vector pos2;
-		Matrix rot2;
+		Vector pos2 {};
+		Matrix rot2 {};
 		pub::SpaceObj::GetLocation(ship2, pos2, rot2);
 
 		// Is player within the specified range of the sending char.
@@ -284,7 +284,7 @@ static void UserCmd_DelIgnore(ClientId client, const Text& ids)
 	std::list<uint> lstDelete;
 	for (uint j = 1; !idToDelete.empty(); j++)
 	{
-		uint iId = ToInt(idToDelete.c_str());
+		uint iId = ToInt(idToDelete);
 		if (!iId || iId > ClientInfo[client].lstIgnore.size())
 		{
 			PrintUserCmdText(client, L"Error: Invalid Id");
@@ -348,16 +348,16 @@ static void Invite_Player(ClientId client, const std::wstring& characterName)
 {
 	std::wstring XML = L"<TEXT>/i " + XMLText(characterName) + L"</TEXT>";
 	char szBuf[0xFFFF];
-	uint iRet;
+	uint iRet = 0;
 	if (Hk::Message::FMsgEncodeXML(XML, szBuf, sizeof szBuf, iRet).has_error())
 	{
 		PrintUserCmdText(client, L"Error: Could not encode XML");
 		return;
 	}
 
-	CHAT_ID cId;
+	CHAT_ID cId {};
 	cId.iId = client;
-	CHAT_ID cIdTo;
+	CHAT_ID cIdTo {};
 	cIdTo.iId = 0x00010001;
 	Server.SubmitChat(cId, iRet, szBuf, cIdTo, -1);
 }
@@ -408,7 +408,7 @@ static void UserCmd_FactionInvite(ClientId client, const std::wstring& tag)
 		msgSent = true;
 	}
 
-	if (msgSent == false)
+	if (!msgSent)
 		PrintUserCmdText(client, L"ERR No chars found");
 }
 

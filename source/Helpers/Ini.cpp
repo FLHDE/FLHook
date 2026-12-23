@@ -219,7 +219,7 @@ namespace Hk::Ini
 		if (!clients.contains(client))
 			return L"";
 
-		if (!clients[client].charfilename.length())
+		if (clients[client].charfilename.empty())
 			return L"";
 
 		if (!clients[client].lines.contains(name))

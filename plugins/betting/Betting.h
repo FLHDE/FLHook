@@ -24,8 +24,8 @@ namespace Plugins::Betting
 	struct FreeForAll
 	{
 		std::map<uint, Contestant> contestants;
-		uint entryAmount;
-		uint pot;
+		uint entryAmount = 0;
+		uint pot = 0;
 	};
 
 	//! Global data for this plugin

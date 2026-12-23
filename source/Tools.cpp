@@ -41,7 +41,7 @@ float IniGetF(const std::string& scFile, const std::string& scApp, const std::st
 bool IniGetB(const std::string& scFile, const std::string& scApp, const std::string& scKey, bool bDefault)
 {
 	std::string val = ToLower(IniGetS(scFile, scApp, scKey, bDefault ? "true" : "false"));
-	return val.compare("yes") == 0 || val.compare("true") == 0 ? true : false;
+	return val.compare("yes") == 0 || val.compare("true") == 0;
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -55,7 +55,7 @@ void IniWrite(const std::string& scFile, const std::string& scApp, const std::st
 
 void IniWriteW(const std::string& scFile, const std::string& scApp, const std::string& scKey, const std::wstring& wscValue)
 {
-	std::string scValue = "";
+	std::string scValue;
 	for (uint i = 0; (i < wscValue.length()); i++)
 	{
 		char cHiByte = wscValue[i] >> 8;
@@ -74,12 +74,12 @@ std::wstring IniGetWS(const std::string& scFile, const std::string& scApp, const
 	char szRet[2048 * 2];
 	GetPrivateProfileString(scApp.c_str(), scKey.c_str(), "", szRet, sizeof(szRet), scFile.c_str());
 	std::string scValue = szRet;
-	if (!scValue.length())
+	if (scValue.empty())
 		return wscDefault;
 
-	std::wstring wscValue = L"";
-	long lHiByte;
-	long lLoByte;
+	std::wstring wscValue;
+	long lHiByte = 0;
+	long lLoByte = 0;
 	while (sscanf_s(scValue.c_str(), "%02X%02X", &lHiByte, &lLoByte) == 2)
 	{
 		scValue = scValue.substr(4);
@@ -172,8 +172,8 @@ void ini_get_wstring(INI_Reader& ini, std::wstring& wscValue)
 {
 	std::string scValue = ini.get_value_string();
 	wscValue = L"";
-	long lHiByte;
-	long lLoByte;
+	long lHiByte = 0;
+	long lLoByte = 0;
 	while (sscanf_s(scValue.c_str(), "%02X%02X", &lHiByte, &lLoByte) == 2)
 	{
 		scValue = scValue.substr(4);

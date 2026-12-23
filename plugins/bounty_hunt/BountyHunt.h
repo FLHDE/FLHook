@@ -9,11 +9,11 @@ namespace Plugins::BountyHunt
 	//! Structs
 	struct BountyHunt
 	{
-		uint targetId;
+		uint targetId = 0;
 		std::wstring target;
 		std::wstring initiator;
-		int cash;
-		mstime end;
+		int cash = 0;
+		mstime end = 0;
 	};
 
 	//! Configurable fields for this plugin

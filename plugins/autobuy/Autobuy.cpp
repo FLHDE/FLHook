@@ -215,9 +215,9 @@ namespace Plugins::Autobuy
 		if (clientInfo.bb)
 		{
 			const Archetype::Ship* ship = Archetype::GetShip(Players[client].shipArchetype);
-			uint nanobotsId;
+			uint nanobotsId = 0;
 			pub::GetGoodID(nanobotsId, global->config->nanobot_nickname.c_str());
-			uint shieldBatsId;
+			uint shieldBatsId = 0;
 			pub::GetGoodID(shieldBatsId, global->config->shield_battery_nickname.c_str());
 
 			AddToCart(cart, cargo, nanobotsId, ship->iMaxNanobots, L"Nanobots");
@@ -313,7 +313,7 @@ namespace Plugins::Autobuy
 	{
 		const AutobuyInfo& clientInfo = LoadAutobuyInfo(client);
 
-		int remHoldSize;
+		int remHoldSize = 0;
 		const auto cargo = Hk::Player::EnumCargo(client, remHoldSize);
 		if (cargo.has_error())
 			return;
