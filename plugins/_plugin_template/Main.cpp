@@ -21,8 +21,8 @@ namespace Plugins::Template
 		global->config = std::make_unique<Config>(std::move(config));
 	}
 
-	// Demo command
-	void UserCmdTemplate(ClientId& client, const std::wstring& param)
+	// Demo command. FLHook reads the number, and tells the player if they type something else. See Commands.hpp for the types that an argument can have
+	void UserCmdTemplate(ClientId client, uint number)
 	{
 		// Access our config value
 		if (global->config->overrideUserNumber)
@@ -35,7 +35,7 @@ namespace Plugins::Template
 			return;
 		}
 
-		if (const auto number = ToInt(GetParam(param, ' ', 0)); number > 0)
+		if (number > 0)
 		{
 			PrintUserCmdText(client, L"You put in the following number: " + std::to_wstring(number));
 		}
@@ -46,45 +46,20 @@ namespace Plugins::Template
 	}
 
 	// Define usable chat commands here
-	const std::vector commands = {{
-	    CreateUserCommand(L"/template", L"<number>", UserCmdTemplate, L"Outputs a user provided non-zero number."),
-	}};
+	const std::vector commands = {
+	    PlayerCommand(L"/template", L"<number>", UserCmdTemplate, L"Outputs a user provided non-zero number."),
+	};
 
 	// Demo admin command
 	void AdminCmdTemplate(CCmds* cmds, float number)
 	{
-		if (cmds->ArgStrToEnd(1).length() == 0)
-		{
-			cmds->Print("ERR Usage: template <number>");
-			return;
-		}
-
-		if (cmds->rights != RIGHT_SUPERADMIN)
-		{
-			cmds->Print("ERR No permission");
-			return;
-		}
-
 		cmds->Print(std::format("Template is {}", number));
-		return;
 	}
 
-	// Admin command callback. Compare the chat entry to see if it match a command
-	bool ExecuteCommandString(CCmds* cmds, const std::wstring& cmd)
-	{
-		if (cmd == L"template")
-		{
-			AdminCmdTemplate(cmds, cmds->ArgFloat(1));
-		}
-		else
-		{
-			return false;
-		}
-
-		global->returnCode = ReturnCode::SkipAll;
-		return true;
-	}
-
+	// Define usable admin commands here, with the right that an admin needs for each
+	const std::vector adminCommands = {
+	    AdminCommand(RIGHT_SUPERADMIN, L"template", L"<number>", AdminCmdTemplate),
+	};
 } // namespace Plugins::Template
 
 using namespace Plugins::Template;
@@ -101,9 +76,9 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->shortName("template");
 	pi->mayUnload(true);
 	pi->commands(&commands);
+	pi->adminCommands(&adminCommands);
 	pi->returnCode(&global->returnCode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);
 	pi->versionMinor(PluginMinorVersion::VERSION_00);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	pi->emplaceHook(HookedCall::FLHook__AdminCommand__Process, &ExecuteCommandString);
 }
