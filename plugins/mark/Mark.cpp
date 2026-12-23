@@ -63,7 +63,7 @@ namespace Plugins::Mark
 	void JumpInComplete(uint& iSystemId, uint& ship)
 	{
 		const auto err = Hk::Client::GetClientIdByShip(ship);
-		if (!err.has_error())
+		if (err.has_error())
 			return;
 
 		ClientId client = err.value();
@@ -110,7 +110,7 @@ namespace Plugins::Mark
 	void LaunchComplete([[maybe_unused]] BaseId& iBaseId, ShipId& ship)
 	{
 		const auto err = Hk::Client::GetClientIdByShip(ship);
-		if (!err.has_error())
+		if (err.has_error())
 			return;
 
 		ClientId client = err.value();
