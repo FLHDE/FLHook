@@ -189,11 +189,6 @@ namespace Plugins::SystemSensor
 		if (auto send = global->sensorSystem.upper_bound(systemId); siter == send)
 			return;
 
-		if (global->networks.contains(client))
-		{
-			ClearClientInfo(client);
-		}
-
 		// Record the ship's cargo.
 		int holdSize = 0;
 		global->networks[client].lastScanList = Hk::Player::EnumCargo(client, holdSize).value();
