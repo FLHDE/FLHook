@@ -448,14 +448,11 @@ namespace Plugins::MiningControl
 						uint sendToClientId = client;
 						if (!miningBonusEligible)
 						{
-							auto targetShip = Hk::Player::GetTarget(client);
-							if (targetShip.has_value())
+							if (const auto target = Hk::Player::GetTargetClientID(client); target.has_value())
 							{
-								const auto targetClientId = Hk::Client::GetClientIdByShip(targetShip.value());
-								if (targetClientId.value() && Hk::Math::Distance3DByShip(ship, targetShip.value()) < 1000.0f)
-								{
-									sendToClientId = targetClientId.value();
-								}
+								const auto distance = Hk::Math::Distance3DByShip(ship, ClientInfo[target.value()].ship);
+								if (distance.has_value() && distance.value() < 1000.0f)
+									sendToClientId = target.value();
 							}
 						}
 
@@ -531,6 +528,7 @@ namespace Plugins::MiningControl
 				}
 				catch (...)
 				{
+					AddLog(LogType::Normal, LogLevel::Err, "Exception in Mining Control while mining");
 				}
 			}
 		}
