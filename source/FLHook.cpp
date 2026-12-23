@@ -415,11 +415,8 @@ bool FLHookInit()
 			}
 		}
 	}
-	catch (char* szError)
+	catch (const std::exception& error)
 	{
-		if (bInitHookExports)
-			UnloadHookExports();
-
 		if (sListen != INVALID_SOCKET)
 		{
 			closesocket(sListen);
@@ -444,8 +441,10 @@ bool FLHookInit()
 			sEWListen = INVALID_SOCKET;
 		}
 
-		Console::ConErr(szError);
-		return false;
+		Console::ConErr(error.what());
+
+		// If only the admin socket is unavailable, everything else can still be used.
+		return bInitHookExports;
 	}
 
 	return true;
