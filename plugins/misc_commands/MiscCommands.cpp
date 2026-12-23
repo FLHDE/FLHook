@@ -110,7 +110,7 @@ namespace Plugins::MiscCommands
 	 */
 	void UserCmdPos(ClientId client)
 	{
-		const auto playerInfo = Hk::Admin::GetPlayerInfo(Hk::Client::GetCharacterNameByID(client).value(), false);
+		const auto playerInfo = Hk::Admin::GetPlayerInfo(client, false);
 		if (playerInfo.has_error() || !playerInfo.value().ship)
 		{
 			PrintUserCmdText(client, L"ERR Not in space");
@@ -133,7 +133,7 @@ namespace Plugins::MiscCommands
 	{
 		std::wstring wscCharname = (const wchar_t*)Players.GetActiveCharacterName(client);
 
-		const auto playerInfo = Hk::Admin::GetPlayerInfo(Hk::Client::GetCharacterNameByID(client).value(), false);
+		const auto playerInfo = Hk::Admin::GetPlayerInfo(client, false);
 		if (playerInfo.has_error() || !playerInfo.value().ship)
 		{
 			PrintUserCmdText(client, L"ERR Not in space");

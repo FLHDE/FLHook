@@ -144,8 +144,7 @@ namespace Plugins::ServerStatus
 			jPlayer["name"] = Encode(lstPlayer.character);
 
 			// Add rank
-			int iRank = Hk::Player::GetRank(lstPlayer.client).value();
-			jPlayer["rank"] = std::to_string(iRank);
+			jPlayer["rank"] = std::to_string(Hk::Player::GetRank(lstPlayer.client).value_or(0));
 
 			// Add group
 			int groupId = Players.GetGroupID(lstPlayer.client);
@@ -156,9 +155,8 @@ namespace Plugins::ServerStatus
 			jPlayer["ship"] = ship ? wstos(global->Ships[ship->get_id()]) : "Unknown";
 
 			// Add system
-			SystemId iSystemId = Hk::Player::GetSystem(lstPlayer.client).value();
-			const Universe::ISystem* iSys = Universe::get_system(iSystemId);
-			jPlayer["system"] = wstos(Hk::Message::GetWStringFromIdS(iSys->strid_name));
+			const Universe::ISystem* system = Universe::get_system(lstPlayer.iSystem);
+			jPlayer["system"] = system ? wstos(Hk::Message::GetWStringFromIdS(system->strid_name)) : "Unknown";
 
 			jPlayers.push_back(jPlayer);
 		}

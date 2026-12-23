@@ -164,6 +164,9 @@ namespace Plugins::KillTracker
 	 */
 	void SendDeathMessage([[maybe_unused]] const std::wstring& message, const SystemId& system, ClientId& clientVictim, ClientId& clientKiller)
 	{
+		const auto victim = Hk::Client::GetCharacterNameByID(clientVictim);
+		const auto killer = Hk::Client::GetCharacterNameByID(clientKiller);
+
 		if (global->config->enableDamageTracking && clientVictim && clientKiller)
 		{
 			uint greatestInflictorId = 0;
@@ -180,10 +183,11 @@ namespace Plugins::KillTracker
 				}
 			}
 			clearDamageTaken(clientVictim);
-			if (greatestInflictorId)
+			// They may have left since then
+			if (const auto inflictor = Hk::Client::GetCharacterNameByID(greatestInflictorId); inflictor.has_value() && victim.has_value())
 			{
-				std::wstring victimName = Hk::Client::GetCharacterNameByID(clientVictim).value();
-				std::wstring greatestInflictorName = Hk::Client::GetCharacterNameByID(greatestInflictorId).value();
+				std::wstring victimName = victim.value();
+				std::wstring greatestInflictorName = inflictor.value();
 				auto damage = static_cast<uint>(ceil((greatestDamageDealt / totalDamageTaken) * 100));
 				std::wstring greatestDamageMessage =
 				    std::vformat(global->config->deathDamageTemplate, std::make_wformat_args(victimName, greatestInflictorName, damage));
@@ -197,10 +201,10 @@ namespace Plugins::KillTracker
 			return;
 
 		// Messages relating to kill streaks
-		if (!global->killStreakTemplates.empty() && clientVictim && clientKiller)
+		if (!global->killStreakTemplates.empty() && victim.has_value() && killer.has_value())
 		{
-			std::wstring killerName = Hk::Client::GetCharacterNameByID(clientKiller).value();
-			std::wstring victimName = Hk::Client::GetCharacterNameByID(clientVictim).value();
+			std::wstring killerName = killer.value();
+			std::wstring victimName = victim.value();
 			uint numKills = global->killStreaks[clientKiller];
 
 			const auto templateMessage = global->killStreakTemplates.find(numKills);
@@ -213,10 +217,10 @@ namespace Plugins::KillTracker
 		}
 
 		// Messages relating to milestones
-		if (!global->milestoneTemplates.empty() && clientKiller)
+		if (const auto kills = Hk::Player::GetPvpKills(clientKiller); !global->milestoneTemplates.empty() && killer.has_value() && kills.has_value())
 		{
-			std::wstring killerName = Hk::Client::GetCharacterNameByID(clientKiller).value();
-			auto numServerKills = Hk::Player::GetPvpKills(killerName).value();
+			std::wstring killerName = killer.value();
+			auto numServerKills = kills.value();
 
 			auto templateMessage = global->milestoneTemplates.find(numServerKills);
 			if (templateMessage != global->milestoneTemplates.end())
@@ -257,11 +261,8 @@ namespace Plugins::KillTracker
 		{
 			clearDamageTaken(client);
 			clearDamageDone(client);
-			if (Hk::Client::IsValidClientID(client))
-			{
-				float maxHp = Archetype::GetShip(Hk::Player::GetShipID(client).value())->fHitPoints;
-				global->lastPlayerHealth[client] = maxHp * Players[client].fRelativeHealth;
-			}
+			if (const auto shipArchId = Hk::Player::GetShipID(client); shipArchId.has_value())
+				global->lastPlayerHealth[client] = Archetype::GetShip(shipArchId.value())->fHitPoints * Players[client].fRelativeHealth;
 		}
 	}
 

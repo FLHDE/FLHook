@@ -43,19 +43,19 @@ namespace Plugins::SpinProtection
 		if (ci.iColliderObjectId == 0 || global->config->spinProtectionMass == -1.0f)
 			return;
 
-		float targetMass = Hk::Solar::GetMass(ci.iColliderObjectId).value();
-
-		// Don't do spin protect unless the hit ship is big
-		if (targetMass < global->config->spinProtectionMass)
+		// Both can be destroyed by the collision
+		const auto ship = Hk::Player::GetShip(client);
+		if (ship.has_error())
 			return;
 
-		uint clientShip = Hk::Player::GetShip(client).value();
+		const auto mass = Hk::Solar::GetMass(ship.value());
+		const auto targetMass = Hk::Solar::GetMass(ci.iColliderObjectId);
+		if (mass.has_error() || targetMass.has_error())
+			return;
 
-		float clientMass = Hk::Solar::GetMass(clientShip).value();
-
-		// Don't do spin protect unless the hit ship is 2 times larger than the
-		// hitter
-		if (targetMass < clientMass * 2)
+		// Don't do spin protect unless the hit ship is big, and 2 times larger than the hitter
+		const float clientMass = mass.value();
+		if (targetMass.value() < global->config->spinProtectionMass || targetMass.value() < clientMass * 2)
 			return;
 
 		auto motion = Hk::Solar::GetMotion(ci.iColliderObjectId);

@@ -50,7 +50,7 @@ namespace Plugins::Mark
 	static bool MarkObject(ClientId client, uint object)
 	{
 		auto& marks = global->marks[client];
-		const bool sameSystem = Hk::Player::GetSystem(client).value() == Hk::Solar::GetSystemBySpaceId(object).value();
+		const bool sameSystem = Hk::Player::GetSystem(client) == Hk::Solar::GetSystemBySpaceId(object);
 		auto& objects = sameSystem ? marks.objects : marks.objectsElsewhere;
 
 		if (std::ranges::find(objects, object) != objects.end())
@@ -97,7 +97,7 @@ namespace Plugins::Mark
 		marks.objectsElsewhere.clear();
 		for (const auto object : objects)
 		{
-			if (Hk::Solar::GetSystemBySpaceId(object).value() == systemId)
+			if (Hk::Solar::GetSystemBySpaceId(object) == systemId)
 			{
 				Hk::Player::MarkObj(client.value(), object, 1);
 				marks.objects.push_back(object);

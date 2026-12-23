@@ -76,8 +76,8 @@ namespace Plugins::AntiJumpDisconnect
 	 */
 	void JumpInComplete([[maybe_unused]] const SystemId& system, [[maybe_unused]] const ShipId& ship)
 	{
-		const ClientId client = Hk::Client::GetClientIdByShip(ship).value();
-		global->mapInfo[client].bInWrapGate = false;
+		if (const auto client = Hk::Client::GetClientIdByShip(ship); client.has_value())
+			global->mapInfo[client.value()].bInWrapGate = false;
 	}
 
 	/** @ingroup AntiJumpDisconnect

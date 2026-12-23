@@ -139,8 +139,9 @@ namespace Plugins::SystemSensor
 		// Retrieve the location and cargo list.
 		int holdSize = 0;
 		const auto cargo = Hk::Player::EnumCargo(client, holdSize);
-
-		SystemId systemId = Hk::Player::GetSystem(client).value();
+		const auto systemId = Hk::Player::GetSystem(client);
+		if (cargo.has_error() || systemId.has_error())
+			return;
 
 		// If this is ship has the right equipment and is in the right system then
 		// enable access.
@@ -153,7 +154,7 @@ namespace Plugins::SystemSensor
 				auto end = global->sensorEquip.upper_bound(ci.iArchId);
 				while (start != end)
 				{
-					if (start->second.systemId == systemId)
+					if (start->second.systemId == systemId.value())
 					{
 						availableNetworkId = start->second.networkId;
 						break;
@@ -182,7 +183,13 @@ namespace Plugins::SystemSensor
 
 	static void DumpSensorAccess(ClientId client, const std::wstring& type, Mode mode)
 	{
-		SystemId systemId = Hk::Player::GetSystem(client).value();
+		int holdSize = 0;
+		const auto cargo = Hk::Player::EnumCargo(client, holdSize);
+		const auto location = Hk::Solar::GetLocation(client, IdType::Client);
+		const auto playerSystem = Hk::Player::GetSystem(client);
+		if (cargo.has_error() || location.has_error() || playerSystem.has_error())
+			return;
+		const uint systemId = playerSystem.value();
 
 		// Find the sensor network for this system.
 		auto siter = global->sensorSystem.lower_bound(systemId);
@@ -190,8 +197,7 @@ namespace Plugins::SystemSensor
 			return;
 
 		// Record the ship's cargo.
-		int holdSize = 0;
-		global->networks[client].lastScanList = Hk::Player::EnumCargo(client, holdSize).value();
+		global->networks[client].lastScanList = cargo.value();
 		global->networks[client].lastScanNetworkId = siter->second.networkId;
 
 		// Notify any players connected to the the sensor network that this ship is
@@ -204,10 +210,7 @@ namespace Plugins::SystemSensor
 				if (system && magic_enum::enum_integer(sensor.mode & mode))
 				{
 					std::wstring sysName = Hk::Message::GetWStringFromIdS(system->strid_name);
-					const auto location = Hk::Solar::GetLocation(client, IdType::Client);
-					const auto playerSystem = Hk::Player::GetSystem(client);
-					const Vector& position = location.value().first;
-					const std::wstring curLocation = Hk::Math::VectorToSectorCoord(playerSystem.value(), position);
+					const std::wstring curLocation = Hk::Math::VectorToSectorCoord(systemId, location.value().first);
 					PrintUserCmdText(
 					    playerId, std::format(L"{}[${}] {} at {} {}", Hk::Client::GetCharacterNameByID(client).value(), client, type, sysName, curLocation));
 				}
@@ -224,6 +227,7 @@ namespace Plugins::SystemSensor
 			if (spaceObjType.has_error())
 			{
 				Console::ConWarn(wstos(Hk::Err::ErrGetText(spaceObjType.error())));
+				return 0;
 			}
 
 			global->networks[client.value()].inJumpGate = spaceObjType.value() == OBJ_JUMP_GATE;
@@ -234,7 +238,11 @@ namespace Plugins::SystemSensor
 
 	void JumpInComplete([[maybe_unused]] SystemId& system, [[maybe_unused]] ShipId& ship)
 	{
-		ClientId client = Hk::Client::GetClientIdByShip(ship).value();
+		const auto found = Hk::Client::GetClientIdByShip(ship);
+		if (found.has_error())
+			return;
+
+		const ClientId client = found.value();
 		EnableSensorAccess(client);
 		if (global->networks[client].inJumpGate)
 		{
