@@ -6,8 +6,8 @@ namespace Hk::Time
 	{
 		return static_cast<uint>(duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count());
 	}
-	uint GetUnixMiliseconds()
+	mstime GetUnixMiliseconds()
 	{
-		return static_cast<uint>(duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count());
+		return static_cast<mstime>(duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count());
 	}
 } // namespace Hk::Time

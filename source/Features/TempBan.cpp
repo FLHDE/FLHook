@@ -28,7 +28,7 @@ void TempBanManager::AddTempBan(ClientId client, uint durationInMin, const std::
 
 	TempBanInfo banInfo;
 	banInfo.banStart = Hk::Time::GetUnixMiliseconds();
-	banInfo.banEnd = banInfo.banStart + (durationInMin * 1000 * 60);
+	banInfo.banEnd = banInfo.banStart + static_cast<mstime>(durationInMin) * 60000;
 	banInfo.accountId = accId.value();
 
 	if (!banReason.empty())
