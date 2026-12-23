@@ -162,10 +162,10 @@ set(plugins
 	wardrobe)
 
 # These are compiled too, so that they keep working, but they do not end up in dist. The template is only there to be copied, and
-# warehouse has been held back since April 2023 because of a suspected exploit.
+# depot has been held back since April 2023 because of a suspected exploit.
 set(unreleased_plugins
 	_plugin_template
-	warehouse)
+	depot)
 
 foreach(plugin IN LISTS plugins unreleased_plugins)
 	file(GLOB sources CONFIGURE_DEPENDS plugins/${plugin}/*.cpp plugins/${plugin}/*.h plugins/${plugin}/*.hpp)

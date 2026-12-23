@@ -1,15 +1,15 @@
 ﻿/**
  * @date Jan, 2023
  * @author Lazrius
- * @defgroup Warehouse Warehouse
+ * @defgroup Depot Depot
  * @brief
- * The Warehouse plugin allows players to deposit and withdraw various commodities and equipment on NPC stations, stored on internal SQL database.
+ * The Depot plugin allows players to deposit and withdraw various commodities and equipment on NPC stations, stored on internal SQL database.
  *
  * @paragraph cmds Player Commands
- * -warehouse store <ID> <count> - deposits specified equipment or commodity into the base warehouse
- * -warehouse list - lists unmounted equipment and commodities avalable for deposit
- * -warehouse withdraw <ID> <count> - transfers specified equipment or commodity into your ship cargo hold
- * -warehouse liststored - lists equipment and commodities deposited
+ * -depot store <ID> <count> - deposits specified equipment or commodity into the base depot
+ * -depot list - lists unmounted equipment and commodities avalable for deposit
+ * -depot withdraw <ID> <count> - transfers specified equipment or commodity into your ship cargo hold
+ * -depot liststored - lists equipment and commodities deposited
  *
  * @paragraph adminCmds Admin Commands
  * None
@@ -28,10 +28,10 @@
  * This plugin does not expose any functionality.
  */
 
-#include "Warehouse.h"
+#include "Depot.h"
 #include <Tools/Serialization/Attributes.hpp>
 
-namespace Plugins::Warehouse
+namespace Plugins::Depot
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
@@ -103,9 +103,9 @@ namespace Plugins::Warehouse
 		const auto account = Hk::Client::GetAccountByClientID(client);
 		const auto sqlBaseId = GetOrAddBase(base);
 		const auto sqlPlayerId = GetOrAddPlayer(sqlBaseId, account);
-		const auto wareHouseItem = GetOrAddItem(item.iArchId, sqlPlayerId, itemCount);
+		const auto depotItem = GetOrAddItem(item.iArchId, sqlPlayerId, itemCount);
 
-		PrintUserCmdText(client, std::format(L"Successfully stored {} item(s) for a total of {}", itemCount, wareHouseItem.quantity, wareHouseItem.id));
+		PrintUserCmdText(client, std::format(L"Successfully stored {} item(s) for a total of {}", itemCount, depotItem.quantity, depotItem.id));
 
 		Hk::Player::SaveChar(client);
 	}
@@ -127,7 +127,7 @@ namespace Plugins::Warehouse
 		}
 	}
 
-	void UserCmdGetWarehouseItems(uint client, const std::wstring& param, uint baseId)
+	void UserCmdGetDepotItems(uint client, const std::wstring& param, uint baseId)
 	{
 		const auto account = Hk::Client::GetAccountByClientID(client);
 		const auto sqlBaseId = GetOrAddBase(baseId);
@@ -148,7 +148,7 @@ namespace Plugins::Warehouse
 				const auto base = Universe::get_base(i.first);
 				if (!base)
 				{
-					Console::ConWarn(std::format("Base {} no longer exists, but has items stored in the warehouse", i.first));
+					Console::ConWarn(std::format("Base {} no longer exists, but has items stored in the depot", i.first));
 					continue;
 				}
 				const auto baseName = Hk::Message::GetWStringFromIdS(base->baseIdS);
@@ -160,14 +160,14 @@ namespace Plugins::Warehouse
 		const auto itemList = GetAllItemsOnBase(sqlPlayerId, sqlBaseId);
 		if (itemList.empty())
 		{
-			PrintUserCmdText(client, L"You have no items stored at this warehouse.");
+			PrintUserCmdText(client, L"You have no items stored at this depot.");
 			return;
 		}
 
 		int index = 0;
 		for (const auto& info : itemList)
 		{
-			// Skipped items still use up a number, as /warehouse withdraw counts them too.
+			// Skipped items still use up a number, as /depot withdraw counts them too.
 			index++;
 			const auto* equip = Archetype::GetEquipment(info.equipArchId);
 			if (!equip)
@@ -213,9 +213,9 @@ namespace Plugins::Warehouse
 			return;
 		}
 
-		WareHouseItem warehouseItem = itemList.at(itemId - 1);
+		DepotItem depotItem = itemList.at(itemId - 1);
 
-		const auto itemArch = Archetype::GetEquipment(warehouseItem.equipArchId);
+		const auto itemArch = Archetype::GetEquipment(depotItem.equipArchId);
 		if (!itemArch)
 		{
 			Console::ConWarn("User tried to withdraw an item that no longer exists");
@@ -229,7 +229,7 @@ namespace Plugins::Warehouse
 			return;
 		}
 
-		const auto withdrawnQuantity = RemoveItem(warehouseItem.id, sqlPlayerId, itemCount);
+		const auto withdrawnQuantity = RemoveItem(depotItem.id, sqlPlayerId, itemCount);
 
 		if (withdrawnQuantity == 0)
 		{
@@ -237,7 +237,7 @@ namespace Plugins::Warehouse
 			return;
 		}
 
-		Hk::Player::AddCargo(client, warehouseItem.equipArchId, static_cast<int>(withdrawnQuantity), false);
+		Hk::Player::AddCargo(client, depotItem.equipArchId, static_cast<int>(withdrawnQuantity), false);
 		Hk::Player::RemoveCash(client, global->config.costPerStackWithdraw);
 
 		Hk::Player::SaveChar(client);
@@ -246,11 +246,11 @@ namespace Plugins::Warehouse
 		    std::format(L"Successfully withdrawn Item: {} x{}", Hk::Message::GetWStringFromIdS(itemArch->iIdsName), std::to_wstring(withdrawnQuantity)));
 	}
 
-	void UserCmdWarehouse(ClientId& client, const std::wstring& param)
+	void UserCmdDepot(ClientId& client, const std::wstring& param)
 	{
 		if (SqlHelpers::IsTemporary(global->sql))
 		{
-			PrintUserCmdText(client, L"Error: The warehouse is unavailable.");
+			PrintUserCmdText(client, L"Error: The depot is unavailable.");
 			return;
 		}
 
@@ -258,12 +258,12 @@ namespace Plugins::Warehouse
 		if (cmd.empty())
 		{
 			PrintUserCmdText(client,
-			    L"Usage: /warehouse store <itemId> <count> : Stores the item number from /warehouse list and the count if it is a stackable item such as "
+			    L"Usage: /depot store <itemId> <count> : Stores the item number from /depot list and the count if it is a stackable item such as "
 			    L"goods.\n"
-			    L"Usage: /warehouse list :Lists any cargo or unmounted equipment that you may store in this base's warehouse.\n"
-			    L"Usage: /warehouse withdraw <itemId> <count> : Withdraws the item number listed from /warehouse liststored and the amount and places it in "
+			    L"Usage: /depot list :Lists any cargo or unmounted equipment that you may store in this base's depot.\n"
+			    L"Usage: /depot withdraw <itemId> <count> : Withdraws the item number listed from /depot liststored and the amount and places it in "
 			    L"your cargo.\n"
-			    L"Usage: /warehouse liststored [all]: Lists the stored items you have in this base's warehouse. Stating all will show all bases you have items "
+			    L"Usage: /depot liststored [all]: Lists the stored items you have in this base's depot. Stating all will show all bases you have items "
 			    L"on.");
 			return;
 		}
@@ -277,7 +277,7 @@ namespace Plugins::Warehouse
 		auto baseVal = base.value();
 		if (std::ranges::find(global->config.restrictedBasesHashed, baseVal) != global->config.restrictedBasesHashed.end())
 		{
-			PrintUserCmdText(client, L"Error: The base you're attempting to use warehouse on is restricted.");
+			PrintUserCmdText(client, L"Error: The base you're attempting to use depot on is restricted.");
 			return;
 		}
 
@@ -295,25 +295,25 @@ namespace Plugins::Warehouse
 		}
 		else if (cmd == L"liststored")
 		{
-			UserCmdGetWarehouseItems(client, param, base.value());
+			UserCmdGetDepotItems(client, param, base.value());
 		}
 		else
 		{
-			PrintUserCmdText(client, L"Invalid Command. Refer to /warehouse to see usage.");
+			PrintUserCmdText(client, L"Invalid Command. Refer to /depot to see usage.");
 		}
 	}
 
 	const std::vector commands = {{
-	    CreateUserCommand(L"/warehouse", L"", UserCmdWarehouse, L""),
+	    CreateUserCommand(L"/depot", L"", UserCmdDepot, L""),
 	}};
 
-} // namespace Plugins::Warehouse
+} // namespace Plugins::Depot
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // FLHOOK STUFF
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-using namespace Plugins::Warehouse;
+using namespace Plugins::Depot;
 
 REFL_AUTO(type(Config), field(restrictedBases), field(restrictedItems), field(costPerStackWithdraw, AttrMin {0u}, AttrMax {100000u}),
     field(costPerStackStore, AttrMin {0u}, AttrMax {100000u}))
@@ -327,8 +327,8 @@ BOOL WINAPI DllMain([[maybe_unused]] const HINSTANCE& hinstDLL, [[maybe_unused]]
 // Functions to hook
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
-	pi->name("warehouse");
-	pi->shortName("warehouse");
+	pi->name("depot");
+	pi->shortName("depot");
 	pi->mayUnload(true);
 	pi->returnCode(&global->returnCode);
 	pi->commands(&commands);

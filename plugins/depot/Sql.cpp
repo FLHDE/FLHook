@@ -1,6 +1,6 @@
-#include "Warehouse.h"
+#include "Depot.h"
 
-namespace Plugins::Warehouse
+namespace Plugins::Depot
 {
 	void CreateSqlTables()
 	{
@@ -65,7 +65,7 @@ namespace Plugins::Warehouse
 		query.exec();
 	}
 
-	WareHouseItem GetOrAddItem(EquipId& item, int64 playerId, int64 quantity)
+	DepotItem GetOrAddItem(EquipId& item, int64 playerId, int64 quantity)
 	{
 		SQLite::Statement itemId(global->sql, "SELECT id, quantity FROM items WHERE playerId = ? AND itemId = ?;");
 		itemId.bind(1, playerId);
@@ -120,24 +120,24 @@ namespace Plugins::Warehouse
 		return quantity;
 	}
 
-	std::vector<WareHouseItem> GetAllItemsOnBase(int64 sqlPlayerId, int64 sqlBaseId)
+	std::vector<DepotItem> GetAllItemsOnBase(int64 sqlPlayerId, int64 sqlBaseId)
 	{
-		std::vector<WareHouseItem> itemList;
+		std::vector<DepotItem> itemList;
 		SQLite::Statement query(global->sql, "SELECT items.id, itemId, quantity FROM items INNER JOIN players "
 									   "ON items.playerId = players.id WHERE players.id = ? AND baseId = ? ;");
 		query.bind(1, sqlPlayerId);
 		query.bind(2, sqlBaseId);
 		while (query.executeStep())
 		{
-			WareHouseItem item = {query.getColumn(0).getInt64(), query.getColumn(1).getUInt(), query.getColumn(2).getInt64()};
+			DepotItem item = {query.getColumn(0).getInt64(), query.getColumn(1).getUInt(), query.getColumn(2).getInt64()};
 			itemList.emplace_back(item);
 		}
 		return itemList;
 	}
 
-	std::map<uint, std::vector<WareHouseItem>> GetAllBases(const CAccount* acc)
+	std::map<uint, std::vector<DepotItem>> GetAllBases(const CAccount* acc)
 	{
-		std::map<uint, std::vector<WareHouseItem>> basesWithItems;
+		std::map<uint, std::vector<DepotItem>> basesWithItems;
 
 		// An account has a separate entry in players for each base it has used.
 		SQLite::Statement query(global->sql, "SELECT bases.baseId, bases.id, players.id FROM bases INNER JOIN "
@@ -157,4 +157,4 @@ namespace Plugins::Warehouse
 		return basesWithItems;
 	}
 
-} // namespace Plugins::Warehouse
+} // namespace Plugins::Depot
