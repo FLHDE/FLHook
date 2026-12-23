@@ -1,6 +1,6 @@
 #include "Global.hpp"
+#include "Features/OfflineChanges.hpp"
 #include "Features/TempBan.hpp"
-
 
 namespace Hk::Player
 {
@@ -493,165 +493,138 @@ namespace Hk::Player
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<void, Error> Rename(const std::variant<uint, std::wstring>& player, const std::wstring& wscNewCharname, bool bOnlyDelete)
+	/// What the game needs to create a character, from the first faction in newcharacter.ini
+	static cpp::result<SCreateCharacterInfo, Error> GetNewCharacterInfo()
 	{
-		ClientId client = Hk::Client::ExtractClientID(player);
-
-		if ((client == UINT_MAX) && player.index() && !Hk::Client::GetAccountByClientID(client))
-			return cpp::fail(Error::CharacterDoesNotExist);
-
-		if (!bOnlyDelete && Hk::Client::GetAccountByCharName(wscNewCharname))
-			return cpp::fail(Error::AlreadyExists);
-
-		if (!bOnlyDelete && (wscNewCharname.length() > 23))
-			return cpp::fail(Error::CharacterNameTooLong);
-
-		if (!bOnlyDelete && !wscNewCharname.length())
-			return cpp::fail(Error::CharacterNameTooShort);
-
 		INI_Reader ini;
-		if (!bOnlyDelete && !(ini.open("..\\DATA\\CHARACTERS\\newcharacter.ini", false)))
+		if (!ini.open("..\\DATA\\CHARACTERS\\newcharacter.ini", false))
 			return cpp::fail(Error::MpNewCharacterFileNotFoundOrInvalid);
 
-		CAccount* acc;
+		SCreateCharacterInfo info {};
+		info.iNickName = CreateID("new_player");
+		info.iBase = CreateID("Li01_01_Base");
+		info.iPackage = CreateID("ge_fighter");
+		info.iPilot = CreateID("trent");
+
+		while (ini.read_header())
+		{
+			if (!ini.is_header("Faction"))
+				continue;
+
+			while (ini.read_value())
+			{
+				if (ini.is_value("nickname"))
+					info.iNickName = CreateID(ini.get_value_string());
+				else if (ini.is_value("base"))
+					info.iBase = CreateID(ini.get_value_string());
+				else if (ini.is_value("package"))
+					info.iPackage = CreateID(ini.get_value_string());
+				else if (ini.is_value("pilot"))
+					info.iPilot = CreateID(ini.get_value_string());
+			}
+			break;
+		}
+		ini.close();
+
+		// The rest is not used, but has to be valid
+		constexpr std::array<uint, 12> unused = {65536, 65538, 0, 1058642330, 3206125978, 65537, 0, 3206125978, 65539, 65540, 65536, 65538};
+		std::ranges::copy(unused, info.iDunno + 4);
+		return info;
+	}
+
+	/// Does what the server does when a player creates a character. Nobody may be logged in to the account.
+	static void CreateCharacter(CAccount* acc, const std::wstring& name, SCreateCharacterInfo info)
+	{
+		// The server has room for one more client than there can be players
+		constexpr ClientId client = MaxClientId + 1;
+
+		SLoginInfo login;
+		wcsncpy_s(login.wszAccount, Hk::Client::GetAccountID(acc).value().c_str(), 36);
+		Players.login(login, client);
+
+		wcsncpy_s(info.wszCharname, name.c_str(), 23);
+		Server.CreateNewCharacter(info, client);
+		SaveChar(name);
+		Players.logout(client);
+	}
+
+	cpp::result<void, Error> NewCharacter(CAccount* acc, std::wstring& character)
+	{
+		Hk::Client::LockAccountAccess(acc, true); // kick player if online
+		Hk::Client::UnlockAccountAccess(acc);
+
+		const auto info = GetNewCharacterInfo();
+		if (info.has_error())
+			return cpp::fail(info.error());
+
+		CreateCharacter(acc, character, info.value());
+		return {};
+	}
+
+	void DeleteCharacter(CAccount* acc, const std::wstring& character)
+	{
+		Hk::Client::LockAccountAccess(acc, true); // kick player if online
+		st6::wstring str((ushort*)character.c_str());
+		Players.DeleteCharacterFromName(str);
+		Hk::Client::UnlockAccountAccess(acc);
+	}
+
+	cpp::result<void, Error> Rename(const std::variant<uint, std::wstring>& player, const std::wstring& wscNewCharname, bool bOnlyDelete)
+	{
+		const auto account = Hk::Client::ExtractAccount(player);
+		if (account.has_error() || !account.value())
+			return cpp::fail(Error::CharacterDoesNotExist);
+		CAccount* acc = account.value();
+
 		std::wstring oldCharName;
-		if (client != UINT_MAX)
-		{
-			acc = Players.FindAccountFromClientID(client);
-			oldCharName = (wchar_t*)Players.GetActiveCharacterName(client);
-		}
-		else
-		{
+		if (const ClientId client = Hk::Client::ExtractClientID(player); client == UINT_MAX)
 			oldCharName = std::get<std::wstring>(player);
-			acc = Hk::Client::GetAccountByCharName(std::get<std::wstring>(player)).value();
-		}
-
-		const std::wstring wscAccountDirname = Hk::Client::GetAccountDirName(acc);
-		const auto newFileName = Hk::Client::GetCharFileName(wscNewCharname);
-		if (newFileName.has_error())
-		{
-			return cpp::fail(newFileName.error());
-		}
-
-		const auto oldFileName = Hk::Client::GetCharFileName(oldCharName);
-		if (oldFileName.has_error())
-		{
-			return cpp::fail(oldFileName.error());
-		}
-
-		std::string scNewCharfilePath = CoreGlobals::c()->accPath + wstos(wscAccountDirname) + "\\" + wstos(newFileName.value()) + ".fl";
-		std::string scOldCharfilePath = CoreGlobals::c()->accPath + wstos(wscAccountDirname) + "\\" + wstos(oldFileName.value()) + ".fl";
+		else if (const auto* activeName = ToWChar(Players.GetActiveCharacterName(client)))
+			oldCharName = activeName;
+		else
+			return cpp::fail(Error::CharacterNotSelected);
 
 		if (bOnlyDelete)
 		{
-			// delete character
-			st6::wstring str((ushort*)oldCharName.c_str());
-			Hk::Client::LockAccountAccess(acc, true); // also kicks player on this account
-			Players.DeleteCharacterFromName(str);
-			Hk::Client::UnlockAccountAccess(acc);
+			DeleteCharacter(acc, oldCharName);
 			return {};
 		}
+
+		if (Hk::Client::GetAccountByCharName(wscNewCharname))
+			return cpp::fail(Error::AlreadyExists);
+
+		if (wscNewCharname.length() > 23)
+			return cpp::fail(Error::CharacterNameTooLong);
+
+		if (wscNewCharname.empty())
+			return cpp::fail(Error::CharacterNameTooShort);
+
+		const auto info = GetNewCharacterInfo();
+		if (info.has_error())
+			return cpp::fail(info.error());
 
 		Hk::Client::LockAccountAccess(acc, true); // kick player if online
 		Hk::Client::UnlockAccountAccess(acc);
 
-		// Copy existing char file into tmp
-		std::string scTmpPath = scOldCharfilePath + ".tmp";
-		DeleteFile(scTmpPath.c_str());
-		CopyFile(scOldCharfilePath.c_str(), scTmpPath.c_str(), FALSE);
+		const std::string oldFile = Hk::Client::GetCharFilePath(acc, oldCharName);
+		const std::string newFile = Hk::Client::GetCharFilePath(acc, wscNewCharname);
+		const std::string copy = oldFile + ".tmp";
+		if (!CopyFile(oldFile.c_str(), copy.c_str(), FALSE))
+			return cpp::fail(Error::CharacterDoesNotExist);
 
-		// Delete existing char otherwise a rename of the char in slot 5 fails.
-		st6::wstring str((ushort*)oldCharName.c_str());
-		Players.DeleteCharacterFromName(str);
+		// The old character has to go first. Otherwise there is no room for the new one if the account has five.
+		DeleteCharacter(acc, oldCharName);
+		CreateCharacter(acc, wscNewCharname, info.value());
 
-		// Emulate char create
-		SLoginInfo logindata;
-		wcsncpy_s(logindata.wszAccount, Hk::Client::GetAccountID(acc).value().c_str(), 36);
-		Players.login(logindata, MaxClientId + 1);
+		// The new character gets the file of the old one
+		CopyFile(copy.c_str(), newFile.c_str(), FALSE);
+		DeleteFile(copy.c_str());
 
-		SCreateCharacterInfo newcharinfo;
-		wcsncpy_s(newcharinfo.wszCharname, wscNewCharname.c_str(), 23);
-		newcharinfo.wszCharname[23] = 0;
-
-		newcharinfo.iNickName = 0;
-		newcharinfo.iBase = 0;
-		newcharinfo.iPackage = 0;
-		newcharinfo.iPilot = 0;
-
-		while (ini.read_header())
-		{
-			if (ini.is_header("Faction"))
-			{
-				while (ini.read_value())
-				{
-					if (ini.is_value("nickname"))
-						newcharinfo.iNickName = CreateID(ini.get_value_string());
-					else if (ini.is_value("base"))
-						newcharinfo.iBase = CreateID(ini.get_value_string());
-					else if (ini.is_value("Package"))
-						newcharinfo.iPackage = CreateID(ini.get_value_string());
-					else if (ini.is_value("Pilot"))
-						newcharinfo.iPilot = CreateID(ini.get_value_string());
-				}
-				break;
-			}
-		}
-		ini.close();
-
-		if (newcharinfo.iNickName == 0)
-			newcharinfo.iNickName = CreateID("new_player");
-		if (newcharinfo.iBase == 0)
-			newcharinfo.iBase = CreateID("Li01_01_Base");
-		if (newcharinfo.iPackage == 0)
-			newcharinfo.iPackage = CreateID("ge_fighter");
-		if (newcharinfo.iPilot == 0)
-			newcharinfo.iPilot = CreateID("trent");
-
-		// Fill struct with valid data (though it isnt used it is needed)
-		newcharinfo.iDunno[4] = 65536;
-		newcharinfo.iDunno[5] = 65538;
-		newcharinfo.iDunno[6] = 0;
-		newcharinfo.iDunno[7] = 1058642330;
-		newcharinfo.iDunno[8] = 3206125978;
-		newcharinfo.iDunno[9] = 65537;
-		newcharinfo.iDunno[10] = 0;
-		newcharinfo.iDunno[11] = 3206125978;
-		newcharinfo.iDunno[12] = 65539;
-		newcharinfo.iDunno[13] = 65540;
-		newcharinfo.iDunno[14] = 65536;
-		newcharinfo.iDunno[15] = 65538;
-		Server.CreateNewCharacter(newcharinfo, MaxClientId + 1);
-		SaveChar(wscNewCharname);
-		Players.logout(MaxClientId + 1);
-
-		// Decode the backup of the old char and overwrite the new char file
-		if (!FlcDecodeFile(scTmpPath.c_str(), scNewCharfilePath.c_str()))
-		{                                          // file wasn't encoded, thus
-			                                       // simply rename it
-			DeleteFile(scNewCharfilePath.c_str()); // just to get sure...
-			CopyFile(scTmpPath.c_str(), scNewCharfilePath.c_str(), FALSE);
-		}
-		DeleteFile(scTmpPath.c_str());
-
-		// Update the char name in the new char file.
-		// Add a space to the value so the ini file line looks like "<key> =
-		// <value>" otherwise Ioncross Server Operator can't decode the file
-		// correctly
-		std::string scValue = " ";
-		for (uint i = 0; (i < wscNewCharname.length()); i++)
-		{
-			char cHiByte = wscNewCharname[i] >> 8;
-			char cLoByte = wscNewCharname[i] & 0xFF;
-			char szBuf[8];
-			sprintf_s(szBuf, "%02X%02X", ((uint)cHiByte) & 0xFF, ((uint)cLoByte) & 0xFF);
-			scValue += szBuf;
-		}
-		IniWrite(scNewCharfilePath, "Player", "Name", scValue);
-
-		// Re-encode the char file if needed.
-		if (!FLHookConfig::i()->general.disableCharfileEncryption && !FlcEncodeFile(scNewCharfilePath.c_str(), scNewCharfilePath.c_str()))
-			return cpp::fail(Error::CouldNotEncodeCharFile);
-
+		// Without the space before the value, Ioncross Server Operator cannot read the file
+		std::string encodedName = " ";
+		for (const wchar_t character : wscNewCharname)
+			encodedName += std::format("{:04X}", static_cast<ushort>(character));
+		OfflineChanges::EditCharFile(newFile, [&] { IniWrite(newFile, "Player", "Name", encodedName); });
 		return {};
 	}
 
@@ -1190,93 +1163,6 @@ namespace Hk::Player
 				return true;
 		}
 		return false;
-	}
-
-	/**
-	Delete a character.
-	*/
-	void DeleteCharacter(CAccount* acc, const std::wstring& character)
-	{
-		Hk::Client::LockAccountAccess(acc, true);
-		st6::wstring str((ushort*)character.c_str());
-		Players.DeleteCharacterFromName(str);
-		Hk::Client::UnlockAccountAccess(acc);
-	}
-
-	/**
-	Create a new character in the specified account by emulating a
-	create character.
-	*/
-	cpp::result<void, Error> NewCharacter(CAccount* acc, std::wstring& character)
-	{
-		Hk::Client::LockAccountAccess(acc, true);
-		Hk::Client::UnlockAccountAccess(acc);
-
-		INI_Reader ini;
-		if (!ini.open("..\\DATA\\CHARACTERS\\newcharacter.ini", false))
-			return cpp::fail(Error::MpNewCharacterFileNotFoundOrInvalid);
-
-		// Emulate char create by logging in.
-		SLoginInfo logindata;
-		wcsncpy_s(logindata.wszAccount, Hk::Client::GetAccountID(acc).value().c_str(), 36);
-		Players.login(logindata, Players.GetMaxPlayerCount() + 1);
-
-		SCreateCharacterInfo newcharinfo;
-		wcsncpy_s(newcharinfo.wszCharname, character.c_str(), 23);
-		newcharinfo.wszCharname[23] = 0;
-
-		newcharinfo.iNickName = 0;
-		newcharinfo.iBase = 0;
-		newcharinfo.iPackage = 0;
-		newcharinfo.iPilot = 0;
-
-		while (ini.read_header())
-		{
-			if (ini.is_header("Faction"))
-			{
-				while (ini.read_value())
-				{
-					if (ini.is_value("nickname"))
-						newcharinfo.iNickName = CreateID(ini.get_value_string());
-					else if (ini.is_value("base"))
-						newcharinfo.iBase = CreateID(ini.get_value_string());
-					else if (ini.is_value("package"))
-						newcharinfo.iPackage = CreateID(ini.get_value_string());
-					else if (ini.is_value("pilot"))
-						newcharinfo.iPilot = CreateID(ini.get_value_string());
-				}
-				break;
-			}
-		}
-		ini.close();
-
-		if (newcharinfo.iNickName == 0)
-			newcharinfo.iNickName = CreateID("new_player");
-		if (newcharinfo.iBase == 0)
-			newcharinfo.iBase = CreateID("Li01_01_Base");
-		if (newcharinfo.iPackage == 0)
-			newcharinfo.iPackage = CreateID("ge_fighter");
-		if (newcharinfo.iPilot == 0)
-			newcharinfo.iPilot = CreateID("trent");
-
-		// Fill struct with valid data (though it isnt used it is needed)
-		newcharinfo.iDunno[4] = 65536;
-		newcharinfo.iDunno[5] = 65538;
-		newcharinfo.iDunno[6] = 0;
-		newcharinfo.iDunno[7] = 1058642330;
-		newcharinfo.iDunno[8] = 3206125978;
-		newcharinfo.iDunno[9] = 65537;
-		newcharinfo.iDunno[10] = 0;
-		newcharinfo.iDunno[11] = 3206125978;
-		newcharinfo.iDunno[12] = 65539;
-		newcharinfo.iDunno[13] = 65540;
-		newcharinfo.iDunno[14] = 65536;
-		newcharinfo.iDunno[15] = 65538;
-		Server.CreateNewCharacter(newcharinfo, Players.GetMaxPlayerCount() + 1);
-		SaveChar(character);
-		Players.logout(Players.GetMaxPlayerCount() + 1);
-
-		return {};
 	}
 
 	// Anti cheat checking code by mc_horst. Will always return okay if the user is in space.
