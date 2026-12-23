@@ -203,7 +203,8 @@ namespace Plugins::Autobuy
 
 	static void AddToCart(std::list<AutobuyCartItem>& cart, const std::list<CARGO_INFO>& cargo, uint archId, int limit, const std::wstring& description)
 	{
-		cart.push_back({archId, static_cast<uint>(limit - PlayerGetAmmoCount(cargo, archId)), description});
+		if (const int missing = limit - PlayerGetAmmoCount(cargo, archId); missing > 0)
+			cart.push_back({archId, static_cast<uint>(missing), description});
 	}
 
 	/// What the player wants to have refilled, whether the base sells it or not
@@ -223,10 +224,10 @@ namespace Plugins::Autobuy
 			AddToCart(cart, cargo, shieldBatsId, ship->iMaxShieldBats, L"Shield Batteries");
 		}
 
-		std::set<uint> launchers; // a ship can have several of the same kind
+		std::set<uint> ammoIds; // a ship can have several launchers with the same ammo
 		for (const auto& item : cargo)
 		{
-			if (!item.bMounted || !launchers.insert(item.iArchId).second)
+			if (!item.bMounted)
 				continue;
 
 			Archetype::Equipment* equipment = Archetype::GetEquipment(item.iArchId);
@@ -235,6 +236,9 @@ namespace Plugins::Autobuy
 				continue;
 
 			const uint ammoId = static_cast<Archetype::Launcher*>(equipment)->iProjectileArchId;
+			if (!ammoIds.insert(ammoId).second)
+				continue;
+
 			const auto limit = global->ammoLimits.find(Arch2Good(ammoId));
 			AddToCart(cart, cargo, ammoId, limit == global->ammoLimits.end() ? MAX_PLAYER_AMMO : limit->second, ammoType->description);
 		}
@@ -267,7 +271,7 @@ namespace Plugins::Autobuy
 	}
 
 	/// Buys the item, or as much of it as there is room for.
-	static void Buy(ClientId client, const BaseInfo& base, AutobuyCartItem& item, uint cash, int& remHoldSize)
+	static void Buy(ClientId client, const BaseInfo& base, AutobuyCartItem& item, uint& cash, int& remHoldSize)
 	{
 		if (!item.count || !Arch2Good(item.archId) || !CanBuy(client, base, item.archId))
 			return;
@@ -295,7 +299,8 @@ namespace Plugins::Autobuy
 		}
 
 		Hk::Player::RemoveCash(client, cost);
-		remHoldSize -= static_cast<int>(volume) * item.count;
+		cash -= cost;
+		remHoldSize -= static_cast<int>(std::ceil(volume * static_cast<float>(item.count)));
 
 		// add the item, dont use addcargo for performance/bug reasons
 		// assume we only mount multicount goods (missiles, ammo, bots
@@ -323,12 +328,13 @@ namespace Plugins::Autobuy
 		if (base == allBases.end())
 			return;
 
-		const auto cash = Hk::Player::GetCash(client);
-		if (cash.has_error())
+		const auto playerCash = Hk::Player::GetCash(client);
+		if (playerCash.has_error())
 			return;
 
+		uint cash = playerCash.value();
 		for (auto& item : cart)
-			Buy(client, *base, item, cash.value(), remHoldSize);
+			Buy(client, *base, item, cash, remHoldSize);
 
 		Hk::Player::SaveChar(client);
 	}
