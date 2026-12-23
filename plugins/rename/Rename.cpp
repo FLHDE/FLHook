@@ -93,8 +93,7 @@ namespace Plugins::Rename
 
 	bool DeleteCharacter(const std::string& charFilename, ClientId& client)
 	{
-		const auto dir = Hk::Client::GetAccountDirName(Hk::Client::GetAccountByClientID(client));
-		const std::string accDir = CoreGlobals::c()->accPath + wstos(dir) + "\\";
+		const std::string accDir = Hk::Client::GetAccountFolder(Hk::Client::GetAccountByClientID(client));
 		const std::string renameIniDir = accDir + "rename.ini";
 		if (!std::filesystem::exists(renameIniDir))
 			return true;
@@ -270,10 +269,10 @@ namespace Plugins::Rename
 		MoveCharFile(sourceFile, destFile);
 
 		// The time of the last rename belongs to the character
-		const std::string oldRenameIni = CoreGlobals::c()->accPath + wstos(Hk::Client::GetAccountDirName(oldAcc)) + "\\rename.ini";
+		const std::string oldRenameIni = Hk::Client::GetAccountFolder(oldAcc) + "rename.ini";
 		if (const std::wstring lastRename = IniGetWS(oldRenameIni, "General", wstos(movingCharName), L""); !lastRename.empty())
 		{
-			IniWriteW(CoreGlobals::c()->accPath + wstos(Hk::Client::GetAccountDirName(acc)) + "\\rename.ini", "General", wstos(movingCharName), lastRename);
+			IniWriteW(Hk::Client::GetAccountFolder(acc) + "rename.ini", "General", wstos(movingCharName), lastRename);
 			IniDelete(oldRenameIni, "General", wstos(movingCharName));
 		}
 	}
@@ -357,8 +356,7 @@ namespace Plugins::Rename
 		}
 
 		// Read the last time a rename was done on this character
-		const auto dir = Hk::Client::GetAccountDirName(Hk::Client::GetAccountByClientID(client));
-		std::string renameFile = CoreGlobals::c()->accPath + wstos(dir) + "\\" + "rename.ini";
+		const std::string renameFile = Hk::Client::GetAccountFolder(Hk::Client::GetAccountByClientID(client)) + "rename.ini";
 
 		// If a rename was done recently by this player then reject the request.
 		// I know that time() returns time_t...shouldn't matter for a few years
@@ -412,20 +410,10 @@ namespace Plugins::Rename
 
 	static bool IsBanned(const std::wstring& charname)
 	{
-		std::wstring dir = Hk::Client::GetAccountDirName(Hk::Client::GetAccountByCharName(charname).value());
-
-		std::string banfile = CoreGlobals::c()->accPath + wstos(dir) + "\\banned";
-
-		// Prevent ships from banned accounts from being moved.
-		FILE* f = nullptr;
-		fopen_s(&f, banfile.c_str(), "r");
-		if (f)
-		{
-			fclose(f);
-			return true;
-		}
-		return false;
+		std::error_code error;
+		return std::filesystem::exists(Hk::Client::GetAccountFolder(Hk::Client::GetAccountByCharName(charname).value()) + "banned", error);
 	}
+
 
 	/**
 	 Move a character from a remote account into this one.
@@ -533,10 +521,8 @@ namespace Plugins::Rename
 			return;
 		}
 
-		std::wstring dir = Hk::Client::GetAccountDirName(acc.value());
-
-		// Get the account path.
-		std::string path = CoreGlobals::c()->accPath + wstos(dir) + "\\*.fl";
+		const std::string folder = Hk::Client::GetAccountFolder(acc.value());
+		const std::string path = folder + "*.fl";
 
 		// Open the directory iterator.
 		WIN32_FIND_DATA FindFileData;
@@ -551,7 +537,7 @@ namespace Plugins::Rename
 		do
 		{
 			std::string charFile = FindFileData.cFileName;
-			std::string moveCodeFile = CoreGlobals::c()->accPath + wstos(dir) + "\\" + charFile.substr(0, charFile.size() - 3) + "-movechar.ini";
+			std::string moveCodeFile = folder + charFile.substr(0, charFile.size() - 3) + "-movechar.ini";
 			if (code == L"none")
 			{
 				IniWriteW(moveCodeFile, "Settings", "Code", L"");

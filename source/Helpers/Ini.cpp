@@ -10,15 +10,6 @@ namespace Hk::Ini
 
 	std::map<uint, FLHOOK_PLAYER_DATA> clients;
 
-	std::string GetAccountDir(ClientId client)
-	{
-		static const auto GetFLName = reinterpret_cast<_GetFLName>(SRV_ADDR(0x66370));
-		char dirname[1024] = "";
-		if (const PlayerData& player = Players[client]; player.Account && player.Account->wszAccId)
-			GetFLName(dirname, player.Account->wszAccId);
-		return dirname;
-	}
-
 	std::string GetSavedLines(ClientId client)
 	{
 		std::string text = "\n[flhook]\n";
@@ -31,7 +22,7 @@ namespace Hk::Ini
 
 	void CharacterSelect(CHARACTER_ID const charId, ClientId client)
 	{
-		std::string path = CoreGlobals::c()->accPath + GetAccountDir(client) + "\\" + charId.szCharFilename;
+		std::string path = Hk::Client::GetAccountFolder(Players[client].Account) + charId.szCharFilename;
 
 		clients[client].charfilename = charId.szCharFilename;
 		clients[client].lines.clear();
@@ -58,7 +49,6 @@ namespace Hk::Ini
 	{
 		const auto client = Hk::Client::ExtractClientID(player);
 		const auto acc = Hk::Client::GetAccountByClientID(client);
-		auto dir = Hk::Client::GetAccountDirName(acc);
 
 		auto file = Hk::Client::GetCharFileName(player);
 		if (file.has_error())
@@ -66,7 +56,7 @@ namespace Hk::Ini
 			return cpp::fail(file.error());
 		}
 
-		if (std::string scCharFile = CoreGlobals::c()->accPath + wstos(dir) + "\\" + wstos(file.value()) + ".fl"; Hk::Client::IsEncoded(scCharFile))
+		if (std::string scCharFile = Hk::Client::GetAccountFolder(acc) + wstos(file.value()) + ".fl"; Hk::Client::IsEncoded(scCharFile))
 		{
 			std::string scCharFileNew = scCharFile + ".ini";
 			if (!FlcDecodeFile(scCharFile.c_str(), scCharFileNew.c_str()))

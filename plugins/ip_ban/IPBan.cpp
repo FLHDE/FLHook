@@ -61,7 +61,7 @@ namespace Plugins::IPBan
 			return false;
 
 		std::error_code error;
-		for (const auto& file : std::filesystem::directory_iterator(CoreGlobals::c()->accPath + wstos(Hk::Client::GetAccountDirName(account)), error))
+		for (const auto& file : std::filesystem::directory_iterator(Hk::Client::GetAccountFolder(account), error))
 		{
 			if (!Wildcard::Fit("login_*.ini", ToLower(file.path().filename().string()).c_str()))
 				continue;

@@ -15,12 +15,6 @@ namespace StartupCache
 	// map of acc_char_path to char name
 	static std::map<std::string, std::wstring> cache;
 
-	static std::string scBaseAcctPath;
-
-	// length of the user data path + accts\multiplayer to remove so that
-	// we can search only for the acc_char_path
-	static int acc_path_prefix_length = 0;
-
 	// A fast alternative to the built in read character name function in server.dll
 	static int __stdcall Cb_ReadCharacterName(const char* filename, st6::wstring* str)
 	{
@@ -28,7 +22,7 @@ namespace StartupCache
 
 		// If this account/charfile can be found in the character return
 		// then name immediately.
-		std::string acc_path(&filename[acc_path_prefix_length]);
+		std::string acc_path(&filename[CoreGlobals::c()->accPath.length()]);
 		if (auto i = cache.find(acc_path); i != cache.end())
 		{
 			*str = st6::wstring(ToUShort(i->second.c_str()));
@@ -51,7 +45,7 @@ namespace StartupCache
 	static void LoadCache()
 	{
 		// Open the name cache file and load it into memory.
-		std::string scPath = scBaseAcctPath + "namecache.bin";
+		std::string scPath = CoreGlobals::c()->accPath + "namecache.bin";
 
 		Console::ConInfo("Loading character name cache");
 		FILE* file = nullptr;
@@ -73,7 +67,7 @@ namespace StartupCache
 	static void SaveCache()
 	{
 		// Save the name cache file
-		std::string scPath = scBaseAcctPath + "namecache.bin";
+		std::string scPath = CoreGlobals::c()->accPath + "namecache.bin";
 
 		FILE* file = nullptr;
 		fopen_s(&file, scPath.c_str(), "wb");
@@ -107,12 +101,6 @@ namespace StartupCache
 
 		// Read the names of characters from the cache
 		patches.ReplaceCall(SRV_ADDR(0x717BE), Cb_ReadCharacterName, &ReadCharName);
-
-		// Calculate our base path
-		char szDataPath[MAX_PATH];
-		GetUserDataPath(szDataPath);
-		scBaseAcctPath = std::string(szDataPath) + "\\Accts\\MultiPlayer\\";
-		acc_path_prefix_length = scBaseAcctPath.length();
 
 		// Load the cache
 		LoadCache();

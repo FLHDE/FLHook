@@ -135,8 +135,7 @@ namespace Plugins::Mark
 	 */
 	static std::pair<std::string, std::string> GetSettingsLocation(ClientId client)
 	{
-		const auto dir = Hk::Client::GetAccountDirName(Players.FindAccountFromClientID(client));
-		return {CoreGlobals::c()->accPath + wstos(dir) + "\\flhookuser.ini", "general_" + wstos(Hk::Client::GetCharFileName(client).value())};
+		return {Hk::Client::GetAccountFolder(Players.FindAccountFromClientID(client)) + "flhookuser.ini", "general_" + wstos(Hk::Client::GetCharFileName(client).value())};
 	}
 
 	/** @ingroup Mark

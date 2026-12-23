@@ -88,6 +88,10 @@ void FLHookInit_Pre()
 {
 	InitializeCriticalSection(&cs);
 
+	char szDataPath[MAX_PATH];
+	GetUserDataPath(szDataPath);
+	CoreGlobals::i()->accPath = std::string(szDataPath) + "\\Accts\\MultiPlayer\\";
+
 	// Get direct pointers to malloc and free for st6 to prevent debug heap
 	// issues
 	{
@@ -210,10 +214,6 @@ void FLHookInit()
 		hThreadResolver = CreateThread(nullptr, 0, ThreadResolver, nullptr, 0, nullptr);
 
 		InstallHooksBeforeFirstUpdate();
-
-		char szDataPath[MAX_PATH];
-		GetUserDataPath(szDataPath);
-		CoreGlobals::i()->accPath = std::string(szDataPath) + "\\Accts\\MultiPlayer\\";
 
 		// Load DLLs for strings
 		Hk::Message::LoadStringDLLs();

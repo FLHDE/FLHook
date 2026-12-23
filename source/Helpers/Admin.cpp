@@ -152,9 +152,7 @@ some_error:
 			return cpp::fail(Error::CharacterDoesNotExist);
 		}
 
-		auto dir = Hk::Client::GetAccountDirName(acc.value());
-
-		std::string scAdminFile = CoreGlobals::c()->accPath + wstos(dir) + "\\flhookadmin.ini";
+		const std::string scAdminFile = Hk::Client::GetAccountFolder(acc.value()) + "flhookadmin.ini";
 		IniWrite(scAdminFile, "admin", "rights", wstos(wscRights));
 		return {};
 	}
@@ -169,8 +167,7 @@ some_error:
 			return cpp::fail(acc.error());
 		}
 
-		std::wstring dir = Hk::Client::GetAccountDirName(acc.value());
-		std::string scAdminFile = CoreGlobals::c()->accPath + wstos(dir) + "\\flhookadmin.ini";
+		const std::string scAdminFile = Hk::Client::GetAccountFolder(acc.value()) + "flhookadmin.ini";
 
 		WIN32_FIND_DATA fd;
 		HANDLE hFind = FindFirstFile(scAdminFile.c_str(), &fd);
@@ -193,8 +190,7 @@ some_error:
 			return cpp::fail(acc.error());
 		}
 
-		std::wstring dir = Hk::Client::GetAccountDirName(acc.value());
-		std::string scAdminFile = CoreGlobals::c()->accPath + wstos(dir) + "\\flhookadmin.ini";
+		const std::string scAdminFile = Hk::Client::GetAccountFolder(acc.value()) + "flhookadmin.ini";
 		DeleteFile(scAdminFile.c_str());
 		return {};
 	}

@@ -76,7 +76,6 @@ namespace Hk
 	{
 		// Ini processing functions
 		void CharacterClearClientInfo(ClientId client);
-		std::string GetAccountDir(ClientId client);
 		//! The [flhook] section for the character file
 		std::string GetSavedLines(ClientId client);
 		void CharacterSelect(CHARACTER_ID const charId, ClientId client);

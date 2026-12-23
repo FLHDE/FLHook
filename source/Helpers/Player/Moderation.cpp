@@ -114,8 +114,7 @@ namespace Hk::Player
 		if (acc.has_error() || !acc.value())
 			return cpp::fail(Error::CharacterDoesNotExist);
 
-		const auto dir = Hk::Client::GetAccountDirName(acc.value());
-		std::string scUserFile = CoreGlobals::c()->accPath + wstos(dir) + "\\flhookuser.ini";
+		const std::string scUserFile = Hk::Client::GetAccountFolder(acc.value()) + "flhookuser.ini";
 
 		return IniGetB(scUserFile, "Settings", "ReservedSlot", false);
 	}
@@ -126,13 +125,9 @@ namespace Hk::Player
 		if (acc.has_error())
 			return cpp::fail(Error::CharacterDoesNotExist);
 
-		const auto dir = Hk::Client::GetAccountDirName(acc.value());
-		std::string scUserFile = CoreGlobals::c()->accPath + wstos(dir) + "\\flhookuser.ini";
+		const std::string scUserFile = Hk::Client::GetAccountFolder(acc.value()) + "flhookuser.ini";
 
-		if (bReservedSlot)
-			IniWrite(scUserFile, "Settings", "ReservedSlot", "yes");
-		else
-			IniWrite(scUserFile, "Settings", "ReservedSlot", "no");
+		IniWrite(scUserFile, "Settings", "ReservedSlot", bReservedSlot ? "yes" : "no");
 
 		return {};
 	}

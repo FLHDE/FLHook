@@ -129,6 +129,8 @@ namespace Hk
 		DLL cpp::result<ClientId, Error> ResolveShortCut(const std::wstring& wscShortcut);
 		DLL cpp::result<ClientId, Error> GetClientIdByShip(ShipId ship);
 		DLL std::wstring GetAccountDirName(const CAccount* acc);
+		//! The path of the folder with the files of the account. It ends with a backslash.
+		DLL std::string GetAccountFolder(const CAccount* acc);
 		DLL cpp::result<const std::wstring, Error> GetCharFileName(const std::variant<uint, std::wstring>& player);
 		DLL cpp::result<const std::wstring, Error> GetCharFileName(const std::variant<uint, std::wstring>& player, bool returnValueIfNoFile);
 		DLL std::string GetCharFilePath(const CAccount* acc, const std::wstring& character);

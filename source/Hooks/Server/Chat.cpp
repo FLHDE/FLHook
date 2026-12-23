@@ -39,7 +39,7 @@ namespace IServerImplHook
 	static bool ProcessAdminCommand(ClientId client, const std::wstring& text)
 	{
 		const CAccount* acc = Players.FindAccountFromClientID(client);
-		const std::string adminFile = CoreGlobals::c()->accPath + wstos(Hk::Client::GetAccountDirName(acc)) + "\\flhookadmin.ini";
+		const std::string adminFile = Hk::Client::GetAccountFolder(acc) + "flhookadmin.ini";
 		WIN32_FIND_DATA fd;
 		HANDLE hFind = FindFirstFile(adminFile.c_str(), &fd);
 		if (hFind == INVALID_HANDLE_VALUE)

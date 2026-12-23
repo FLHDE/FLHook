@@ -35,7 +35,7 @@ namespace IEngineHook
 				if (!Hk::Client::IsValidClientID(client))
 					return retv;
 
-				const std::string path = CoreGlobals::c()->accPath + Hk::Ini::GetAccountDir(client) + "\\" + filename;
+				const std::string path = Hk::Client::GetAccountFolder(Players[client].Account) + filename;
 
 				const bool encryptFiles = !FLHookConfig::c()->general.disableCharfileEncryption;
 

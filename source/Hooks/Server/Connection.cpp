@@ -67,32 +67,17 @@ namespace IServerImplHook
 		// login and boot the player if they are banned.
 
 		CAccount* acc = Players.FindAccountFromClientID(client);
-		if (acc)
-		{
-			std::wstring dir = Hk::Client::GetAccountDirName(acc);
+		std::error_code error;
+		if (!acc || !std::filesystem::exists(Hk::Client::GetAccountFolder(acc) + "banned", error))
+			return true;
 
-			char szDataPath[MAX_PATH];
-			GetUserDataPath(szDataPath);
+		// Ban the player
+		st6::wstring flStr(ToUShort(acc->wszAccId));
+		Players.BanAccount(flStr, true);
 
-			std::string path = std::string(szDataPath) + "\\Accts\\MultiPlayer\\" + wstos(dir) + "\\banned";
-
-			FILE* file = fopen(path.c_str(), "r");
-			if (file)
-			{
-				fclose(file);
-
-				// Ban the player
-				st6::wstring flStr(ToUShort(acc->wszAccId));
-				Players.BanAccount(flStr, true);
-
-				// Kick them
-				acc->ForceLogout();
-
-				return false;
-			}
-		}
-
-		return true;
+		// Kick them
+		acc->ForceLogout();
+		return false;
 	}
 
 	static bool Login__InnerAfter(ClientId client)
@@ -143,11 +128,7 @@ namespace IServerImplHook
 
 			if (playerCount > (Players.GetMaxPlayerCount() - FLHookConfig::i()->general.reservedSlots))
 			{ // check if player has a reserved slot
-				std::wstring dir = Hk::Client::GetAccountDirName(acc);
-				std::string userFile = CoreGlobals::c()->accPath + wstos(dir) + "\\flhookuser.ini";
-
-				bool reserved = IniGetB(userFile, "Settings", "ReservedSlot", false);
-				if (!reserved)
+				if (!Hk::Player::GetReservedSlot(client).value_or(false))
 				{
 					Hk::Player::Kick(client);
 					return false;

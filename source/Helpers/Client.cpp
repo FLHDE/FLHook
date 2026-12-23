@@ -230,11 +230,16 @@ namespace Hk::Client
 		if (!acc || !acc->wszAccId)
 			return L"";
 
-		const auto GetFLName = reinterpret_cast<_GetFLName>(reinterpret_cast<char*>(hModServer) + 0x66370);
+		static const auto GetFLName = reinterpret_cast<_GetFLName>(SRV_ADDR(0x66370));
 
 		char szDir[1024] = "";
 		GetFLName(szDir, acc->wszAccId);
 		return stows(szDir);
+	}
+
+	std::string GetAccountFolder(const CAccount* acc)
+	{
+		return CoreGlobals::c()->accPath + wstos(GetAccountDirName(acc)) + "\\";
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -273,7 +278,7 @@ namespace Hk::Client
 	/// The file of a character of this account, whether it exists or not.
 	std::string GetCharFilePath(const CAccount* acc, const std::wstring& character)
 	{
-		return CoreGlobals::c()->accPath + wstos(GetAccountDirName(acc)) + "\\" + wstos(GetCharFileName(character, true).value()) + ".fl";
+		return GetAccountFolder(acc) + wstos(GetCharFileName(character, true).value()) + ".fl";
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////

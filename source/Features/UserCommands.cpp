@@ -5,13 +5,11 @@
 
 #define PRINT_OK() PrintUserCmdText(client, L"OK");
 #define PRINT_DISABLED() PrintUserCmdText(client, L"Command disabled");
-#define GET_USERFILE(a)                                                  \
-	std::string a;                                                       \
-	{                                                                    \
-		CAccount* acc = Players.FindAccountFromClientID(client);         \
-		std::wstring dir = Hk::Client::GetAccountDirName(acc);           \
-		a = CoreGlobals::c()->accPath + wstos(dir) + "\\flhookuser.ini"; \
-	}
+
+static std::string GetUserFile(ClientId client)
+{
+	return Hk::Client::GetAccountFolder(Players.FindAccountFromClientID(client)) + "flhookuser.ini";
+}
 
 enum class DeathMessages
 {
@@ -32,7 +30,7 @@ static void UserCmd_SetDieMsg(ClientId client, DeathMessages shown)
 	const auto dieMsg = static_cast<DIEMSGTYPE>(shown);
 
 	// save to ini
-	GET_USERFILE(scUserFile)
+	const std::string scUserFile = GetUserFile(client);
 	IniWrite(scUserFile, "settings", "DieMsg", std::to_string(dieMsg));
 
 	// save in ClientInfo
@@ -61,7 +59,7 @@ static void UserCmd_SetDieMsgSize(ClientId client, DeathMessageSize size)
 	const auto dieMsgSize = static_cast<CHATSIZE>(size);
 
 	// save to ini
-	GET_USERFILE(scUserFile)
+	const std::string scUserFile = GetUserFile(client);
 	IniWrite(scUserFile, "Settings", "DieMsgSize", std::to_string(dieMsgSize));
 
 	// save in ClientInfo
@@ -100,7 +98,7 @@ static void UserCmd_SetChatFont(ClientId client, FontSize size, FontStyle style)
 	const auto chatStyle = static_cast<CHATSTYLE>(style);
 
 	// save to ini
-	GET_USERFILE(scUserFile)
+	const std::string scUserFile = GetUserFile(client);
 	IniWrite(scUserFile, "settings", "ChatSize", std::to_string(chatSize));
 	IniWrite(scUserFile, "settings", "ChatStyle", std::to_string(chatStyle));
 
@@ -124,7 +122,7 @@ static bool AddToIgnoreList(ClientId client, const std::wstring& character, cons
 	}
 
 	// save to ini
-	GET_USERFILE(scUserFile)
+	const std::string scUserFile = GetUserFile(client);
 	IniWriteW(scUserFile, "IgnoreList", std::to_string((int)ClientInfo[client].lstIgnore.size() + 1), character + L" " + flags);
 
 	// save in ClientInfo
@@ -209,7 +207,7 @@ static void UserCmd_DelIgnore(ClientId client, const Text& ids)
 
 	std::wstring idToDelete = GetParam<std::wstring>(ids, L' ', 0);
 
-	GET_USERFILE(scUserFile)
+	const std::string scUserFile = GetUserFile(client);
 
 	if (!idToDelete.compare(L"*"))
 	{ // delete all
