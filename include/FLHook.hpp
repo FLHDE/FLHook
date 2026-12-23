@@ -119,7 +119,7 @@ extern DLL HMODULE hModContent;
 extern DLL FARPROC fpOldUpdate;
 
 // A base class/struct used for denoting that a class can be scanned.
-// Reflectable values are int, uint, bool, float, string, Reflectable, and std::vectors of the previous types.
+// Reflectable values are numbers, bool, enums, std::string, std::wstring, Reflectable, and std::vector and std::map of these.
 // Reflectables are interepreted as headers of the provided name.
 // Circular references are not handled and will crash.
 // Marking a field as reflectable without properly initalizing it will crash upon attempted deserialization.
