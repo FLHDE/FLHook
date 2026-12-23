@@ -193,6 +193,9 @@ foreach(plugin IN LISTS plugins ITEMS _plugin_template)
 	set_target_properties(${plugin} PROPERTIES FOLDER Plugins)
 endforeach()
 
+# Without /EHa catch (...) does not catch the crashes that this plugin is there for.
+target_compile_options(crash_catcher PRIVATE /EHa)
+
 foreach(plugin IN LISTS plugins)
 	set_target_properties(${plugin} PROPERTIES
 		LIBRARY_OUTPUT_DIRECTORY "${dist}/plugins"

@@ -130,8 +130,8 @@ namespace Plugins::CrashCatcher
 		}
 		catch (...)
 		{
-			AddLog(LogType::Normal, LogLevel::Err, std::format("Crash suppression in GetRoot(child={})", child->get_archetype()->iArchId));
-			Console::ConErr(std::format("Crash suppression in GetRoot(child={})", child->get_archetype()->iArchId));
+			// Only the address, because the object can be what caused the crash
+			AddLog(LogType::Normal, LogLevel::Err, std::format("Crash suppression in GetRoot(child={})", static_cast<void*>(child)));
 			return child;
 		}
 	}
@@ -305,6 +305,14 @@ will_crash:
 		}
 	}
 
+	/// For the filter of __except, because the details of a crash are only known there.
+	static int LogCrash(EXCEPTION_POINTERS* crash)
+	{
+		SEHException ex(crash->ExceptionRecord->ExceptionCode, crash);
+		AddExceptionInfoLog(&ex);
+		return EXCEPTION_EXECUTE_HANDLER;
+	}
+
 	/// Replaces the call of a function in content.dll that belongs to the behaviour of NPCs, and which crashes sometimes.
 	int __cdecl Cb_C4800Hook(const int* a1, const int* a2, const int* zone, const double* a4, int a5, int a6)
 	{
@@ -313,10 +321,9 @@ will_crash:
 			const auto original = reinterpret_cast<decltype(&Cb_C4800Hook)>(ModuleAddress(global->hModContentAC, 0xC4800));
 			return original(a1, a2, zone, a4, a5, a6);
 		}
-		__except (EXCEPTION_EXECUTE_HANDLER)
+		__except (LogCrash(GetExceptionInformation()))
 		{
 			AddLogInternal("Exception/Crash suppression content.dll:0xC608D(zone=%08x)", (zone ? *zone : 0));
-			LOG_EXCEPTION_INTERNAL()
 			return 0;
 		}
 	}
