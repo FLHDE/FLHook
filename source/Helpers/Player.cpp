@@ -38,6 +38,44 @@ namespace Hk::Player
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+	/// The path of the file of a character, which is the active one if the player is given by client ID
+	static cpp::result<std::string, Error> GetCharFilePath(const std::variant<uint, std::wstring>& player)
+	{
+		const auto acc = Hk::Client::ExtractAccount(player);
+		if (acc.has_error() || !acc.value())
+			return cpp::fail(Error::CharacterDoesNotExist);
+
+		const auto file = Hk::Client::GetCharFileName(player);
+		if (file.has_error())
+			return cpp::fail(file.error());
+
+		const std::string path = CoreGlobals::c()->accPath + wstos(Hk::Client::GetAccountDirName(acc.value())) + "\\" + wstos(file.value()) + ".fl";
+		if (!std::filesystem::exists(path))
+			return cpp::fail(Error::CharacterDoesNotExist);
+
+		return path;
+	}
+
+	/// Calls a function with the path of the file of a character, or of a decrypted copy if the file is encrypted. Returns what the function returns.
+	template<typename F>
+	static cpp::result<std::invoke_result_t<F, const std::string&>, Error> ReadFromCharFile(const std::variant<uint, std::wstring>& player, const F& read)
+	{
+		const auto file = GetCharFilePath(player);
+		if (file.has_error())
+			return cpp::fail(file.error());
+
+		if (!Hk::Client::IsEncoded(file.value()))
+			return read(file.value());
+
+		const std::string copy = file.value() + ".ini";
+		if (!FlcDecodeFile(file.value().c_str(), copy.c_str()))
+			return cpp::fail(Error::CouldNotDecodeCharFile);
+
+		auto result = read(copy);
+		DeleteFile(copy.c_str());
+		return result;
+	}
+
 	cpp::result<const uint, Error> GetCash(const std::variant<uint, std::wstring>& player)
 	{
 		if (ClientId client = Hk::Client::ExtractClientID(player); client != UINT_MAX)
@@ -53,37 +91,7 @@ namespace Hk::Player
 		if (!player.index())
 			return cpp::fail(Error::InvalidClientId);
 
-		const auto acc = Hk::Client::GetAccountByCharName(std::get<std::wstring>(player));
-		if (acc.has_error())
-			return cpp::fail(acc.error());
-
-		auto dir = Hk::Client::GetAccountDirName(acc.value());
-
-		auto file = Client::GetCharFileName(player);
-		if (file.has_error())
-			return cpp::fail(file.error());
-
-		std::string scCharFile = CoreGlobals::c()->accPath + wstos(dir) + "\\" + wstos(file.value()) + ".fl";
-
-		FILE* fTest;
-		fopen_s(&fTest, scCharFile.c_str(), "r");
-		if (!fTest)
-			return cpp::fail(Error::CharacterDoesNotExist);
-		else
-			fclose(fTest);
-
-		if (Client::IsEncoded(scCharFile))
-		{
-			const std::string scCharFileNew = scCharFile + ".ini";
-			if (!FlcDecodeFile(scCharFile.c_str(), scCharFileNew.c_str()))
-				return cpp::fail(Error::CouldNotDecodeCharFile);
-
-			auto cash = static_cast<uint>(IniGetI(scCharFileNew, "Player", "money", -1));
-			DeleteFile(scCharFileNew.c_str());
-			return cash;
-		}
-
-		return static_cast<uint>(IniGetI(scCharFile, "Player", "money", -1));
+		return ReadFromCharFile(player, [](const std::string& file) { return static_cast<uint>(IniGetI(file, "Player", "money", -1)); });
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -103,45 +111,17 @@ namespace Hk::Player
 			return cpp::fail(client == UINT_MAX ? Error::InvalidClientId : Error::CharacterNotSelected);
 		}
 
-		const auto& character = std::get<std::wstring>(player);
-		const auto acc = Hk::Client::GetAccountByCharName(std::get<std::wstring>(player));
-		if (acc.has_error())
-			return cpp::fail(acc.error());
-
-		auto dir = Hk::Client::GetAccountDirName(acc.value());
-
-		const auto file = Client::GetCharFileName(character);
+		const auto file = GetCharFilePath(player);
 		if (file.has_error())
 			return cpp::fail(file.error());
 
-		std::string scCharFile = CoreGlobals::c()->accPath + wstos(dir) + "\\" + wstos(file.value()) + ".fl";
-		int iRet;
-		if (Client::IsEncoded(scCharFile))
-		{
-			std::string scCharFileNew = scCharFile + ".ini";
-
-			if (!FlcDecodeFile(scCharFile.c_str(), scCharFileNew.c_str()))
-				return cpp::fail(Error::CouldNotDecodeCharFile);
-
-			iRet = IniGetI(scCharFileNew, "Player", "money", -1);
-			// Add a space to the value so the ini file line looks like "<key> =
-			// <value>" otherwise IFSO can't decode the file correctly
-			IniWrite(scCharFileNew, "Player", "money", " " + std::to_string(iRet + iAmount));
-
-			if (!FLHookConfig::i()->general.disableCharfileEncryption && !FlcEncodeFile(scCharFileNew.c_str(), scCharFile.c_str()))
-				return cpp::fail(Error::CouldNotEncodeCharFile);
-
-			DeleteFile(scCharFileNew.c_str());
-		}
-		else
-		{
-			iRet = IniGetI(scCharFile, "Player", "money", -1);
-			// Add a space to the value so the ini file line looks like "<key> =
-			// <value>" otherwise IFSO can't decode the file correctly
-			IniWrite(scCharFile, "Player", "money", " " + std::to_string(iRet + iAmount));
-		}
+		// Without the space before the value, Ioncross Server Operator cannot read the file
+		const std::string& path = file.value();
+		OfflineChanges::EditCharFile(path, [&] { IniWrite(path, "Player", "money", " " + std::to_string(IniGetI(path, "Player", "money", -1) + iAmount)); });
 
 		// The server reads the save files of an account only when it logs in. If it is online, the cash is added once the player selects this character.
+		const auto& character = std::get<std::wstring>(player);
+		const auto acc = Hk::Client::GetAccountByCharName(character);
 		if (const auto accountClient = Client::GetClientIdFromAccount(acc.value()); accountClient.has_value())
 		{
 			auto& moneyFixes = ClientInfo[accountClient.value()].lstMoneyFix;
@@ -817,65 +797,13 @@ namespace Hk::Player
 
 	cpp::result<std::list<std::wstring>, Error> ReadCharFile(const std::variant<uint, std::wstring>& player)
 	{
-		ClientId client = Hk::Client::ExtractClientID(player);
-
-		std::wstring dir;
-		cpp::result<CAccount*, Error> acc;
-		if (client != UINT_MAX)
-		{
-			acc = Players.FindAccountFromClientID(client);
-			if (const wchar_t* wszCharname = (wchar_t*)Players.GetActiveCharacterName(client); !wszCharname)
-				return cpp::fail(Error::CharacterNotSelected);
-
-			if (!acc.value())
-				return cpp::fail(Error::CannotGetAccount);
-
-			dir = Hk::Client::GetAccountDirName(acc.value());
-		}
-		else
-		{
-			acc = Hk::Client::ExtractAccount(player);
-			if (!acc)
-				return cpp::fail(Error::CharacterDoesNotExist);
-		}
-
-		auto file = Hk::Client::GetCharFileName(player);
-		if (file.has_error())
-		{
-			return cpp::fail(file.error());
-		}
-
-		std::string scCharFile = CoreGlobals::c()->accPath + wstos(dir) + "\\" + wstos(file.value()) + ".fl";
-		std::string scFileToRead;
-		bool bDeleteAfter;
-		if (Hk::Client::IsEncoded(scCharFile))
-		{
-			std::string scCharFileNew = scCharFile + ".ini";
-			if (!FlcDecodeFile(scCharFile.c_str(), scCharFileNew.c_str()))
-				return cpp::fail(Error::CouldNotDecodeCharFile);
-			scFileToRead = scCharFileNew;
-			bDeleteAfter = true;
-		}
-		else
-		{
-			scFileToRead = scCharFile;
-			bDeleteAfter = false;
-		}
-
-		std::ifstream ifs;
-		ifs.open(scFileToRead.c_str(), std::ios_base::in);
-		if (!ifs.is_open())
-			return cpp::fail(Error::UnknownError);
-
-		std::list<std::wstring> output;
-		std::string scLine;
-		while (getline(ifs, scLine))
-			output.emplace_back(stows(scLine));
-		ifs.close();
-		if (bDeleteAfter)
-			DeleteFile(scFileToRead.c_str());
-
-		return output;
+		return ReadFromCharFile(player, [](const std::string& file) {
+			std::list<std::wstring> lines;
+			std::ifstream ifs(file);
+			for (std::string line; getline(ifs, line);)
+				lines.emplace_back(stows(line));
+			return lines;
+		});
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -889,31 +817,13 @@ namespace Hk::Player
 			return cpp::fail(Error::InvalidClientId);
 		}
 
-		const auto acc = Players.FindAccountFromClientID(client);
-		if (const wchar_t* wszCharname = (wchar_t*)Players.GetActiveCharacterName(client); !wszCharname)
-			return cpp::fail(Error::CharacterNotSelected);
-
-		auto dir = Hk::Client::GetAccountDirName(acc);
-
-		const auto file = Hk::Client::GetCharFileName(player);
+		const auto file = GetCharFilePath(player);
 		if (file.has_error())
-		{
 			return cpp::fail(file.error());
-		}
 
-		std::string scCharFile = CoreGlobals::c()->accPath + wstos(dir) + "\\" + wstos(file.value()) + ".fl";
-		std::string scFileToWrite;
-		bool bEncode;
-		if (Hk::Client::IsEncoded(scCharFile))
-		{
-			scFileToWrite = scCharFile + ".ini";
-			bEncode = true;
-		}
-		else
-		{
-			scFileToWrite = scCharFile;
-			bEncode = false;
-		}
+		const std::string& scCharFile = file.value();
+		const bool bEncode = Hk::Client::IsEncoded(scCharFile);
+		const std::string scFileToWrite = bEncode ? scCharFile + ".ini" : scCharFile;
 
 		std::ofstream ofs;
 		ofs.open(scFileToWrite.c_str(), std::ios_base::out);
@@ -1065,31 +975,7 @@ namespace Hk::Player
 	/// Get online time.
 	cpp::result<int, Error> GetOnlineTime(const std::variant<uint, std::wstring>& player)
 	{
-		const auto client = Hk::Client::ExtractClientID(player);
-		const auto acc = Hk::Client::GetAccountByClientID(client);
-		auto dir = Hk::Client::GetAccountDirName(acc);
-
-		const auto file = Hk::Client::GetCharFileName(player);
-		if (file.has_error())
-		{
-			return cpp::fail(file.error());
-		}
-
-		std::string scCharFile = CoreGlobals::c()->accPath + wstos(dir) + "\\" + wstos(file.value()) + ".fl";
-		if (Hk::Client::IsEncoded(scCharFile))
-		{
-			std::string scCharFileNew = scCharFile + ".ini";
-			if (!FlcDecodeFile(scCharFile.c_str(), scCharFileNew.c_str()))
-				return cpp::fail(Error::CouldNotDecodeCharFile);
-
-			int secs = IniGetI(scCharFileNew, "mPlayer", "total_time_played", 0);
-			DeleteFile(scCharFileNew.c_str());
-			return secs;
-		}
-		else
-		{
-			return IniGetI(scCharFile, "mPlayer", "total_time_played", 0);
-		}
+		return ReadFromCharFile(player, [](const std::string& file) { return IniGetI(file, "mPlayer", "total_time_played", 0); });
 	}
 
 	cpp::result<const uint, Error> GetSystemByNickname(std::variant<std::string, std::wstring> nickname)
@@ -1652,7 +1538,7 @@ namespace Hk::Player
 		kills++;
 		pub::Player::SetNumKills(client, kills);
 
-		return {};
+		return kills;
 	}
 
 	cpp::result<int, Error> SendBestPath(const std::variant<uint, std::wstring>& player, int iStartSysId, Vector vStartPos, int iTargetSysId, Vector vTargetPos)
