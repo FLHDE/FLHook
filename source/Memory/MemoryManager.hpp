@@ -19,5 +19,5 @@ class MemoryManager final : public SaveGameDetour, public Singleton<MemoryManage
   public:
 	MemoryManager() = default;
 	void AddHooks();
-	void RemoveHooks();
+	static void RemoveHooks();
 };

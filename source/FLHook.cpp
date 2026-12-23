@@ -357,6 +357,7 @@ void FLHookShutdown()
 
 	// unload hooks
 	UnloadHookExports();
+	MemoryManager::RemoveHooks();
 
 #ifndef DISABLE_EXTENDED_EXCEPTION_LOGGING
 	// If extended exception logging is in use, restore patched functions
