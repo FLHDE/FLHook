@@ -5,31 +5,21 @@
 
 namespace Plugins::Mark
 {
-	typedef void (*_TimerFunc)();
-
-	//! Structs
-	struct MARK_INFO
+	//! The marks and settings of a player
+	struct Marks
 	{
-		bool MarkEverything;
-		bool IgnoreGroupMark;
-		float AutoMarkRadius;
-		std::vector<uint> MarkedObjects;
-		std::vector<uint> DelayedSystemMarkedObjects;
-		std::vector<uint> AutoMarkedObjects;
-		std::vector<uint> DelayedAutoMarkedObjects;
-	};
+		//! Marked objects in the system of the player
+		std::vector<uint> objects;
+		//! Objects in other systems, which get marked when the player comes there
+		std::vector<uint> objectsElsewhere;
 
-	struct DELAY_MARK
-	{
-		uint iObj;
-		mstime time;
-	};
+		//! Whether the player has turned on /automark
+		bool autoMark = false;
+		float autoMarkRadius = 0.0f;
+		std::vector<uint> autoMarked;
+		std::vector<uint> autoMarkOutOfRange;
 
-	struct TIMER
-	{
-		_TimerFunc proc;
-		mstime IntervalMS;
-		mstime LastCall;
+		bool ignoreGroupMarks = false;
 	};
 
 	// Reflectable config
@@ -41,22 +31,6 @@ namespace Plugins::Mark
 		float AutoMarkRadiusInM = 2000;
 	};
 
-	// Functions
-	char MarkObject(ClientId client, uint iObject);
-	void UnMarkAllObjects(ClientId client);
-	char UnMarkObject(ClientId client, uint iObject);
-
-	void UserCmd_AutoMark(ClientId client, bool enabled, std::optional<float> radiusInKm);
-	void UserCmd_MarkObj(ClientId client);
-	void UserCmd_MarkObjGroup(ClientId client);
-	void UserCmd_SetIgnoreGroupMark(ClientId client, bool ignore);
-	void UserCmd_UnMarkObj(ClientId client);
-	void UserCmd_UnMarkObjGroup(ClientId client);
-	void UserCmd_UnMarkAllObj(ClientId client);
-
-	void TimerMarkDelay();
-	void TimerSpaceObjMark();
-
 	//! Global data for this plugin
 	struct Global final
 	{
@@ -65,10 +39,6 @@ namespace Plugins::Mark
 		// Other fields
 		ReturnCode returncode = ReturnCode::Default;
 
-		MARK_INFO Mark[250];
-		std::list<DELAY_MARK> DelayedMarks;
-		std::list<TIMER> Timers;
+		std::array<Marks, MaxClientId + 1> marks;
 	};
-
-	extern std::unique_ptr<Global> global;
 } // namespace Plugins::Mark

@@ -36,141 +36,174 @@
 
 namespace Plugins::Mark
 {
+	constexpr uint AddSound = 2460046221;    // ui_select_add
+	constexpr uint RemoveSound = 2939827141; // ui_select_remove
+
 	std::unique_ptr<Global> global = std::make_unique<Global>();
 
 	void LoadSettings()
 	{
 		auto config = Serializer::JsonToObject<Config>();
-
-		global->Timers = {{TimerMarkDelay, 50, 0}, {TimerSpaceObjMark, 50, 0}};
 		global->config = std::make_unique<Config>(config);
 	}
 
 	/** @ingroup Mark
-	 * @brief Clear the mark settings for the specified client
+	 * @brief Whether the object was destroyed or has left the game. ExistsAndAlive returns 0 for the ones that do exist.
 	 */
-	void ClearClientMark(ClientId client)
+	static bool IsGone(uint object)
 	{
-		global->Mark[client].MarkEverything = false;
-		global->Mark[client].MarkedObjects.clear();
-		global->Mark[client].DelayedSystemMarkedObjects.clear();
-		global->Mark[client].AutoMarkedObjects.clear();
-		global->Mark[client].DelayedAutoMarkedObjects.clear();
+		return pub::SpaceObj::ExistsAndAlive(object) != 0;
 	}
+
+	/** @ingroup Mark
+	 * @brief Marks an object. If it is in another system, this happens when the player gets there. Returns false if it is marked already.
+	 */
+	static bool MarkObject(ClientId client, uint object)
+	{
+		auto& marks = global->marks[client];
+		const bool sameSystem = Hk::Player::GetSystem(client).value() == Hk::Solar::GetSystemBySpaceId(object).value();
+		auto& objects = sameSystem ? marks.objects : marks.objectsElsewhere;
+
+		if (std::ranges::find(objects, object) != objects.end())
+			return false;
+
+		if (sameSystem)
+		{
+			Hk::Player::MarkObj(client, object, 1);
+			std::erase(marks.autoMarked, object);
+		}
+
+		objects.push_back(object);
+		Hk::Client::PlaySoundEffect(client, AddSound);
+		return true;
+	}
+
+	/** @ingroup Mark
+	 * @brief Removes the mark of an object. Returns false if it is not marked.
+	 */
+	static bool UnMarkObject(ClientId client, uint object)
+	{
+		auto& marks = global->marks[client];
+		if (std::erase(marks.objects, object) || std::erase(marks.autoMarked, object))
+			Hk::Player::MarkObj(client, object, 0);
+		else if (!std::erase(marks.objectsElsewhere, object))
+			return false;
+
+		Hk::Client::PlaySoundEffect(client, RemoveSound);
+		return true;
+	}
+
+	/** @ingroup Mark
+	 * @brief Marks the automatically marked objects that come into the radius of a player, and removes the mark of those that leave it.
+	 *
+	 * Nothing adds objects to these lists. The code that did so when a ship was created is missing since the plugin was added to this repository.
+	 */
+	void UpdateAutoMarks()
+	{
+		if (global->config->AutoMarkRadiusInM <= 0.0f) // automarking disabled
+			return;
+
+		PlayerData* playerData = nullptr;
+		while ((playerData = Players.traverse_active(playerData)))
+		{
+			const ClientId client = playerData->iOnlineId;
+			auto& marks = global->marks[client];
+			const auto ship = Hk::Player::GetShip(client);
+			if (ship.has_error() || marks.autoMarkRadius <= 0.0f) // docked or does not want any marking
+				continue;
+
+			std::erase_if(marks.autoMarked, IsGone);
+			std::erase_if(marks.autoMarkOutOfRange, IsGone);
+
+			const auto shipPosition = Hk::Solar::GetLocation(ship.value(), IdType::Ship).value().first;
+			const auto isInRange = [&](uint object) {
+				return Hk::Math::Distance3D(Hk::Solar::GetLocation(object, IdType::Solar).value().first, shipPosition) <= marks.autoMarkRadius;
+			};
+			const auto moveObjects = [client](std::vector<uint>& from, std::vector<uint>& to, int mark, const auto& condition) {
+				std::erase_if(from, [&](uint object) {
+					if (!condition(object))
+						return false;
+
+					Hk::Player::MarkObj(client, object, mark);
+					to.push_back(object);
+					return true;
+				});
+			};
+
+			moveObjects(marks.autoMarked, marks.autoMarkOutOfRange, 0, std::not_fn(isInRange));
+			moveObjects(marks.autoMarkOutOfRange, marks.autoMarked, 1, isInRange);
+		}
+	}
+
+	const std::vector<Timer> timers = {{UpdateAutoMarks, 1}};
 
 	/** @ingroup Mark
 	 * @brief Hook on JumpInComplete. This marks objects in the new system (for example, a group member might have marked in when they were out of system).
 	 */
-	void JumpInComplete(uint& iSystemId, uint& ship)
+	void JumpInComplete(uint& systemId, uint& ship)
 	{
-		const auto err = Hk::Client::GetClientIdByShip(ship);
-		if (err.has_error())
+		const auto client = Hk::Client::GetClientIdByShip(ship);
+		if (client.has_error())
 			return;
 
-		ClientId client = err.value();
-		std::vector<uint> vTempMark;
-		for (uint i = 0; i < global->Mark[client].DelayedSystemMarkedObjects.size(); i++)
-		{
-			if (pub::SpaceObj::ExistsAndAlive(global->Mark[client].DelayedSystemMarkedObjects[i]))
-			{
-				if (i != global->Mark[client].DelayedSystemMarkedObjects.size() - 1)
-				{
-					global->Mark[client].DelayedSystemMarkedObjects[i] =
-					    global->Mark[client].DelayedSystemMarkedObjects[global->Mark[client].DelayedSystemMarkedObjects.size() - 1];
-					i--;
-				}
-				global->Mark[client].DelayedSystemMarkedObjects.pop_back();
-				continue;
-			}
+		auto& marks = global->marks[client.value()];
+		std::vector<uint> objects = std::move(marks.objects);
+		objects.insert(objects.end(), marks.objectsElsewhere.begin(), marks.objectsElsewhere.end());
+		std::erase_if(objects, IsGone);
 
-			SystemId iTargetSystem = Hk::Solar::GetSystemBySpaceId(global->Mark[client].DelayedSystemMarkedObjects[i]).value();
-			if (iTargetSystem == iSystemId)
-			{
-				Hk::Player::MarkObj(client, global->Mark[client].DelayedSystemMarkedObjects[i], 1);
-				vTempMark.push_back(global->Mark[client].DelayedSystemMarkedObjects[i]);
-				if (i != global->Mark[client].DelayedSystemMarkedObjects.size() - 1)
-				{
-					global->Mark[client].DelayedSystemMarkedObjects[i] =
-					    global->Mark[client].DelayedSystemMarkedObjects[global->Mark[client].DelayedSystemMarkedObjects.size() - 1];
-					i--;
-				}
-				global->Mark[client].DelayedSystemMarkedObjects.pop_back();
-			}
-		}
-		for (uint i = 0; i < global->Mark[client].MarkedObjects.size(); i++)
+		marks.objects.clear();
+		marks.objectsElsewhere.clear();
+		for (const auto object : objects)
 		{
-			if (!pub::SpaceObj::ExistsAndAlive(global->Mark[client].MarkedObjects[i]))
-				global->Mark[client].DelayedSystemMarkedObjects.push_back(global->Mark[client].MarkedObjects[i]);
+			if (Hk::Solar::GetSystemBySpaceId(object).value() == systemId)
+			{
+				Hk::Player::MarkObj(client.value(), object, 1);
+				marks.objects.push_back(object);
+			}
+			else
+				marks.objectsElsewhere.push_back(object);
 		}
-		global->Mark[client].MarkedObjects = vTempMark;
 	}
 
 	/** @ingroup Mark
 	 * @brief Hook on LaunchComplete. Sets all the objects in the system to be marked.
 	 */
-	void LaunchComplete([[maybe_unused]] BaseId& iBaseId, ShipId& ship)
+	void LaunchComplete([[maybe_unused]] BaseId& baseId, ShipId& ship)
 	{
-		const auto err = Hk::Client::GetClientIdByShip(ship);
-		if (err.has_error())
+		const auto client = Hk::Client::GetClientIdByShip(ship);
+		if (client.has_error())
 			return;
 
-		ClientId client = err.value();
-		for (uint i = 0; i < global->Mark[client].MarkedObjects.size(); i++)
-		{
-			if (pub::SpaceObj::ExistsAndAlive(global->Mark[client].MarkedObjects[i]))
-			{
-				if (i != global->Mark[client].MarkedObjects.size() - 1)
-				{
-					global->Mark[client].MarkedObjects[i] = global->Mark[client].MarkedObjects[global->Mark[client].MarkedObjects.size() - 1];
-					i--;
-				}
-				global->Mark[client].MarkedObjects.pop_back();
-				continue;
-			}
-			Hk::Player::MarkObj(client, global->Mark[client].MarkedObjects[i], 1);
-		}
+		auto& objects = global->marks[client.value()].objects;
+		std::erase_if(objects, IsGone);
+		for (const auto object : objects)
+			Hk::Player::MarkObj(client.value(), object, 1);
 	}
 
 	/** @ingroup Mark
-	 * @brief Hook on BaseEnter. Clear marked objects.
+	 * @brief Hook on BaseEnter. Clears the automatically marked objects.
 	 */
-	void BaseEnter(uint& iBaseId, ClientId& client)
+	void BaseEnter([[maybe_unused]] uint& baseId, ClientId& client)
 	{
-		global->Mark[client].AutoMarkedObjects.clear();
-		global->Mark[client].DelayedAutoMarkedObjects.clear();
+		global->marks[client].autoMarked.clear();
+		global->marks[client].autoMarkOutOfRange.clear();
 	}
 
 	/** @ingroup Mark
-	 * @brief Hook on Update. Calls timers.
+	 * @brief Hook on Disconnect. Clears everything that is known about the client.
 	 */
-	int Update()
+	void DisConnect(ClientId& client, [[maybe_unused]] enum EFLConnection& connection)
 	{
-		static bool bFirstTime = true;
-		if (bFirstTime)
-		{
-			bFirstTime = false;
-			// check for logged in players and reset their connection data
-			PlayerData* playerData = nullptr;
-			while ((playerData = Players.traverse_active(playerData)))
-				ClearClientMark(playerData->iOnlineId);
-		}
-		for (auto& timer : global->Timers)
-		{
-			if (Hk::Time::GetUnixMiliseconds() - timer.LastCall >= timer.IntervalMS)
-			{
-				timer.LastCall = Hk::Time::GetUnixMiliseconds();
-				timer.proc();
-			}
-		}
-		return 0;
+		global->marks[client] = {};
 	}
 
 	/** @ingroup Mark
-	 * @brief Hook on Disconnect. CallsClearClientMark.
+	 * @brief Returns the file with the settings of the client's account, and the section of the client's character.
 	 */
-	void DisConnect(ClientId& client, enum EFLConnection& p2)
+	static std::pair<std::string, std::string> GetSettingsLocation(ClientId client)
 	{
-		ClearClientMark(client);
+		const auto dir = Hk::Client::GetAccountDirName(Players.FindAccountFromClientID(client));
+		return {CoreGlobals::c()->accPath + wstos(dir) + "\\flhookuser.ini", "general_" + wstos(Hk::Client::GetCharFileName(client).value())};
 	}
 
 	/** @ingroup Mark
@@ -178,26 +211,141 @@ namespace Plugins::Mark
 	 */
 	void LoadUserCharSettings(ClientId& client)
 	{
-		const auto* acc = Players.FindAccountFromClientID(client);
-		const auto dir = Hk::Client::GetAccountDirName(acc);
-		const std::string userFile = CoreGlobals::c()->accPath + wstos(dir) + "\\flhookuser.ini";
-		const auto fileName = Hk::Client::GetCharFileName(client);
-		const std::string section = "general_" + wstos(fileName.value());
-		global->Mark[client].MarkEverything = IniGetB(userFile, section, "automarkenabled", false);
-		global->Mark[client].IgnoreGroupMark = IniGetB(userFile, section, "ignoregroupmarkenabled", false);
-		global->Mark[client].AutoMarkRadius = IniGetF(userFile, section, "automarkradius", global->config->AutoMarkRadiusInM);
+		const auto [file, section] = GetSettingsLocation(client);
+		auto& marks = global->marks[client];
+		marks.autoMark = IniGetB(file, section, "automarkenabled", false);
+		marks.ignoreGroupMarks = IniGetB(file, section, "ignoregroupmarkenabled", false);
+		marks.autoMarkRadius = IniGetF(file, section, "automarkradius", global->config->AutoMarkRadiusInM);
+	}
+
+	static void SaveUserCharSetting(ClientId client, const std::string& key, const std::string& value)
+	{
+		const auto [file, section] = GetSettingsLocation(client);
+		IniWrite(file, section, key, value);
+	}
+
+	/** @ingroup Mark
+	 * @brief Returns the target of the client. Tells the client if there is none.
+	 */
+	static std::optional<uint> GetTargetOrTell(ClientId client)
+	{
+		const auto target = Hk::Player::GetTarget(client);
+		if (target.has_value())
+			return target.value();
+
+		PrintUserCmdText(client, Hk::Err::ErrGetText(target.error()));
+		return std::nullopt;
+	}
+
+	void UserCmdMark(ClientId client)
+	{
+		if (const auto target = GetTargetOrTell(client))
+			PrintUserCmdText(client, MarkObject(client, *target) ? L"OK" : L"Error: Object is already marked.");
+	}
+
+	void UserCmdUnMark(ClientId client)
+	{
+		if (const auto target = GetTargetOrTell(client))
+			PrintUserCmdText(client, UnMarkObject(client, *target) ? L"OK" : L"Error: Object is not marked.");
+	}
+
+	void UserCmdUnMarkAll(ClientId client)
+	{
+		auto& marks = global->marks[client];
+		for (auto* objects : {&marks.objects, &marks.autoMarked})
+		{
+			for (const auto object : *objects)
+				Hk::Player::MarkObj(client, object, 0);
+			objects->clear();
+		}
+		marks.objectsElsewhere.clear();
+		Hk::Client::PlaySoundEffect(client, RemoveSound);
+	}
+
+	void UserCmdGroupMark(ClientId client)
+	{
+		const auto target = GetTargetOrTell(client);
+		if (!target)
+			return;
+
+		MarkObject(client, *target);
+
+		const auto members = Hk::Player::GetGroupMembers(client);
+		if (members.has_error())
+			return;
+
+		for (const auto& [member, _] : members.value())
+		{
+			if (global->marks[member].ignoreGroupMarks || Hk::Client::IsInCharSelectMenu(member))
+				continue;
+
+			// Nobody gets their own ship marked
+			if (const auto ship = Hk::Player::GetShip(member); ship.has_value() && ship.value() == *target)
+				continue;
+
+			MarkObject(member, *target);
+		}
+	}
+
+	void UserCmdGroupUnMark(ClientId client)
+	{
+		const auto target = GetTargetOrTell(client);
+		if (!target)
+			return;
+
+		UnMarkObject(client, *target);
+
+		const auto members = Hk::Player::GetGroupMembers(client);
+		if (members.has_error())
+			return;
+
+		for (const auto& [member, _] : members.value())
+			UnMarkObject(member, *target);
+	}
+
+	void UserCmdIgnoreGroupMarks(ClientId client, bool ignore)
+	{
+		global->marks[client].ignoreGroupMarks = ignore;
+		SaveUserCharSetting(client, "ignoregroupmarkenabled", ignore ? "yes" : "no");
+		PrintUserCmdText(client, ignore ? L"Ignoring marks from the group" : L"Accepting marks from the group");
+	}
+
+	void UserCmdAutoMark(ClientId client, bool enabled, std::optional<float> radiusInKm)
+	{
+		if (global->config->AutoMarkRadiusInM <= 0.0f) // automarking disabled
+		{
+			PrintUserCmdText(client, L"Command disabled");
+			return;
+		}
+
+		auto& marks = global->marks[client];
+		if (radiusInKm)
+		{
+			marks.autoMarkRadius = *radiusInKm * 1000;
+			SaveUserCharSetting(client, "automarkradius", std::to_string(marks.autoMarkRadius));
+		}
+
+		marks.autoMark = enabled;
+		SaveUserCharSetting(client, "automarkenabled", enabled ? "yes" : "no");
+
+		if (enabled)
+			PrintUserCmdText(client, std::format(L"Automarking turned on within a {:.2f} KM radius", marks.autoMarkRadius / 1000));
+		else if (radiusInKm)
+			PrintUserCmdText(client, std::format(L"Automarking turned off; radius changed to {:.2f} KMs", marks.autoMarkRadius / 1000));
+		else
+			PrintUserCmdText(client, L"Automarking turned off");
 	}
 
 	const std::vector commands = {
-	    PlayerCommand({L"/mark", L"/m"}, L"", UserCmd_MarkObj,
+	    PlayerCommand({L"/mark", L"/m"}, L"", UserCmdMark,
 	        L"Makes the selected object appear in the important section of the contacts and have an arrow on the side of the screen, as well as have > and < "
 	        L"on the sides of the selection box."),
-	    PlayerCommand({L"/unmark", L"/um"}, L"", UserCmd_UnMarkObj, L"Unmarks the selected object marked with the /mark (/m) command."),
-	    PlayerCommand({L"/unmarkall", L"/uma"}, L"", UserCmd_UnMarkAllObj, L"Unmarks all objects that have been marked."),
-	    PlayerCommand({L"/groupmark", L"/gm"}, L"", UserCmd_MarkObjGroup, L"Marks selected object for the entire group."),
-	    PlayerCommand({L"/groupunmark", L"/gum"}, L"", UserCmd_UnMarkObjGroup, L"Unmarks the selected object for the entire group."),
-	    PlayerCommand(L"/ignoregroupmarks", L"<on/off>", UserCmd_SetIgnoreGroupMark, L"Ignores marks from others in your group."),
-	    PlayerCommand(L"/automark", L"<on/off> [radius in KM]", UserCmd_AutoMark,
+	    PlayerCommand({L"/unmark", L"/um"}, L"", UserCmdUnMark, L"Unmarks the selected object marked with the /mark (/m) command."),
+	    PlayerCommand({L"/unmarkall", L"/uma"}, L"", UserCmdUnMarkAll, L"Unmarks all objects that have been marked."),
+	    PlayerCommand({L"/groupmark", L"/gm"}, L"", UserCmdGroupMark, L"Marks selected object for the entire group."),
+	    PlayerCommand({L"/groupunmark", L"/gum"}, L"", UserCmdGroupUnMark, L"Unmarks the selected object for the entire group."),
+	    PlayerCommand(L"/ignoregroupmarks", L"<on/off>", UserCmdIgnoreGroupMarks, L"Ignores marks from others in your group."),
+	    PlayerCommand(L"/automark", L"<on/off> [radius in KM]", UserCmdAutoMark,
 	        L"Automatically marks all ships in KM radius. Bots are marked automatically in the range specified whether on or off. If you want to completely "
 	        L"disable automarking, set the radius to a number <= 0."),
 	};
@@ -216,6 +364,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->shortName("mark");
 	pi->mayUnload(false);
 	pi->commands(&commands);
+	pi->timers(&timers);
 	pi->returnCode(&global->returncode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);
 	pi->versionMinor(PluginMinorVersion::VERSION_00);
@@ -223,7 +372,6 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->emplaceHook(HookedCall::IServerImpl__JumpInComplete, &JumpInComplete);
 	pi->emplaceHook(HookedCall::IServerImpl__LaunchComplete, &LaunchComplete);
 	pi->emplaceHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter);
-	pi->emplaceHook(HookedCall::IServerImpl__Update, &Update);
 	pi->emplaceHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
 	pi->emplaceHook(HookedCall::FLHook__LoadCharacterSettings, &LoadUserCharSettings);
 }
