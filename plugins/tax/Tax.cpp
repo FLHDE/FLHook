@@ -49,7 +49,7 @@ namespace Plugins::Tax
 	{
 		const auto& noPvpSystems = FLHookConfig::c()->general.noPVPSystemsHashed;
 		// no-pvp check
-		if (SystemId system = Hk::Player::GetSystem(client).value(); std::ranges::find(noPvpSystems, system) == noPvpSystems.end())
+		if (SystemId system = Hk::Player::GetSystem(client).value(); std::ranges::find(noPvpSystems, system) != noPvpSystems.end())
 		{
 			PrintUserCmdText(client, L"Error: You cannot tax in a No-PvP system.");
 			return;
