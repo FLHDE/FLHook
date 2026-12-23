@@ -2,6 +2,19 @@
 
 namespace IServerImplHook
 {
+	// Cash that was added while the player was in the character menu or had selected another character
+	static void AddPendingCash(ClientId client)
+	{
+		const std::wstring charName = ToLower(ToWChar(Players.GetActiveCharacterName(client)));
+		auto& pending = ClientInfo[client].lstMoneyFix;
+		const auto entry = std::ranges::find(pending, charName, &MONEY_FIX::character);
+		if (entry == pending.end())
+			return;
+
+		Hk::Player::AddCash(charName, entry->uAmount);
+		pending.erase(entry);
+	}
+
 	static void BaseEnter__Inner(uint baseId, ClientId client)
 	{
 	}
@@ -10,18 +23,7 @@ namespace IServerImplHook
 	{
 		TRY_HOOK
 		{
-			// adjust cash, this is necessary when cash was added while use was in
-			// charmenu/had other char selected
-			std::wstring charName = ToLower(ToWChar(Players.GetActiveCharacterName(client)));
-			for (const auto& i : ClientInfo[client].lstMoneyFix)
-			{
-				if (i.character == charName)
-				{
-					Hk::Player::AddCash(charName, i.uAmount);
-					ClientInfo[client].lstMoneyFix.remove(i);
-					break;
-				}
-			}
+			AddPendingCash(client);
 
 			// anti base-idle
 			ClientInfo[client].iBaseEnterTime = static_cast<uint>(time(0));
@@ -106,18 +108,7 @@ namespace IServerImplHook
 			ClientInfo[client].bEngineKilled = false;
 			ClientInfo[client].bTradelane = false;
 
-			// adjust cash, this is necessary when cash was added while use was in
-			// charmenu/had other char selected
-			std::wstring charName = ToLower(ToWChar(Players.GetActiveCharacterName(client)));
-			for (const auto& i : ClientInfo[client].lstMoneyFix)
-			{
-				if (i.character == charName)
-				{
-					Hk::Player::AddCash(charName, i.uAmount);
-					ClientInfo[client].lstMoneyFix.remove(i);
-					break;
-				}
-			}
+			AddPendingCash(client);
 		}
 		CATCH_HOOK({})
 	}
