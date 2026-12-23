@@ -191,8 +191,8 @@ namespace Plugins::ShipLights
 
 		const uint lightsSize = static_cast<int>(global->config->lights.size());
 
-		// +1 the quotient to account for the last page being the remainder.
-		const uint maxPages = global->config->lights.size() / global->config->itemsPerPage + 1;
+		// Rounded up, because the last page can have fewer items.
+		const uint maxPages = (lightsSize + global->config->itemsPerPage - 1) / global->config->itemsPerPage;
 
 		if (pageNumber >= maxPages)
 		{
@@ -214,12 +214,6 @@ namespace Plugins::ShipLights
 	 */
 	void UserCmdChangeItem(ClientId& client, const std::wstring& param)
 	{
-		if (const auto cash = Hk::Player::GetCash(client); cash.has_value() && cash.value() < global->config->cost)
-		{
-			PrintUserCmdText(client, std::format(L"Error: Not enough credits, the cost is {}", global->config->cost));
-			return;
-		}
-
 		std::vector<std::wstring> hardPointIds;
 
 		const std::wstring inputParam = (GetParam(param, ' ', 1));
@@ -269,7 +263,21 @@ namespace Plugins::ShipLights
 			}
 		}
 
-		if (Hk::Player::GetCash(client).value() <= global->config->cost * hardPointIds.size())
+		const auto lightId = CreateID(wstos(selectedLight).c_str());
+		if (std::ranges::find(global->config->lightsHashed, lightId) == global->config->lightsHashed.end())
+		{
+			PrintUserCmdText(client, std::format(L"ERR: {} is not a valid option", selectedLight));
+			return;
+		}
+
+		// All of them are checked before any light is changed, because the player only pays at the end.
+		if (std::ranges::any_of(hardPointIds, [&lights](const std::wstring& id) { return ToUInt(id) == 0 || ToUInt(id) > lights.size(); }))
+		{
+			PrintUserCmdText(client, L"Error: Invalid light point");
+			return;
+		}
+
+		if (Hk::Player::GetCash(client).value() < global->config->cost * hardPointIds.size())
 		{
 			PrintUserCmdText(client,
 			    std::format(L"This light change require a total {} cash, you only have {} cash.",
@@ -280,32 +288,18 @@ namespace Plugins::ShipLights
 
 		for (const auto& hardPointIdString : hardPointIds)
 		{
-			const auto hardPointId = ToUInt(hardPointIdString) - 1;
-			if (hardPointId >= lights.size())
-			{
-				PrintUserCmdText(client, L"Error: Invalid light point");
-				return;
-			}
-
-			const auto lightId = CreateID(wstos(selectedLight).c_str());
-			if (std::ranges::find(global->config->lightsHashed, lightId) == global->config->lightsHashed.end())
-			{
-				PrintUserCmdText(client, std::format(L"ERR: {} is not a valid option", selectedLight));
-				return;
-			}
-
-			const auto& selectedLightEquipDesc = lights[hardPointId];
+			const auto& selectedLightEquipDesc = lights[ToUInt(hardPointIdString) - 1];
 
 			const auto light = std::find_if(
 			    eqLst.begin(), eqLst.end(), [&selectedLightEquipDesc](const EquipDesc& eq) { return eq.get_id() == selectedLightEquipDesc.get_id(); });
 
 			light->iArchId = lightId;
-			auto err = Hk::Player::SetEquip(client, eqLst);
-			if (err.has_error())
-			{
-				PrintUserCmdText(client, L"ERR: " + Hk::Err::ErrGetText(err.error()));
-				return;
-			}
+		}
+
+		if (const auto err = Hk::Player::SetEquip(client, eqLst); err.has_error())
+		{
+			PrintUserCmdText(client, L"ERR: " + Hk::Err::ErrGetText(err.error()));
+			return;
 		}
 
 		if (global->config->cost != 0)
