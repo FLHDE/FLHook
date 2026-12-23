@@ -4,82 +4,25 @@
 
 void CSocket::DoPrint(const std::string& textIn)
 {
-	std::wstring text(stows(textIn));
-	if (!textIn.ends_with("\n"))
-	{
-		text += L"\n";
-	}
+	std::wstring text = stows(textIn);
+	if (!text.ends_with(L'\n'))
+		text += L'\n';
+	text = ReplaceStr(text, L"\n", L"\r\n");
 
-	for (uint i = 0; (i < text.length()); i++)
-	{
-		if (text[i] == '\n')
-		{
-			text.replace(i, 1, L"\r\n");
-			i++;
-		}
-	}
+	const int bufferSize = 300000;
+	setsockopt(this->s, SOL_SOCKET, SO_SNDBUF, reinterpret_cast<const char*>(&bufferSize), sizeof(bufferSize));
 
-	int iSndBuf = 300000; // fix: set send-buffer to this size (bytes)
-	int size = sizeof(int);
-	setsockopt(this->s, SOL_SOCKET, SO_SNDBUF, (const char*)&iSndBuf, size);
-
+	std::string data = bUnicode ? std::string(reinterpret_cast<const char*>(text.data()), text.size() * sizeof(wchar_t)) : wstos(text);
 	if (bEncrypted)
 	{
-		int iLen = 0;
-		char* data = nullptr;
-		const char* tempData = nullptr;
-		if (bUnicode)
-		{
-			uint iRem = (uint)(text.length() % 4);
-			if (iRem) // Data to be encrypted is not a multiple of 8 bytes, add
-			          // 0x00s to compensate
-			{
-				iRem = 4 - iRem;
-				text.resize(text.length() + iRem, L'\x00');
-			}
-			tempData = (const char*)text.data();
-			iLen = (uint)(text.length() * 2);
-			data = (char*)malloc(iLen);
-			memcpy(data, tempData, iLen);
-		}
-		else
-		{
-			uint iRem = (uint)(text.length() % 8);
-			if (iRem)
-			{
-				iRem = 8 - iRem;
-				std::string scText = wstos(text);
-				scText.resize(scText.length() + iRem, '\x00');
-				tempData = scText.data();
-				iLen = (int)scText.length();
-				data = (char*)malloc(iLen);
-				memcpy(data, tempData, iLen);
-			}
-			else
-			{
-				std::string scText = wstos(text);
-				tempData = scText.data();
-				iLen = (int)text.length();
-				data = (char*)malloc(iLen);
-				memcpy(data, tempData, iLen);
-			}
-		}
+		// Only blocks of 8 bytes can be encrypted, so the last one is filled up with zeros.
+		data.resize((data.size() + 7) / 8 * 8);
+		SwapBytes(data.data(), data.size());
+		Blowfish_Encrypt(bfc.get(), data.data(), data.size());
+		SwapBytes(data.data(), data.size());
+	}
 
-		SwapBytes(data, iLen);
-		if (Blowfish_Encrypt(bfc, data, iLen))
-		{
-			SwapBytes(data, iLen);
-			send(this->s, data, iLen, 0);
-			free(data);
-		}
-	}
-	else
-	{
-		if (bUnicode)
-			send(this->s, (const char*)text.c_str(), (int)text.length() * 2, 0);
-		else
-			send(this->s, wstos(text).c_str(), (int)text.length(), 0);
-	}
+	send(this->s, data.data(), static_cast<int>(data.size()), 0);
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////

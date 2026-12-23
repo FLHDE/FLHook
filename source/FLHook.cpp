@@ -345,13 +345,6 @@ DWORD WINAPI FLHookUnload(LPVOID /*unused*/)
 	// quit network sockets
 	AdminSocket::Close();
 
-	// free blowfish encryption data
-	if (const FLHookConfig* config = FLHookConfig::i(); config->socket.bfCTX)
-	{
-		ZeroMemory(config->socket.bfCTX, sizeof(config->socket.bfCTX));
-		free(config->socket.bfCTX);
-	}
-
 	// misc
 	DeleteCriticalSection(&cs);
 

@@ -34,8 +34,9 @@ namespace AdminSocket
 
 		for (auto& listener : listeners)
 		{
-			const int port = FLHookConfig::c()->socket.*listener.port;
-			if (port <= 0)
+			const auto& config = FLHookConfig::c()->socket;
+			const int port = config.*listener.port;
+			if (port <= 0 || (listener.encrypted && !config.bfCTX))
 				continue;
 
 			listener.s = socket(AF_INET, SOCK_STREAM, 0);
@@ -43,7 +44,7 @@ namespace AdminSocket
 			memset(&adr, 0, sizeof(adr));
 			adr.sin_family = AF_INET;
 			adr.sin_port = htons(port);
-			if (::bind(listener.s, (sockaddr*)&adr, sizeof(adr)) != 0)
+			if (::bind(listener.s, reinterpret_cast<sockaddr*>(&adr), sizeof(adr)) != 0)
 				throw std::runtime_error(std::format("{}: socket-bind failed, port already in use?", listener.name));
 
 			if (listen(listener.s, SOMAXCONN) != 0)
@@ -92,14 +93,14 @@ namespace AdminSocket
 			sockaddr_in adr {};
 			int length = sizeof(adr);
 			auto& socket = connections.emplace_back().socket;
-			socket.s = accept(listener.s, (sockaddr*)&adr, &length);
+			socket.s = accept(listener.s, reinterpret_cast<sockaddr*>(&adr), &length);
 			ulong nonBlocking = 1;
 			ioctlsocket(socket.s, FIONBIO, &nonBlocking);
 			socket.sIP = inet_ntoa(adr.sin_addr);
 			socket.iPort = ntohs(adr.sin_port);
 			socket.bUnicode = listener.unicode;
 			socket.bEncrypted = listener.encrypted;
-			socket.bfc = static_cast<BLOWFISH_CTX*>(FLHookConfig::c()->socket.bfCTX);
+			socket.bfc = FLHookConfig::c()->socket.bfCTX;
 			Console::ConInfo(std::format("socket({}): new socket connection from {}:{}", listener.name, socket.sIP, socket.iPort));
 			socket.Print("Welcome to FLHack, please authenticate");
 		}
@@ -176,7 +177,7 @@ namespace AdminSocket
 		if (socket.bEncrypted)
 		{
 			SwapBytes(data.data(), size);
-			Blowfish_Decrypt(socket.bfc, data.data(), size);
+			Blowfish_Decrypt(socket.bfc.get(), data.data(), size);
 			SwapBytes(data.data(), size);
 		}
 

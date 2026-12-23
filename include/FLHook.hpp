@@ -273,7 +273,7 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		int eWPort = 1922;
 		std::string encryptionKey = "SomeRandomKey000";
 
-		void* bfCTX = nullptr;
+		std::shared_ptr<BLOWFISH_CTX> bfCTX;
 		std::map<std::wstring, std::string> passRightsMap = {{L"SuperSecret", "superadmin"}};
 	};
 
@@ -603,7 +603,7 @@ class CSocket final : public CCmds
 {
   public:
 	SOCKET s {};
-	BLOWFISH_CTX* bfc {};
+	std::shared_ptr<BLOWFISH_CTX> bfc;
 	bool bAuthed;
 	bool bEventMode;
 	bool bUnicode;

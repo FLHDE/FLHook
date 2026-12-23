@@ -17,9 +17,8 @@ void LoadSettings()
 
 	if (!config.socket.encryptionKey.empty())
 	{
-		if (!config.socket.bfCTX)
-			config.socket.bfCTX = static_cast<BLOWFISH_CTX*>(malloc(sizeof(BLOWFISH_CTX)));
-		Blowfish_Init(static_cast<BLOWFISH_CTX*>(config.socket.bfCTX),
+		config.socket.bfCTX = std::make_shared<BLOWFISH_CTX>();
+		Blowfish_Init(config.socket.bfCTX.get(),
 		    reinterpret_cast<unsigned char*>(config.socket.encryptionKey.data()),
 		    static_cast<int>(config.socket.encryptionKey.length()));
 	}
