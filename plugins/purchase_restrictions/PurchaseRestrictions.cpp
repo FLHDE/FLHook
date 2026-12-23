@@ -92,7 +92,7 @@ namespace Plugins::PurchaseRestrictions
 	//! Check that this client is allowed to buy/mount this piece of equipment or ship Return true if the equipment is mounted to allow this good.
 	bool CheckIdEquipRestrictions(ClientId client, uint iGoodId, bool isShip)
 	{
-		const auto list = isShip ? global->shipItemRestrictionsHashed : global->goodItemRestrictionsHashed;
+		const auto& list = isShip ? global->shipItemRestrictionsHashed : global->goodItemRestrictionsHashed;
 
 		const auto validItem = list.find(iGoodId);
 		if (validItem == list.end())
@@ -122,72 +122,56 @@ namespace Plugins::PurchaseRestrictions
 		global->clientSuppressBuy[client] = false;
 	}
 
+	static void DenyPurchase(ClientId client, const std::wstring& message)
+	{
+		global->clientSuppressBuy[client] = true;
+		global->returnCode = ReturnCode::SkipAll;
+		pub::Player::SendNNMessage(client, pub::GetNicknameId("info_access_denied"));
+		PrintUserCmdText(client, message);
+	}
+
+	//! Check restrictions for the Id that a player has.
+	static void CheckRestrictions(ClientId client, uint id, bool isShip)
+	{
+		if (CheckIdEquipRestrictions(client, id, isShip))
+			return;
+
+		const auto charName = Hk::Client::GetCharacterNameByID(client);
+		AddLog(LogType::Normal, LogLevel::Info, std::format("{} attempting to buy {} without correct Id", wstos(charName.value()), id));
+		if (global->config->enforceItemRestrictions)
+			DenyPurchase(client, isShip ? global->config->shipPurchaseDenied : global->config->goodPurchaseDenied);
+	}
+
+	//! The ship that belongs to a good, or 0 if it is something else.
+	static uint GetShipOfGood(uint goodId)
+	{
+		const GoodInfo* packageInfo = GoodList::find_by_id(goodId);
+		if (!packageInfo || packageInfo->iType != 3)
+			return 0;
+
+		const GoodInfo* hullInfo = GoodList::find_by_id(packageInfo->iHullGoodId);
+		return hullInfo && hullInfo->iType == 2 ? hullInfo->shipGoodId : 0;
+	}
+
 	//! Suppress the buying of goods.
 	void GFGoodBuy(struct SGFGoodBuyInfo const& gbi, ClientId& client)
 	{
 		global->clientSuppressBuy[client] = false;
-		auto& suppress = global->clientSuppressBuy[client];
 		LogItemsOfInterest(client, gbi.iGoodId, "good-buy");
 
 		if (std::ranges::find(global->unbuyableItemsHashed, gbi.iGoodId) != global->unbuyableItemsHashed.end())
 		{
-			suppress = true;
-			pub::Player::SendNNMessage(client, pub::GetNicknameId("info_access_denied"));
-			PrintUserCmdText(client, global->config->goodPurchaseDenied);
-			global->returnCode = ReturnCode::SkipAll;
+			DenyPurchase(client, global->config->goodPurchaseDenied);
 			return;
 		}
 
-		/// Check restrictions for the Id that a player has.
-		if (global->config->checkItemRestrictions)
-		{
-			// Check Item
-			if (global->goodItemRestrictionsHashed.contains(gbi.iGoodId))
-			{
-				if (!CheckIdEquipRestrictions(client, gbi.iGoodId, false))
-				{
-					const auto charName = Hk::Client::GetCharacterNameByID(client);
-					AddLog(LogType::Normal, LogLevel::Info, std::format("{} attempting to buy {} without correct Id", wstos(charName.value()), gbi.iGoodId));
-					if (global->config->enforceItemRestrictions)
-					{
-						PrintUserCmdText(client, global->config->goodPurchaseDenied);
-						pub::Player::SendNNMessage(client, pub::GetNicknameId("info_access_denied"));
-						suppress = true;
-						global->returnCode = ReturnCode::SkipAll;
-					}
-				}
-			}
-			else
-			{
-				// Check Ship
-				const GoodInfo* packageInfo = GoodList::find_by_id(gbi.iGoodId);
-				if (packageInfo->iType != 3)
-				{
-					return;
-				}
+		if (!global->config->checkItemRestrictions)
+			return;
 
-				const GoodInfo* hullInfo = GoodList::find_by_id(packageInfo->iHullGoodId);
-				if (hullInfo->iType != 2)
-				{
-					return;
-				}
-
-				if (global->shipItemRestrictionsHashed.contains(hullInfo->shipGoodId) && !CheckIdEquipRestrictions(client, hullInfo->shipGoodId, true))
-				{
-					const auto charName = Hk::Client::GetCharacterNameByID(client);
-					AddLog(LogType::Normal,
-					    LogLevel::Info,
-					    std::format("{} attempting to buy {} without correct Id", wstos(charName.value()), hullInfo->shipGoodId));
-					if (global->config->enforceItemRestrictions)
-					{
-						PrintUserCmdText(client, global->config->shipPurchaseDenied);
-						pub::Player::SendNNMessage(client, pub::GetNicknameId("info_access_denied"));
-						suppress = true;
-						global->returnCode = ReturnCode::SkipAll;
-					}
-				}
-			}
-		}
+		if (global->goodItemRestrictionsHashed.contains(gbi.iGoodId))
+			CheckRestrictions(client, gbi.iGoodId, false);
+		else if (const uint ship = GetShipOfGood(gbi.iGoodId))
+			CheckRestrictions(client, ship, true);
 	}
 
 	//!  Suppress the buying of goods.
