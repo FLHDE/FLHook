@@ -247,9 +247,13 @@ namespace Plugins::IPBan
 			return;
 		}
 
-		if (std::wstring directory = Hk::Client::GetAccountDirName(acc.value());
-		    std::ranges::find(global->authenticatedAccounts.Accounts, directory) == global->authenticatedAccounts.Accounts.end())
-			global->authenticatedAccounts.Accounts.emplace_back(directory);
+		const auto directory = Hk::Client::GetAccountDirName(acc.value());
+		if (auto& accounts = global->authenticatedAccounts.Accounts; std::ranges::find(accounts, directory) == accounts.end())
+		{
+			accounts.push_back(directory);
+			Serializer::SaveToJson(global->authenticatedAccounts);
+		}
+		cmds->Print("OK");
 	}
 
 	const std::vector adminCommands = {
