@@ -267,9 +267,9 @@ class PluginManager : public Singleton<PluginManager>
 				TRY_HOOK
 				{
 					if constexpr (ReturnTypeIsVoid)
-						reinterpret_cast<PluginCallType*>(hook.hookFunction)(std::forward<Args>(args)...);
+						reinterpret_cast<PluginCallType*>(hook.hookFunction)(args...); // not forwarded, the next plugin needs them too
 					else
-						ret = reinterpret_cast<PluginCallType*>(hook.hookFunction)(std::forward<Args>(args)...);
+						ret = reinterpret_cast<PluginCallType*>(hook.hookFunction)(args...);
 				}
 				CATCH_HOOK({ AddLog(LogType::Normal, LogLevel::Err, std::format("Exception in plugin '{}' in {}", plugin->name, __FUNCTION__)); });
 
