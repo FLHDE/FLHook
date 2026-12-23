@@ -638,7 +638,7 @@ void UserCmdListMail(ClientId& client, const std::wstring& param)
 		return;
 	}
 
-	PrintUserCmdText(client, std::format(L"Printing mail of page {}", mailList.size()));
+	PrintUserCmdText(client, std::format(L"Printing mail of page {}", page));
 	for (const auto& item : mailList)
 	{
 		// |    Id.) Subject (unread) - Author - Time
