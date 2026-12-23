@@ -201,12 +201,18 @@ inline bool operator<(const PluginHookData& lhs, const PluginHookData& rhs)
 	return lhs.priority > rhs.priority;
 }
 
+constexpr size_t GetHookIndex(HookedCall target, HookStep step)
+{
+	return static_cast<size_t>(target) * magic_enum::enum_count<HookStep>() + static_cast<size_t>(step);
+}
+
 class PluginManager : public Singleton<PluginManager>
 {
-	std::array<std::vector<PluginHookData>, uint(HookedCall::Count) * magic_enum::enum_count<HookStep>()> pluginHooks_;
+	std::array<std::vector<PluginHookData>, GetHookIndex(HookedCall::Count, HookStep::Before)> pluginHooks_;
 	std::vector<std::shared_ptr<PluginData>> plugins_;
 
 	void clearData(bool free);
+	void addHooks(const std::shared_ptr<PluginData>& plugin, CCmds* adminInterface);
 
   public:
 	PluginManager();
@@ -233,7 +239,7 @@ class PluginManager : public Singleton<PluginManager>
 		NoVoidReturnType ret {};
 		TRY_HOOK
 		{
-			for (const auto& hook : pluginHooks_[uint(target) * magic_enum::enum_count<HookStep>() + uint(step)])
+			for (const auto& hook : pluginHooks_[GetHookIndex(target, step)])
 			{
 				const auto& plugin = hook.plugin;
 				if (plugin->paused)

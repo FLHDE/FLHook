@@ -107,8 +107,7 @@ cpp::result<std::wstring, Error> PluginManager::unload(const std::string& name)
 
 	for (const auto& hook : plugin->pInfo->hooks_)
 	{
-		const uint hookId = uint(hook.targetFunction_) * uint(magic_enum::enum_count<HookStep>()) + uint(hook.step_);
-		auto& list = pluginHooks_[hookId];
+		auto& list = pluginHooks_[GetHookIndex(hook.targetFunction_, hook.step_)];
 
 		std::erase_if(list, [dllAddr](const PluginHookData& x) { return x.plugin->dll == dllAddr; });
 	}
@@ -124,140 +123,127 @@ void PluginManager::unloadAll()
 	clearData(true);
 }
 
+/// Returns why the plugin can't be used, or an empty text.
+static std::string GetProblemWithPlugin(const PluginInfo& info, const std::string& dllName, bool startup)
+{
+	if (info.versionMinor_ == PluginMinorVersion::UNDEFINED || info.versionMajor_ == PluginMajorVersion::UNDEFINED)
+		return std::format("plugin {} does not have defined API version. Unloading.", dllName);
+
+	if (info.versionMajor_ != CurrentMajorVersion)
+		return std::format("incompatible plugin API (major) version for {}: expected {}, got {}",
+		    dllName,
+		    magic_enum::enum_integer(CurrentMajorVersion),
+		    magic_enum::enum_integer(info.versionMajor_));
+
+	if (info.versionMinor_ > CurrentMinorVersion)
+		return std::format("incompatible plugin API (minor) version for {}: expected {} or lower, got {}",
+		    dllName,
+		    magic_enum::enum_integer(CurrentMinorVersion),
+		    magic_enum::enum_integer(info.versionMinor_));
+
+	if (info.shortName_.empty() || info.name_.empty())
+		return std::format("missing name/short name for {}", dllName);
+
+	if (!info.returnCode_)
+		return std::format("missing return code pointer {}", dllName);
+
+	// plugins that may not unload are interpreted as crucial plugins that can
+	// also not be loaded after FLServer startup
+	if (!info.mayUnload_ && !startup)
+		return std::format("could not load plugin {}: plugin cannot be unloaded, need server restart to load", dllName);
+
+	return "";
+}
+
+void PluginManager::addHooks(const std::shared_ptr<PluginData>& plugin, CCmds* adminInterface)
+{
+	for (const auto& hook : plugin->pInfo->hooks_)
+	{
+		if (!hook.hookFunction_)
+		{
+			adminInterface->Print(
+			    std::format("ERR could not load function. has step {} of plugin {}", magic_enum::enum_name(hook.step_), wstos(plugin->dllName)));
+		}
+		else if (!HasStep(hook.targetFunction_, hook.step_))
+		{
+			adminInterface->Print(std::format("ERR could not bind function. plugin: {}, step not available", wstos(plugin->dllName)));
+		}
+		else
+		{
+			pluginHooks_[GetHookIndex(hook.targetFunction_, hook.step_)].push_back(
+			    {hook.targetFunction_, hook.hookFunction_, hook.step_, hook.priority_, plugin});
+		}
+	}
+}
+
 void PluginManager::load(const std::wstring& fileName, CCmds* adminInterface, bool startup)
 {
 	std::wstring dllName = fileName;
 	if (dllName.find(L".dll") == std::string::npos)
 		dllName.append(L".dll");
 
-	for (const auto& plugin : plugins_)
+	if (std::ranges::any_of(plugins_, [&dllName](const auto& plugin) { return plugin->dllName == dllName; }))
 	{
-		if (plugin->dllName == dllName)
-		{
-			adminInterface->Print(std::format("Plugin {} already loaded, skipping\n", wstos(plugin->dllName)));
-			return;
-		}
+		adminInterface->Print(std::format("Plugin {} already loaded, skipping\n", wstos(dllName)));
+		return;
 	}
 
-	std::wstring pathToDLL = L"./plugins/" + dllName;
-
-	FILE* fp = nullptr;
-	_wfopen_s(&fp, pathToDLL.c_str(), L"r");
-	if (!fp)
+	const std::wstring pathToDLL = L"./plugins/" + dllName;
+	if (GetFileAttributesW(pathToDLL.c_str()) == INVALID_FILE_ATTRIBUTES)
 	{
 		adminInterface->Print(std::format("ERR plugin {} not found", wstos(dllName)));
 		return;
 	}
-	fclose(fp);
 
-	auto plugin = std::make_shared<PluginData>();
-	plugin->dllName = dllName;
-	plugin->dll = LoadLibraryW(pathToDLL.c_str());
-
-	if (!plugin->dll)
+	const HMODULE dll = LoadLibraryW(pathToDLL.c_str());
+	if (!dll)
 	{
-		adminInterface->Print(std::format("ERR can't load plugin DLL {}", wstos(plugin->dllName)));
+		adminInterface->Print(std::format("ERR can't load plugin DLL {}", wstos(dllName)));
 		return;
 	}
 
-	auto getPluginInfo = reinterpret_cast<ExportPluginInfoT>(GetProcAddress(plugin->dll, "ExportPluginInfo"));
-
+	const auto getPluginInfo = reinterpret_cast<ExportPluginInfoT>(GetProcAddress(dll, "ExportPluginInfo"));
 	if (!getPluginInfo)
 	{
-		adminInterface->Print(std::format("ERR could not read plugin info (ExportPluginInfo not exported?) for {}", wstos(plugin->dllName)));
-		FreeLibrary(plugin->dll);
+		adminInterface->Print(std::format("ERR could not read plugin info (ExportPluginInfo not exported?) for {}", wstos(dllName)));
+		FreeLibrary(dll);
 		return;
 	}
 
 	auto pi = std::make_shared<PluginInfo>();
 	getPluginInfo(pi.get());
 
-	if (pi->versionMinor_ == PluginMinorVersion::UNDEFINED || pi->versionMajor_ == PluginMajorVersion::UNDEFINED)
+	if (const std::string problem = GetProblemWithPlugin(*pi, wstos(dllName), startup); !problem.empty())
 	{
-		adminInterface->Print(std::format("ERR plugin {} does not have defined API version. Unloading.", wstos(plugin->dllName)));
-		FreeLibrary(plugin->dll);
+		adminInterface->Print("ERR " + problem);
+		pi.reset(); // it can have functions of the DLL
+		FreeLibrary(dll);
 		return;
 	}
 
-	if (pi->versionMajor_ != CurrentMajorVersion)
+	if (pi->versionMinor_ != CurrentMinorVersion)
 	{
-		adminInterface->Print(std::format("ERR incompatible plugin API (major) version for {}: expected {}, got {}",
-		    wstos(plugin->dllName),
-		    (int)CurrentMajorVersion,
-		    (int)pi->versionMajor_));
-		FreeLibrary(plugin->dll);
-		return;
-	}
-
-	if ((int)pi->versionMinor_ > (int)CurrentMinorVersion)
-	{
-		adminInterface->Print(std::format("ERR incompatible plugin API (minor) version for {}: expected {} or lower, got {}",
-		    wstos(plugin->dllName),
-		    (int)CurrentMinorVersion,
-		    (int)pi->versionMinor_));
-		FreeLibrary(plugin->dll);
-		return;
-	}
-
-	if (int(pi->versionMinor_) != (int)CurrentMinorVersion)
-	{
-		adminInterface->Print(std::format(
-		    "Warning, incompatible plugin API version for {}: expected {}, got {}", wstos(plugin->dllName), (int)CurrentMinorVersion, (int)pi->versionMinor_));
+		adminInterface->Print(std::format("Warning, incompatible plugin API version for {}: expected {}, got {}",
+		    wstos(dllName),
+		    magic_enum::enum_integer(CurrentMinorVersion),
+		    magic_enum::enum_integer(pi->versionMinor_)));
 		adminInterface->Print("Processing will continue, but plugin should be considered unstable.");
 	}
 
-	if (pi->shortName_.empty() || pi->name_.empty())
-	{
-		adminInterface->Print(std::format("ERR missing name/short name for {}", wstos(plugin->dllName)));
-		FreeLibrary(plugin->dll);
-		return;
-	}
-
-	if (pi->returnCode_ == nullptr)
-	{
-		adminInterface->Print(std::format("ERR missing return code pointer {}", wstos(plugin->dllName)));
-		FreeLibrary(plugin->dll);
-		return;
-	}
-
+	auto plugin = std::make_shared<PluginData>();
+	plugin->dllName = dllName;
+	plugin->dll = dll;
 	plugin->mayUnload = pi->mayUnload_;
 	plugin->name = pi->name_;
 	plugin->shortName = pi->shortName_;
 	plugin->resetCode = pi->resetCode_;
 	plugin->returnCode = pi->returnCode_;
-
-	// plugins that may not unload are interpreted as crucial plugins that can
-	// also not be loaded after FLServer startup
-	if (!plugin->mayUnload && !startup)
-	{
-		adminInterface->Print(std::format("ERR could not load plugin {}: plugin cannot be unloaded, need server restart to load", wstos(plugin->dllName)));
-		FreeLibrary(plugin->dll);
-		return;
-	}
-
-	for (const auto& hook : pi->hooks_)
-	{
-		if (!hook.hookFunction_)
-		{
-			adminInterface->Print(
-			    std::format("ERR could not load function. has step {} of plugin {}", magic_enum::enum_name(hook.step_), wstos(plugin->dllName)));
-			continue;
-		}
-
-		if (!HasStep(hook.targetFunction_, hook.step_))
-		{
-			adminInterface->Print(std::format("ERR could not bind function. plugin: {}, step not available", wstos(plugin->dllName)));
-			continue;
-		}
-		uint hookId = uint(hook.targetFunction_) * uint(magic_enum::enum_count<HookStep>()) + uint(hook.step_);
-		auto& list = pluginHooks_[hookId];
-		PluginHookData data = {hook.targetFunction_, hook.hookFunction_, hook.step_, hook.priority_, plugin};
-		list.emplace_back(std::move(data));
-	}
-
 	plugin->timers = pi->timers_;
 	plugin->commands = pi->commands_;
 	plugin->adminCommands = pi->adminCommands_;
+	plugin->pInfo = std::move(pi);
+
+	addHooks(plugin, adminInterface);
 
 	for (const auto* commands : {plugin->commands, plugin->adminCommands})
 	{
@@ -265,7 +251,6 @@ void PluginManager::load(const std::wstring& fileName, CCmds* adminInterface, bo
 			CheckCommands(plugin->name, *commands, adminInterface);
 	}
 
-	plugin->pInfo = std::move(pi);
 	plugins_.emplace_back(plugin);
 
 	std::ranges::sort(plugins_, [](const std::shared_ptr<PluginData>& a, const std::shared_ptr<PluginData>& b) { return a->name < b->name; });

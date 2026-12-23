@@ -123,57 +123,57 @@ bool IsDebugLogUsed()
 	return FLHookConfig::i()->general.debugMode || FLHookDebugLog || IsDebuggerPresent();
 }
 
-void AddLog(LogType LogType, LogLevel lvl, const std::string& str)
+static const std::shared_ptr<spdlog::logger>& GetLogger(LogType logType)
 {
-	auto level = static_cast<spdlog::level::level_enum>(lvl);
-
-	switch (LogType)
+	switch (logType)
 	{
 		case LogType::Cheater:
-			LogTo(CheaterLog, level, str);
-			break;
+			return CheaterLog;
 		case LogType::Kick:
-			LogTo(KickLog, level, str);
-			break;
+			return KickLog;
 		case LogType::Connects:
-			LogTo(ConnectsLog, level, str);
-			break;
+			return ConnectsLog;
 		case LogType::AdminCmds:
-			LogTo(AdminCmdsLog, level, str);
-			break;
+			return AdminCmdsLog;
 		case LogType::UserLogCmds:
-			LogTo(UserCmdsLog, level, str);
-			break;
+			return UserCmdsLog;
 		case LogType::SocketCmds:
-			LogTo(SocketCmdsLog, level, str);
-			break;
+			return SocketCmdsLog;
 		case LogType::PerfTimers:
-			LogTo(PerfTimersLog, level, str);
+			return PerfTimersLog;
+		default:
+			return FLHookLog;
+	}
+}
+
+static void PrintToConsole(LogLevel level, const std::string& str)
+{
+	switch (level)
+	{
+		case LogLevel::Debug:
+			Console::ConDebug(str);
 			break;
-		case LogType::Normal:
-			switch (level)
-			{
-				case spdlog::level::debug:
-					Console::ConDebug(str);
-					break;
-				case spdlog::level::info:
-					Console::ConInfo(str);
-					break;
-				case spdlog::level::warn:
-					Console::ConWarn(str);
-					break;
-				case spdlog::level::critical:
-				case spdlog::level::err:
-					Console::ConErr(str);
-					break;
-				default: ;
-			}
-			
-			LogTo(FLHookLog, level, str);
+		case LogLevel::Info:
+			Console::ConInfo(str);
+			break;
+		case LogLevel::Warn:
+			Console::ConWarn(str);
+			break;
+		case LogLevel::Critical:
+		case LogLevel::Err:
+			Console::ConErr(str);
 			break;
 		default:
 			break;
 	}
+}
+
+void AddLog(LogType logType, LogLevel lvl, const std::string& str)
+{
+	if (logType == LogType::Normal)
+		PrintToConsole(lvl, str);
+
+	LogTo(GetLogger(logType), static_cast<spdlog::level::level_enum>(lvl), str);
 
 	if (lvl == LogLevel::Debug && FLHookDebugLog)
 	{

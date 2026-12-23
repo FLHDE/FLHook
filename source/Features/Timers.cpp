@@ -48,6 +48,59 @@ void TimerTempBanCheck()
 check if players should be kicked
 **************************************************************************************************************/
 
+/// Kicks the player when their kick time has expired. Returns false if they have none.
+static bool IsBeingKicked(ClientId client)
+{
+	if (!ClientInfo[client].tmKickTime)
+		return false;
+
+	if (Hk::Time::GetUnixMiliseconds() >= ClientInfo[client].tmKickTime)
+	{
+		Hk::Player::Kick(client);
+		ClientInfo[client].tmKickTime = 0;
+	}
+	return true;
+}
+
+static void KickIfIdleInBase(ClientId client)
+{
+	const uint limit = FLHookConfig::c()->general.antiBaseIdle;
+	if (!limit)
+		return;
+
+	uint baseId = 0;
+	pub::Player::GetBase(client, baseId);
+	if (baseId && ClientInfo[client].iBaseEnterTime && (time(nullptr) - ClientInfo[client].iBaseEnterTime) >= limit)
+	{
+		AddKickLog(client, "Base idling");
+		Hk::Player::MsgAndKick(client, L"Base idling", 10);
+		ClientInfo[client].iBaseEnterTime = 0;
+	}
+}
+
+static void KickIfIdleInCharMenu(ClientId client)
+{
+	const uint limit = FLHookConfig::c()->general.antiCharMenuIdle;
+	if (!limit)
+		return;
+
+	uint& enterTime = ClientInfo[client].iCharMenuEnterTime;
+	if (!Hk::Client::IsInCharSelectMenu(client))
+	{
+		enterTime = 0;
+	}
+	else if (!enterTime)
+	{
+		enterTime = static_cast<uint>(time(nullptr));
+	}
+	else if ((time(nullptr) - enterTime) >= limit)
+	{
+		AddKickLog(client, "Charmenu idling");
+		Hk::Player::Kick(client);
+		enterTime = 0;
+	}
+}
+
 void TimerCheckKick()
 {
 	CallPluginsBefore(HookedCall::FLHook__TimerCheckKick);
@@ -62,46 +115,11 @@ void TimerCheckKick()
 			if (client < 1 || client > MaxClientId)
 				continue;
 
-			if (ClientInfo[client].tmKickTime)
-			{
-				if (Hk::Time::GetUnixMiliseconds() >= ClientInfo[client].tmKickTime)
-				{
-					Hk::Player::Kick(client); // kick time expired
-					ClientInfo[client].tmKickTime = 0;
-				}
-				continue; // player will be kicked anyway
-			}
-			const auto* config = FLHookConfig::c();
-			if (config->general.antiBaseIdle)
-			{ // anti base-idle check
-				uint baseId = 0;
-				pub::Player::GetBase(client, baseId);
-				if (baseId && ClientInfo[client].iBaseEnterTime
-				&&	(time(nullptr) - ClientInfo[client].iBaseEnterTime) >= config->general.antiBaseIdle)
-				{
-					AddKickLog(client, "Base idling");
-					Hk::Player::MsgAndKick(client, L"Base idling", 10);
-					ClientInfo[client].iBaseEnterTime = 0;
-				}
-			}
+			if (IsBeingKicked(client))
+				continue;
 
-			if (config->general.antiCharMenuIdle)
-			{ // anti charmenu-idle check
-				if (Hk::Client::IsInCharSelectMenu(client))
-				{
-					if (!ClientInfo[client].iCharMenuEnterTime)
-						ClientInfo[client].iCharMenuEnterTime = static_cast<uint>(time(nullptr));
-					else if ((time(nullptr) - ClientInfo[client].iCharMenuEnterTime) >= config->general.antiCharMenuIdle)
-					{
-						AddKickLog(client, "Charmenu idling");
-						Hk::Player::Kick(client);
-						ClientInfo[client].iCharMenuEnterTime = 0;
-						continue;
-					}
-				}
-				else
-					ClientInfo[client].iCharMenuEnterTime = 0;
-			}
+			KickIfIdleInBase(client);
+			KickIfIdleInCharMenu(client);
 		}
 	}
 	CATCH_HOOK({})
