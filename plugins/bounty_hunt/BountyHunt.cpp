@@ -60,10 +60,10 @@ namespace Plugins::BountyHunt
 		if (global->bountyHunt.begin() != global->bountyHunt.end())
 		{
 			PrintUserCmdText(client, L"Offered Bounty Hunts:");
-			for (auto const& [targetId, initiatorId, target, initiator, cash, end] : global->bountyHunt)
+			for (auto const& [targetId, target, initiator, cash, end] : global->bountyHunt)
 			{
-				PrintUserCmdText(
-				    client, std::format(L"Kill {} and earn {} credits ({} minutes left)", target, cash, ((end - Hk::Time::GetUnixSeconds()) / 60)));
+				PrintUserCmdText(client,
+				    std::format(L"Kill {} and earn {} credits ({} minutes left)", target, cash, (end - std::min(end, Hk::Time::GetUnixMiliseconds())) / 60000));
 			}
 		}
 	}
@@ -117,9 +117,10 @@ namespace Plugins::BountyHunt
 			return;
 		}
 
+		const std::wstring initiator = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
 		for (const auto& bh : global->bountyHunt)
 		{
-			if (bh.initiatorId == client && bh.targetId == targetId)
+			if (bh.initiator == initiator && bh.targetId == targetId.value())
 			{
 				PrintUserCmdText(client, L"You already have a bounty on this player.");
 				return;
@@ -127,10 +128,8 @@ namespace Plugins::BountyHunt
 		}
 
 		Hk::Player::RemoveCash(client, prize);
-		const std::wstring initiator = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
 
 		BountyHunt bh;
-		bh.initiatorId = client;
 		bh.end = Hk::Time::GetUnixMiliseconds() + (static_cast<mstime>(time) * 60000);
 		bh.initiator = initiator;
 		bh.cash = prize;
