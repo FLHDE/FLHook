@@ -21,7 +21,7 @@ HANDLE hConsoleIn;
 HANDLE hConsoleOut;
 HANDLE hConsoleErr;
 
-std::list<std::wstring*> lstConsoleCmds;
+std::list<std::wstring> consoleCommands;
 
 CRITICAL_SECTION cs;
 
@@ -110,21 +110,13 @@ void __stdcall ReadConsoleEvents()
 {
 	while (true)
 	{
-		DWORD dwBytesRead = 0;
-		std::string cmd;
-		cmd.resize(1024);
-		if (ReadConsole(hConsoleIn, cmd.data(), cmd.size(), &dwBytesRead, nullptr))
+		DWORD length = 0;
+		std::string cmd(1024, '\0');
+		if (ReadConsole(hConsoleIn, cmd.data(), cmd.size(), &length, nullptr))
 		{
-			if (cmd[cmd.length() - 1] == '\n')
-				cmd = cmd.substr(0, cmd.length() - 1);
-			if (cmd[cmd.length() - 1] == '\r')
-				cmd = cmd.substr(0, cmd.length() - 1);
-
-			std::wstring wscCmd = stows(cmd);
+			cmd.resize(length);
 			EnterCriticalSection(&cs);
-			auto pwscCmd = new std::wstring;
-			*pwscCmd = wscCmd;
-			lstConsoleCmds.push_back(pwscCmd);
+			consoleCommands.push_back(Trim(stows(cmd)));
 			LeaveCriticalSection(&cs);
 		}
 	}
@@ -410,18 +402,12 @@ void ProcessPendingCommands()
 	TRY_HOOK
 	{
 		// check for new console commands
+		std::list<std::wstring> commands;
 		EnterCriticalSection(&cs);
-		while (!lstConsoleCmds.empty())
-		{
-			std::wstring* pwscCmd = lstConsoleCmds.front();
-			lstConsoleCmds.pop_front();
-			if (pwscCmd)
-			{
-				AdminConsole.ExecuteCommandString(Trim(*pwscCmd));
-				delete pwscCmd;
-			}
-		}
+		commands.swap(consoleCommands);
 		LeaveCriticalSection(&cs);
+		for (const auto& command : commands)
+			AdminConsole.ExecuteCommandString(command);
 
 		AdminSocket::ProcessCommands();
 	}

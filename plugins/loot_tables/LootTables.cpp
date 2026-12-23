@@ -76,7 +76,7 @@ namespace Plugins::LootTables
 			}
 
 			// roll n times, depending on loottable
-			for (int i = 0; i < lootTable.rollCount; i++)
+			for (uint i = 0; i < lootTable.rollCount; i++)
 			{
 				// Accumulate weights
 				std::vector<int> weights;

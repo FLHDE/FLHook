@@ -203,23 +203,7 @@ void BaseDestroyed(uint objectId, ClientId clientBy)
 
 	uint baseId = 0;
 	pub::SpaceObj::GetDockingTarget(objectId, baseId);
-	Universe::IBase* base = Universe::get_base(baseId);
-
-	const char* baseName = "";
-	if (base)
-	{
-		__asm {
-            pushad
-            mov ecx, [base]
-            mov eax, [base]
-            mov eax, [eax]
-            call [eax+4]
-            mov [baseName], eax
-            popad
-		}
-	}
-
-	ProcessEvent(std::format(
-	    L"basedestroy basename={} basehash={} solarhash={} by={}", stows(baseName), objectId, baseId,
-	    ToWCharSafe(Players.GetActiveCharacterName(clientBy))));
+	const std::wstring baseName = baseId ? Hk::Client::GetBaseNickByID(baseId).value() : L"";
+	const auto* killer = ToWCharSafe(Players.GetActiveCharacterName(clientBy));
+	ProcessEvent(std::format(L"basedestroy basename={} basehash={} solarhash={} by={}", baseName, objectId, baseId, killer));
 }
