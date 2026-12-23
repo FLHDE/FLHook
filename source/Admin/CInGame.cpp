@@ -7,7 +7,8 @@ void CInGame::DoPrint(const std::string& text)
 	for (std::wstring line; std::getline(lines, line);)
 	{
 		if (!line.empty())
-			Hk::Message::FMsg(client, std::format(L"<TRA data=\"{}\" mask=\"-1\"/><TEXT>{}</TEXT>", FLHookConfig::i()->messages.msgStyle.adminCmdStyle, XMLText(line)));
+			Hk::Message::FMsg(
+			    client, std::format(L"<TRA data=\"{}\" mask=\"-1\"/><TEXT>{}</TEXT>", FLHookConfig::i()->messages.msgStyle.adminCmdStyle, XMLText(line)));
 	}
 }
 

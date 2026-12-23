@@ -1,5 +1,4 @@
-﻿
-#include "Features/Timers.hpp"
+﻿#include "Features/Timers.hpp"
 #include "Features/TempBan.hpp"
 
 /*************************************************************************************************************

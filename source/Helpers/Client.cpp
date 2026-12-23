@@ -83,7 +83,6 @@ namespace Hk::Client
 		if (newCharacter.has_error())
 			return cpp::fail(newCharacter.error());
 
-
 		if (ToLower(newCharacter.value()).compare(ToLower(character)) != 0)
 			return cpp::fail(Error::CharacterDoesNotExist);
 

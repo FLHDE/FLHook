@@ -1,4 +1,3 @@
-
 #include "Diagnostics/HashLog.hpp"
 #include "spdlog/spdlog.h"
 #include "spdlog/async.h"

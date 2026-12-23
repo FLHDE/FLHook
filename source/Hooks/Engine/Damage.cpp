@@ -46,8 +46,9 @@ namespace IEngineHook
 				if (!AllowPlayerDamage(clientInflictor.value(), client))
 					return 1;
 
-				if (FLHookConfig::i()->general.changeCruiseDisruptorBehaviour && ((dmgList->get_cause() == DamageCause::CruiseDisrupter || dmgList->get_cause() == DamageCause::UnkDisrupter) &&
-					!ClientInfo[client].bCruiseActivated))
+				if (FLHookConfig::i()->general.changeCruiseDisruptorBehaviour &&
+				    ((dmgList->get_cause() == DamageCause::CruiseDisrupter || dmgList->get_cause() == DamageCause::UnkDisrupter) &&
+				        !ClientInfo[client].bCruiseActivated))
 				{
 					dmgList->set_cause(DamageCause::DummyDisrupter); // change to sth else, so client won't recognize it as a disruptor
 				}
@@ -84,8 +85,7 @@ go_ahead:
 	The game doesn't tell here which ship it is, so the functions that are called before this one store it in g_DmgTo.
 	**************************************************************************************************************/
 
-	void __stdcall AddDamageEntry(
-	    DamageList* dmgList, unsigned short subObjId, float hitPts, enum DamageEntry::SubObjFate fate)
+	void __stdcall AddDamageEntry(DamageList* dmgList, unsigned short subObjId, float hitPts, enum DamageEntry::SubObjFate fate)
 	{
 		if (CallPluginsBefore(HookedCall::IEngine__AddDamageEntry, dmgList, subObjId, hitPts, fate))
 			return;

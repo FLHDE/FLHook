@@ -414,7 +414,6 @@ namespace Plugins::Rename
 		return std::filesystem::exists(Hk::Client::GetAccountFolder(Hk::Client::GetAccountByCharName(charname).value()) + "banned", error);
 	}
 
-
 	/**
 	 Move a character from a remote account into this one.
 	*/
