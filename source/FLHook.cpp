@@ -170,13 +170,6 @@ BOOL WINAPI ConsoleHandler(DWORD dwCtrlType)
 init
 **************************************************************************************************************/
 
-const std::array<const char*, 4> PluginLibs = {
-    "pcre2-posix.dll",
-    "pcre2-8.dll",
-    "pcre2-16.dll",
-    "pcre2-32.dll",
-};
-
 void FLHookInit_Pre()
 {
 	InitializeCriticalSection(&cs);
@@ -265,12 +258,6 @@ void FLHookInit_Pre()
 			{
 				Console::ConWarn(std::format("Unable to create the config directory ({}). Plugin settings cannot be saved.", ec.message()));
 			}
-		}
-
-		// Load required libs that plugins might leverage
-		for (const auto& lib : PluginLibs)
-		{
-			LoadLibrary(lib);
 		}
 
 		Console::ConInfo("Loading Freelancer INIs");

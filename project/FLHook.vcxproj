@@ -59,32 +59,15 @@
   <PropertyGroup Label="Vcpkg">
     <VcpkgEnableManifest>true</VcpkgEnableManifest>
   </PropertyGroup>
-  <PropertyGroup Label="Vcpkg" Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
-    <VcpkgTriplet>
-    </VcpkgTriplet>
-    <VcpkgInstalledDir>
-    </VcpkgInstalledDir>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseWithDebug|Win32'" Label="Vcpkg">
-    <VcpkgTriplet />
-    <VcpkgInstalledDir>
-    </VcpkgInstalledDir>
-    <VcpkgUseStatic>false</VcpkgUseStatic>
-  </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <CustomBuildStep>
-      <Command>xcopy /y  "$(OutDir)$(TargetName).lib" "$(SolutionDir)..\FLHookSDK\lib\"
-xcopy /y  "$(OutDir)$(TargetName).dll" "$(DistDir)"
+      <Command>xcopy /y  "$(OutDir)$(TargetName).dll" "$(DistDir)"
 xcopy /y  "$(OutDir)$(TargetName).pdb" "$(DistDir)"
-xcopy /y  "$(OutDir)$(TargetName).pdb" "$(DistDir)"
-copy /y  "$(SolutionDir)..\vcpkg_installed\x86-windows\x86-windows\bin\*.dll" "$(DistDir)"
 if "$(FLHOOK_COPY_PATH)" NEQ "" (
 	xcopy /y  "$(OutDir)$(TargetName).dll" "$(FLHOOK_COPY_PATH)\"
 	xcopy /y  "$(OutDir)$(TargetName).pdb" "$(FLHOOK_COPY_PATH)\"
-	copy /y  "$(SolutionDir)..\vcpkg_installed\x86-windows\x86-windows\bin\*.dll" "$(FLHOOK_COPY_PATH)"
-)
-setx FLHOOK_SDK_PATH "$(SolutionDir)..\FLHookSDK\\"</Command>
-      <Outputs>$(SolutionDir)..\FLHookSDK\lib\$(TargetName).lib;$(DistDir);%(Outputs)</Outputs>
+)</Command>
+      <Outputs>$(DistDir)$(TargetName).dll;%(Outputs)</Outputs>
     </CustomBuildStep>
     <ClCompile>
       <Optimization>MaxSpeed</Optimization>
@@ -134,18 +117,13 @@ setx FLHOOK_SDK_PATH "$(SolutionDir)..\FLHookSDK\\"</Command>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseWithDebug|Win32'">
     <CustomBuildStep>
-      <Command>xcopy /y  "$(OutDir)$(TargetName).lib" "$(SolutionDir)..\FLHookSDK\lib\"
-xcopy /y  "$(OutDir)$(TargetName).dll" "$(DistDir)"
+      <Command>xcopy /y  "$(OutDir)$(TargetName).dll" "$(DistDir)"
 xcopy /y  "$(OutDir)$(TargetName).pdb" "$(DistDir)"
-xcopy /y  "$(OutDir)$(TargetName).pdb" "$(DistDir)"
-copy /y  "$(SolutionDir)..\vcpkg_installed\x86-windows\x86-windows\bin\*.dll" "$(DistDir)"
 if "$(FLHOOK_COPY_PATH)" NEQ "" (
 	xcopy /y  "$(OutDir)$(TargetName).dll" "$(FLHOOK_COPY_PATH)\"
 	xcopy /y  "$(OutDir)$(TargetName).pdb" "$(FLHOOK_COPY_PATH)\"
-	copy /y  "$(SolutionDir)..\vcpkg_installed\x86-windows\x86-windows\bin\*.dll" "$(FLHOOK_COPY_PATH)"
-)
-setx FLHOOK_SDK_PATH "$(SolutionDir)..\FLHookSDK\\"</Command>
-      <Outputs>$(SolutionDir)..\FLHookSDK\lib\$(TargetName).lib;$(DistDir);%(Outputs)</Outputs>
+)</Command>
+      <Outputs>$(DistDir)$(TargetName).dll;%(Outputs)</Outputs>
     </CustomBuildStep>
     <ClCompile>
       <Optimization>Disabled</Optimization>

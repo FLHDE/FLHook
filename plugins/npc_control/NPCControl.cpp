@@ -70,7 +70,6 @@
  * varyPosition)
  */
 
-#define SPDLOG_USE_STD_FORMAT
 #include "NPCControl.h"
 
 namespace Plugins::Npc

@@ -40,9 +40,19 @@ namespace Plugins::LightControl
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
-	auto RegexReplace(const jpWide::NumSub& m1, const void*, const void*)
+	/** @ingroup LightControl
+	 * @brief Makes the nickname of a light easier to read by adding a space before each capital letter, other than in the first two characters.
+	 */
+	std::wstring GetDisplayName(const std::wstring& light)
 	{
-		return L" " + m1[0];
+		std::wstring name;
+		for (size_t i = 0; i < light.size(); i++)
+		{
+			if (i >= 2 && light[i] >= L'A' && light[i] <= L'Z')
+				name += L' ';
+			name += light[i];
+		}
+		return name;
 	}
 
 	void LoadSettings()
@@ -154,9 +164,7 @@ namespace Plugins::LightControl
 			}
 
 			const auto& str = global->config->lights[std::distance(global->config->lightsHashed.begin(), index)];
-			PrintUserCmdText(client,
-			    std::format(
-			        L"|    {}: {}", itemNumber, jpWide::MatchEvaluator(RegexReplace).setRegexObject(&global->regex).setSubject(str).setFindAll().nreplace()));
+			PrintUserCmdText(client, std::format(L"|    {}: {}", itemNumber, GetDisplayName(str)));
 			itemNumber++;
 		}
 	}
@@ -197,8 +205,7 @@ namespace Plugins::LightControl
 		uint j = 0;
 		for (uint i = pageNumber * global->config->itemsPerPage; (i < lightsSize && j < global->config->itemsPerPage); i++, j++)
 		{
-			PrintUserCmdText(
-			    client, jpWide::MatchEvaluator(RegexReplace).setRegexObject(&global->regex).setSubject(global->config->lights[i]).setFindAll().nreplace());
+			PrintUserCmdText(client, GetDisplayName(global->config->lights[i]));
 		}
 	}
 

@@ -2,12 +2,15 @@
     "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
     "name": "flhook",
     "version": "4.0",
-    "builtin-baseline": "8eb76645c009c2a2e778e03bcbfb9b5e1be3aa40",
+    "builtin-baseline": "e456309491fd875487bf02b8a0dca76c1b1b00cc",
+    "vcpkg-configuration": {
+        "overlay-triplets": [ "./vcpkg-triplets" ]
+    },
     "dependencies": [
-        { "name": "pcre2", "version>=": "10.40" },
-        { "name": "magic-enum", "version>=": "0.8.0" },
-        { "name": "nlohmann-json", "version>=": "3.10.5#3" },
-        { "name": "refl-cpp", "version>=": "0.12.3#1" },
-        { "name": "spdlog", "version>=": "1.10.0#1" }
+        "magic-enum",
+        "nlohmann-json",
+        "refl-cpp",
+        { "name": "spdlog", "default-features": false, "features": [ "tz-offset" ] },
+        "sqlitecpp"
     ]
 }

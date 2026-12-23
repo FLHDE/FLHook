@@ -1,6 +1,5 @@
 #include "Global.hpp"
 
-#define SPDLOG_USE_STD_FORMAT
 #include "spdlog/spdlog.h"
 #include "spdlog/async.h"
 #include "spdlog/sinks/basic_file_sink.h"

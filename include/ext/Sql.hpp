@@ -4,13 +4,7 @@
 #include <format>
 #include <string>
 
-#pragma warning(push)
-#pragma warning(disable : 4067)
 #include <SQLiteCpp/SQLiteCpp.h>
-#pragma warning(pop)
-
-#pragma comment(lib, "sqlite3.lib")
-#pragma comment(lib, "SQLiteCpp.lib")
 
 /// Console is declared further down the include chain than this header, so database warnings are
 /// routed through this shim instead. Defined in Features/Logging.cpp.

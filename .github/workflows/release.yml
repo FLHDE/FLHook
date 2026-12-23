@@ -10,8 +10,6 @@ jobs:
     if: false
     steps:
       - uses: actions/checkout@v2
-        with:
-          submodules: true
 
       - name: Get current date
         id: date

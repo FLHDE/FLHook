@@ -5,10 +5,14 @@
 		<DistDir>$(SolutionDir)..\dist\$(Configuration)\</DistDir>
 	</PropertyGroup>
 	<PropertyGroup>
-		<IncludePath>$(SolutionDir)..\FLHookSDK\include;$(SolutionDir)..\include;$(IncludePath)</IncludePath>
-		<LibraryPath>$(SolutionDir)..\FLHookSDK\lib;$(SolutionDir)..\lib;$(LibraryPath)</LibraryPath>
+		<IncludePath>$(SolutionDir)..\include;$(IncludePath)</IncludePath>
+		<LibraryPath>$(SolutionDir)..\lib;$(SolutionDir)..\bin\$(Configuration);$(LibraryPath)</LibraryPath>
 		<OutDir>$(SolutionDir)..\bin\$(Configuration)\</OutDir>
 		<IntDir>$(SolutionDir)..\int\$(ProjectName)\$(Configuration)\</IntDir>
+	</PropertyGroup>
+	<PropertyGroup Label="Vcpkg">
+		<VcpkgUseStatic>true</VcpkgUseStatic>
+		<VcpkgUseMD>true</VcpkgUseMD>
 	</PropertyGroup>
 	<ItemDefinitionGroup>
 		<Link>
