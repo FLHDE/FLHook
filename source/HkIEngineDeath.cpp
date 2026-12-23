@@ -1,114 +1,146 @@
 ﻿#include "Global.hpp"
 
-std::wstring SetSizeToSmall(const std::wstring& wscDataFormat)
-{
-	return wscDataFormat.substr(0, 8) + L"90";
-}
-
 /**************************************************************************************************************
 Send "Death: ..." chat-message
 **************************************************************************************************************/
+
+/// The message the way the game sends it, or nothing if it cannot be encoded.
+static std::vector<char> EncodeDeathMessage(const std::wstring& style, const std::wstring& msg)
+{
+	std::vector<char> encoded(0xFFFF);
+	uint length = 0;
+	if (Hk::Message::FMsgEncodeXML(L"<TRA data=\"" + style + L"\" mask=\"-1\"/> <TEXT>" + XMLText(msg) + L"</TEXT>", encoded.data(), encoded.size(), length)
+	        .has_error())
+		return {};
+
+	encoded.resize(length);
+	return encoded;
+}
+
+static std::wstring SetSizeToSmall(const std::wstring& style)
+{
+	return style.substr(0, 8) + L"90";
+}
 
 void SendDeathMessage(const std::wstring& msg, uint systemId, ClientId clientVictim, ClientId clientKiller)
 {
 	CallPluginsBefore(HookedCall::IEngine__SendDeathMessage, msg, systemId, clientVictim, clientKiller);
 
-	// encode xml std::string(default and small)
-	// non-sys
-	std::wstring xmlMsg = L"<TRA data=\"" + FLHookConfig::i()->messages.msgStyle.deathMsgStyle + L"\" mask=\"-1\"/> <TEXT>";
-	xmlMsg += XMLText(msg);
-	xmlMsg += L"</TEXT>";
-
-	char xmlBuf[0xFFFF];
-	uint ret;
-	if(Hk::Message::FMsgEncodeXML(xmlMsg, xmlBuf, sizeof(xmlBuf), ret).has_error())
+	const auto& styles = FLHookConfig::i()->messages.msgStyle;
+	auto normal = EncodeDeathMessage(styles.deathMsgStyle, msg);
+	auto normalSmall = EncodeDeathMessage(SetSizeToSmall(styles.deathMsgStyle), msg);
+	auto sameSystem = EncodeDeathMessage(styles.deathMsgStyleSys, msg); // for players in the system where it happened
+	auto sameSystemSmall = EncodeDeathMessage(SetSizeToSmall(styles.deathMsgStyleSys), msg);
+	if (normal.empty() || normalSmall.empty() || sameSystem.empty() || sameSystemSmall.empty())
 		return;
 
-	std::wstring styleSmall = SetSizeToSmall(FLHookConfig::i()->messages.msgStyle.deathMsgStyle);
-	std::wstring xmlMsgSmall = std::wstring(L"<TRA data=\"") + styleSmall + L"\" mask=\"-1\"/> <TEXT>";
-	xmlMsgSmall += XMLText(msg);
-	xmlMsgSmall += L"</TEXT>";
-	char bufSmall[0xFFFF];
-	uint retSmall;
-	if (Hk::Message::FMsgEncodeXML(xmlMsgSmall, bufSmall, sizeof(bufSmall), retSmall).has_error())
-		return;
-
-	// sys
-	std::wstring xmlMsgSys = L"<TRA data=\"" + FLHookConfig::i()->messages.msgStyle.deathMsgStyleSys + L"\" mask=\"-1\"/> <TEXT>";
-	xmlMsgSys += XMLText(msg);
-	xmlMsgSys += L"</TEXT>";
-	char bufSys[0xFFFF];
-	uint retSys;
-	if (Hk::Message::FMsgEncodeXML(xmlMsgSys, bufSys, sizeof(bufSys), retSys).has_error())
-		return;
-
-	std::wstring styleSmallSys = SetSizeToSmall(FLHookConfig::i()->messages.msgStyle.deathMsgStyleSys);
-	std::wstring xmlMsgSmallSys = L"<TRA data=\"" + styleSmallSys + L"\" mask=\"-1\"/> <TEXT>";
-	xmlMsgSmallSys += XMLText(msg);
-	xmlMsgSmallSys += L"</TEXT>";
-	char szBufSmallSys[0xFFFF];
-	uint retSmallSys;
-	if (Hk::Message::FMsgEncodeXML(xmlMsgSmallSys, szBufSmallSys, sizeof(szBufSmallSys), retSmallSys).has_error())
-		return;
-
-	// send
-	// for all players
+	const auto& commands = FLHookConfig::i()->userCommands;
 	PlayerData* playerData = nullptr;
 	while ((playerData = Players.traverse_active(playerData)))
 	{
 		const auto client = playerData->iOnlineId;
 		uint clientSystemId = 0;
 		pub::Player::GetSystem(client, clientSystemId);
+		const bool isInSystem = clientSystemId == systemId;
 
-		char* sendXmlBuf;
-		int sendXmlRet;
-		char* sendXmlBufSys;
-		int sendXmlSysRet;
-		if (FLHookConfig::i()->userCommands.userCmdSetDieMsgSize && (ClientInfo[client].dieMsgSize == CS_SMALL))
-		{
-			sendXmlBuf = bufSmall;
-			sendXmlRet = retSmall;
-			sendXmlBufSys = szBufSmallSys;
-			sendXmlSysRet = retSmallSys;
-		}
-		else
-		{
-			sendXmlBuf = xmlBuf;
-			sendXmlRet = ret;
-			sendXmlBufSys = bufSys;
-			sendXmlSysRet = retSys;
-		}
-
-		if (!FLHookConfig::i()->userCommands.userCmdSetDieMsg)
-		{ // /set diemsg disabled, thus send to all
-			if (systemId == clientSystemId)
-				Hk::Message::FMsgSendChat(client, sendXmlBufSys, sendXmlSysRet);
-			else
-				Hk::Message::FMsgSendChat(client, sendXmlBuf, sendXmlRet);
+		// What the player chose with /set diemsg
+		const DIEMSGTYPE wanted = commands.userCmdSetDieMsg ? ClientInfo[client].dieMsg : DIEMSG_ALL;
+		const bool isInvolved = client == clientVictim || client == clientKiller;
+		if (wanted == DIEMSG_NONE || (wanted == DIEMSG_SYSTEM && !isInSystem) || (wanted == DIEMSG_SELF && !isInvolved))
 			continue;
-		}
 
-		if (ClientInfo[client].dieMsg == DIEMSG_NONE)
-			continue;
-		else if ((ClientInfo[client].dieMsg == DIEMSG_SYSTEM) && (systemId == clientSystemId))
-			Hk::Message::FMsgSendChat(client, sendXmlBufSys, sendXmlSysRet);
-		else if (
-		    (ClientInfo[client].dieMsg == DIEMSG_SELF) &&
-		    ((client == clientVictim) || (client == clientKiller)))
-			Hk::Message::FMsgSendChat(client, sendXmlBufSys, sendXmlSysRet);
-		else if (ClientInfo[client].dieMsg == DIEMSG_ALL)
-		{
-			if (systemId == clientSystemId)
-				Hk::Message::FMsgSendChat(client, sendXmlBufSys, sendXmlSysRet);
-			else
-				Hk::Message::FMsgSendChat(client, sendXmlBuf, sendXmlRet);
-		}
+		const bool isSmall = commands.userCmdSetDieMsgSize && ClientInfo[client].dieMsgSize == CS_SMALL;
+		auto& encoded = isInSystem || wanted == DIEMSG_SELF ? (isSmall ? sameSystemSmall : sameSystem) : (isSmall ? normalSmall : normal);
+		Hk::Message::FMsgSendChat(client, encoded.data(), encoded.size());
 	}
 }
 
 /**************************************************************************************************************
 Called when ship was destroyed
 **************************************************************************************************************/
+
+/// What the player was killed with, for the text of the message
+static std::wstring GetKillType(DamageCause cause, const std::wstring& unknown)
+{
+	switch (cause)
+	{
+		case DamageCause::Collision:
+			return L"Collision";
+		case DamageCause::Gun:
+			return L"Gun";
+		case DamageCause::MissileTorpedo:
+			return L"Missile/Torpedo";
+		case DamageCause::CruiseDisrupter:
+		case DamageCause::DummyDisrupter:
+		case DamageCause::UnkDisrupter:
+			return L"Cruise Disruptor";
+		case DamageCause::Mine:
+			return L"Mine";
+		case DamageCause::Suicide:
+			return L"Suicide";
+		default:
+			return unknown;
+	}
+}
+
+/// Tells the players, and the admin socket and the plugins with an event, who killed the player.
+static void AnnounceDeath(ClientId client, DamageList dmg)
+{
+	if (!magic_enum::enum_integer(dmg.get_cause()))
+		dmg = ClientInfo[client].dmgLast;
+
+	const DamageCause cause = dmg.get_cause();
+	const auto clientKiller = Hk::Client::GetClientIdByShip(dmg.get_inflictor_id());
+	const std::wstring victimName = ToWChar(Players.GetActiveCharacterName(client));
+	const auto& texts = FLHookConfig::i()->messages.msgStyle;
+
+	std::wstring text;
+	std::wstring eventType; // there is no event if this is empty
+	if (clientKiller.has_value())
+	{
+		if (client == clientKiller.value() || cause == DamageCause::Suicide)
+		{
+			eventType = L"selfkill";
+			text = ReplaceStr(texts.deathMsgTextSelfKill, L"%victim", victimName);
+		}
+		else if (cause == DamageCause::Admin)
+		{
+			eventType = L"admin";
+			text = ReplaceStr(texts.deathMsgTextAdminKill, L"%victim", victimName);
+		}
+		else
+		{
+			const std::wstring killerName = ToWChar(Players.GetActiveCharacterName(clientKiller.value()));
+			eventType = L"player by=" + killerName;
+			text = ReplaceStr(ReplaceStr(texts.deathMsgTextPlayerKill, L"%victim", victimName), L"%killer", killerName);
+		}
+		text = ReplaceStr(text, L"%type", GetKillType(cause, L"Somehow"));
+	}
+	else if (dmg.get_inflictor_id())
+	{
+		eventType = L"npc";
+		text = ReplaceStr(ReplaceStr(texts.deathMsgTextNPC, L"%victim", victimName), L"%type", GetKillType(cause, L"Gun"));
+	}
+	else if (cause == DamageCause::Suicide)
+	{
+		eventType = L"suicide";
+		text = ReplaceStr(texts.deathMsgTextSuicide, L"%victim", victimName);
+	}
+	else if (cause == DamageCause::Admin)
+		text = ReplaceStr(texts.deathMsgTextAdminKill, L"%victim", victimName);
+	else
+		text = L"Death: " + victimName + L" has died";
+
+	if (FLHookConfig::i()->messages.dieMsg && !text.empty())
+	{
+		uint systemId;
+		pub::Player::GetSystem(client, systemId);
+		SendDeathMessage(text, systemId, client, clientKiller.has_value() ? clientKiller.value() : 0);
+	}
+
+	if (!eventType.empty())
+		ProcessEvent(L"kill victim=" + victimName + L" type=" + eventType);
+}
 
 void __stdcall ShipDestroyed(DamageList* dmgList, DWORD* ecx, uint kill)
 {
@@ -133,133 +165,7 @@ void __stdcall ShipDestroyed(DamageList* dmgList, DWORD* ecx, uint kill)
 					return;
 				}
 
-				std::wstring eventStr;
-				eventStr.reserve(256);
-				eventStr = L"kill";
-
-				uint systemId;
-				pub::Player::GetSystem(client, systemId);
-				wchar_t systemName[64];
-				swprintf_s(systemName, L"%u", systemId);
-
-				if (!magic_enum::enum_integer(dmg.get_cause()))
-					dmg = ClientInfo[client].dmgLast;
-
-				DamageCause cause = dmg.get_cause();
-				const auto clientKiller = Hk::Client::GetClientIdByShip(dmg.get_inflictor_id());
-
-				std::wstring victimName = ToWChar(Players.GetActiveCharacterName(client));
-				eventStr += L" victim=" + victimName;
-				if (clientKiller.has_value())
-				{
-					std::wstring killType;
-					switch (cause)
-					{
-						case DamageCause::Collision:
-							killType = L"Collision";
-							break;
-						case DamageCause::Gun:
-							killType = L"Gun";
-							break;
-						case DamageCause::MissileTorpedo:
-							killType = L"Missile/Torpedo";
-							break;
-						case DamageCause::CruiseDisrupter:
-						case DamageCause::DummyDisrupter:
-						case DamageCause::UnkDisrupter:
-							killType = L"Cruise Disruptor";
-							break;
-						case DamageCause::Mine:
-							killType = L"Mine";
-							break;
-						case DamageCause::Suicide:
-							killType = L"Suicide";
-							break;
-						default: 
-							killType = L"Somehow";
-							;
-					}						
-
-					std::wstring deathMessage;
-					if (client == clientKiller.value() || cause == DamageCause::Suicide)
-					{
-						eventStr += L" type=selfkill";
-						deathMessage = ReplaceStr(FLHookConfig::i()->messages.msgStyle.deathMsgTextSelfKill, L"%victim", victimName);
-					}
-					else if (cause == DamageCause::Admin)
-					{
-						eventStr += L" type=admin";
-						deathMessage = ReplaceStr(FLHookConfig::i()->messages.msgStyle.deathMsgTextAdminKill, L"%victim", victimName);
-					}
-					else
-					{
-						eventStr += L" type=player";
-						std::wstring wscKiller = ToWChar(Players.GetActiveCharacterName(clientKiller.value()));
-						eventStr += L" by=" + wscKiller;
-
-						deathMessage = ReplaceStr(FLHookConfig::i()->messages.msgStyle.deathMsgTextPlayerKill, L"%victim", victimName);
-						deathMessage = ReplaceStr(deathMessage, L"%killer", wscKiller);
-					}
-
-					deathMessage = ReplaceStr(deathMessage, L"%type", killType);
-					if (FLHookConfig::i()->messages.dieMsg && deathMessage.length())
-						SendDeathMessage(deathMessage, systemId, client, clientKiller.value());
-					ProcessEvent(eventStr);
-				}
-				else if (dmg.get_inflictor_id())
-				{
-					std::wstring killType;
-					switch (cause)
-					{
-						case DamageCause::Collision:
-							killType = L"Collision";
-							break;
-						case DamageCause::Gun:
-							break;
-						case DamageCause::MissileTorpedo:
-							killType = L"Missile/Torpedo";
-							break;
-						case DamageCause::CruiseDisrupter:
-						case DamageCause::DummyDisrupter:
-						case DamageCause::UnkDisrupter:
-							killType = L"Cruise Disruptor";
-							break;
-						case DamageCause::Mine:
-							killType = L"Mine";
-							break;
-						default:
-							killType = L"Gun";
-					}			
-
-					eventStr += L" type=npc";
-					std::wstring deathMessage = ReplaceStr(FLHookConfig::i()->messages.msgStyle.deathMsgTextNPC, L"%victim", victimName);
-					deathMessage = ReplaceStr(deathMessage, L"%type", killType);
-
-					if (FLHookConfig::i()->messages.dieMsg && deathMessage.length())
-						SendDeathMessage(deathMessage, systemId, client, 0);
-					ProcessEvent(eventStr);
-				}
-				else if (cause == DamageCause::Suicide)
-				{
-					eventStr += L" type=suicide";
-
-					if (std::wstring deathMessage = ReplaceStr(FLHookConfig::i()->messages.msgStyle.deathMsgTextSuicide, L"%victim", victimName);
-					    FLHookConfig::i()->messages.dieMsg && !deathMessage.empty())
-						SendDeathMessage(deathMessage, systemId, client, 0);
-					ProcessEvent(eventStr);
-				}
-				else if (cause == DamageCause::Admin)
-				{
-					if (std::wstring deathMessage = ReplaceStr(FLHookConfig::i()->messages.msgStyle.deathMsgTextAdminKill, L"%victim", victimName);
-					    FLHookConfig::i()->messages.dieMsg && deathMessage.length())
-						SendDeathMessage(deathMessage, systemId, client, 0);
-				}
-				else
-				{
-					std::wstring deathMessage = L"Death: " + victimName + L" has died";
-					if (FLHookConfig::i()->messages.dieMsg && deathMessage.length())
-						SendDeathMessage(deathMessage, systemId, client, 0);
-				}
+				AnnounceDeath(client, dmg);
 			}
 
 			ClientInfo[client].shipOld = ClientInfo[client].ship;
@@ -286,6 +192,7 @@ __declspec(naked) void Naked__ShipDestroyed()
         jmp eax
 	}
 }
+
 /**************************************************************************************************************
 Called when base was destroyed
 **************************************************************************************************************/
