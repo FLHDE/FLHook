@@ -229,34 +229,10 @@ inline bool operator<(const PluginHookData& lhs, const PluginHookData& rhs)
 
 class PluginManager : public Singleton<PluginManager>
 {
-  public:
-	struct FunctionHookProps
-	{
-		bool callBefore = false;
-		bool callAfter = false;
-
-		bool matches(HookStep s) const
-		{
-			switch (s)
-			{
-				case HookStep::Before:
-					return callBefore;
-				case HookStep::After:
-					return callAfter;
-				default:
-					return false;
-			}
-		}
-	};
-
-  private:
 	std::array<std::vector<PluginHookData>, uint(HookedCall::Count) * magic_enum::enum_count<HookStep>()> pluginHooks_;
 	std::vector<std::shared_ptr<PluginData>> plugins_;
-	std::unordered_map<HookedCall, FunctionHookProps> hookProps_;
 
 	void clearData(bool free);
-	void setupProps();
-	void setProps(HookedCall c, bool before, bool after);
 
   public:
 	PluginManager();

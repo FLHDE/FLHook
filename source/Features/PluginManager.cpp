@@ -47,10 +47,30 @@ void PluginManager::clearData(bool free)
 		p.clear();
 }
 
+// Plugins can use every hook point before and after the call, except these: there is no step after them.
+constexpr HookedCall hooksWithoutAfter[] = {
+    HookedCall::IEngine__CShip__Init,
+    HookedCall::IEngine__CShip__Destroy,
+    HookedCall::IEngine__DockCall,
+    HookedCall::IEngine__LaunchPosition,
+    HookedCall::IEngine__ShipDestroyed,
+    HookedCall::IEngine__BaseDestroyed,
+    HookedCall::IEngine__GuidedHit,
+    HookedCall::IEngine__DamageHit,
+    HookedCall::IEngine__AllowPlayerDamage,
+    HookedCall::IEngine__SendDeathMessage,
+    HookedCall::FLHook__TimerCheckKick,
+    HookedCall::FLHook__TimerNPCAndF1Check,
+    HookedCall::FLHook__UserCommand__Process,
+    HookedCall::FLHook__AdminCommand__Process,
+    HookedCall::FLHook__ProcessEvent,
+    HookedCall::IChat__SendChat,
+    HookedCall::IServerImpl__Shutdown,
+};
+
 PluginManager::PluginManager()
 {
 	clearData(false);
-	setupProps();
 }
 
 PluginManager::~PluginManager()
@@ -208,7 +228,7 @@ void PluginManager::load(const std::wstring& fileName, CCmds* adminInterface, bo
 			continue;
 		}
 
-		if (const auto& targetHookProps = hookProps_[hook.targetFunction_]; !targetHookProps.matches(hook.step_))
+		if (hook.step_ == HookStep::After && std::ranges::find(hooksWithoutAfter, hook.targetFunction_) != std::end(hooksWithoutAfter))
 		{
 			adminInterface->Print(std::format("ERR could not bind function. plugin: {}, step not available", wstos(plugin->dllName)));
 			continue;
@@ -259,11 +279,6 @@ void PluginManager::loadAll(bool startup, CCmds* adminInterface)
 		load(findData.cFileName, adminInterface, startup);
 
 	} while (FindNextFileW(findPluginsHandle, &findData));
-}
-
-void PluginManager::setProps(HookedCall c, bool before, bool after)
-{
-	hookProps_[c] = {before, after};
 }
 
 void PluginInfo::versionMajor(PluginMajorVersion version)
