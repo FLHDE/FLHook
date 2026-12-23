@@ -27,14 +27,6 @@ namespace Hk::Ini
 		return text;
 	}
 
-	std::string GetCharfilename(const std::wstring& charname)
-	{
-		static const auto GetFLName = reinterpret_cast<_GetFLName>(SRV_ADDR(0x66370));
-		char filename[1024];
-		GetFLName(filename, charname.c_str());
-		return filename;
-	}
-
 	void CharacterClearClientInfo(ClientId client) { clients.erase(client); }
 
 	void CharacterSelect(CHARACTER_ID const charId, ClientId client)

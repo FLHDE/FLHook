@@ -127,3 +127,16 @@ namespace Hk::Player
 		return {};
 	}
 } // namespace Hk::Player
+
+std::string GetUserFilePath(const std::variant<uint, std::wstring>& player, const std::string& scExtension)
+{
+	const auto acc = Hk::Client::ExtractAccount(player);
+	if (acc.has_error() || !acc.value())
+		return "";
+
+	const auto file = Hk::Client::GetCharFileName(player);
+	if (file.has_error())
+		return "";
+
+	return CoreGlobals::c()->accPath + wstos(Hk::Client::GetAccountDirName(acc.value())) + "\\" + wstos(file.value()) + scExtension;
+}

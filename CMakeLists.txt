@@ -72,6 +72,7 @@ add_library(FLHook SHARED
 	source/Data/Bases.cpp
 	source/Data/Lights.cpp
 	source/Data/PilotPersonalities.cpp
+	source/Data/Strings.cpp
 	source/Data/ZoneUtilities.cpp
 	source/Diagnostics/Console.cpp
 	source/Diagnostics/Exceptions.cpp
@@ -91,6 +92,7 @@ add_library(FLHook SHARED
 	source/Helpers/Admin.cpp
 	source/Helpers/Client.cpp
 	source/Helpers/Error.cpp
+	source/Helpers/Files.cpp
 	source/Helpers/Flcodec.cpp
 	source/Helpers/FLPacket.cpp
 	source/Helpers/Game.cpp
@@ -109,7 +111,6 @@ add_library(FLHook SHARED
 	source/Helpers/Player/Statistics.cpp
 	source/Helpers/Solar.cpp
 	source/Helpers/Time.cpp
-	source/Helpers/Tools.cpp
 	source/Hooks/Client/ClientInterface.cpp
 	source/Hooks/Engine/CharacterFile.cpp
 	source/Hooks/Engine/Damage.cpp
