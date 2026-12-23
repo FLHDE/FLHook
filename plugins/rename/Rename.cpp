@@ -328,12 +328,12 @@ namespace Plugins::Rename
 				    LogLevel::Info,
 				    wstos(std::format(L"User rename {} to {} ({})", o.charName.c_str(), o.newCharName.c_str(), Hk::Client::GetAccountID(acc).value().c_str())));
 			}
-			catch (char* err)
+			catch (const std::exception& err)
 			{
 				AddLog(LogType::Normal,
 				    LogLevel::Err,
 				    wstos(std::format(L"User rename failed ({}) from {} to {} ({})",
-				        stows(err),
+				        stows(err.what()),
 				        o.charName.c_str(),
 				        o.newCharName.c_str(),
 				        Hk::Client::GetAccountID(acc).value().c_str())));
@@ -388,13 +388,13 @@ namespace Plugins::Rename
 				        Hk::Client::GetAccountID(oldAcc).value().c_str(),
 				        Hk::Client::GetAccountID(acc).value().c_str())));
 			}
-			catch (char* err)
+			catch (const std::exception& err)
 			{
 				AddLog(LogType::Normal,
 				    LogLevel::Err,
 				    wstos(std::format(L"Character {} move failed ({}) from {} to {}",
 				        o.movingCharName,
-				        stows(std::string(err)),
+				        stows(err.what()),
 				        Hk::Client::GetAccountID(oldAcc).value().c_str(),
 				        Hk::Client::GetAccountID(acc).value().c_str())));
 			}
