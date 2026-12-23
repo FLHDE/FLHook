@@ -438,6 +438,22 @@ class Serializer
 		});
 	}
 
+	/// Called when a file exists but its contents could not be used. The file itself is left alone, but some plugins save to it again later
+	/// (e.g. when a player changes something), so a copy is kept as well.
+	static void KeepUnreadableFile(const std::string& fileName, const std::string& problem)
+	{
+		const std::string copy = fileName + ".invalid";
+		std::error_code ec;
+		std::filesystem::copy_file(fileName, copy, std::filesystem::copy_options::overwrite_existing, ec);
+
+		const std::string message = std::format("Unable to load {}: {}. Some or all of its settings are at their defaults. {}",
+		    fileName,
+		    problem,
+		    ec ? std::format("The file could not be copied to {} ({}).", copy, ec.message()) : std::format("The file has been copied to {}.", copy));
+		Console::ConErr(message);
+		AddLog(LogType::Normal, LogLevel::Err, message);
+	}
+
   public:
 	/// <summary>
 	/// Save an instance of a class/struct to a JSON file.
@@ -537,6 +553,7 @@ class Serializer
 			return ret;
 		}
 
+		std::string problem;
 		try
 		{
 			// Load data from file.
@@ -545,27 +562,26 @@ class Serializer
 			file.close();
 			nlohmann::json json = nlohmann::json::parse(buffer.str());
 
-			ReadObject(json, ret);
-			Validate(ret);
+			if (json.is_object())
+			{
+				ReadObject(json, ret);
+				Validate(ret);
+			}
+			else
+			{
+				problem = "the settings must be inside { }";
+			}
 		}
-		catch (nlohmann::json::parse_error& ex)
+		catch (const nlohmann::json::exception& ex)
 		{
-			Console::ConErr("Unable to process JSON. It could not be parsed. See log for more detail.");
-			AddLog(LogType::Normal,
-			    LogLevel::Warn,
-			    std::format("Unable to process JSON file [{}]. The JSON could not be parsed. EXCEPTION: {}", fileName, ex.what()));
+			problem = ex.what();
 		}
-		catch (nlohmann::json::type_error& ex)
+
+		if (!problem.empty())
 		{
-			Console::ConErr("Unable to process JSON. It could not be parsed. See log for more detail.");
-			AddLog(LogType::Normal,
-			    LogLevel::Warn,
-			    std::format("Unable to process JSON file [{}]. A type within the JSON object did not match. EXCEPTION: {}", fileName, ex.what()));
-		}
-		catch (nlohmann::json::exception& ex)
-		{
-			Console::ConErr("Unable to process JSON. It could not be parsed. See log for more detail.");
-			AddLog(LogType::Normal, LogLevel::Warn, std::format("Unable to process JSON file [{}] EXCEPTION: {}", fileName, ex.what()));
+			// Saving now would replace everything in the file with defaults because of a single typo.
+			KeepUnreadableFile(fileName, problem);
+			return ret;
 		}
 
 		// If we resave the file after processing, it will trim any unrelated data, and any missing fields
