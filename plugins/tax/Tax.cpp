@@ -61,6 +61,7 @@ namespace Plugins::Tax
 		{
 			PrintUserCmdText(client, L"Usage:");
 			PrintUserCmdText(client, L"/tax <credits>");
+			return;
 		}
 
 		const uint taxValue = MultiplyUIntBySuffix(taxAmount);
@@ -82,7 +83,7 @@ namespace Plugins::Tax
 		}
 
 		const auto clientTarget = clientTargetObject.value();
-		const auto secs = Hk::Player::GetOnlineTime(client);
+		const auto secs = Hk::Player::GetOnlineTime(clientTarget);
 		const auto targetCharacterName = Hk::Client::GetCharacterNameByID(clientTarget);
 		if (secs.has_error() || secs.value() < global->config->minplaytimeSec)
 		{
@@ -147,9 +148,10 @@ namespace Plugins::Tax
 				Hk::Player::AddCash(it.initiatorId, it.cash);
 				const auto characterName = Hk::Client::GetCharacterNameByID(client);
 				PrintUserCmdText(it.initiatorId, std::format(L"{} paid the tax!", characterName.value()));
+				const uint initiatorId = it.initiatorId;
 				RemoveTax(it);
 				Hk::Player::SaveChar(client);
-				Hk::Player::SaveChar(it.initiatorId);
+				Hk::Player::SaveChar(initiatorId);
 				return;
 			}
 
@@ -211,9 +213,12 @@ namespace Plugins::Tax
 
 	const std::vector<Timer> timers = {{TimerF1Check, 1}};
 
-	void DisConnect([[maybe_unused]] ClientId& client, [[maybe_unused]] const enum EFLConnection& state)
+	void DisConnect(ClientId& client, [[maybe_unused]] const enum EFLConnection& state)
 	{
 		TimerF1Check();
+
+		// The next player to join can get the same client id, and must not end up with this tax.
+		global->lsttax.remove_if([&client](const Tax& tax) { return tax.targetId == client || tax.initiatorId == client; });
 	}
 
 	// Load Settings
