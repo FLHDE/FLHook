@@ -11,7 +11,6 @@
 #endif
 
 struct Command;
-using UserCommand = Command;
 
 template<typename... Ts>
 std::string cat(Ts&&... args)
@@ -20,10 +19,6 @@ std::string cat(Ts&&... args)
 	(oss << ... << std::forward<Ts>(args));
 	return oss.str();
 }
-
-DLL std::vector<std::wstring> CmdArr(std::initializer_list<std::wstring> cmds);
-DLL UserCommand CreateUserCommand(const std::variant<std::wstring, std::vector<std::wstring>>& command, const std::wstring& usage,
-    const std::variant<UserCmdProc, UserCmdProcWithParam>& proc, const std::wstring& description);
 
 struct Timer
 {

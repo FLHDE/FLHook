@@ -36,6 +36,3 @@ using BLOWFISH_CTX = struct
 };
 
 using BYTE = unsigned char;
-
-using UserCmdProc = void(*)(ClientId& client);
-using UserCmdProcWithParam = void(*)(ClientId& client, const std::wstring& param);

@@ -223,6 +223,12 @@ void PluginManager::load(const std::wstring& fileName, CCmds* adminInterface, bo
 	plugin->commands = pi->commands_;
 	plugin->adminCommands = pi->adminCommands_;
 
+	for (const auto* commands : {plugin->commands, plugin->adminCommands})
+	{
+		if (commands)
+			CheckCommands(plugin->name, *commands, adminInterface);
+	}
+
 	plugin->pInfo = std::move(pi);
 	plugins_.emplace_back(plugin);
 

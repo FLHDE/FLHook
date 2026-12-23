@@ -25,7 +25,7 @@ All configuration options are found in `.\EXE\FLHook.json` and are documented th
 
 ## User Commands
 
-User commands may be entered in game by every player in chat and can be enabled or disabled in the JSON config. Enter them in game to get a description, and use `/help` to list all of them.
+User commands may be entered in game by every player in chat and can be enabled or disabled in the JSON config. Use `/help` to list all of them, and `/help <command>` to see what a command does.
 
 ## Compiling
 
@@ -51,6 +51,8 @@ To work in Visual Studio, run the first command and then open the solution that 
 ### Adding a Plugin
 
 Copy `plugins\_plugin_template`, give the copy the name of your plugin, and add that name to the list of plugins in `CMakeLists.txt`. All `.cpp` files in the folder are compiled, and the name of the folder is the name of the DLL. Use the same name for `shortName` and for the configuration file.
+
+The template shows how to add commands for players and admins. `include\Commands.hpp` explains what they can take as arguments.
 
 ### Copying to a Server
 

@@ -582,31 +582,6 @@ static void UserCmdGiveCash(ClientId client, const OnlinePlayer& target, Credits
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-UserCommand CreateUserCommand(const std::variant<std::wstring, std::vector<std::wstring>>& command, const std::wstring& usage,
-    const std::variant<UserCmdProc, UserCmdProcWithParam>& proc, const std::wstring& description)
-{
-	const bool hasShortcuts = command.index() == 1;
-	Command result;
-	result.names = hasShortcuts ? std::get<1>(command) : std::vector {std::get<0>(command)};
-	result.usage = usage;
-	result.description = description;
-	result.maximum = 1;
-	result.takesText = true;
-	result.run = [proc, name = hasShortcuts ? result.names.front() + L" " : L""](const CommandInput& input) {
-		const auto param = name + (input.words.empty() ? L"" : input.words.front());
-		if (proc.index() == 0)
-			std::get<0>(proc)(input.client);
-		else
-			std::get<1>(proc)(input.client, param);
-	};
-	return result;
-}
-
-std::vector<std::wstring> CmdArr(std::initializer_list<std::wstring> cmds)
-{
-	return cmds;
-}
-
 //! Lists e.g. "/bank deposit" and "/bank withdraw" for "/bank". Returns false if no command starts like that.
 static bool ListSubCommands(ClientId client, const CommandTables& tables, const std::wstring& text)
 {
