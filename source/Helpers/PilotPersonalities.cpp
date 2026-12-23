@@ -1,804 +1,409 @@
 #include "Global.hpp"
 
+// Reads how the pilots of the game fly and fight, so that plugins can give the same behaviour to their own NPCs
 namespace Hk::Personalities
 {
-	std::map<std::string, pub::AI::Personality> pilots;
-	std::map<std::string, pub::AI::Personality::EvadeDodgeUseStruct> evadeDodge;
-	std::map<std::string, pub::AI::Personality::EvadeBreakUseStruct> evadeBreak;
-	std::map<std::string, pub::AI::Personality::BuzzHeadTowardUseStruct> buzzHead;
-	std::map<std::string, pub::AI::Personality::BuzzPassByUseStruct> buzzPass;
-	std::map<std::string, pub::AI::Personality::TrailUseStruct> trail;
-	std::map<std::string, pub::AI::Personality::StrafeUseStruct> strafe;
-	std::map<std::string, pub::AI::Personality::EngineKillUseStruct> engineKill;
-	std::map<std::string, pub::AI::Personality::RepairUseStruct> repair;
-	std::map<std::string, pub::AI::Personality::GunUseStruct> gun;
-	std::map<std::string, pub::AI::Personality::MissileUseStruct> missile;
-	std::map<std::string, pub::AI::Personality::MineUseStruct> mine;
-	std::map<std::string, pub::AI::Personality::MissileReactionStruct> missileReaction;
-	std::map<std::string, pub::AI::Personality::DamageReactionStruct> damageReaction;
-	std::map<std::string, pub::AI::Personality::CountermeasureUseStruct> cm;
-	std::map<std::string, pub::AI::Personality::FormationUseStruct> formation;
-	std::map<std::string, pub::AI::Personality::JobStruct> job;
+	using Pilot = pub::AI::Personality;
+	using Names = std::initializer_list<std::string_view>;
 
-	cpp::result<pub::AI::Personality, Error> GetPersonality(const std::string& pilotNickname)
+	// The game stores the order of the targets as a list that ends with this type
+	constexpr int END_OF_TARGETS = 12;
+
+	struct Job : Pilot::JobStruct
 	{
-		const auto& pilot = pilots.find(pilotNickname);
-		if (pilot == pilots.end())
+		uint targets = 0;
+	};
+
+	// All blocks of a kind by their nickname in lower case. blocks<Pilot> has the complete pilots.
+	template<typename T>
+	static std::map<std::string, T> blocks;
+
+	static std::string GetName(INI_Reader& ini)
+	{
+		return ToLower(std::string(ini.get_value_string(0)));
+	}
+
+	static void Read(INI_Reader& ini, float& member)
+	{
+		member = ini.get_value_float(0);
+	}
+
+	static void Read(INI_Reader& ini, bool& member)
+	{
+		member = ini.get_value_bool(0);
+	}
+
+	// For values like "field_targeting = LOW_DENSITY"
+	static void Read(INI_Reader& ini, int& member, Names names)
+	{
+		if (const auto name = std::ranges::find(names, GetName(ini)); name != names.end())
+			member = name - names.begin();
+	}
+
+	// For values like "evade_break_style_weight = sideways, 1"
+	template<size_t count>
+	static void Read(INI_Reader& ini, float (&weights)[count], Names names)
+	{
+		if (const auto name = std::ranges::find(names, GetName(ini)); name != names.end())
+			weights[name - names.begin()] = ini.get_value_float(1);
+	}
+
+	// For values like "GUNS | GUIDED". The first name stands for 1, the second for 2, the third for 4.
+	static int GetFlags(std::string text, Names names)
+	{
+		std::erase(text, ' ');
+		text = "|" + ToLower(text) + "|";
+
+		int flags = 0;
+		for (int flag = 1; const auto name : names)
 		{
-			return cpp::fail(Error::NicknameNotFound);
+			if (text.find(std::format("|{}|", name)) != std::string::npos)
+				flags |= flag;
+			flag *= 2;
+		}
+		return flags;
+	}
+
+	// The values in the file and the members of the structs have the same names
+#define READ(name)           \
+	if (ini.is_value(#name)) \
+	Read(ini, data.name)
+#define READ_NAME(name, ...) \
+	if (ini.is_value(#name)) \
+	Read(ini, data.name, {__VA_ARGS__})
+
+#define DIRECTIONS "left", "right", "up", "down"
+#define LEVELS "easiest", "easy", "equal", "hard", "hardest"
+
+	static void ReadValue(INI_Reader& ini, Pilot::EvadeDodgeUseStruct& data)
+	{
+		READ(evade_activate_range);
+		READ_NAME(evade_dodge_style_weight, "waggle", "waggle_random", "slide", "corkscrew");
+		READ(evade_dodge_cone_angle);
+		READ(evade_dodge_cone_angle_variance_percent);
+		READ(evade_dodge_waggle_axis_cone_angle);
+		READ(evade_dodge_roll_angle);
+		READ(evade_dodge_interval_time);
+		READ(evade_dodge_interval_time_variance_percent);
+		READ(evade_dodge_distance);
+		READ(evade_dodge_time);
+		READ(evade_dodge_slide_throttle);
+		READ(evade_dodge_turn_throttle);
+		READ(evade_dodge_corkscrew_turn_throttle);
+		READ(evade_dodge_corkscrew_roll_throttle);
+		READ(evade_dodge_corkscrew_roll_flip_direction);
+		READ_NAME(evade_dodge_direction_weight, DIRECTIONS);
+	}
+
+	static void ReadValue(INI_Reader& ini, Pilot::EvadeBreakUseStruct& data)
+	{
+		READ(evade_break_time);
+		READ(evade_break_interval_time);
+		READ(evade_break_afterburner_delay);
+		READ(evade_break_afterburner_delay_variance_percent);
+		READ_NAME(evade_break_direction_weight, DIRECTIONS);
+		READ(evade_break_roll_throttle);
+		READ(evade_break_turn_throttle);
+		READ_NAME(evade_break_style_weight, "sideways", "outrun", "reverse");
+		READ(evade_break_attempt_reverse_time);
+		READ(evade_break_reverse_distance);
+	}
+
+	static void ReadValue(INI_Reader& ini, Pilot::BuzzHeadTowardUseStruct& data)
+	{
+		READ(buzz_max_time_to_head_away);
+		READ_NAME(buzz_head_toward_style_weight, "straight_to", "slide", "waggle");
+		READ(buzz_min_distance_to_head_toward);
+		READ(buzz_min_distance_to_head_toward_variance_percent);
+		READ(buzz_head_toward_engine_throttle);
+		READ(buzz_head_toward_turn_throttle);
+		READ(buzz_head_toward_roll_throttle);
+		READ(buzz_head_toward_roll_flip_direction);
+		READ_NAME(buzz_dodge_direction_weight, DIRECTIONS);
+		READ(buzz_dodge_turn_throttle);
+		READ(buzz_dodge_cone_angle);
+		READ(buzz_dodge_cone_angle_variance_percent);
+		READ(buzz_dodge_waggle_axis_cone_angle);
+		READ(buzz_dodge_roll_angle);
+		READ(buzz_dodge_interval_time);
+		READ(buzz_dodge_interval_time_variance_percent);
+		READ(buzz_slide_throttle);
+		READ(buzz_slide_interval_time);
+		READ(buzz_slide_interval_time_variance_percent);
+	}
+
+	static void ReadValue(INI_Reader& ini, Pilot::BuzzPassByUseStruct& data)
+	{
+		READ_NAME(buzz_pass_by_style_weight, "straight_by", "break_away", "engine_kill");
+		READ(buzz_distance_to_pass_by);
+		READ(buzz_pass_by_time);
+		READ(buzz_drop_bomb_on_pass_by);
+		READ_NAME(buzz_break_direction_weight, DIRECTIONS);
+		READ(buzz_break_direction_cone_angle);
+		READ(buzz_break_turn_throttle);
+		READ(buzz_pass_by_roll_throttle);
+	}
+
+	static void ReadValue(INI_Reader& ini, Pilot::TrailUseStruct& data)
+	{
+		READ(trail_lock_cone_angle);
+		READ(trail_break_time);
+		READ(trail_min_no_lock_time);
+		READ(trail_break_roll_throttle);
+		READ(trail_break_afterburner);
+		READ(trail_max_turn_throttle);
+		READ(trail_distance);
+	}
+
+	static void ReadValue(INI_Reader& ini, Pilot::StrafeUseStruct& data)
+	{
+		READ(strafe_run_away_distance);
+		READ(strafe_attack_throttle);
+		READ(strafe_turn_throttle);
+	}
+
+	static void ReadValue(INI_Reader& ini, Pilot::EngineKillUseStruct& data)
+	{
+		READ(engine_kill_search_time);
+		READ(engine_kill_face_time);
+		READ(engine_kill_use_afterburner);
+		READ(engine_kill_afterburner_time);
+		READ(engine_kill_max_target_distance);
+	}
+
+	static void ReadValue(INI_Reader& ini, Pilot::RepairUseStruct& data)
+	{
+		READ(use_shield_repair_pre_delay);
+		READ(use_shield_repair_at_damage_percent);
+		READ(use_shield_repair_post_delay);
+		READ(use_hull_repair_pre_delay);
+		READ(use_hull_repair_at_damage_percent);
+		READ(use_hull_repair_post_delay);
+	}
+
+	static void ReadValue(INI_Reader& ini, Pilot::GunUseStruct& data)
+	{
+		READ_NAME(fire_style, "multiple", "single");
+		READ(gun_fire_interval_time);
+		READ(gun_fire_interval_variance_percent);
+		READ(gun_fire_burst_interval_time);
+		READ(gun_fire_burst_interval_variance_percent);
+		READ(gun_fire_no_burst_interval_time);
+		READ(gun_fire_accuracy_cone_angle);
+		READ(gun_fire_accuracy_power);
+		READ(gun_fire_accuracy_power_npc);
+		READ(gun_range_threshold);
+		READ(gun_range_threshold_variance_percent);
+		READ(gun_target_point_switch_time);
+		READ(auto_turret_interval_time);
+		READ(auto_turret_burst_interval_time);
+		READ(auto_turret_no_burst_interval_time);
+		READ(auto_turret_burst_interval_variance_percent);
+	}
+
+	static void ReadValue(INI_Reader& ini, Pilot::MineUseStruct& data)
+	{
+		READ(mine_launch_interval);
+		READ(mine_launch_cone_angle);
+		READ(mine_launch_range);
+	}
+
+	static void ReadValue(INI_Reader& ini, Pilot::MissileUseStruct& data)
+	{
+		READ(missile_launch_range);
+		READ(missile_launch_allow_out_of_range);
+		READ(missile_launch_interval_time);
+		READ(missile_launch_interval_variance_percent);
+		READ(missile_launch_cone_angle);
+		READ(anti_cruise_missile_min_distance);
+		READ(anti_cruise_missile_max_distance);
+		READ(anti_cruise_missile_pre_fire_delay);
+		READ(anti_cruise_missile_interval_time);
+	}
+
+	static void ReadValue(INI_Reader& ini, Pilot::DamageReactionStruct& data)
+	{
+		READ(evade_break_damage_trigger_percent);
+		READ(evade_dodge_more_damage_trigger_percent);
+		READ(drop_mines_damage_trigger_percent);
+		READ(drop_mines_damage_trigger_time);
+		READ(engine_kill_face_damage_trigger_percent);
+		READ(engine_kill_face_damage_trigger_time);
+		READ(roll_damage_trigger_percent);
+		READ(roll_damage_trigger_time);
+		READ(afterburner_damage_trigger_percent);
+		READ(afterburner_damage_trigger_time);
+		READ(brake_reverse_damage_trigger_percent);
+		READ(fire_missiles_damage_trigger_percent);
+		READ(fire_missiles_damage_trigger_time);
+		READ(fire_guns_damage_trigger_percent);
+		READ(fire_guns_damage_trigger_time);
+	}
+
+	static void ReadValue(INI_Reader& ini, Pilot::MissileReactionStruct& data)
+	{
+		READ(evade_break_missile_reaction_time);
+		READ(evade_slide_missile_reaction_time);
+		READ(evade_afterburn_missile_reaction_time);
+		READ(evade_missile_distance);
+	}
+
+	static void ReadValue(INI_Reader& ini, Pilot::CountermeasureUseStruct& data)
+	{
+		READ(countermeasure_active_time);
+		READ(countermeasure_unactive_time);
+	}
+
+	static void ReadValue(INI_Reader& ini, Pilot::FormationUseStruct& data)
+	{
+		READ(force_attack_formation_active_time);
+		READ(force_attack_formation_unactive_time);
+		READ(break_formation_damage_trigger_percent);
+		READ(break_formation_damage_trigger_time);
+		READ(break_apart_formation_damage_trigger_percent);
+		READ(break_apart_formation_damage_trigger_time);
+		READ(break_formation_missile_reaction_time);
+		READ(break_apart_formation_missile_reaction_time);
+		READ(break_apart_formation_on_buzz_head_toward);
+		READ(break_formation_on_buzz_head_toward_time);
+		READ(regroup_formation_on_buzz_head_toward);
+		READ(break_apart_formation_on_buzz_pass_by);
+		READ(break_formation_on_buzz_pass_by_time);
+		READ(regroup_formation_on_buzz_pass_by);
+		READ(break_apart_formation_on_evade_dodge);
+		READ(break_formation_on_evade_dodge_time);
+		READ(regroup_formation_on_evade_dodge);
+		READ(break_apart_formation_on_evade_break);
+		READ(break_formation_on_evade_break_time);
+		READ(regroup_formation_on_evade_break);
+		READ_NAME(formation_exit_mode, "break_away_from_center", "break_away_from_center_afterburner", "brake_reverse", "outrun", "", "nothing");
+		READ(formation_exit_top_turn_break_away_throttle);
+		READ(formation_exit_roll_outrun_throttle);
+		READ(formation_exit_max_time);
+		READ(leader_makes_me_tougher);
+	}
+
+	// attack_subtarget_order is missing here. The game only uses it with "anything", which is the default.
+	static void ReadValue(INI_Reader& ini, Job& data)
+	{
+		READ_NAME(scene_toughness_threshold, LEVELS);
+		READ_NAME(target_toughness_preference, LEVELS);
+		READ(combat_drift_distance);
+		READ(wait_for_leader_target);
+		READ(maximum_leader_target_distance);
+		READ_NAME(field_targeting, "never", "low_density", "high_density", "always");
+		READ_NAME(loot_flee_threshold, LEVELS);
+		READ_NAME(flee_scene_threat_style, LEVELS);
+		READ(flee_when_hull_damaged_percent);
+		READ(flee_when_leader_flees_style);
+		READ(flee_no_weapons_style);
+		READ(allow_player_targeting);
+		READ(force_attack_formation);
+		READ(force_attack_formation_used);
+
+		// The most important target comes first: "attack_preference = freighter, 5000, GUNS | GUIDED | UNGUIDED"
+		if (ini.is_value("attack_preference") && data.targets < END_OF_TARGETS)
+		{
+			auto& target = data.attack_order[data.targets];
+			Read(ini,
+			    target.type,
+			    {"fighter",
+			        "freighter",
+			        "transport",
+			        "gunboat",
+			        "cruiser",
+			        "capital",
+			        "tradelane",
+			        "jumpgate",
+			        "weapons_platform",
+			        "destroyable_depot",
+			        "solar",
+			        "anything"});
+			target.distance = ini.get_value_float(1);
+			target.flag = GetFlags(ini.get_value_string(2), {"guns", "guided", "unguided", "torpedo"});
+			data.attack_order[++data.targets].type = END_OF_TARGETS;
 		}
 
-		return pilot->second;
+		if (ini.is_value("loot_preference"))
+			data.loot_preference = GetName(ini) == "lt_all" ? 7 : GetFlags(ini.get_value_string(0), {"lt_commodities", "lt_equipment", "lt_potions"});
 	}
 
-	void SetDirection(INI_Reader& ini, float (&direction)[4])
+	template<typename T>
+	static void UseBlock(INI_Reader& ini, const char* value, auto& member)
 	{
-		const auto str = std::string(ini.get_value_string(0));
-		if (str == "right")
-			direction[0] = ini.get_value_float(1);
-		else if (str == "left")
-			direction[1] = ini.get_value_float(1);
-		else if (str == "up")
-			direction[2] = ini.get_value_float(1);
-		else if (str == "down")
-			direction[3] = ini.get_value_float(1);
+		if (!ini.is_value(value))
+			return;
+
+		if (const auto block = blocks<T>.find(GetName(ini)); block != blocks<T>.end())
+			member = block->second;
 	}
 
-	void LoadEvadeDodge(INI_Reader& ini)
+	static void ReadValue(INI_Reader& ini, Pilot& data)
 	{
-		pub::AI::Personality::EvadeDodgeUseStruct data;
-		std::string nick;
+		UseBlock<Pilot>(ini, "inherit", data); // always the first value, the others change what the pilot inherits
+		UseBlock<Pilot::EvadeDodgeUseStruct>(ini, "evade_dodge_id", data.EvadeDodgeUse);
+		UseBlock<Pilot::EvadeBreakUseStruct>(ini, "evade_break_id", data.EvadeBreakUse);
+		UseBlock<Pilot::BuzzHeadTowardUseStruct>(ini, "buzz_head_toward_id", data.BuzzHeadTowardUse);
+		UseBlock<Pilot::BuzzPassByUseStruct>(ini, "buzz_pass_by_id", data.BuzzPassByUse);
+		UseBlock<Pilot::TrailUseStruct>(ini, "trail_id", data.TrailUse);
+		UseBlock<Pilot::StrafeUseStruct>(ini, "strafe_id", data.StrafeUse);
+		UseBlock<Pilot::EngineKillUseStruct>(ini, "engine_kill_id", data.EngineKillUse);
+		UseBlock<Pilot::RepairUseStruct>(ini, "repair_id", data.RepairUse);
+		UseBlock<Pilot::GunUseStruct>(ini, "gun_id", data.GunUse);
+		UseBlock<Pilot::MineUseStruct>(ini, "mine_id", data.MineUse);
+		UseBlock<Pilot::MissileUseStruct>(ini, "missile_id", data.MissileUse);
+		UseBlock<Pilot::DamageReactionStruct>(ini, "damage_reaction_id", data.DamageReaction);
+		UseBlock<Pilot::MissileReactionStruct>(ini, "missile_reaction_id", data.MissileReaction);
+		UseBlock<Pilot::CountermeasureUseStruct>(ini, "countermeasure_id", data.CountermeasureUse);
+		UseBlock<Pilot::FormationUseStruct>(ini, "formation_id", data.FormationUse);
+		UseBlock<Job>(ini, "job_id", data.Job);
+	}
+
+	template<typename T>
+	static void ReadBlock(INI_Reader& ini)
+	{
+		T data;
+		std::string nickname;
+
+		// The only value that the game leaves unset
+		if constexpr (std::is_same_v<T, Job>)
+			data.wait_for_leader_target = false;
+		else if constexpr (std::is_same_v<T, Pilot>)
+			data.Job.wait_for_leader_target = false;
 
 		while (ini.read_value())
 		{
 			if (ini.is_value("nickname"))
-				nick = ini.get_value_string();
-			else if (ini.is_value("evade_dodge_style_weight"))
-			{
-				const auto str = std::string(ini.get_value_string(0));
-				if (str == "waggle")
-					data.evade_dodge_style_weight[0] = ini.get_value_float(1);
-				else if (str == "waggle_random")
-					data.evade_dodge_style_weight[1] = ini.get_value_float(1);
-				else if (str == "slide")
-					data.evade_dodge_style_weight[2] = ini.get_value_float(1);
-				else if (str == "corkscrew")
-					data.evade_dodge_style_weight[3] = ini.get_value_float(1);
-			}
-			else if (ini.is_value("evade_dodge_direction_weight"))
-			{
-				SetDirection(ini, data.evade_dodge_direction_weight);
-			}
-			else if (ini.is_value("evade_dodge_cone_angle"))
-				data.evade_dodge_cone_angle = ini.get_value_float(0);
-			else if (ini.is_value("evade_dodge_interval_time"))
-				data.evade_dodge_interval_time = ini.get_value_float(0);
-			else if (ini.is_value("evade_dodge_time"))
-				data.evade_dodge_time = ini.get_value_float(0);
-			else if (ini.is_value("evade_dodge_distance"))
-				data.evade_dodge_distance = ini.get_value_float(0);
-			else if (ini.is_value("evade_activate_range"))
-				data.evade_activate_range = ini.get_value_float(0);
-			else if (ini.is_value("evade_dodge_roll_angle"))
-				data.evade_dodge_roll_angle = ini.get_value_float(0);
-			else if (ini.is_value("evade_dodge_waggle_axis_cone_angle"))
-				data.evade_dodge_waggle_axis_cone_angle = ini.get_value_float(0);
-			else if (ini.is_value("evade_dodge_slide_throttle"))
-				data.evade_dodge_slide_throttle = ini.get_value_float(0);
-			else if (ini.is_value("evade_dodge_turn_throttle"))
-				data.evade_dodge_turn_throttle = ini.get_value_float(0);
-			else if (ini.is_value("evade_dodge_corkscrew_turn_throttle"))
-				data.evade_dodge_corkscrew_turn_throttle = ini.get_value_float(0);
-			else if (ini.is_value("evade_dodge_corkscrew_roll_throttle"))
-				data.evade_dodge_corkscrew_roll_throttle = ini.get_value_float(0);
-			else if (ini.is_value("evade_dodge_corkscrew_roll_flip_direction"))
-				data.evade_dodge_corkscrew_roll_flip_direction = ini.get_value_bool(0);
-			else if (ini.is_value("evade_dodge_interval_time_variance_percent"))
-				data.evade_dodge_interval_time_variance_percent = ini.get_value_float(0);
-			else if (ini.is_value("evade_dodge_cone_angle_variance_percent"))
-				data.evade_dodge_cone_angle_variance_percent = ini.get_value_float(0);
+				nickname = GetName(ini);
+			else
+				ReadValue(ini, data);
 		}
 
-		if (!nick.empty())
-			evadeDodge[std::move(nick)] = data;
-	}
-
-	void LoadEvadeBreak(INI_Reader& ini)
-	{
-		pub::AI::Personality::EvadeBreakUseStruct data;
-		std::string nick;
-
-		while (ini.read_value())
-		{
-			if (ini.is_value("nickname"))
-				nick = ini.get_value_string();
-			else if (ini.is_value("evade_break_roll_throttle"))
-				data.evade_break_roll_throttle = ini.get_value_float(0);
-			else if (ini.is_value("evade_break_time"))
-				data.evade_break_time = ini.get_value_float(0);
-			else if (ini.is_value("evade_break_interval_time"))
-				data.evade_break_interval_time = ini.get_value_float(0);
-			else if (ini.is_value("evade_break_afterburner_delay"))
-				data.evade_break_afterburner_delay = ini.get_value_float(0);
-			else if (ini.is_value("evade_break_turn_throttle"))
-				data.evade_break_turn_throttle = ini.get_value_float(0);
-			else if (ini.is_value("evade_break_direction_weight"))
-			{
-				SetDirection(ini, data.evade_break_direction_weight);
-			}
-			else if (ini.is_value("evade_break_roll_throttle"))
-			{
-				const auto str = std::string(ini.get_value_string(0));
-				if (str == "sideways")
-					data.evade_break_style_weight[0] = ini.get_value_float(1);
-				else if (str == "outrun")
-					data.evade_break_style_weight[1] = ini.get_value_float(1);
-				else if (str == "reverse")
-					data.evade_break_style_weight[2] = ini.get_value_float(1);
-			}
-			else if (ini.is_value("evade_break_attempt_reverse_time"))
-				data.evade_break_attempt_reverse_time = ini.get_value_float(0);
-			else if (ini.is_value("evade_break_reverse_distance"))
-				data.evade_break_reverse_distance = ini.get_value_float(0);
-			else if (ini.is_value("evade_break_afterburner_delay_variance_percent"))
-				data.evade_break_afterburner_delay_variance_percent = ini.get_value_float(0);
-		}
-
-		if (!nick.empty())
-			evadeBreak[std::move(nick)] = data;
-	}
-
-	void LoadBuzzHead(INI_Reader& ini)
-	{
-		pub::AI::Personality::BuzzHeadTowardUseStruct data;
-		std::string nick;
-
-		while (ini.read_value())
-		{
-			if (ini.is_value("nickname"))
-				nick = ini.get_value_string();
-			else if (ini.is_value("buzz_dodge_cone_angle"))
-				data.buzz_dodge_cone_angle = ini.get_value_float(0);
-			else if (ini.is_value("buzz_dodge_cone_angle_variance_percent"))
-				data.buzz_dodge_cone_angle_variance_percent = ini.get_value_float(0);
-			else if (ini.is_value("buzz_dodge_interval_time"))
-				data.buzz_dodge_interval_time = ini.get_value_float(0);
-			else if (ini.is_value("buzz_dodge_interval_time_variance_percent"))
-				data.buzz_dodge_interval_time_variance_percent = ini.get_value_float(0);
-			else if (ini.is_value("buzz_dodge_roll_angle"))
-				data.buzz_dodge_roll_angle = ini.get_value_float(0);
-			else if (ini.is_value("buzz_dodge_direction_weight"))
-			{
-				SetDirection(ini, data.buzz_dodge_direction_weight);
-			}
-			else if (ini.is_value("buzz_head_toward_style_weight"))
-			{
-				const auto str = std::string(ini.get_value_string(0));
-				if (str == "straight_to")
-					data.buzz_head_toward_style_weight[0] = ini.get_value_float(1);
-				else if (str == "slide")
-					data.buzz_head_toward_style_weight[1] = ini.get_value_float(1);
-				else if (str == "waggle")
-					data.buzz_head_toward_style_weight[2] = ini.get_value_float(1);
-			}
-			else if (ini.is_value("buzz_dodge_turn_throttle"))
-				data.buzz_dodge_turn_throttle = ini.get_value_float(0);
-			else if (ini.is_value("buzz_dodge_waggle_axis_cone_angle"))
-				data.buzz_dodge_waggle_axis_cone_angle = ini.get_value_float(0);
-			else if (ini.is_value("buzz_head_toward_engine_throttle"))
-				data.buzz_head_toward_engine_throttle = ini.get_value_float(0);
-			else if (ini.is_value("buzz_head_toward_roll_flip_direction"))
-				data.buzz_head_toward_roll_flip_direction = ini.get_value_bool(0);
-			else if (ini.is_value("buzz_head_toward_roll_throttle"))
-				data.buzz_head_toward_roll_throttle = ini.get_value_float(0);
-			else if (ini.is_value("buzz_slide_throttle"))
-				data.buzz_slide_throttle = ini.get_value_float(0);
-			else if (ini.is_value("buzz_slide_interval_time_variance_percent"))
-				data.buzz_slide_interval_time_variance_percent = ini.get_value_float(0);
-			else if (ini.is_value("buzz_slide_interval_time"))
-				data.buzz_slide_interval_time = ini.get_value_float(0);
-			else if (ini.is_value("buzz_min_distance_to_head_toward"))
-				data.buzz_min_distance_to_head_toward = ini.get_value_float(0);
-			else if (ini.is_value("buzz_min_distance_to_head_toward_variance_percent"))
-				data.buzz_min_distance_to_head_toward_variance_percent = ini.get_value_float(0);
-			else if (ini.is_value("buzz_max_time_to_head_away"))
-				data.buzz_max_time_to_head_away = ini.get_value_float(0);
-			else if (ini.is_value("buzz_head_toward_turn_throttle"))
-				data.buzz_head_toward_turn_throttle = ini.get_value_float(0);
-		}
-
-		if (!nick.empty())
-			buzzHead[std::move(nick)] = data;
-	}
-
-	void LoadBuzzPass(INI_Reader& ini)
-	{
-		pub::AI::Personality::BuzzPassByUseStruct data;
-		std::string nick;
-
-		while (ini.read_value())
-		{
-			if (ini.is_value("nickname"))
-				nick = ini.get_value_string();
-			else if (ini.is_value("buzz_break_direction_cone_angle"))
-				data.buzz_break_direction_cone_angle = ini.get_value_float(0);
-			else if (ini.is_value("buzz_break_turn_throttle"))
-				data.buzz_break_turn_throttle = ini.get_value_float(0);
-			else if (ini.is_value("buzz_distance_to_pass_by"))
-				data.buzz_distance_to_pass_by = ini.get_value_float(0);
-			else if (ini.is_value("buzz_drop_bomb_on_pass_by"))
-				data.buzz_drop_bomb_on_pass_by = ini.get_value_bool(0);
-			else if (ini.is_value("buzz_pass_by_roll_throttle"))
-				data.buzz_pass_by_roll_throttle = ini.get_value_float(0);
-			else if (ini.is_value("buzz_break_direction_weight"))
-			{
-				SetDirection(ini, data.buzz_break_direction_weight);
-			}
-			else if (ini.is_value("evade_break_roll_throttle"))
-			{
-				const auto str = std::string(ini.get_value_string(0));
-				if (str == "straight_by")
-					data.buzz_pass_by_style_weight[0] = ini.get_value_float(1);
-				else if (str == "break_away")
-					data.buzz_pass_by_style_weight[1] = ini.get_value_float(1);
-				else if (str == "engine_kill")
-					data.buzz_pass_by_style_weight[2] = ini.get_value_float(1);
-			}
-			else if (ini.is_value("buzz_pass_by_roll_throttle"))
-				data.buzz_pass_by_roll_throttle = ini.get_value_float(0);
-			else if (ini.is_value("buzz_pass_by_time"))
-				data.buzz_pass_by_time = ini.get_value_float(0);
-		}
-
-		if (!nick.empty())
-			buzzPass[std::move(nick)] = data;
-	}
-
-	void LoadTrail(INI_Reader& ini)
-	{
-		pub::AI::Personality::TrailUseStruct data;
-		std::string nick;
-
-		while (ini.read_value())
-		{
-			if (ini.is_value("nickname"))
-				nick = ini.get_value_string();
-			else if (ini.is_value("trail_break_afterburner"))
-				data.trail_break_afterburner = ini.get_value_bool(0);
-			else if (ini.is_value("trail_break_roll_throttle"))
-				data.trail_break_roll_throttle = ini.get_value_float(0);
-			else if (ini.is_value("trail_break_time"))
-				data.trail_break_time = ini.get_value_float(0);
-			else if (ini.is_value("trail_distance"))
-				data.trail_distance = ini.get_value_float(0);
-			else if (ini.is_value("trail_lock_cone_angle"))
-				data.trail_lock_cone_angle = ini.get_value_float(0);
-			else if (ini.is_value("trail_max_turn_throttle"))
-				data.trail_max_turn_throttle = ini.get_value_float(0);
-			else if (ini.is_value("trail_min_no_lock_time"))
-				data.trail_min_no_lock_time = ini.get_value_float(0);
-		}
-
-		if (!nick.empty())
-			trail[std::move(nick)] = data;
-	}
-
-	void LoadStrafe(INI_Reader& ini)
-	{
-		pub::AI::Personality::StrafeUseStruct data;
-		std::string nick;
-
-		while (ini.read_value())
-		{
-			if (ini.is_value("nickname"))
-				nick = ini.get_value_string();
-			else if (ini.is_value("strafe_attack_throttle"))
-				data.strafe_attack_throttle = ini.get_value_bool(0);
-			else if (ini.is_value("strafe_run_away_distance"))
-				data.strafe_run_away_distance = ini.get_value_float(0);
-			else if (ini.is_value("strafe_turn_throttle"))
-				data.strafe_turn_throttle = ini.get_value_float(0);
-		}
-
-		if (!nick.empty())
-			strafe[std::move(nick)] = data;
-	}
-
-	void LoadEngineKill(INI_Reader& ini)
-	{
-		pub::AI::Personality::EngineKillUseStruct data;
-		std::string nick;
-
-		while (ini.read_value())
-		{
-			if (ini.is_value("nickname"))
-				nick = ini.get_value_string();
-			else if (ini.is_value("engine_kill_afterburner_time"))
-				data.engine_kill_afterburner_time = ini.get_value_float(0);
-			else if (ini.is_value("engine_kill_face_time"))
-				data.engine_kill_face_time = ini.get_value_float(0);
-			else if (ini.is_value("engine_kill_max_target_distance"))
-				data.engine_kill_max_target_distance = ini.get_value_float(0);
-			else if (ini.is_value("engine_kill_search_time"))
-				data.engine_kill_search_time = ini.get_value_float(0);
-			else if (ini.is_value("engine_kill_use_afterburner"))
-				data.engine_kill_use_afterburner = ini.get_value_float(0);
-		}
-
-		if (!nick.empty())
-			engineKill[std::move(nick)] = data;
-	}
-
-	void LoadRepair(INI_Reader& ini)
-	{
-		pub::AI::Personality::RepairUseStruct data;
-		std::string nick;
-
-		while (ini.read_value())
-		{
-			if (ini.is_value("nickname"))
-				nick = ini.get_value_string();
-			else if (ini.is_value("use_hull_repair_at_damage_percent"))
-				data.use_hull_repair_at_damage_percent = ini.get_value_float(0);
-			else if (ini.is_value("use_hull_repair_post_delay"))
-				data.use_hull_repair_post_delay = ini.get_value_float(0);
-			else if (ini.is_value("use_hull_repair_pre_delay"))
-				data.use_hull_repair_pre_delay = ini.get_value_float(0);
-			else if (ini.is_value("use_shield_repair_at_damage_percent"))
-				data.use_shield_repair_at_damage_percent = ini.get_value_float(0);
-			else if (ini.is_value("use_shield_repair_post_delay"))
-				data.use_shield_repair_post_delay = ini.get_value_float(0);
-			else if (ini.is_value("use_shield_repair_pre_delay"))
-				data.use_shield_repair_pre_delay = ini.get_value_float(0);
-		}
-
-		if (!nick.empty())
-			repair[std::move(nick)] = data;
-	}
-
-	void LoadGun(INI_Reader& ini)
-	{
-		pub::AI::Personality::GunUseStruct data;
-		std::string nick;
-
-		while (ini.read_value())
-		{
-			if (ini.is_value("nickname"))
-				nick = ini.get_value_string();
-			else if (ini.is_value("gun_fire_accuracy_cone_angle"))
-				data.gun_fire_accuracy_cone_angle = ini.get_value_float(0);
-			else if (ini.is_value("gun_fire_accuracy_power"))
-				data.gun_fire_accuracy_power = ini.get_value_float(0);
-			else if (ini.is_value("gun_fire_accuracy_power_npc"))
-				data.gun_fire_accuracy_power_npc = ini.get_value_float(0);
-			else if (ini.is_value("use_shield_repair_at_damage_percent"))
-				data.gun_fire_burst_interval_time = ini.get_value_float(0);
-			else if (ini.is_value("gun_fire_burst_interval_variance_percent"))
-				data.gun_fire_burst_interval_variance_percent = ini.get_value_float(0);
-			else if (ini.is_value("gun_fire_interval_time"))
-				data.gun_fire_interval_time = ini.get_value_float(0);
-			else if (ini.is_value("gun_fire_burst_interval_variance_percent"))
-				data.gun_fire_burst_interval_variance_percent = ini.get_value_float(0);
-			else if (ini.is_value("gun_fire_no_burst_interval_time"))
-				data.gun_fire_no_burst_interval_time = ini.get_value_float(0);
-			else if (ini.is_value("gun_fire_interval_variance_percent"))
-				data.gun_fire_interval_variance_percent = ini.get_value_float(0);
-			else if (ini.is_value("gun_range_threshold"))
-				data.gun_range_threshold = ini.get_value_float(0);
-			else if (ini.is_value("gun_range_threshold_variance_percent"))
-				data.gun_range_threshold_variance_percent = ini.get_value_float(0);
-			else if (ini.is_value("gun_target_point_switch_time"))
-				data.gun_target_point_switch_time = ini.get_value_float(0);
-		}
-
-		if (!nick.empty())
-			gun[std::move(nick)] = data;
-	}
-
-	void LoadMine(INI_Reader& ini)
-	{
-		pub::AI::Personality::MineUseStruct data;
-		std::string nick;
-
-		while (ini.read_value())
-		{
-			if (ini.is_value("nickname"))
-				nick = ini.get_value_string();
-			else if (ini.is_value("mine_launch_cone_angle"))
-				data.mine_launch_cone_angle = ini.get_value_float(0);
-			else if (ini.is_value("mine_launch_interval"))
-				data.mine_launch_interval = ini.get_value_float(0);
-			else if (ini.is_value("mine_launch_range"))
-				data.mine_launch_range = ini.get_value_float(0);
-		}
-
-		if (!nick.empty())
-			mine[std::move(nick)] = data;
-	}
-
-	void LoadMissileReaction(INI_Reader& ini)
-	{
-		pub::AI::Personality::MissileReactionStruct data;
-		std::string nick;
-
-		while (ini.read_value())
-		{
-			if (ini.is_value("nickname"))
-				nick = ini.get_value_string();
-			else if (ini.is_value("evade_afterburn_missile_reaction_time"))
-				data.evade_afterburn_missile_reaction_time = ini.get_value_float(0);
-			else if (ini.is_value("evade_break_missile_reaction_time"))
-				data.evade_break_missile_reaction_time = ini.get_value_float(0);
-			else if (ini.is_value("evade_missile_distance"))
-				data.evade_missile_distance = ini.get_value_float(0);
-			else if (ini.is_value("evade_slide_missile_reaction_time"))
-				data.evade_slide_missile_reaction_time = ini.get_value_float(0);
-		}
-
-		if (!nick.empty())
-			missileReaction[std::move(nick)] = data;
-	}
-
-	void LoadDamageReaction(INI_Reader& ini)
-	{
-		pub::AI::Personality::DamageReactionStruct data;
-		std::string nick;
-
-		while (ini.read_value())
-		{
-			if (ini.is_value("nickname"))
-				nick = ini.get_value_string();
-			else if (ini.is_value("afterburner_damage_trigger_percent"))
-				data.afterburner_damage_trigger_percent = ini.get_value_float(0);
-			else if (ini.is_value("afterburner_damage_trigger_time"))
-				data.afterburner_damage_trigger_time = ini.get_value_float(0);
-			else if (ini.is_value("brake_reverse_damage_trigger_percent"))
-				data.brake_reverse_damage_trigger_percent = ini.get_value_float(0);
-			else if (ini.is_value("drop_mines_damage_trigger_percent"))
-				data.drop_mines_damage_trigger_percent = ini.get_value_float(0);
-			else if (ini.is_value("drop_mines_damage_trigger_time"))
-				data.drop_mines_damage_trigger_time = ini.get_value_float(0);
-			else if (ini.is_value("engine_kill_face_damage_trigger_percent"))
-				data.engine_kill_face_damage_trigger_percent = ini.get_value_float(0);
-			else if (ini.is_value("engine_kill_face_damage_trigger_time"))
-				data.engine_kill_face_damage_trigger_time = ini.get_value_float(0);
-			else if (ini.is_value("evade_break_damage_trigger_percent"))
-				data.evade_break_damage_trigger_percent = ini.get_value_float(0);
-			else if (ini.is_value("evade_dodge_more_damage_trigger_percent"))
-				data.evade_dodge_more_damage_trigger_percent = ini.get_value_float(0);
-			else if (ini.is_value("fire_guns_damage_trigger_percent"))
-				data.fire_guns_damage_trigger_percent = ini.get_value_float(0);
-			else if (ini.is_value("fire_guns_damage_trigger_time"))
-				data.fire_guns_damage_trigger_time = ini.get_value_float(0);
-			else if (ini.is_value("fire_missiles_damage_trigger_percent"))
-				data.fire_missiles_damage_trigger_percent = ini.get_value_float(0);
-			else if (ini.is_value("fire_missiles_damage_trigger_time"))
-				data.fire_missiles_damage_trigger_time = ini.get_value_float(0);
-		}
-
-		if (!nick.empty())
-			damageReaction[std::move(nick)] = data;
-	}
-
-	void LoadCM(INI_Reader& ini)
-	{
-		pub::AI::Personality::CountermeasureUseStruct data;
-		std::string nick;
-
-		while (ini.read_value())
-		{
-			if (ini.is_value("nickname"))
-				nick = ini.get_value_string();
-			else if (ini.is_value("countermeasure_active_time"))
-				data.countermeasure_active_time = ini.get_value_float(0);
-			else if (ini.is_value("countermeasure_unactive_time"))
-				data.countermeasure_unactive_time = ini.get_value_float(0);
-		}
-
-		if (!nick.empty())
-			cm[std::move(nick)] = data;
-	}
-
-	void LoadFormation(INI_Reader& ini)
-	{
-		pub::AI::Personality::FormationUseStruct data;
-		std::string nick;
-
-		while (ini.read_value())
-		{
-			if (ini.is_value("nickname"))
-				nick = ini.get_value_string();
-			else if (ini.is_value("break_apart_formation_damage_trigger_percent"))
-				data.break_apart_formation_damage_trigger_percent = ini.get_value_float(0);
-			else if (ini.is_value("break_apart_formation_damage_trigger_time"))
-				data.break_apart_formation_damage_trigger_time = ini.get_value_float(0);
-			else if (ini.is_value("break_apart_formation_missile_reaction_time"))
-				data.break_apart_formation_missile_reaction_time = ini.get_value_float(0);
-			else if (ini.is_value("break_apart_formation_on_buzz_head_toward"))
-				data.break_apart_formation_on_buzz_head_toward = ini.get_value_bool(0);
-			else if (ini.is_value("break_apart_formation_on_buzz_head_toward"))
-				data.break_apart_formation_on_buzz_head_toward = ini.get_value_bool(0);
-			else if (ini.is_value("break_apart_formation_on_buzz_pass_by"))
-				data.break_apart_formation_on_buzz_pass_by = ini.get_value_bool(0);
-			else if (ini.is_value("break_apart_formation_on_evade_break"))
-				data.break_apart_formation_on_evade_break = ini.get_value_bool(0);
-			else if (ini.is_value("break_apart_formation_on_evade_dodge"))
-				data.break_apart_formation_on_evade_dodge = ini.get_value_bool(0);
-			else if (ini.is_value("break_formation_damage_trigger_percent"))
-				data.break_formation_damage_trigger_percent = ini.get_value_float(0);
-			else if (ini.is_value("break_formation_damage_trigger_time"))
-				data.break_formation_damage_trigger_time = ini.get_value_float(0);
-			else if (ini.is_value("break_formation_missile_reaction_time"))
-				data.break_formation_missile_reaction_time = ini.get_value_float(0);
-			else if (ini.is_value("break_formation_on_buzz_head_toward_time"))
-				data.break_formation_on_buzz_head_toward_time = ini.get_value_float(0);
-			else if (ini.is_value("formation_exit_top_turn_break_away_throttle"))
-				data.formation_exit_top_turn_break_away_throttle = ini.get_value_float(0);
-			else if (ini.is_value("regroup_formation_on_buzz_head_toward"))
-				data.regroup_formation_on_buzz_head_toward = ini.get_value_bool(0);
-			else if (ini.is_value("regroup_formation_on_buzz_pass_by"))
-				data.regroup_formation_on_buzz_pass_by = ini.get_value_bool(0);
-			else if (ini.is_value("regroup_formation_on_evade_break"))
-				data.regroup_formation_on_evade_break = ini.get_value_bool(0);
-			else if (ini.is_value("regroup_formation_on_evade_dodge"))
-				data.regroup_formation_on_evade_dodge = ini.get_value_bool(0);
-			else if (ini.is_value("force_attack_formation_active_time"))
-				data.force_attack_formation_active_time = ini.get_value_float(0);
-			else if (ini.is_value("force_attack_formation_unactive_time"))
-				data.force_attack_formation_unactive_time = ini.get_value_float(0);
-			else if (ini.is_value("leader_makes_me_tougher"))
-				data.leader_makes_me_tougher = ini.get_value_bool(0);
-			else if (ini.is_value("formation_exit_max_time"))
-				data.formation_exit_max_time = ini.get_value_float(0);
-			else if (ini.is_value("formation_exit_mode"))
-				data.formation_exit_mode = ini.get_value_int(0);
-			else if (ini.is_value("formation_exit_roll_outrun_throttle"))
-				data.formation_exit_roll_outrun_throttle = ini.get_value_float(0);
-		}
-
-		if (!nick.empty())
-			formation[std::move(nick)] = data;
-	}
-
-	void GetDifficulty(INI_Reader& ini, int& difficulty)
-	{
-		const std::string str = ToLower(ini.get_value_string(0));
-		if (str == "easiest")
-			difficulty = 0;
-		else if (str == "easy")
-			difficulty = 1;
-		else if (str == "equal")
-			difficulty = 2;
-		else if (str == "hard")
-			difficulty = 3;
-		else
-		{
-			difficulty = 4;
-		}
-	}
-
-	void LoadJob(INI_Reader& ini)
-	{
-		pub::AI::Personality::JobStruct data;
-		std::string nick;
-
-		// attack_preference = anything, 5000, GUNS | GUIDED | UNGUIDED
-
-		// Missing Attack Order / Attack Sub target - more complex
-		while (ini.read_value())
-		{
-			if (ini.is_value("nickname"))
-				nick = ini.get_value_string();
-			else if (ini.is_value("allow_player_targeting"))
-				data.allow_player_targeting = ToLower(ini.get_value_string()) == "true";
-			else if (ini.is_value("force_attack_formation"))
-				data.force_attack_formation = ToLower(ini.get_value_string()) == "true";
-			else if (ini.is_value("force_attack_formation_used"))
-				data.force_attack_formation_used = ToLower(ini.get_value_string()) == "true";
-			else if (ini.is_value("combat_drift_distance"))
-				data.combat_drift_distance = ini.get_value_float(0);
-			else if (ini.is_value("flee_scene_threat_style"))
-			{
-				GetDifficulty(ini, data.flee_scene_threat_style);
-			}
-			else if (ini.is_value("field_targeting"))
-			{
-				const std::string str = ToLower(ini.get_value_string(0));
-				if (str == "never")
-					data.field_targeting = 0;
-				else if (str == "low_density")
-					data.field_targeting = 1;
-				else if (str == "high_density")
-					data.field_targeting = 2;
-				else if (str == "always")
-					data.field_targeting = 3;
-			}
-			else if (ini.is_value("flee_no_weapons_style"))
-				data.flee_no_weapons_style = ToLower(ini.get_value_string()) == "true";
-			else if (ini.is_value("target_toughness_preference"))
-			{
-				GetDifficulty(ini, data.target_toughness_preference);
-			}
-			else if (ini.is_value("loot_flee_threshold"))
-			{
-				GetDifficulty(ini, data.loot_flee_threshold);
-			}
-			else if (ini.is_value("wait_for_leader_target"))
-				data.wait_for_leader_target = ini.get_value_bool(0);
-			else if (ini.is_value("flee_when_leader_flees_style"))
-				data.flee_when_leader_flees_style = ini.get_value_bool(0);
-			else if (ini.is_value("maximum_leader_target_distance"))
-				data.maximum_leader_target_distance = ini.get_value_float(0);
-			else if (ini.is_value("flee_when_hull_damaged_percent"))
-				data.flee_when_hull_damaged_percent = ini.get_value_float(0);
-			else if (ini.is_value("loot_preference"))
-			{
-				const std::string str = ini.get_value_string(0);
-				if (str.find("LT_COMMODITIES"))
-					data.loot_preference |= 1;
-				if (str.find("LT_EQUIPMENT"))
-					data.loot_preference |= 2;
-				if (str.find("LT_POTIONS"))
-					data.loot_preference |= 4;
-				if (str.find("LT_ALL"))
-					data.loot_preference = 7;
-				if (str.find("LT_NONE"))
-					data.loot_preference = 0;
-			}
-			else if (ini.is_value("scene_toughness_threshold"))
-			{
-				GetDifficulty(ini, data.scene_toughness_threshold);
-			}
-		}
-
-		if (!nick.empty())
-			job[std::move(nick)] = data;
-	}
-
-	void LoadMissile(INI_Reader& ini)
-	{
-		pub::AI::Personality::MissileUseStruct data;
-		std::string nick;
-
-		while (ini.read_value())
-		{
-			if (ini.is_value("nickname"))
-				nick = ini.get_value_string();
-			else if (ini.is_value("anti_cruise_missile_interval_time"))
-				data.anti_cruise_missile_interval_time = ini.get_value_float(0);
-			else if (ini.is_value("anti_cruise_missile_max_distance"))
-				data.anti_cruise_missile_max_distance = ini.get_value_float(0);
-			else if (ini.is_value("anti_cruise_missile_min_distance"))
-				data.anti_cruise_missile_min_distance = ini.get_value_float(0);
-			else if (ini.is_value("anti_cruise_missile_pre_fire_delay"))
-				data.anti_cruise_missile_pre_fire_delay = ini.get_value_float(0);
-			else if (ini.is_value("missile_launch_allow_out_of_range"))
-				data.missile_launch_allow_out_of_range = ini.get_value_bool(0);
-			else if (ini.is_value("missile_launch_cone_angle"))
-				data.missile_launch_cone_angle = ini.get_value_float(0);
-			else if (ini.is_value("missile_launch_interval_time"))
-				data.missile_launch_interval_time = ini.get_value_float(0);
-			else if (ini.is_value("missile_launch_interval_variance_percent"))
-				data.missile_launch_interval_variance_percent = ini.get_value_float(0);
-			else if (ini.is_value("missile_launch_range"))
-				data.missile_launch_range = ini.get_value_float(0);
-		}
-
-		if (!nick.empty())
-			missile[std::move(nick)] = data;
-	}
-
-	void LoadPilot(INI_Reader& ini)
-	{
-		pub::AI::Personality data;
-		std::string nick;
-
-		while (ini.read_value())
-		{
-			if (ini.is_value("nickname"))
-				nick = ini.get_value_string();
-			if (ini.is_value("gun_id"))
-			{
-				if (const auto entity = gun.find(ini.get_value_string()); entity != gun.end())
-					data.GunUse = entity->second;
-			}
-			else if (ini.is_value("missile_id"))
-			{
-				if (const auto entity = missile.find(ini.get_value_string()); entity != missile.end())
-					data.MissileUse = entity->second;
-			}
-			else if (ini.is_value("evade_dodge_id"))
-			{
-				if (const auto entity = evadeDodge.find(ini.get_value_string()); entity != evadeDodge.end())
-					data.EvadeDodgeUse = entity->second;
-			}
-			else if (ini.is_value("evade_break_id"))
-			{
-				if (const auto entity = evadeBreak.find(ini.get_value_string()); entity != evadeBreak.end())
-					data.EvadeBreakUse = entity->second;
-			}
-			else if (ini.is_value("buzz_head_toward_id"))
-			{
-				if (const auto entity = buzzHead.find(ini.get_value_string()); entity != buzzHead.end())
-					data.BuzzHeadTowardUse = entity->second;
-			}
-			else if (ini.is_value("buzz_pass_by_id"))
-			{
-				if (const auto entity = buzzPass.find(ini.get_value_string()); entity != buzzPass.end())
-					data.BuzzPassByUse = entity->second;
-			}
-			else if (ini.is_value("trail_id"))
-			{
-				if (const auto entity = trail.find(ini.get_value_string()); entity != trail.end())
-					data.TrailUse = entity->second;
-			}
-			else if (ini.is_value("strafe_id"))
-			{
-				if (const auto entity = strafe.find(ini.get_value_string()); entity != strafe.end())
-					data.StrafeUse = entity->second;
-			}
-			else if (ini.is_value("engine_kill_id"))
-			{
-				if (const auto entity = engineKill.find(ini.get_value_string()); entity != engineKill.end())
-					data.EngineKillUse = entity->second;
-			}
-			else if (ini.is_value("mine_id"))
-			{
-				if (const auto entity = mine.find(ini.get_value_string()); entity != mine.end())
-					data.MineUse = entity->second;
-			}
-			else if (ini.is_value("countermeasure_id"))
-			{
-				if (const auto entity = cm.find(ini.get_value_string()); entity != cm.end())
-					data.CountermeasureUse = entity->second;
-			}
-			else if (ini.is_value("damage_reaction_id"))
-			{
-				if (const auto entity = damageReaction.find(ini.get_value_string()); entity != damageReaction.end())
-					data.DamageReaction = entity->second;
-			}
-			else if (ini.is_value("missile_reaction_id"))
-			{
-				if (const auto entity = missileReaction.find(ini.get_value_string()); entity != missileReaction.end())
-					data.MissileReaction = entity->second;
-			}
-			else if (ini.is_value("formation_id"))
-			{
-				if (const auto entity = formation.find(ini.get_value_string()); entity != formation.end())
-					data.FormationUse = entity->second;
-			}
-			else if (ini.is_value("repair_id"))
-			{
-				if (const auto entity = repair.find(ini.get_value_string()); entity != repair.end())
-					data.RepairUse = entity->second;
-			}
-			else if (ini.is_value("job_id"))
-			{
-				if (const auto entity = job.find(ini.get_value_string()); entity != job.end())
-					data.Job = entity->second;
-			}
-		}
-
-		pilots[std::move(nick)] = data;
+		if (!nickname.empty())
+			blocks<T>[nickname] = data;
 	}
 
 	void LoadPersonalities()
 	{
-		pilots.clear();
-		evadeBreak.clear();
-		evadeDodge.clear();
-		buzzHead.clear();
-		buzzPass.clear();
-		trail.clear();
-		engineKill.clear();
-		repair.clear();
-		gun.clear();
-		mine.clear();
-		missileReaction.clear();
-		damageReaction.clear();
-		cm.clear();
-		formation.clear();
-		job.clear();
+		static const std::pair<const char*, void (*)(INI_Reader&)> readers[] = {
+		    {"EvadeDodgeBlock", ReadBlock<Pilot::EvadeDodgeUseStruct>},
+		    {"EvadeBreakBlock", ReadBlock<Pilot::EvadeBreakUseStruct>},
+		    {"BuzzHeadTowardBlock", ReadBlock<Pilot::BuzzHeadTowardUseStruct>},
+		    {"BuzzPassByBlock", ReadBlock<Pilot::BuzzPassByUseStruct>},
+		    {"TrailBlock", ReadBlock<Pilot::TrailUseStruct>},
+		    {"StrafeBlock", ReadBlock<Pilot::StrafeUseStruct>},
+		    {"EngineKillBlock", ReadBlock<Pilot::EngineKillUseStruct>},
+		    {"RepairBlock", ReadBlock<Pilot::RepairUseStruct>},
+		    {"GunBlock", ReadBlock<Pilot::GunUseStruct>},
+		    {"MineBlock", ReadBlock<Pilot::MineUseStruct>},
+		    {"MissileBlock", ReadBlock<Pilot::MissileUseStruct>},
+		    {"DamageReactionBlock", ReadBlock<Pilot::DamageReactionStruct>},
+		    {"MissileReactionBlock", ReadBlock<Pilot::MissileReactionStruct>},
+		    {"CountermeasureBlock", ReadBlock<Pilot::CountermeasureUseStruct>},
+		    {"FormationBlock", ReadBlock<Pilot::FormationUseStruct>},
+		    {"JobBlock", ReadBlock<Job>},
+		    {"Pilot", ReadBlock<Pilot>},
+		};
 
 		INI_Reader ini;
 		if (!ini.open(R"(..\DATA\MISSIONS\pilots_population.ini)", false))
@@ -811,42 +416,27 @@ namespace Hk::Personalities
 
 		while (ini.read_header())
 		{
-			if (ini.is_header("EvadeDodgeBlock"))
-				LoadEvadeDodge(ini);
-			else if (ini.is_header("EvadeBreakBlock"))
-				LoadEvadeBreak(ini);
-			else if (ini.is_header("BuzzHeadTowardBlock"))
-				LoadBuzzHead(ini);
-			else if (ini.is_header("BuzzPassByBlock"))
-				LoadBuzzPass(ini);
-			else if (ini.is_header("TrailBlock"))
-				LoadTrail(ini);
-			else if (ini.is_header("StrafeBlock"))
-				LoadStrafe(ini);
-			else if (ini.is_header("EngineKillBlock"))
-				LoadEngineKill(ini);
-			else if (ini.is_header("RepairBlock"))
-				LoadRepair(ini);
-			else if (ini.is_header("GunBlock"))
-				LoadGun(ini);
-			else if (ini.is_header("MineBlock"))
-				LoadMine(ini);
-			else if (ini.is_header("MissileBlock"))
-				LoadMissile(ini);
-			else if (ini.is_header("DamageReactionBlock"))
-				LoadDamageReaction(ini);
-			else if (ini.is_header("MissileReactionBlock"))
-				LoadMissileReaction(ini);
-			else if (ini.is_header("CountermeasureBlock"))
-				LoadCM(ini);
-			else if (ini.is_header("FormationBlock"))
-				LoadFormation(ini);
-			else if (ini.is_header("JobBlock"))
-				LoadJob(ini);
-			else if (ini.is_header("Pilot"))
-				LoadPilot(ini);
+			for (const auto& [header, read] : readers)
+			{
+				if (ini.is_header(header))
+				{
+					read(ini);
+					break;
+				}
+			}
 		}
 
-		Console::ConInfo(std::format("Parsed Pilot Population: {} personalities", pilots.size()));
+		Console::ConInfo(std::format("Parsed Pilot Population: {} personalities", blocks<Pilot>.size()));
+	}
+
+	cpp::result<Pilot, Error> GetPersonality(const std::string& pilotNickname)
+	{
+		const auto pilot = blocks<Pilot>.find(ToLower(pilotNickname));
+		if (pilot == blocks<Pilot>.end())
+		{
+			return cpp::fail(Error::NicknameNotFound);
+		}
+
+		return pilot->second;
 	}
 } // namespace Hk::Personalities
