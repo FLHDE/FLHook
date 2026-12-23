@@ -367,12 +367,13 @@ namespace Hk::Client
 		lstItems.clear();
 		const std::array<char, 2> nop = {'\x90', '\x90'};
 		const std::array<char, 2> jnz = {'\x75', '\x1D'};
-		WriteProcMem(SRV_ADDR(ADDR_SRV_GETCOMMODITIES), nop.data(), 2); // patch, else we only get commodities
+		char* checkForCommodity = SRV_ADDR(0x32EC2);
+		WriteProcMem(checkForCommodity, nop.data(), 2); // patch, else we only get commodities
 
 		std::array<int, 1024> arr {};
 		int size = 256;
 		pub::Market::GetCommoditiesForSale(baseId, reinterpret_cast<uint* const>(arr.data()), &size);
-		WriteProcMem(SRV_ADDR(ADDR_SRV_GETCOMMODITIES), jnz.data(), 2);
+		WriteProcMem(checkForCommodity, jnz.data(), 2);
 
 		for (int i = 0; (i < size); i++)
 			lstItems.push_back(arr[i]);
@@ -427,29 +428,29 @@ namespace Hk::Client
 		// Each type is a class of its own in common.dll, so it can be told by the address of the table with its functions
 		switch (*reinterpret_cast<char**>(eq) - ModuleAddress(hModCommon, 0))
 		{
-			case ADDR_COMMON_VFTABLE_GUN:
+			case 0x139C38:
 				return GetGunType(static_cast<const Archetype::Gun*>(eq));
-			case ADDR_COMMON_VFTABLE_CM:
+			case 0x139C90:
 				return ET_CM;
-			case ADDR_COMMON_VFTABLE_SHIELDGEN:
+			case 0x139BB4:
 				return ET_SHIELDGEN;
-			case ADDR_COMMON_VFTABLE_THRUSTER:
+			case 0x139BE0:
 				return ET_THRUSTER;
-			case ADDR_COMMON_VFTABLE_SHIELDBAT:
+			case 0x1399FC:
 				return ET_SHIELDBAT;
-			case ADDR_COMMON_VFTABLE_NANOBOT:
+			case 0x1399D0:
 				return ET_NANOBOT;
-			case ADDR_COMMON_VFTABLE_MUNITION:
+			case 0x139CE8:
 				return ET_MUNITION;
-			case ADDR_COMMON_VFTABLE_MINE:
+			case 0x139C64:
 				return ET_MINE;
-			case ADDR_COMMON_VFTABLE_ENGINE:
+			case 0x139AAC:
 				return ET_ENGINE;
-			case ADDR_COMMON_VFTABLE_LIGHT:
+			case 0x13994C:
 				return ET_LIGHT;
-			case ADDR_COMMON_VFTABLE_SCANNER:
+			case 0x139920:
 				return ET_SCANNER;
-			case ADDR_COMMON_VFTABLE_TRACTOR:
+			case 0x139978:
 				return ET_TRACTOR;
 			default:
 				return ET_OTHER;

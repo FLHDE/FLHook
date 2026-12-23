@@ -40,7 +40,7 @@ namespace IEngineHook
 suppress:
         popad
         mov eax, [hModDaLib]
-        add eax, ADDR_DALIB_DISC_SUPPRESS
+        add eax, 0x49C6
         jmp eax
 		}
 	}
