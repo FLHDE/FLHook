@@ -152,7 +152,7 @@ namespace Plugins::Betting
 			}
 
 			// Are there any other players in this system?
-			if (!global->freeForAlls[systemId].contestants.empty())
+			if (global->freeForAlls[systemId].contestants.size() > 1)
 			{
 				PrintUserCmdText(client, L"Challenge issued. Waiting for others to accept.");
 				global->freeForAlls[systemId].entryAmount = amount;
