@@ -41,15 +41,16 @@ int SendComm(uint fromShipId, uint toShipId, uint voiceId, const Costume* costum
 
 			if (!conf->callsign.disableUsingAffiliationForCallsign)
 			{
-				if (auto repGroupNick = Hk::Ini::GetFromPlayerFile(client, L"rep_group"); repGroupNick.has_value() && repGroupNick.value().length() - 4 <= 6)
+				// Without its _grp the faction has to fit into the space of "player".
+				std::string faction = "player";
+				if (const auto affiliation = Hk::Player::GetAffiliation(client);
+				    affiliation.has_value() && affiliation.value().ends_with(L"_grp") && affiliation.value().size() <= 10)
 				{
-					auto val = wstos(repGroupNick.value());
-					WriteProcMem(playerFactionAddr, val.erase(val.size() - 4).c_str(), val.size());
+					faction = wstos(affiliation.value().substr(0, affiliation.value().size() - 4));
 				}
-				else
-				{
-					WriteProcMem(playerFactionAddr, "player", 6);
-				}
+
+				// Including the end of the string, or the rest of a longer one would remain behind it.
+				WriteProcMem(playerFactionAddr, faction.c_str(), faction.size() + 1);
 			}
 		}
 

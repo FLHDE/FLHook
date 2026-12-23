@@ -1070,13 +1070,38 @@ namespace Hk::Player
 
 	cpp::result<int, Error> GetRank(const std::variant<uint, std::wstring>& player)
 	{
-		auto rank = Hk::Ini::GetFromPlayerFile(player, L"rank");
-		if (rank.has_error())
-		{
-			return cpp::fail(rank.error());
-		}
+		ClientId client = Hk::Client::ExtractClientID(player);
+		if (client == UINT_MAX)
+			return cpp::fail(Error::PlayerNotLoggedIn);
 
-		return rank.value().length() ? ToInt(rank.value()) : 0;
+		int playerRep;
+		pub::Player::GetRep(client, playerRep);
+
+		// This is the rank that the server writes to the save file. pub::Player::GetRank returns a different one.
+		uint rank;
+		if (Hk::Client::IsInCharSelectMenu(client) || Reputation::Vibe::GetRank(playerRep, rank) != 0)
+			return cpp::fail(Error::CharacterNotSelected);
+
+		return static_cast<int>(rank);
+	}
+
+	/// Get the nickname of the faction that the player is affiliated with, e.g. li_n_grp.
+	cpp::result<std::wstring, Error> GetAffiliation(const std::variant<uint, std::wstring>& player)
+	{
+		ClientId client = Hk::Client::ExtractClientID(player);
+		if (client == UINT_MAX)
+			return cpp::fail(Error::PlayerNotLoggedIn);
+
+		int playerRep;
+		pub::Player::GetRep(client, playerRep);
+
+		// pub::Reputation::GetAffiliation does the same for NPCs, but never returns a faction for players.
+		uint affiliation;
+		TString<16> nickname;
+		if (Reputation::Vibe::GetAffiliation(playerRep, affiliation, false) != 0 || Reputation::get_nickname(nickname, affiliation) != 0)
+			return cpp::fail(Error::InvalidRepGroup);
+
+		return stows(nickname.data);
 	}
 
 	/// Get online time.

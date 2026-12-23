@@ -175,7 +175,7 @@ namespace Plugins::MiscCommands
 			return;
 		}
 
-		auto repGroupNick = Hk::Ini::GetFromPlayerFile(client, L"rep_group");
+		auto repGroupNick = Hk::Player::GetAffiliation(client);
 		if (repGroupNick.has_error())
 		{
 			PrintUserCmdText(client, Hk::Err::ErrGetText(repGroupNick.error()));

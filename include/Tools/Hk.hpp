@@ -236,6 +236,7 @@ namespace Hk
 		DLL cpp::result<void, Error> NewCharacter(CAccount* acc, std::wstring& character);
 		DLL cpp::result<int, Error> GetOnlineTime(const std::variant<uint, std::wstring>& player);
 		DLL cpp::result<int, Error> GetRank(const std::variant<uint, std::wstring>& player);
+		DLL cpp::result<std::wstring, Error> GetAffiliation(const std::variant<uint, std::wstring>& player);
 		DLL cpp::result<const uint, Error> GetShipValue(const std::variant<uint, std::wstring>& player);
 		DLL void RelocateClient(ClientId client, Vector vDestination, const Matrix& mOrientation);
 		DLL void SaveChar(ClientId client);
@@ -268,7 +269,6 @@ namespace Hk
 
 	namespace Ini
 	{
-		DLL cpp::result<std::wstring, Error> GetFromPlayerFile(const std::variant<uint, std::wstring>& player, const std::wstring& wscKey);
 		DLL cpp::result<void, Error> WriteToPlayerFile(
 		    const std::variant<uint, std::wstring>& player, const std::wstring& wscKey, const std::wstring& wscValue);
 

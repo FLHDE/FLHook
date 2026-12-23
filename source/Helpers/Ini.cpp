@@ -183,36 +183,6 @@ namespace Hk::Ini
 		patched = false;
 	}
 
-	cpp::result<std::wstring, Error> GetFromPlayerFile(const std::variant<uint, std::wstring>& player, const std::wstring& wscKey)
-	{
-		std::wstring ret;
-		const auto client = Hk::Client::ExtractClientID(player);
-		const auto acc = Hk::Client::GetAccountByClientID(client);
-		auto dir = Hk::Client::GetAccountDirName(acc);
-
-		auto file = Hk::Client::GetCharFileName(player);
-		if (file.has_error())
-		{
-			return cpp::fail(file.error());
-		}
-
-		if (const std::string scCharFile = CoreGlobals::c()->accPath + wstos(dir) + "\\" + wstos(file.value()) + ".fl"; Hk::Client::IsEncoded(scCharFile))
-		{
-			const std::string scCharFileNew = scCharFile + ".ini";
-			if (!FlcDecodeFile(scCharFile.c_str(), scCharFileNew.c_str()))
-				return cpp::fail(Error::CouldNotDecodeCharFile);
-
-			ret = stows(IniGetS(scCharFileNew, "Player", wstos(wscKey), ""));
-			DeleteFile(scCharFileNew.c_str());
-		}
-		else
-		{
-			ret = stows(IniGetS(scCharFile, "Player", wstos(wscKey), ""));
-		}
-
-		return ret;
-	}
-
 	cpp::result<void, Error> WriteToPlayerFile(const std::variant<uint, std::wstring>& player, const std::wstring& wscKey, const std::wstring& wscValue)
 	{
 		const auto client = Hk::Client::ExtractClientID(player);
