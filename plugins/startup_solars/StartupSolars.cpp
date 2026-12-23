@@ -132,7 +132,7 @@ namespace Plugins::StartupSolars
 
 		// Validate our user defined config
 		int formationCount = 0;
-		for (auto solarFamily : global->config->solarFamilies)
+		for (auto& solarFamily : global->config->solarFamilies)
 		{
 			// Clamps spawnChance between 0 and 100
 			solarFamily.spawnChance = std::clamp(solarFamily.spawnChance, 0, 100);
@@ -151,7 +151,7 @@ namespace Plugins::StartupSolars
 	// We have to spawn here since the Startup/LoadSettings hooks are too early
 	void Login([[maybe_unused]] struct SLoginInfo const& loginInfo, [[maybe_unused]] const uint& client)
 	{
-		if (!global->firstRun)
+		if (!global->pluginActive || !global->firstRun)
 		{
 			return;
 		}
@@ -160,7 +160,7 @@ namespace Plugins::StartupSolars
 		{
 			if (Hk::Math::RandomInt(1, 100) <= family.spawnChance)
 			{
-				for (int i = 0; i < family.spawnQuantity; i++)
+				for (int i = 0; i < family.spawnQuantity && !family.spawnLocations.empty() && !family.solarFormations.empty(); i++)
 				{
 					auto spawnPosition = SelectSpawnLocation(family);
 					const auto& solarFormation = SelectSolarFormation(family);
