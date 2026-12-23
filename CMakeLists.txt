@@ -39,7 +39,8 @@ set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 # These replace CMake's own defaults, which also turn off assert() by defining NDEBUG.
 set(CMAKE_CXX_FLAGS_RELEASE "/O2")
 set(CMAKE_CXX_FLAGS_RELEASEWITHDEBUG "/Od")
-set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT ProgramDatabase)
+# Debug information goes into the object files first, so that targets can share a precompiled header. The linker still creates one .pdb for each DLL.
+set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT Embedded)
 
 # 5222: attributes that MSVC does not know. 4251: a class for plugins has members that are not exported. That only matters if plugins are built with
 # another compiler or other settings than FLHook.
@@ -149,6 +150,7 @@ set_target_properties(FLHook PROPERTIES VERIFY_INTERFACE_HEADER_SETS ON)
 target_include_directories(FLHook SYSTEM PUBLIC external "${REFL_CPP_INCLUDE_DIRS}")
 target_include_directories(FLHook PUBLIC include PRIVATE source)
 target_compile_definitions(FLHook PUBLIC SERVER NOMINMAX _CRT_SECURE_NO_WARNINGS _WINSOCK_DEPRECATED_NO_WARNINGS PRIVATE FLHOOK)
+target_precompile_headers(FLHook PRIVATE source/Global.hpp)
 target_link_directories(FLHook PUBLIC lib)
 target_link_libraries(FLHook
 	PUBLIC
@@ -208,11 +210,20 @@ foreach(plugin IN LISTS plugins ITEMS _plugin_template)
 	file(GLOB sources CONFIGURE_DEPENDS plugins/${plugin}/*.cpp plugins/${plugin}/*.h plugins/${plugin}/*.hpp)
 	add_library(${plugin} MODULE ${sources})
 	target_link_libraries(${plugin} PRIVATE FLHook)
-	set_target_properties(${plugin} PROPERTIES FOLDER Plugins)
+	set_target_properties(${plugin} PROPERTIES FOLDER Plugins DEFINE_SYMBOL "")
 endforeach()
 
 # Without /EHa catch (...) does not catch the crashes that this plugin is there for.
 target_compile_options(crash_catcher PRIVATE /EHa)
+
+# FLHook.hpp takes most of the time that a plugin needs to compile. It is compiled once, together with the template, and all plugins use the result.
+# That only works with the same settings, so crash_catcher compiles it itself.
+target_precompile_headers(_plugin_template PRIVATE include/FLHook.hpp)
+foreach(plugin IN LISTS plugins)
+	if(NOT plugin STREQUAL "crash_catcher")
+		target_precompile_headers(${plugin} REUSE_FROM _plugin_template)
+	endif()
+endforeach()
 
 foreach(plugin IN LISTS plugins)
 	set_target_properties(${plugin} PROPERTIES
