@@ -137,26 +137,7 @@ namespace Plugins::Arena
 		//	return;
 
 		// No plugin handled it, do it ourselves.
-		SystemId system = Hk::Player::GetSystem(client).value();
-		const Universe::IBase* base = Universe::get_base(targetBase);
-
 		Hk::Player::Beam(client, targetBase);
-		// if not in the same system, emulate F1 charload
-		if (base->systemId != system)
-		{
-			Server.BaseEnter(targetBase, client);
-			Server.BaseExit(targetBase, client);
-			std::wstring wscCharFileName;
-			const auto charFileName = Hk::Client::GetCharFileName(client);
-
-			if (charFileName.has_error())
-				return;
-
-			auto fileName = charFileName.value() + L".fl";
-			CHARACTER_ID cId;
-			strcpy_s(cId.szCharFilename, wstos(wscCharFileName.substr(0, 14)).c_str());
-			Server.CharacterSelect(cId, client);
-		}
 	}
 
 	/** @ingroup Arena
