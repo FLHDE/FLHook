@@ -45,6 +45,8 @@ namespace Plugins::CargoDrop
 	void LoadSettings()
 	{
 		auto config = Serializer::JsonToObject<Config>();
+		global->playerOnDeathCargo.clear();
+		global->noLootItemsIds.clear();
 		for (const auto& cargo : config.playerOnDeathCargo)
 		{
 			global->playerOnDeathCargo.push_back(CreateID(cargo.c_str()));
