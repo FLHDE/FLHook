@@ -444,13 +444,13 @@ class Serializer
 	static void KeepUnreadableFile(const std::string& fileName, const std::string& problem)
 	{
 		const std::string copy = fileName + ".invalid";
-		std::error_code ec;
-		std::filesystem::copy_file(fileName, copy, std::filesystem::copy_options::overwrite_existing, ec);
+		// Not std::filesystem::copy_file, which needs a function that older versions of Wine don't have
+		const bool copied = CopyFileA(fileName.c_str(), copy.c_str(), FALSE);
 
 		const std::string message = std::format("Unable to load {}: {}. Some or all of its settings are at their defaults. {}",
 		    fileName,
 		    problem,
-		    ec ? std::format("The file could not be copied to {} ({}).", copy, ec.message()) : std::format("The file has been copied to {}.", copy));
+		    copied ? std::format("The file has been copied to {}.", copy) : std::format("The file could not be copied to {}.", copy));
 		Console::ConErr(message);
 		AddLog(LogType::Normal, LogLevel::Err, message);
 	}
