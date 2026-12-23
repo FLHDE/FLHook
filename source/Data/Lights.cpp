@@ -1,5 +1,69 @@
 #include "Global.hpp"
 
+// The values of a light in the files of the game
+constexpr std::pair<const char*, float Light::*> NUMBERS[] = {
+    {"bulb_size", &Light::bulbSize}, {"glow_size", &Light::glowSize}, {"avg_delay", &Light::delay}, {"intensity", &Light::intensity}};
+constexpr std::pair<const char*, Vector Light::*> COLORS[] = {{"color", &Light::color}, {"min_color", &Light::minColor}, {"glow_color", &Light::glowColor}};
+constexpr std::pair<const char*, bool Light::*> SWITCHES[] = {{"always_on", &Light::alwaysOn}, {"docking_light", &Light::dockingLight}};
+
+static void ReadValue(INI_Reader& ini, Light& light)
+{
+	for (const auto& [name, member] : NUMBERS)
+		if (ini.is_value(name))
+			light.*member = ini.get_value_float(0);
+
+	for (const auto& [name, member] : COLORS)
+		if (ini.is_value(name))
+			light.*member = ini.get_vector();
+
+	for (const auto& [name, member] : SWITCHES)
+		if (ini.is_value(name))
+			light.*member = ini.get_value_bool(0);
+
+	if (ini.is_value("nickname"))
+	{
+		light.nickname = ini.get_value_string();
+		light.archId = CreateID(light.nickname.c_str());
+	}
+	else if (ini.is_value("flare_cone"))
+	{
+		light.flareConeMin = ini.get_value_float(0);
+		light.flareConeMax = ini.get_value_float(1);
+	}
+	else if (ini.is_value("lightsource_cone"))
+	{
+		light.lightSourceCone = ini.get_value_int(0);
+	}
+	else if (ini.is_value("blink_duration"))
+	{
+		light.blinks = true;
+		light.blinkDuration = ini.get_value_float(0);
+	}
+}
+
+static Light ReadLight(INI_Reader& ini, const std::map<EquipId, Light>& lights)
+{
+	Light light;
+	while (ini.read_value())
+	{
+		if (!ini.is_value("inherit"))
+		{
+			ReadValue(ini, light);
+			continue;
+		}
+
+		// Take over everything from the other light except the name
+		if (const auto other = lights.find(CreateID(ini.get_value_string())); other != lights.end())
+		{
+			const auto [nickname, archId] = std::pair(light.nickname, light.archId);
+			light = other->second;
+			light.nickname = nickname;
+			light.archId = archId;
+		}
+	}
+	return light;
+}
+
 void DataManager::LoadLights()
 {
 	INI_Reader ini;
@@ -7,16 +71,13 @@ void DataManager::LoadLights()
 		return;
 
 	std::vector<std::string> equipmentFiles;
-	
+
 	ini.find_header("Data");
 	while (ini.read_value())
 	{
 		if (ini.is_value("equipment"))
-		{
 			equipmentFiles.emplace_back(ini.get_value_string());
-		}
 	}
-
 	ini.close();
 
 	for (const auto& file : equipmentFiles)
@@ -29,91 +90,10 @@ void DataManager::LoadLights()
 			if (!ini.is_header("Light"))
 				continue;
 
-			Light light;
-
-			while (ini.read_value())
-			{
-				if (ini.is_value("nickname"))
-				{
-					light.nickname = ini.get_value_string();
-					light.archId = CreateID(light.nickname.c_str());
-				}
-				else if (ini.is_value("inherit"))
-				{
-					const auto inherited = lights.find(CreateID(ini.get_value_string()));
-					if (inherited == lights.end())
-						continue;
-
-					light.alwaysOn = inherited->second.alwaysOn;
-					light.bulbSize = inherited->second.bulbSize;
-					light.glowSize = inherited->second.glowSize;
-					light.intensity = inherited->second.intensity;
-					light.glowColor = inherited->second.glowColor;
-					light.color = inherited->second.color;
-					light.minColor = inherited->second.minColor;
-					light.dockingLight = inherited->second.dockingLight;
-					light.flareConeMin = inherited->second.flareConeMin;
-					light.flareConeMax = inherited->second.flareConeMax;
-					light.lightSourceCone = inherited->second.lightSourceCone;
-					light.blinks = inherited->second.blinks;
-					light.delay = inherited->second.delay;
-					light.blinkDuration = inherited->second.blinkDuration;
-				}
-				else if (ini.is_value("bulb_size"))
-				{
-					light.bulbSize = ini.get_value_float(0);
-				}
-				else if (ini.is_value("glow_size"))
-				{
-					light.glowSize = ini.get_value_float(0);
-				}
-				else if (ini.is_value("flare_cone"))
-				{
-					light.flareConeMin = ini.get_value_float(0);
-					light.flareConeMax = ini.get_value_float(1);
-				}
-				else if (ini.is_value("blink_duration"))
-				{
-					light.blinks = true;
-					light.blinkDuration = ini.get_value_float(0);
-				}
-				else if (ini.is_value("avg_delay"))
-				{
-					light.delay = ini.get_value_float(0);
-				}
-				else if (ini.is_value("color"))
-				{
-					light.color = ini.get_vector();
-				}
-				else if (ini.is_value("min_color"))
-				{
-					light.minColor = ini.get_vector();
-				}
-				else if (ini.is_value("glow_color"))
-				{
-					light.glowColor = ini.get_vector();
-				}
-				else if (ini.is_value("intensity"))
-				{
-					light.intensity = ini.get_value_float(0);
-				}
-				else if (ini.is_value("lightsource_cone"))
-				{
-					light.lightSourceCone = ini.get_value_int(0);
-				}
-				else if (ini.is_value("always_on"))
-				{
-					light.alwaysOn = ini.get_value_bool(0);
-				}
-				else if (ini.is_value("docking_light"))
-				{
-					light.dockingLight = ini.get_value_bool(0);
-				}
-			}
-
-			if (!light.nickname.empty())
-				lights[light.archId] = std::move(light);
+			if (const auto light = ReadLight(ini, lights); !light.nickname.empty())
+				lights[light.archId] = light;
 		}
+		ini.close();
 	}
 
 	Console::ConInfo(std::format("Loaded {} Lights.", lights.size()));
