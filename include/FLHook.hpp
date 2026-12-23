@@ -652,7 +652,6 @@ struct DLL CoreGlobals : Singleton<CoreGlobals>
 	uint damageToClientId = 0;
 	uint damageToSpaceId = 0;
 
-	bool messagePrivate = false;
 	bool messageSystem = false;
 	bool messageUniverse = false;
 

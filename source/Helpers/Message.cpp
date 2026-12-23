@@ -54,11 +54,13 @@ namespace Hk::Message
 
 		// for all players in system...
 
+		CoreGlobals::i()->messageSystem = true;
 		for (auto player : Hk::Client::getAllPlayersInSystem(systemId))
 		{
 			const CHAT_ID ciClient = {player};
 			IServerImplHook::SubmitChat(ci, ret, buffer, ciClient, -1);
 		}
+		CoreGlobals::i()->messageSystem = false;
 
 		return {};
 	}
@@ -76,7 +78,9 @@ namespace Hk::Message
 		if (const auto err = FMsgEncodeXML(xml, szBuf, sizeof(szBuf), iRet); err.has_error())
 			return cpp::fail(err.error());
 
+		CoreGlobals::i()->messageUniverse = true;
 		IServerImplHook::SubmitChat(ci, iRet, szBuf, ciClient, -1);
+		CoreGlobals::i()->messageUniverse = false;
 		return {};
 	}
 

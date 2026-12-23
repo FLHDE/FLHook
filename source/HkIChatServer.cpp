@@ -22,32 +22,18 @@ void __stdcall SendChat(ClientId client, ClientId clientTo, uint size, void* rdl
 				return;
 
 			const std::wstring traDataFormat = Hk::Message::GetChatFormat(client);
-			std::wstring traDataColor;
-			std::wstring traDataSenderColor = L"FFFFFF";
-			if (CoreGlobals::c()->messagePrivate)
-			{
-				traDataColor = L"19BD3A"; // pm chat color
-			}
-			else if (CoreGlobals::c()->messageSystem)
-			{
-				traDataSenderColor = L"00FF00";
-				traDataColor = L"E6C684"; // system chat color
-			}
-			else if (CoreGlobals::c()->messageUniverse)
-			{
-				traDataSenderColor = L"00FF00";
-				traDataColor = L"FFFFFF"; // universe chat color
-			}
-			else if (clientTo == 0x10000 || clientTo == 0)
+			const bool toSystem = CoreGlobals::c()->messageSystem; // an admin wrote to a system
+			const std::wstring traDataSenderColor = toSystem || CoreGlobals::c()->messageUniverse ? L"00FF00" : L"FFFFFF";
+
+			std::wstring traDataColor = L"19BD3A"; // pm chat color
+			if (clientTo == 0x10000 || clientTo == 0)
 				traDataColor = L"FFFFFF"; // universe chat color, also for the console
 			else if (clientTo == 0x10003)
 				traDataColor = L"FF7BFF"; // group chat
 			else if (clientTo == 0x10002)
 				traDataColor = L"FF8F40"; // local chat color
-			else if (clientTo & 0x10000)
+			else if (isSpecialChat || toSystem)
 				traDataColor = L"E6C684"; // system chat color
-			else
-				traDataColor = L"19BD3A"; // pm chat color
 
 			std::wstringstream wos;
 			wos << L"<TRA data=\"0x" << traDataSenderColor + traDataFormat << L"\" mask=\"-1\"/><TEXT>"
