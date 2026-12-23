@@ -41,23 +41,7 @@ namespace Plugins::ConnectionMonitor
 	 */
 	void ClearConData(ClientId client)
 	{
-		auto con = global->connections[client];
-		con.averageLoss = 0;
-		con.averagePing = 0;
-		con.lastLoss = 0;
-		con.lastPacketsDropped = 0;
-		con.lastPacketsReceived = 0;
-		con.lastPacketsSent = 0;
-		con.pingFluctuation = 0;
-		con.lossList.clear();
-		con.pingList.clear();
-		con.objUpdateIntervalsList.clear();
-		con.lags = 0;
-		con.lastObjUpdate = 0;
-		con.lastObjTimestamp = 0;
-
-		con.exception = false;
-		con.exceptionReason = "";
+		global->connections[client] = {};
 	}
 
 	/** @ingroup ConnectionMonitor
