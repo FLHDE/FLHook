@@ -636,9 +636,9 @@ namespace Plugins::Rename
 			return;
 		}
 
-		// Check the move char code.
+		// Check the move char code. Without one, the owner has not allowed anyone to move the character.
 		std::wstring code = Trim(GetParam(param, L' ', 1));
-		if (std::wstring targetCode = IniGetWS(scFile, "Settings", "Code", L""); targetCode != code)
+		if (std::wstring targetCode = IniGetWS(scFile, "Settings", "Code", L""); targetCode.empty() || targetCode != code)
 		{
 			PrintUserCmdText(client, L"ERR Move character access denied");
 			return;
