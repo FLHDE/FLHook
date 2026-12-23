@@ -9,10 +9,11 @@ This is the Freelancer: HD Edition fork of FLHook. The original project is no lo
 
 For the purpose of this readme, your Freelancer root installation folder (e.g. by default `C:\Program Files (x86)\Microsoft Games\Freelancer`) will be referred to as `.`.
 
-1. Copy all files from `dist\$Configuration` to your `.\EXE` directory. You may selectively remove some of the default plugins as desired.
-2. Edit `.\EXE\dacomsrv.ini` and append `FLHook.dll` to the `[Libraries]` section.
-3. Launch `FLServer.exe`, this should generate a fresh `FLHook.json` file.
-4. Edit this file as needed and relaunch `FLServer.exe`.
+1. Install the latest [Visual C++ Redistributable](https://aka.ms/vc14/vc_redist.x86.exe) for x86 on the server. It needs at least Windows 10 or Windows Server 2016.
+2. Copy all files from `dist\$Configuration` to your `.\EXE` directory. You may selectively remove some of the default plugins as desired.
+3. Edit `.\EXE\dacomsrv.ini` and append `FLHook.dll` to the `[Libraries]` section.
+4. Launch `FLServer.exe`, this should generate a fresh `FLHook.json` file.
+5. Edit this file as needed and relaunch `FLServer.exe`.
 
 ## Plugin Installation
 
@@ -29,11 +30,11 @@ User commands may be entered in game by every player in chat and can be enabled 
 
 ## Compiling
 
-FLHook is built with CMake and Visual Studio 2022 or later. The finished build ends up in `dist`, everything else that the build creates is in `build`.
+FLHook is built with CMake and Visual Studio 2026. The finished build ends up in `dist`, everything else that the build creates is in `build`.
 
 ### Compiling Instructions
 
-1. Install Visual Studio with the `Desktop development with C++` workload and these components: `MSVC v143 - VS 2022 C++ x64/x86 build tools`, `C++ CMake tools for Windows`, `vcpkg package manager` and a Windows SDK.
+1. Install Visual Studio with the `Desktop development with C++` workload and these components: `MSVC Build Tools for x64/x86 (Latest)`, `C++ CMake tools for Windows`, `vcpkg package manager` and a Windows SDK.
 2. Clone this repository (`git clone https://github.com/FLHDE/FLHook.git`)
 3. Open `Developer PowerShell for VS` from the start menu, go to the folder of the repository, and run:
 

@@ -6,7 +6,7 @@
             "displayName": "FLHook",
             "binaryDir": "${sourceDir}/build",
             "architecture": "Win32",
-            "toolset": "v143,host=x64"
+            "toolset": "v145,host=x64"
         }
     ],
     "buildPresets": [
