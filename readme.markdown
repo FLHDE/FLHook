@@ -4,9 +4,6 @@
 
 This is the Freelancer: HD Edition fork of FLHook. The original project is no longer maintained.
 
-This fork is maintained for small bug fixes and improvements only. Larger feature work and rewrites
-are out of scope.
-
 ## Installation
 **N.B. FLHOOK ONLY WORKS WITH THE 1.1 PATCH INSTALLED. USING IT WITH 1.0 WILL CRASH FLSERVER!**
 
