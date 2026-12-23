@@ -38,22 +38,18 @@ namespace Plugins::BountyHunt
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
 	/** @ingroup BountyHunt
-	 * @brief Removed an active bounty hunt
+	 * @brief Pays the credits of a bounty to a character. If this fails, the bounty has to stay, so that the credits aren't lost.
 	 */
-	void RemoveBountyHunt(const BountyHunt& bounty)
+	bool PayBounty(const BountyHunt& bounty, const std::wstring& character)
 	{
-		auto it = global->bountyHunt.begin();
-		while (it != global->bountyHunt.end())
+		const auto cashError = Hk::Player::AddCash(character, bounty.cash);
+		if (cashError.has_error())
 		{
-			if (it->targetId == bounty.targetId && it->initiatorId == bounty.initiatorId)
-			{
-				it = global->bountyHunt.erase(it);
-			}
-			else
-			{
-				++it;
-			}
+			Console::ConWarn(
+			    std::format("Unable to pay a bounty of {} credits to {}: {}", bounty.cash, wstos(character), wstos(Hk::Err::ErrGetText(cashError.error()))));
+			return false;
 		}
+		return true;
 	}
 
 	/** @ingroup BountyHunt
@@ -182,65 +178,40 @@ namespace Plugins::BountyHunt
 	 */
 	void BhTimeOutCheck()
 	{
-		auto bounty = global->bountyHunt.begin();
+		std::erase_if(global->bountyHunt, [now = Hk::Time::GetUnixMiliseconds()](const BountyHunt& bounty) {
+			if (bounty.end >= now || !PayBounty(bounty, bounty.target))
+				return false;
 
-		while (bounty != global->bountyHunt.end())
-		{
-			if (bounty->end < Hk::Time::GetUnixMiliseconds())
-			{
-				if (const auto cashError = Hk::Player::AddCash(bounty->target, bounty->cash); cashError.has_error())
-				{
-					Console::ConWarn(wstos(Hk::Err::ErrGetText(cashError.error())));
-					return;
-				}
-
-				Hk::Message::MsgU(bounty->target + L" was not hunted down and earned " + std::to_wstring(bounty->cash) + L" credits.");
-				bounty = global->bountyHunt.erase(bounty);
-			}
-			else
-			{
-				++bounty;
-			}
-		}
+			Hk::Message::MsgU(bounty.target + L" was not hunted down and earned " + std::to_wstring(bounty.cash) + L" credits.");
+			return true;
+		});
 	}
 
 	/** @ingroup BountyHunt
 	 * @brief Processes a ship death to see if it was part of a bounty.
 	 */
-	void BillCheck(ClientId& client, ClientId& killer)
+	void BillCheck(ClientId client, ClientId killer)
 	{
-		for (auto& bounty : global->bountyHunt)
-		{
-			if (bounty.targetId == client)
-			{
-				if (killer == 0 || client == killer)
-				{
-					Hk::Message::MsgU(L"The hunt for " + bounty.target + L" still goes on.");
-					continue;
-				}
+		std::erase_if(global->bountyHunt, [client, killer](const BountyHunt& bounty) {
+			if (bounty.targetId != client)
+				return false;
 
-				if (std::wstring winnerCharacterName = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(killer)); !winnerCharacterName.empty())
-				{
-					if (const auto cashError = Hk::Player::AddCash(winnerCharacterName, bounty.cash); cashError.has_error())
-					{
-						Console::ConWarn(wstos(Hk::Err::ErrGetText(cashError.error())));
-						return;
-					}
-					Hk::Message::MsgU(winnerCharacterName + L" has killed " + bounty.target + L" and earned " + std::to_wstring(bounty.cash) + L" credits.");
-				}
-				else
-				{
-					if (const auto cashError = Hk::Player::AddCash(bounty.initiator, bounty.cash); cashError.has_error())
-					{
-						Console::ConWarn(wstos(Hk::Err::ErrGetText(cashError.error())));
-						return;
-					}
-				}
-				RemoveBountyHunt(bounty);
-				BillCheck(killer, killer);
-				break;
+			if (killer == 0 || client == killer)
+			{
+				Hk::Message::MsgU(L"The hunt for " + bounty.target + L" still goes on.");
+				return false;
 			}
-		}
+
+			const auto* winner = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(killer));
+			if (!winner)
+				return PayBounty(bounty, bounty.initiator);
+
+			if (!PayBounty(bounty, winner))
+				return false;
+
+			Hk::Message::MsgU(winner + (L" has killed " + bounty.target) + L" and earned " + std::to_wstring(bounty.cash) + L" credits.");
+			return true;
+		});
 	}
 
 	// Timer Hook
@@ -257,22 +228,15 @@ namespace Plugins::BountyHunt
 		}
 	}
 
-	void checkIfPlayerFled(ClientId& client)
+	void checkIfPlayerFled(ClientId client)
 	{
-		for (auto& it : global->bountyHunt)
-		{
-			if (it.targetId == client)
-			{
-				if (const auto cashError = Hk::Player::AddCash(it.initiator, it.cash); cashError.has_error())
-				{
-					Console::ConWarn(wstos(Hk::Err::ErrGetText(cashError.error())));
-					return;
-				}
-				Hk::Message::MsgU(L"The coward " + it.target + L" has fled. " + it.initiator + L" has been refunded.");
-				RemoveBountyHunt(it);
-				return;
-			}
-		}
+		std::erase_if(global->bountyHunt, [client](const BountyHunt& bounty) {
+			if (bounty.targetId != client || !PayBounty(bounty, bounty.initiator))
+				return false;
+
+			Hk::Message::MsgU(L"The coward " + bounty.target + L" has fled. " + bounty.initiator + L" has been refunded.");
+			return true;
+		});
 	}
 
 	/** @ingroup BountyHunt
