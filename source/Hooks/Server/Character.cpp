@@ -49,14 +49,14 @@ namespace IServerImplHook
 		CallPluginsAfter(HookedCall::IServerImpl__CharacterInfoReq, client, _genArg1);
 	}
 
-	std::wstring g_CharBefore;
+	static std::wstring g_CharBefore;
 
 	static bool CharacterSelect__Inner(const CHARACTER_ID& cid, ClientId client)
 	{
 		try
 		{
 			const wchar_t* charName = ToWChar(Players.GetActiveCharacterName(client));
-			g_CharBefore = charName ? ToWChar(Players.GetActiveCharacterName(client)) : L"";
+			g_CharBefore = charName ? charName : L"";
 			ClientInfo[client].iLastExitedBaseId = 0;
 			ClientInfo[client].iTradePartner = 0;
 			ClientInfo[client].iGroupId = Players.GetGroupID(client);
@@ -72,64 +72,67 @@ namespace IServerImplHook
 		return true;
 	}
 
-	static void CharacterSelect__InnerAfter(unsigned int client)
+	/// Bans the player if there is less than nothing of something in the cargo hold. Returns false if the player may not play.
+	static bool CheckCargo(ClientId client, const std::wstring& charName)
+	{
+		int freeSpace = 0;
+		const auto cargoList = Hk::Player::EnumCargo(client, freeSpace);
+		if (cargoList.has_error())
+		{
+			Hk::Player::Kick(client);
+			return false;
+		}
+
+		if (std::ranges::none_of(cargoList.value(), [](const CARGO_INFO& cargo) { return cargo.iCount < 0; }))
+			return true;
+
+		AddCheaterLog(charName, "Negative good-count, likely to have cheated in the past");
+		Hk::Message::MsgU(std::format(L"Possible cheating detected ({})", charName));
+		Hk::Player::Ban(client, true);
+		Hk::Player::Kick(client);
+		return false;
+	}
+
+	/// Gives the player a random name for the radio, e.g. "Navy Lambda 1-6".
+	static void ChooseFormation(ClientId client)
+	{
+		// Numbers are between 1-20 (inclusive)
+		// Formations are between 1-29 (inclusive)
+		auto& info = ClientInfo[client];
+		info.formationNumber1 = Hk::Math::RandomInt(1, 20);
+		info.formationNumber2 = Hk::Math::RandomInt(1, 20);
+		if (const auto& formations = FLHookConfig::c()->callsign.allowedFormations; !formations.empty())
+			info.formationTag = formations[Hk::Math::RandomInt(0, formations.size() - 1)];
+	}
+
+	static void CharacterSelect__InnerAfter(ClientId client)
 	{
 		TRY_HOOK
 		{
-			std::wstring charName = ToWChar(Players.GetActiveCharacterName(client));
+			const std::wstring charName = ToWChar(Players.GetActiveCharacterName(client));
+			if (g_CharBefore == charName)
+				return;
 
-			if (g_CharBefore.compare(charName) != 0)
-			{
-				CallPluginsAfter(HookedCall::FLHook__LoadCharacterSettings, client);
+			CallPluginsAfter(HookedCall::FLHook__LoadCharacterSettings, client);
 
-				if (FLHookConfig::i()->userCommands.userCmdHelp)
-					PrintUserCmdText(client,
-					    L"To get a list of available commands, type "
-					    L"\"/help\" in chat.");
+			if (FLHookConfig::i()->userCommands.userCmdHelp)
+				PrintUserCmdText(client, L"To get a list of available commands, type \"/help\" in chat.");
 
-				int iHold = 0;
-				auto lstCargo = Hk::Player::EnumCargo(client, iHold);
-				if (lstCargo.has_error())
-				{
-					Hk::Player::Kick(client);
-					return;
-				}
-				for (const auto& cargo : lstCargo.value())
-				{
-					if (cargo.iCount < 0)
-					{
-						AddCheaterLog(charName, "Negative good-count, likely to have cheated in the past");
+			if (!CheckCargo(client, charName))
+				return;
 
-						Hk::Message::MsgU(std::format(L"Possible cheating detected ({})", charName));
-						Hk::Player::Ban(client, true);
-						Hk::Player::Kick(client);
-						return;
-					}
-				}
+			// The server has just taken the player out of the group. This fails if there was no group or nobody is left in it.
+			if (FLHookConfig::i()->general.persistGroup)
+				Hk::Player::AddToGroup(client, ClientInfo[client].iGroupId);
 
-				// The server has just taken the player out of the group. This fails if there was no group or nobody is left in it.
-				if (FLHookConfig::i()->general.persistGroup)
-					Hk::Player::AddToGroup(client, ClientInfo[client].iGroupId);
+			// event
+			const std::wstring dir = Hk::Client::GetAccountDirName(Players.FindAccountFromClientID(client));
+			auto pi = Hk::Admin::GetPlayerInfo(client, false);
+			ProcessEvent(std::format(L"login char={} accountdirname={} id={} ip={}", charName, dir, client, pi.value().wscIP));
 
-				// event
-				CAccount* acc = Players.FindAccountFromClientID(client);
-				std::wstring dir = Hk::Client::GetAccountDirName(acc);
-				auto pi = Hk::Admin::GetPlayerInfo(client, false);
-				ProcessEvent(std::format(L"login char={} accountdirname={} id={} ip={}", charName, dir, client, pi.value().wscIP));
+			MailManager::i()->SendMailNotification(client);
 
-				MailManager::i()->SendMailNotification(client);
-
-				// Assign their random formation id.
-				// Numbers are between 0-20 (inclusive)
-				// Formations are between 1-29 (inclusive)
-				const auto& formations = FLHookConfig::c()->callsign.allowedFormations;
-				auto& ci = ClientInfo[client];
-
-				ci.formationNumber1 = Hk::Math::RandomInt(1, 20);
-				ci.formationNumber2 = Hk::Math::RandomInt(1, 20);
-				if (!formations.empty())
-					ci.formationTag = formations[Hk::Math::RandomInt(0, formations.size() - 1)];
-			}
+			ChooseFormation(client);
 		}
 		CATCH_HOOK({})
 	}

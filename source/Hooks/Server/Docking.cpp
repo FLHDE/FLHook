@@ -15,10 +15,6 @@ namespace IServerImplHook
 		pending.erase(entry);
 	}
 
-	static void BaseEnter__Inner(uint baseId, ClientId client)
-	{
-	}
-
 	static void BaseEnter__InnerAfter(uint baseId, ClientId client)
 	{
 		TRY_HOOK
@@ -56,7 +52,6 @@ namespace IServerImplHook
 		LOG_CALL(baseId, client);
 		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__BaseEnter, baseId, client);
 		CHECK_FOR_DISCONNECT;
-		BaseEnter__Inner(baseId, client);
 		if (!skip)
 			CALL_SERVER(Server.BaseEnter(baseId, client));
 		BaseEnter__InnerAfter(baseId, client);
