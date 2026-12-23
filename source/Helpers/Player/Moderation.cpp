@@ -48,7 +48,7 @@ namespace Hk::Player
 
 	void DelayedKick(ClientId client, uint secs)
 	{
-		mstime kick_time = Hk::Time::GetUnixMiliseconds() + (secs * 1000);
+		mstime kick_time = Hk::Time::GetUnixMiliseconds() + (secs * 1000ull);
 		if (!ClientInfo[client].tmKickTime || ClientInfo[client].tmKickTime > kick_time)
 			ClientInfo[client].tmKickTime = kick_time;
 	}

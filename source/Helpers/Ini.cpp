@@ -144,7 +144,6 @@ namespace Hk::Ini
 			{
 				if (ini.is_header("flhook"))
 				{
-					std::wstring tag;
 					while (ini.read_value())
 					{
 						clients[client].lines[stows(ini.get_name_ptr())] = stows(ini.get_value_string());

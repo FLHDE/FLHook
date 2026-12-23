@@ -92,13 +92,8 @@ void WriteMiniDump(SEHException* ex)
 	}
 }
 
-	#include "ExceptionInfo.h"
-	#include "dbghelp.h"
-
-	#include <Psapi.h>
 	#include <io.h>
 	#include <shlwapi.h>
-	#include <string.h>
 
 void AddExceptionInfoLog(SEHException* ex)
 {

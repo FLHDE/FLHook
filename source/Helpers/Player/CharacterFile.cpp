@@ -56,7 +56,7 @@ namespace Hk::Player
 		while ((iPos = wscData.find(L"\\n")) != -1)
 		{
 			std::wstring wscLine = wscData.substr(0, iPos);
-			ofs << wstos(wscLine) << std::endl;
+			ofs << wstos(wscLine) << '\n';
 			wscData.erase(0, iPos + 2);
 		}
 

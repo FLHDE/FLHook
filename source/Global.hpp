@@ -95,7 +95,6 @@ void Naked__ShipDestroyed();
 void Naked__GuidedHit();
 void Naked__AddDamageEntry();
 void Naked__NonGunWeaponHitsBase();
-void Naked__AddDamageEntry();
 void Naked__DamageHit();
 void Naked__DamageHit2();
 void Naked__DisconnectPacketSent();

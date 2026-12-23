@@ -20,7 +20,6 @@ bool LoadBaseMarket()
 		BaseInfo* biBase = 0;
 		for (auto& base : CoreGlobals::i()->allBases)
 		{
-			const char* szBN = base.scBasename.c_str();
 			if (!ToLower(base.scBasename).compare(ToLower(szBaseName)))
 			{
 				biBase = &base;

@@ -113,7 +113,6 @@ some_error:
 	std::list<PlayerInfo> GetPlayers()
 	{
 		std::list<PlayerInfo> lstRet;
-		std::wstring wscRet;
 
 		PlayerData* playerDb = nullptr;
 		while ((playerDb = Players.traverse_active(playerDb)))
@@ -206,9 +205,7 @@ some_error:
 
 	cpp::result<void, Error> ChangeNPCSpawn(bool bDisable)
 	{
-		if (CoreGlobals::c()->disableNpcs && bDisable)
-			return {};
-		else if (!CoreGlobals::c()->disableNpcs && !bDisable)
+		if (CoreGlobals::c()->disableNpcs == bDisable)
 			return {};
 
 		char szJump[1];

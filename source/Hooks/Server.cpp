@@ -81,7 +81,7 @@ namespace IServerImplHook
 			}
 		}
 
-		for (std::shared_ptr<PluginData> plugin : PluginManager::ir())
+		for (const auto& plugin : PluginManager::ir())
 		{
 			if (!plugin->timers)
 				continue;

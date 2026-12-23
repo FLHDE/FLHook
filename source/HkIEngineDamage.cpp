@@ -109,16 +109,15 @@ void __stdcall AddDamageEntry(
 			hitPts = 0;
 	}
 
-	if (!dmgList->is_inflictor_a_player()) // npcs always do damage
-		dmgList->add_damage_entry(subObjId, hitPts, fate);
-	else if (g_DmgTo)
+	bool allowDamage = true; // npcs always do damage
+	if (dmgList->is_inflictor_a_player() && g_DmgTo)
 	{
 		// lets see if player should do damage to other player
 		const auto dmgFrom = Hk::Client::GetClientIdByShip(dmgList->get_inflictor_id());
-		if (dmgFrom.has_value() && AllowPlayerDamage(dmgFrom.value(), g_DmgTo))
-			dmgList->add_damage_entry(subObjId, hitPts, fate);
+		allowDamage = dmgFrom.has_value() && AllowPlayerDamage(dmgFrom.value(), g_DmgTo);
 	}
-	else
+
+	if (allowDamage)
 		dmgList->add_damage_entry(subObjId, hitPts, fate);
 
 	TRY_HOOK
