@@ -282,7 +282,7 @@ cpp::result<int64, std::string> MailManager::GetUnreadMail(const std::variant<ui
 
 	try
 	{
-		SQLite::Statement count(db, "SELECT COUNT(*) FROM items WHERE characterName = ?;");
+		SQLite::Statement count(db, "SELECT COUNT(*) FROM items WHERE unread = TRUE AND characterName = ?;");
 		count.bind(1, characterName);
 
 		if (count.executeStep())
