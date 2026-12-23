@@ -189,7 +189,7 @@ void AddLog(LogType LogType, LogLevel lvl, const std::string& str)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void HandleCheater(ClientId client, bool bBan, std::string reason)
+void HandleCheater(ClientId client, bool bBan, const std::string& reason)
 {
 	AddCheaterLog(client, reason);
 
