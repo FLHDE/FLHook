@@ -1,0 +1,189 @@
+cmake_minimum_required(VERSION 3.25)
+
+# Release is what servers run. ReleaseWithDebug is the same without optimisation, which makes stepping through the code possible.
+set(CMAKE_CONFIGURATION_TYPES Release ReleaseWithDebug)
+
+# The libraries in vcpkg.json. vcpkg itself is found through VCPKG_ROOT, or else through "vcpkg integrate install".
+if(NOT DEFINED CMAKE_TOOLCHAIN_FILE)
+	set(vcpkg_root "$ENV{VCPKG_ROOT}")
+	if(NOT vcpkg_root AND EXISTS "$ENV{LOCALAPPDATA}/vcpkg/vcpkg.path.txt")
+		file(STRINGS "$ENV{LOCALAPPDATA}/vcpkg/vcpkg.path.txt" vcpkg_root LIMIT_COUNT 1)
+	endif()
+	cmake_path(SET CMAKE_TOOLCHAIN_FILE NORMALIZE "${vcpkg_root}/scripts/buildsystems/vcpkg.cmake")
+	if(NOT EXISTS "${CMAKE_TOOLCHAIN_FILE}")
+		message(FATAL_ERROR "Could not find vcpkg. Install it, then run \"vcpkg integrate install\" or set VCPKG_ROOT to its folder.")
+	endif()
+	set(CMAKE_TOOLCHAIN_FILE "${CMAKE_TOOLCHAIN_FILE}" CACHE FILEPATH "")
+endif()
+set(VCPKG_TARGET_TRIPLET x86-windows-static-md CACHE STRING "")
+set(VCPKG_APPLOCAL_DEPS OFF CACHE BOOL "")
+set(CMAKE_MAP_IMPORTED_CONFIG_RELEASEWITHDEBUG Release)
+
+project(FLHook LANGUAGES CXX)
+
+if(NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
+	message(FATAL_ERROR "Freelancer is a 32-bit program, so FLHook has to be built with the 32-bit MSVC compiler. Use \"cmake --preset default\".")
+endif()
+
+find_package(magic_enum CONFIG REQUIRED)
+find_package(nlohmann_json CONFIG REQUIRED)
+find_package(spdlog CONFIG REQUIRED)
+find_package(SQLiteCpp CONFIG REQUIRED)
+find_path(REFL_CPP_INCLUDE_DIRS refl.hpp REQUIRED)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+
+# These replace CMake's own defaults, which also turn off assert() by defining NDEBUG.
+set(CMAKE_CXX_FLAGS_RELEASE "/O2")
+set(CMAKE_CXX_FLAGS_RELEASEWITHDEBUG "/Od")
+set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT ProgramDatabase)
+
+add_compile_options(/W3 /permissive- /MP /wd5222)
+add_link_options(/DEBUG /INCREMENTAL:NO)
+
+set_property(GLOBAL PROPERTY USE_FOLDERS ON)
+set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT FLHook)
+
+# The dist folder has the same layout as the EXE folder of a server.
+set(dist "${CMAKE_SOURCE_DIR}/dist/$<CONFIG>")
+
+# Copies a DLL to the server that FLHOOK_COPY_PATH or FL_PATH points to, if any, after each build.
+function(copy_to_server target folder)
+	add_custom_command(TARGET ${target} POST_BUILD VERBATIM
+		COMMAND "${CMAKE_COMMAND}" "-DDLL=$<TARGET_FILE:${target}>" "-DPDB=$<TARGET_PDB_FILE:${target}>" "-DFOLDER=${folder}" -DCONFIG=$<CONFIG>
+			-P "${CMAKE_SOURCE_DIR}/cmake/CopyToServer.cmake")
+endfunction()
+
+# FLHook.dll
+
+file(GLOB_RECURSE headers CONFIGURE_DEPENDS include/*.h include/*.hpp source/*.h source/*.hpp)
+add_library(FLHook SHARED
+	${headers}
+	source/blowfish.cpp
+	source/CCmds.cpp
+	source/CConsole.cpp
+	source/CInGame.cpp
+	source/CSocket.cpp
+	source/Data/Lights.cpp
+	source/Debug.cpp
+	source/Exceptions.cpp
+	source/Features/Error.cpp
+	source/Features/Logging.cpp
+	source/Features/Mail.cpp
+	source/Features/PluginManager.cpp
+	source/Features/StartupCache.cpp
+	source/Features/TempBan.cpp
+	source/Features/Timers.cpp
+	source/Features/UserCommands.cpp
+	source/flcodec.cpp
+	source/FLHook.cpp
+	source/FLPacket.cpp
+	source/Helpers/Admin.cpp
+	source/Helpers/Client.cpp
+	source/Helpers/Ini.cpp
+	source/Helpers/Math.cpp
+	source/Helpers/Message.cpp
+	source/Helpers/PilotPersonalities.cpp
+	source/Helpers/Player.cpp
+	source/Helpers/Solar.cpp
+	source/Helpers/Time.cpp
+	source/Helpers/ZoneUtilities.cpp
+	source/HkClientServerInterface.cpp
+	source/HkDataBaseMarket.cpp
+	source/HkIChatServer.cpp
+	source/HkIEngine.cpp
+	source/HkIEngineDamage.cpp
+	source/HkIEngineDeath.cpp
+	source/HkIEngineDisconnect.cpp
+	source/HkInit.cpp
+	source/Hooks/SendComm.cpp
+	source/Memory/MemoryManager.cpp
+	source/Memory/SaveData.cpp
+	source/Settings.cpp
+	source/Tools.cpp
+	source/Tools/Console.cpp)
+source_group(TREE "${CMAKE_SOURCE_DIR}" FILES ${headers})
+
+target_include_directories(FLHook PUBLIC include "${REFL_CPP_INCLUDE_DIRS}" PRIVATE source)
+target_compile_definitions(FLHook PUBLIC SERVER NOMINMAX PRIVATE FLHOOK)
+target_link_directories(FLHook PUBLIC lib)
+target_link_libraries(FLHook
+	PUBLIC
+		FLCoreCommon FLCoreDACom FLCoreDALib FLCoreFLServerEXE FLCoreRemoteClient FLCoreServer
+		magic_enum::magic_enum nlohmann_json::nlohmann_json spdlog::spdlog SQLiteCpp
+	PRIVATE ws2_32 psapi dbghelp user32)
+
+# /EHa lets catch (...) also catch access violations, which FLHook relies on to survive crashes in FLServer.
+target_compile_options(FLHook PRIVATE /EHa /Oi $<$<CONFIG:Release>:/GL>)
+target_link_options(FLHook PRIVATE $<$<CONFIG:Release>:/LTCG> /OPT:REF /OPT:ICF /DYNAMICBASE:NO /NXCOMPAT:NO)
+set_target_properties(FLHook PROPERTIES
+	RUNTIME_OUTPUT_DIRECTORY "${dist}"
+	PDB_OUTPUT_DIRECTORY "${dist}")
+copy_to_server(FLHook .)
+
+# Plugins. Each folder in this list becomes plugins/<folder>.dll, made of all the .cpp files in it.
+
+set(plugins
+	advanced_startup_solars
+	afk
+	anti_jump_disconnect
+	arena
+	autobuy
+	bank
+	betting
+	bountyhunt
+	cargo_drop
+	condata
+	crash_catcher
+	daily_tasks
+	death_penalty
+	event
+	ip_ban
+	kill_tracker
+	light_control
+	loot_tables
+	mark
+	message
+	minecontrol
+	misc_commands
+	npc_control
+	npc_spin_protection
+	purchase_restrictions
+	rename
+	restarts
+	solar_control
+	sound_manager
+	stats
+	system_sensor
+	tax
+	wardrobe)
+
+# These are compiled too, so that they keep working, but they do not end up in dist. The template is only there to be copied, and
+# warehouse has been held back since April 2023 because of a suspected exploit.
+set(unreleased_plugins
+	_plugin_template
+	warehouse)
+
+foreach(plugin IN LISTS plugins unreleased_plugins)
+	file(GLOB sources CONFIGURE_DEPENDS plugins/${plugin}/*.cpp plugins/${plugin}/*.h plugins/${plugin}/*.hpp)
+	add_library(${plugin} MODULE ${sources})
+	target_link_libraries(${plugin} PRIVATE FLHook)
+	set_target_properties(${plugin} PROPERTIES FOLDER Plugins)
+endforeach()
+
+foreach(plugin IN LISTS plugins)
+	set_target_properties(${plugin} PROPERTIES
+		LIBRARY_OUTPUT_DIRECTORY "${dist}/plugins"
+		PDB_OUTPUT_DIRECTORY "${dist}/plugins")
+	copy_to_server(${plugin} plugins)
+endforeach()
+
+# These DLLs have never been named after their folder, and servers have the names in their configuration.
+set_target_properties(death_penalty PROPERTIES OUTPUT_NAME deathpenalty)
+set_target_properties(light_control PROPERTIES OUTPUT_NAME lightcontrol)
+set_target_properties(loot_tables PROPERTIES OUTPUT_NAME loottables)
+set_target_properties(npc_control PROPERTIES OUTPUT_NAME npc)
+set_target_properties(solar_control PROPERTIES OUTPUT_NAME solar)

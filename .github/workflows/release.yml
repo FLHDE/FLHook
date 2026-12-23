@@ -39,12 +39,10 @@ jobs:
       
       - run: vcpkg integrate install
 
-      - uses: ilammy/msvc-dev-cmd@v1.10.0
-        with:
-          arch: x86
-
       - name: Compile FLHook
-        run: msbuild.exe "${env:GITHUB_WORKSPACE}\project\FLHook.sln" /t:Build /p:Configuration=Release /p:Platform=Win32
+        run: |
+          cmake --preset default
+          cmake --build --preset release
 
       - name: Create Release
         id: create_release
@@ -62,11 +60,6 @@ jobs:
       - name: Remove .pdb files
         run: |
           del /S *.pdb
-        shell: cmd
-
-      - name: Remove template .dll
-        run: |
-          del /S $safeprojectname$.dll
         shell: cmd
 
       - name: Zip dlls

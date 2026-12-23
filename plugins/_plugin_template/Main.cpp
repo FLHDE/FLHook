@@ -96,9 +96,9 @@ DefaultDllMainSettings(LoadSettings);
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	// Full name of your plugin
-	pi->name("$projectname$");
+	pi->name("Template");
 	// Shortened name, all lower case, no spaces. Abbreviation when possible.
-	pi->shortName("$safeprojectname$");
+	pi->shortName("template");
 	pi->mayUnload(true);
 	pi->commands(&commands);
 	pi->returnCode(&global->returnCode);

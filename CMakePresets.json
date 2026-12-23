@@ -1,0 +1,28 @@
+{
+    "version": 3,
+    "configurePresets": [
+        {
+            "name": "default",
+            "displayName": "FLHook",
+            "binaryDir": "${sourceDir}/build",
+            "architecture": "Win32",
+            "toolset": "v143,host=x64"
+        }
+    ],
+    "buildPresets": [
+        {
+            "name": "release",
+            "displayName": "Release",
+            "configurePreset": "default",
+            "configuration": "Release",
+            "nativeToolOptions": [ "/m" ]
+        },
+        {
+            "name": "release-with-debug",
+            "displayName": "ReleaseWithDebug",
+            "configurePreset": "default",
+            "configuration": "ReleaseWithDebug",
+            "nativeToolOptions": [ "/m" ]
+        }
+    ]
+}

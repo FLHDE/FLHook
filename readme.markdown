@@ -32,18 +32,34 @@ User commands may be entered in game by every player in chat and can be enabled 
 
 ## Compiling
 
-Starting with version 4.0, Visual Studio 2022 is required. To compile, simply build the solution as normal. The final build will be found in `dist`, whereas intermediate files are located in `int` and `bin`.
-
-If you would like the build process to copy FLHook as well as any enabled plugin, you may set the `FLHOOK_COPY_PATH` environment variable to your `.\EXE` directory. If it is not set, no such copy will occur. Unlike the `dist` folder structure, no configuration subfolder will be created, so Debug and Release builds will overwrite one another.
+FLHook is built with CMake and Visual Studio 2022 or later. The finished build ends up in `dist`, everything else that the build creates is in `build`.
 
 ### Compiling Instructions
 
-1. Install Visual Studio 2022, required toolchains/modules are: `MSVC v143 (x86), C++ MFC for v143 build tools, C++ ATL for v143 build tools, C++/CLI support for v143 build tools.`
-2. If you don't already have vcpkg installed and setup, do so. Instructions available here: https://github.com/microsoft/vcpkg/tree/master#quick-start-windows - Ensure you do the steps pertaining to Visual Studio.
+1. Install Visual Studio with these components: `MSVC v143 - VS 2022 C++ x64/x86 build tools`, `C++ CMake tools for Windows` and a Windows SDK.
+2. If you don't already have vcpkg, install it as described on https://github.com/microsoft/vcpkg/tree/master#quick-start-windows and run `vcpkg integrate install`. If you would rather not do the latter, set the `VCPKG_ROOT` environment variable to the vcpkg folder.
 3. Clone this repository (`git clone https://github.com/FLHDE/FLHook.git`)
-4. Open `project\FLHook.sln`
-5. Ensure you are on `Release` (or `ReleaseWithDebug` for development) and build the solution.
-6. Build Solution. vcpkg should download a number of dependencies.
+4. Open `Developer PowerShell for VS` from the start menu, go to the folder of the repository, and run:
+
+```
+cmake --preset default
+cmake --build --preset release
+```
+
+The first command downloads and builds the libraries that FLHook needs, which takes a while the first time only. Use `release-with-debug` instead of `release` to build without optimisation, which makes debugging easier.
+
+To work in Visual Studio, run the first command and then open the solution that it creates in `build`, or open the folder of the repository directly. Don't change settings or add files in the solution itself, because it is created again whenever `CMakeLists.txt` changes.
+
+### Adding a Plugin
+
+Copy `plugins\_plugin_template`, give the copy the name of your plugin, and add that name to the list of plugins in `CMakeLists.txt`. All `.cpp` files in the folder are compiled, and the name of the folder is the name of the DLL.
+
+### Copying to a Server
+
+The build can also copy new DLLs to a server. Set one of these environment variables for that:
+
+- `FLHOOK_COPY_PATH`: the `.\EXE` directory of the server. Copies the DLLs and their `.pdb` files. `Release` and `ReleaseWithDebug` builds will overwrite one another.
+- `FL_PATH`: the directory that contains `EXE`. Copies the DLLs of `Release` builds only.
 
 ## Credits
 
