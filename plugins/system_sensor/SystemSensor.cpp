@@ -11,7 +11,7 @@
  * -net <all/jumponly/off> - if player has proper equipment, toggles his scanner between showing JG/TL transits,
  *   JG transits only, and disabling the feature
  * -showscan <name> - shows equipment and cargo carried by the specified player
- * -showscan$ <playerID> - same as above, but using player ID as paramenter, useful for to type difficult names
+ * -showscan$ <playerID> - same as above, but with the ID of the player, for names that are difficult to type
  *
  * @paragraph adminCmds Admin Commands
  * None
@@ -47,63 +47,44 @@ namespace Plugins::SystemSensor
 		});
 	}
 
-	void UserCmd_Net(ClientId& client, const std::wstring& param)
+	enum class Traffic
 	{
-		const std::wstring mode = ToLower(GetParam(param, ' ', 0));
-		if (mode.empty())
-		{
-			PrintUserCmdText(client, L"ERR Invalid parameters");
-			PrintUserCmdText(client, L"Usage: /net [all|jumponly|off]");
-			return;
-		}
+		All,
+		JumpOnly,
+		Off,
+	};
 
-		if (!global->networks[client].availableNetworkId)
+	void UserCmd_Net(ClientId client, Traffic traffic)
+	{
+		auto& network = global->networks[client];
+		if (!network.availableNetworkId)
 		{
 			PrintUserCmdText(client, L"ERR Sensor network monitoring is not available");
-			global->networks[client].mode = Mode::Off;
+			network.mode = Mode::Off;
 			return;
 		}
 
-		if (mode == L"all")
+		switch (traffic)
 		{
-			PrintUserCmdText(client, L"OK Sensor network monitoring all traffic");
-			global->networks[client].mode = Mode::Both;
+			case Traffic::All:
+				PrintUserCmdText(client, L"OK Sensor network monitoring all traffic");
+				network.mode = Mode::Both;
+				break;
+			case Traffic::JumpOnly:
+				PrintUserCmdText(client, L"OK Sensor network monitoring jumpgate traffic only");
+				network.mode = Mode::JumpGate;
+				break;
+			case Traffic::Off:
+				PrintUserCmdText(client, L"OK Sensor network monitoring disabled");
+				network.mode = Mode::Off;
+				break;
 		}
-		else if (mode == L"jumponly")
-		{
-			PrintUserCmdText(client, L"OK Sensor network monitoring jumpgate traffic only");
-			global->networks[client].mode = Mode::JumpGate;
-		}
-		else
-		{
-			PrintUserCmdText(client, L"OK Sensor network monitoring disabled");
-			global->networks[client].mode = Mode::Off;
-		}
-		return;
 	}
 
-	void UserCmd_ShowScan(ClientId& client, const std::wstring& param)
+	void UserCmd_ShowScan(ClientId client, const OnlinePlayer& player)
 	{
-		std::wstring targetCharname = GetParam(param, ' ', 0);
-
-		if (targetCharname.empty())
-		{
-			PrintUserCmdText(client, L"ERR Invalid parameters");
-			PrintUserCmdText(client, L"Usage:");
-			PrintUserCmdText(client, L"/showscan <charname>");
-			PrintUserCmdText(client, L"/showscan$ <playerID>");
-			return;
-		}
-
-		const auto targetClientId = Hk::Client::GetClientIdFromCharName(targetCharname);
-		if (targetClientId.has_error())
-		{
-			PrintUserCmdText(client, Hk::Err::ErrGetText(targetClientId.error()));
-			return;
-		}
-
 		const uint networkId = global->networks[client].availableNetworkId;
-		const auto target = global->networks.find(targetClientId.value());
+		const auto target = global->networks.find(player.client);
 		if (!networkId || target == global->networks.end() || target->second.lastScanNetworkId != networkId)
 		{
 			PrintUserCmdText(client, L"ERR Scan data not available");
@@ -143,16 +124,9 @@ namespace Plugins::SystemSensor
 		PrintUserCmdText(client, L"OK");
 	}
 
-	void UserCmd_ShowScanID(ClientId& client, const std::wstring& param)
+	void UserCmd_ShowScanID(ClientId client, const OnlinePlayerById& player)
 	{
-		ClientId client2 = ToInt(GetParam(param, ' ', 0));
-
-		std::wstring targetCharname = L"";
-
-		if (Hk::Client::IsValidClientID(client2))
-			targetCharname = (wchar_t*)Players.GetActiveCharacterName(client2);
-
-		UserCmd_ShowScan(client, targetCharname);
+		UserCmd_ShowScan(client, player);
 	}
 
 	void ClearClientInfo(ClientId& client)
@@ -284,11 +258,11 @@ namespace Plugins::SystemSensor
 		DumpSensorAccess(client, L"exited tradelane", Mode::TradeLane);
 	}
 	// Client command processing
-	const std::vector commands = {{
-	    CreateUserCommand(L"/showscan", L"<name>", UserCmd_ShowScan, L"Shows equipment and cargo carried by the specified player."),
-	    CreateUserCommand(L"/showscan$", L"<playerID>", UserCmd_ShowScanID, L"Same as /showscan, but using player ID as paramenter, useful for to type difficult names"),
-	    CreateUserCommand(L"/net", L"<all/jumponly/off>", UserCmd_Net, L"Toggles your scanner between off, jump gates only, and both tradelanes and jump gates"),
-	}};
+	const std::vector commands = {
+	    PlayerCommand(L"/showscan", L"<charname>", UserCmd_ShowScan, L"Shows equipment and cargo carried by the specified player."),
+	    PlayerCommand(L"/showscan$", L"<playerID>", UserCmd_ShowScanID, L"Same as /showscan, but with the ID of the player. Use /ids to see it."),
+	    PlayerCommand(L"/net", L"<all/jumponly/off>", UserCmd_Net, L"Toggles your scanner between off, jump gates only, and both tradelanes and jump gates"),
+	};
 } // namespace Plugins::SystemSensor
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////

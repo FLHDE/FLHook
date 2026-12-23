@@ -2,7 +2,7 @@
 
 namespace Plugins::Mark
 {
-	void UserCmd_MarkObj(ClientId& client, const std::wstring& wscParam)
+	void UserCmd_MarkObj(ClientId client)
 	{
 		auto target = Hk::Player::GetTarget(client);
 		if (target.has_error())
@@ -28,7 +28,7 @@ namespace Plugins::Mark
 		}
 	}
 
-	void UserCmd_UnMarkObj(ClientId& client, const std::wstring& wscParam)
+	void UserCmd_UnMarkObj(ClientId client)
 	{
 		auto target = Hk::Player::GetTarget(client);
 		if (target.has_error())
@@ -51,12 +51,12 @@ namespace Plugins::Mark
 		}
 	}
 
-	void UserCmd_UnMarkAllObj(ClientId& client, const std::wstring& wscParam)
+	void UserCmd_UnMarkAllObj(ClientId client)
 	{
 		UnMarkAllObjects(client);
 	}
 
-	void UserCmd_MarkObjGroup(ClientId& client, const std::wstring& wscParam)
+	void UserCmd_MarkObjGroup(ClientId client)
 	{
 		const auto target = Hk::Player::GetTarget(client);
 		if (target.has_error())
@@ -87,7 +87,7 @@ namespace Plugins::Mark
 		}
 	}
 
-	void UserCmd_UnMarkObjGroup(ClientId& client, const std::wstring& wscParam)
+	void UserCmd_UnMarkObjGroup(ClientId client)
 	{
 		const auto target = Hk::Player::GetTarget(client);
 		if (target.has_error())
@@ -123,26 +123,14 @@ namespace Plugins::Mark
 		IniWrite(CoreGlobals::c()->accPath + wstos(dir) + "\\flhookuser.ini", "general_" + wstos(fileName.value()), key, value);
 	}
 
-	void UserCmd_SetIgnoreGroupMark(ClientId& client, const std::wstring& wscParam)
+	void UserCmd_SetIgnoreGroupMark(ClientId client, bool ignore)
 	{
-		const std::wstring wscError[] = {
-		    L"Error: Invalid parameters",
-		    L"Usage: /ignoregroupmarks <on|off>",
-		};
-
-		const auto param = ToLower(ViewToWString(wscParam));
-		if (param != L"on" && param != L"off")
-		{
-			PRINT_ERROR();
-		}
-
-		const bool ignore = param == L"on";
 		global->Mark[client].IgnoreGroupMark = ignore;
 		SaveUserCharSetting(client, "ignoregroupmarkenabled", ignore ? "yes" : "no");
 		PrintUserCmdText(client, ignore ? L"Ignoring marks from the group" : L"Accepting marks from the group");
 	}
 
-	void UserCmd_AutoMark(ClientId& client, const std::wstring& wscParam)
+	void UserCmd_AutoMark(ClientId client, bool enabled, std::optional<float> radiusInKm)
 	{
 		if (global->config->AutoMarkRadiusInM <= 0.0f) // automarking disabled
 		{
@@ -150,31 +138,19 @@ namespace Plugins::Mark
 			return;
 		}
 
-		const std::wstring wscError[] = {
-		    L"Error: Invalid parameters",
-		    L"Usage: /automark <on|off> [radius in KM]",
-		};
-
-		const std::wstring enabled = ToLower(GetParam(wscParam, ' ', 0));
-		const std::wstring radius = GetParam(wscParam, ' ', 1);
-		if (enabled != L"on" && enabled != L"off")
-		{
-			PRINT_ERROR();
-		}
-
 		auto& mark = global->Mark[client];
-		if (!radius.empty())
+		if (radiusInKm)
 		{
-			mark.AutoMarkRadius = ToFloat(radius) * 1000;
+			mark.AutoMarkRadius = *radiusInKm * 1000;
 			SaveUserCharSetting(client, "automarkradius", std::to_string(mark.AutoMarkRadius));
 		}
 
-		mark.MarkEverything = enabled == L"on";
+		mark.MarkEverything = enabled;
 		SaveUserCharSetting(client, "automarkenabled", mark.MarkEverything ? "yes" : "no");
 
 		if (mark.MarkEverything)
 			PrintUserCmdText(client, std::format(L"Automarking turned on within a {:.2f} KM radius", mark.AutoMarkRadius / 1000));
-		else if (!radius.empty())
+		else if (radiusInKm)
 			PrintUserCmdText(client, std::format(L"Automarking turned off; radius changed to {:.2f} KMs", mark.AutoMarkRadius / 1000));
 		else
 			PrintUserCmdText(client, L"Automarking turned off");

@@ -46,13 +46,13 @@ namespace Plugins::Mark
 	void UnMarkAllObjects(ClientId client);
 	char UnMarkObject(ClientId client, uint iObject);
 
-	void UserCmd_AutoMark(ClientId& client, const std::wstring& wscParam);
-	void UserCmd_MarkObj(ClientId& client, const std::wstring& wscParam);
-	void UserCmd_MarkObjGroup(ClientId& client, const std::wstring& wscParam);
-	void UserCmd_SetIgnoreGroupMark(ClientId& client, const std::wstring& wscParam);
-	void UserCmd_UnMarkObj(ClientId& client, const std::wstring& wscParam);
-	void UserCmd_UnMarkObjGroup(ClientId& client, const std::wstring& wscParam);
-	void UserCmd_UnMarkAllObj(ClientId& client, const std::wstring& wscParam);
+	void UserCmd_AutoMark(ClientId client, bool enabled, std::optional<float> radiusInKm);
+	void UserCmd_MarkObj(ClientId client);
+	void UserCmd_MarkObjGroup(ClientId client);
+	void UserCmd_SetIgnoreGroupMark(ClientId client, bool ignore);
+	void UserCmd_UnMarkObj(ClientId client);
+	void UserCmd_UnMarkObjGroup(ClientId client);
+	void UserCmd_UnMarkAllObj(ClientId client);
 
 	void TimerMarkDelay();
 	void TimerSpaceObjMark();
@@ -71,12 +71,4 @@ namespace Plugins::Mark
 	};
 
 	extern std::unique_ptr<Global> global;
-
-//! Macros
-#define PRINT_ERROR()                                                        \
-	{                                                                        \
-		for (uint i = 0; (i < sizeof(wscError) / sizeof(std::wstring)); i++) \
-			PrintUserCmdText(client, wscError[i]);                           \
-		return;                                                              \
-	}
 } // namespace Plugins::Mark

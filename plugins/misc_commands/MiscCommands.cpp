@@ -8,7 +8,7 @@
  *
  * @paragraph cmds Player Commands
  * All commands are prefixed with '/' unless explicitly specified.
- * - lights - Activate optional ship lights, these usually default to ones on the docking light hardpoints.
+ * - togglelights - Activate optional ship lights, these usually default to ones on the docking light hardpoints.
  * - shields - De/Reactivate your shields
  * - pos - Prints the current absolute position of your ship
  * - stuck - Nudges the ship 10m away from where they currently are while stationary. Designed to prevent player capital ships from being wedged.
@@ -108,7 +108,7 @@ namespace Plugins::MiscCommands
 	/** @ingroup MiscCommands
 	 * @brief Print the current location of your ship
 	 */
-	void UserCmdPos(ClientId& client, [[maybe_unused]] const std::wstring& param)
+	void UserCmdPos(ClientId client)
 	{
 		const auto playerInfo = Hk::Admin::GetPlayerInfo(Hk::Client::GetCharacterNameByID(client).value(), false);
 		if (playerInfo.has_error() || !playerInfo.value().ship)
@@ -129,7 +129,7 @@ namespace Plugins::MiscCommands
 	/** @ingroup MiscCommands
 	 * @brief Nudge your ship 15 meters on all axis to try and dislodge a stuck ship.
 	 */
-	void UserCmdStuck(ClientId& client, [[maybe_unused]] const std::wstring& param)
+	void UserCmdStuck(ClientId client)
 	{
 		std::wstring wscCharname = (const wchar_t*)Players.GetActiveCharacterName(client);
 
@@ -167,7 +167,7 @@ namespace Plugins::MiscCommands
 	/** @ingroup MiscCommands
 	 * @brief Command to remove your current affiliation if applicable.
 	 */
-	void UserCmdDropRep(ClientId& client, [[maybe_unused]] const std::wstring& param)
+	void UserCmdDropRep(ClientId client)
 	{
 		if (!global->config->enableDropRep)
 		{
@@ -216,14 +216,11 @@ namespace Plugins::MiscCommands
 	/** @ingroup MiscCommands
 	 * @brief Roll a dice with the specified number of sides, or 6 is not specified.
 	 */
-	void UserCmdDice(ClientId& client, const std::wstring& param)
+	void UserCmdDice(ClientId client, std::optional<uint> sides)
 	{
 		const std::wstring charName = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
 
-		int max = ToInt(GetParam(param, ' ', 0));
-		if (max <= 1)
-			max = 6;
-
+		const uint max = sides && *sides > 1 ? *sides : 6;
 		const uint number = rand() % max + 1;
 		std::wstring msg = global->config->diceMessage;
 		msg = ReplaceStr(msg, L"%player", charName);
@@ -235,7 +232,7 @@ namespace Plugins::MiscCommands
 	/** @ingroup MiscCommands
 	 * @brief Throw the dice and tell all players within 6 km
 	 */
-	void UserCmdCoin(ClientId& client, [[maybe_unused]] const std::wstring& param)
+	void UserCmdCoin(ClientId client)
 	{
 		const std::wstring charName = (const wchar_t*)Players.GetActiveCharacterName(client);
 
@@ -246,7 +243,7 @@ namespace Plugins::MiscCommands
 		PrintLocalUserCmdText(client, msg, 6000.0f);
 	}
 
-	void UserCmdValue(ClientId& client, [[maybe_unused]] const std::wstring& param)
+	void UserCmdValue(ClientId client)
 	{
 		auto shipValue = Hk::Player::GetShipValue(client);
 		if (shipValue.has_error())
@@ -262,7 +259,7 @@ namespace Plugins::MiscCommands
 	/** @ingroup MiscCommands
 	 * @brief Activate or deactivate docking lights on your ship.
 	 */
-	void UserCmdLights(ClientId& client, [[maybe_unused]] const std::wstring& param)
+	void UserCmdLights(ClientId client)
 	{
 		global->mapInfo[client].lightsOn = !global->mapInfo[client].lightsOn;
 		SetLights(client, global->mapInfo[client].lightsOn);
@@ -271,43 +268,40 @@ namespace Plugins::MiscCommands
 	/** @ingroup MiscCommands
 	 * @brief Disable/Enable your shields at will.
 	 */
-	void UserCmdShields(ClientId& client, [[maybe_unused]] const std::wstring& param)
+	void UserCmdShields(ClientId client)
 	{
 		global->mapInfo[client].shieldsDown = !global->mapInfo[client].shieldsDown;
 		PrintUserCmdText(client, std::format(L"Shields {}", global->mapInfo[client].shieldsDown ? L"Disabled" : L"Enabled"));
 	}
 
 	// Client command processing
-	const std::vector commands = {{
-	    CreateUserCommand(L"/togglelights", L"", UserCmdLights, L"Activate optional ship lights"),
-	    CreateUserCommand(L"/shields", L"", UserCmdShields, L"Toggles your shields on or off."),
-	    CreateUserCommand(L"/pos", L"", UserCmdPos, L"Prints the current absolute position of your ship."),
-	    CreateUserCommand(L"/stuck", L"", UserCmdStuck, L"Nudges your ship 10m away from where they currently are while stationary."),
-	    CreateUserCommand(L"/droprep", L"", UserCmdDropRep, L"Lowers your reputation of the current faction you are affiliated with"),
-	    CreateUserCommand(L"/dice", L"[Sides]", UserCmdDice, L"Tosses a dice with the specified number of sides, defaulting to 6."),
-	    CreateUserCommand(L"/coin", L"", UserCmdCoin, L"Toss a coin and print the result in local chat."),
-	    CreateUserCommand(L"/value", L"", UserCmdValue, L"Prints the total value of your ship."),
-	}};
+	const std::vector commands = {
+	    PlayerCommand(L"/togglelights", L"", UserCmdLights, L"Activate optional ship lights"),
+	    PlayerCommand(L"/shields", L"", UserCmdShields, L"Toggles your shields on or off."),
+	    PlayerCommand(L"/pos", L"", UserCmdPos, L"Prints the current absolute position of your ship."),
+	    PlayerCommand(L"/stuck", L"", UserCmdStuck, L"Nudges your ship 10m away from where they currently are while stationary."),
+	    PlayerCommand(L"/droprep", L"", UserCmdDropRep, L"Lowers your reputation of the current faction you are affiliated with"),
+	    PlayerCommand(L"/dice", L"[sides]", UserCmdDice, L"Tosses a dice with the specified number of sides, defaulting to 6."),
+	    PlayerCommand(L"/coin", L"", UserCmdCoin, L"Toss a coin and print the result in local chat."),
+	    PlayerCommand(L"/value", L"", UserCmdValue, L"Prints the total value of your ship."),
+	};
 
 	/** @} */ // End of user commands
 
-	//! Smite all players in radar range
-	void AdminCmdSmiteAll(CCmds* cmds)
+	enum class SmiteMode
 	{
-		if (cmds->rights != RIGHT_SUPERADMIN)
-		{
-			cmds->Print("ERR No permission");
-			return;
-		}
+		Die,
+	};
 
+	//! Smite all players in radar range
+	void AdminCmdSmiteAll(CCmds* cmds, std::optional<SmiteMode> mode)
+	{
 		const auto playerInfo = Hk::Admin::GetPlayerInfo(cmds->GetAdminName(), false);
 		if (playerInfo.has_error() || !playerInfo.value().ship)
 		{
 			cmds->Print("ERR Not in space");
 			return;
 		}
-
-		const bool bKillAll = cmds->ArgStr(1) == L"die";
 
 		const auto& [fromShipPos, _] = Hk::Solar::GetLocation(playerInfo.value().ship, IdType::Ship).value();
 
@@ -341,7 +335,7 @@ namespace Plugins::MiscCommands
 
 			global->mapInfo[client].shieldsDown = true;
 
-			if (bKillAll)
+			if (mode == SmiteMode::Die)
 			{
 				if (const auto obj = Hk::Client::GetInspect(client); obj.has_value())
 				{
@@ -354,29 +348,9 @@ namespace Plugins::MiscCommands
 		return;
 	}
 
-	/** @ingroup MiscCommands
-	 * @brief Lists the admin commands of this plugin when an admin uses the help command.
-	 */
-	void CmdHelp(CCmds* cmds)
-	{
-		// Smites everyone around the admin, so it can only be used in game.
-		if (cmds->IsPlayer())
-			cmds->Print("smiteall [die]");
-	}
-
-	bool ExecuteCommandString(CCmds* cmds, const std::wstring& cmd)
-	{
-		if (!cmds->IsPlayer())
-			return false;
-
-		if (cmd == L"smiteall")
-		{
-			global->returncode = ReturnCode::SkipAll;
-			AdminCmdSmiteAll(cmds);
-			return true;
-		}
-		return false;
-	}
+	const std::vector adminCommands = {
+	    AdminCommand(RIGHT_SUPERADMIN, L"smiteall", L"[die]", AdminCmdSmiteAll),
+	};
 } // namespace Plugins::MiscCommands
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -397,12 +371,11 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->shortName("misc_commands");
 	pi->mayUnload(true);
 	pi->commands(&commands);
+	pi->adminCommands(&adminCommands);
 	pi->timers(&timers);
 	pi->returnCode(&global->returncode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);
 	pi->versionMinor(PluginMinorVersion::VERSION_00);
-	pi->emplaceHook(HookedCall::FLHook__AdminCommand__Process, &ExecuteCommandString);
-	pi->emplaceHook(HookedCall::FLHook__AdminCommand__Help, &CmdHelp);
 	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 }

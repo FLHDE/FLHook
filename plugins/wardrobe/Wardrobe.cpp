@@ -6,8 +6,8 @@
  * The Wardrobe plugin allows players to change their body and head models from a defined list of allowed models.
  *
  * @paragraph cmds Player Commands
- * -wardrobe show <head/body> - lists available heads or bodies
- * -wardrobe change <head/body> - changes your character model to selected head or body
+ * -wardrobe list <head/body> - lists available heads or bodies
+ * -wardrobe change <head/body> <name> - changes your character model to selected head or body
  *
  * @paragraph adminCmds Admin Commands
  * None
@@ -34,66 +34,53 @@ namespace Plugins::Wardrobe
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
-	void UserCmdShowWardrobe(ClientId& client, const std::wstring& param)
+	enum class Part
 	{
-		const std::wstring type = GetParam(param, ' ', 0);
+		Head,
+		Body,
+	};
 
-		if (ToLower(type) == L"head")
-		{
-			PrintUserCmdText(client, L"Heads:");
-			std::wstring heads;
-			for (const auto& [name, id] : global->config->heads)
-				heads += (stows(name) + L" | ");
-			PrintUserCmdText(client, heads);
-		}
-		else if (ToLower(type) == L"body")
-		{
-			PrintUserCmdText(client, L"Bodies:");
-			std::wstring bodies;
-			for (const auto& [name, id] : global->config->bodies)
-				bodies += (stows(name) + L" | ");
-			PrintUserCmdText(client, bodies);
-		}
+	//! Tells the player if they are not in a base.
+	bool IsInBase(ClientId client)
+	{
+		if (Hk::Player::GetCurrentBase(client).has_value())
+			return true;
+
+		PrintUserCmdText(client, L"ERR Not in base");
+		return false;
 	}
 
-	void UserCmdChangeCostume(ClientId& client, const std::wstring& param)
+	void UserCmdShowWardrobe(ClientId client, Part part)
 	{
-		const std::wstring type = GetParam(param, ' ', 0);
-		const std::wstring costume = GetParam(param, ' ', 1);
+		if (!IsInBase(client))
+			return;
 
-		if (type.empty() || costume.empty())
+		std::wstring names;
+		for (const auto& name : (part == Part::Head ? global->config->heads : global->config->bodies) | std::views::keys)
+			names += stows(name) + L" | ";
+
+		PrintUserCmdText(client, part == Part::Head ? L"Heads:" : L"Bodies:");
+		PrintUserCmdText(client, names);
+	}
+
+	void UserCmdChangeCostume(ClientId client, Part part, const std::wstring& name)
+	{
+		if (!IsInBase(client))
+			return;
+
+		const auto& costumes = part == Part::Head ? global->config->heads : global->config->bodies;
+		const auto costume = costumes.find(wstos(name));
+		if (costume == costumes.end())
 		{
-			PrintUserCmdText(client, L"ERR Invalid parameters");
+			PrintUserCmdText(client,
+			    part == Part::Head ? L"ERR Head not found. Use \"/wardrobe list head\" to get available heads."
+			                       : L"ERR Body not found. Use \"/wardrobe list body\" to get available bodies.");
 			return;
 		}
 
 		Wardrobe restart;
-
-		if (ToLower(type) == L"head")
-		{
-			if (!global->config->heads.contains(wstos(costume)))
-			{
-				PrintUserCmdText(client, L"ERR Head not found. Use \"/wardrobe list head\" to get available heads.");
-				return;
-			}
-			restart.head = true;
-			restart.costume = global->config->heads[wstos(costume)];
-		}
-		else if (ToLower(type) == L"body")
-		{
-			if (!global->config->bodies.contains(wstos(costume)))
-			{
-				PrintUserCmdText(client, L"ERR Body not found. Use \"/wardrobe list body\" to get available bodies.");
-				return;
-			}
-			restart.head = false;
-			restart.costume = global->config->bodies[wstos(costume)];
-		}
-		else
-		{
-			PrintUserCmdText(client, L"ERR Invalid parameters");
-			return;
-		}
+		restart.head = part == Part::Head;
+		restart.costume = costume->second;
 
 		// Saving the characters forces an anti-cheat checks and fixes
 		// up a multitude of other problems.
@@ -152,32 +139,6 @@ namespace Plugins::Wardrobe
 		}
 	}
 
-	void UserCmdHandle(ClientId& client, const std::wstring& param)
-	{
-		// Check character is in base
-		if (auto base = Hk::Player::GetCurrentBase(client); base.has_error())
-		{
-			PrintUserCmdText(client, L"ERR Not in base");
-			return;
-		}
-
-		const std::wstring command = GetParam(param, ' ', 0);
-		if (command == L"list")
-		{
-			UserCmdShowWardrobe(client, GetParamToEnd(param, ' ', 1));
-		}
-		else if (command == L"change")
-		{
-			UserCmdChangeCostume(client, GetParamToEnd(param, ' ', 1));
-		}
-		else
-		{
-			PrintUserCmdText(client, L"Command usage:");
-			PrintUserCmdText(client, L"/wardrobe list <head/body> - lists available bodies/heads");
-			PrintUserCmdText(client, L"/wardrobe change <head/body> <name> - changes your head/body to the chosen model");
-		}
-	}
-
 	const std::vector<Timer> timers = {{ProcessWardrobeRestarts, 1}};
 
 	void LoadSettings()
@@ -191,9 +152,10 @@ namespace Plugins::Wardrobe
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	// Define usable chat commands here
-	const std::vector commands = {{
-	    CreateUserCommand(L"/wardrobe", L"<list/change> <head/body> [name]", UserCmdHandle, L"Lists the available heads or bodies, or changes yours."),
-	}};
+	const std::vector commands = {
+	    PlayerCommand(L"/wardrobe list", L"<head/body>", UserCmdShowWardrobe, L"Lists the available heads or bodies."),
+	    PlayerCommand(L"/wardrobe change", L"<head/body> <name>", UserCmdChangeCostume, L"Changes your head or body to the chosen model."),
+	};
 
 } // namespace Plugins::Wardrobe
 

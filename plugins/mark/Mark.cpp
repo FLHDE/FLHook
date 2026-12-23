@@ -12,7 +12,8 @@
  * - unmarkall - Unmark all objects.
  * - groupmark - Mark an object for your group.
  * - groupunmark - Unmark an object for your group.
- * - ignoregroupmarks - Ignore any marks your group make.
+ * - ignoregroupmarks <on/off> - Ignore any marks your group make.
+ * - automark <on/off> [radius in KM] - Mark all ships within this radius.
  *
  * @paragraph adminCmds Admin Commands
  * There are no admin commands in this plugin.
@@ -187,24 +188,19 @@ namespace Plugins::Mark
 		global->Mark[client].AutoMarkRadius = IniGetF(userFile, section, "automarkradius", global->config->AutoMarkRadiusInM);
 	}
 
-	const std::vector commands = {{
-	    CreateUserCommand(L"/mark", L"", UserCmd_MarkObj,
+	const std::vector commands = {
+	    PlayerCommand({L"/mark", L"/m"}, L"", UserCmd_MarkObj,
 	        L"Makes the selected object appear in the important section of the contacts and have an arrow on the side of the screen, as well as have > and < "
 	        L"on the sides of the selection box."),
-	    CreateUserCommand(L"/m", L"", UserCmd_MarkObj, L"Shortcut for /mark."),
-	    CreateUserCommand(L"/unmark", L"", UserCmd_UnMarkObj, L"Unmarks the selected object marked with the /mark (/m) command."),
-	    CreateUserCommand(L"/um", L"", UserCmd_UnMarkObj, L"Shortcut for /unmark."),
-	    CreateUserCommand(L"/unmarkall", L"", UserCmd_UnMarkAllObj, L"Unmarks all objects that have been marked."),
-	    CreateUserCommand(L"/uma", L"", UserCmd_UnMarkAllObj, L"Shortcut for /unmarkall."),
-	    CreateUserCommand(L"/groupmark", L"", UserCmd_MarkObjGroup, L"Marks selected object for the entire group."),
-	    CreateUserCommand(L"/gm", L"", UserCmd_MarkObjGroup, L"Shortcut for /groupmark."),
-	    CreateUserCommand(L"/groupunmark", L"", UserCmd_UnMarkObjGroup, L"Unmarks the selected object for the entire group."),
-	    CreateUserCommand(L"/gum", L"", UserCmd_UnMarkObjGroup, L"Shortcut for /groupunmark."),
-	    CreateUserCommand(L"/ignoregroupmarks", L"<on|off>", UserCmd_SetIgnoreGroupMark, L"Ignores marks from others in your group."),
-	    CreateUserCommand(L"/automark", L"<on|off> [radius in KM]", UserCmd_AutoMark,
-	        L"Automatically marks all ships in KM radius.Bots are marked automatically in the range specified whether on or off. If you want to completely "
+	    PlayerCommand({L"/unmark", L"/um"}, L"", UserCmd_UnMarkObj, L"Unmarks the selected object marked with the /mark (/m) command."),
+	    PlayerCommand({L"/unmarkall", L"/uma"}, L"", UserCmd_UnMarkAllObj, L"Unmarks all objects that have been marked."),
+	    PlayerCommand({L"/groupmark", L"/gm"}, L"", UserCmd_MarkObjGroup, L"Marks selected object for the entire group."),
+	    PlayerCommand({L"/groupunmark", L"/gum"}, L"", UserCmd_UnMarkObjGroup, L"Unmarks the selected object for the entire group."),
+	    PlayerCommand(L"/ignoregroupmarks", L"<on/off>", UserCmd_SetIgnoreGroupMark, L"Ignores marks from others in your group."),
+	    PlayerCommand(L"/automark", L"<on/off> [radius in KM]", UserCmd_AutoMark,
+	        L"Automatically marks all ships in KM radius. Bots are marked automatically in the range specified whether on or off. If you want to completely "
 	        L"disable automarking, set the radius to a number <= 0."),
-	}};
+	};
 } // namespace Plugins::Mark
 
 using namespace Plugins::Mark;
