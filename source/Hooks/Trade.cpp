@@ -40,7 +40,7 @@ namespace IServerImplHook
 		CATCH_HOOK({
 			AddLog(LogType::Normal,
 			    LogLevel::Err,
-			    std::format("Exception in {} (client={} ({}))", __FUNCTION__, client, wstos(Hk::Client::GetCharacterNameByID(client).value())));
+			    std::format("Exception in {} (client={} ({}))", __FUNCTION__, client, wstos(Hk::Client::GetCharacterNameByID(client).value_or(L""))));
 		})
 
 		return true;

@@ -147,20 +147,21 @@ namespace IServerImplHook
 	{
 		TRY_HOOK
 		{
-			ClientId client = Hk::Client::GetClientIdByShip(shipId).value();
-			if (client)
-			{
-				ClientInfo[client].tmSpawnTime = Hk::Time::GetUnixMiliseconds(); // save for anti-dockkill
-				// is there spawnprotection?
-				ClientInfo[client].bSpawnProtected = FLHookConfig::i()->general.antiDockKill > 0;
-			}
+			const auto found = Hk::Client::GetClientIdByShip(shipId);
+			if (found.has_error())
+				return;
+
+			const ClientId client = found.value();
+			ClientInfo[client].tmSpawnTime = Hk::Time::GetUnixMiliseconds(); // save for anti-dockkill
+			// is there spawnprotection?
+			ClientInfo[client].bSpawnProtected = FLHookConfig::i()->general.antiDockKill > 0;
 
 			// event
 			ProcessEvent(std::format(L"launch char={} id={} base={} system={}",
 			    ToWCharSafe(Players.GetActiveCharacterName(client)),
 			    client,
-			    Hk::Client::GetBaseNickByID(ClientInfo[client].iLastExitedBaseId).value(),
-			    Hk::Client::GetPlayerSystem(client).value()));
+			    Hk::Client::GetBaseNickByID(ClientInfo[client].iLastExitedBaseId).value_or(L""),
+			    Hk::Client::GetPlayerSystem(client).value_or(L"")));
 		}
 		CATCH_HOOK({})
 	}

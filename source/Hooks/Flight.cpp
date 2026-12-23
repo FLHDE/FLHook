@@ -133,7 +133,7 @@ namespace IServerImplHook
 		AddLog(LogType::Normal,
 		    LogLevel::Err,
 		    wstos(std::format(L"Exception in IServerImpl::GoTradelane charname={} sys=0x{:08X} arch=0x{:08X} arch2=0x{:08X}",
-		        Hk::Client::GetCharacterNameByID(client).value(),
+		        Hk::Client::GetCharacterNameByID(client).value_or(L""),
 		        system,
 		        gtl.iTradelaneSpaceObj1,
 		        gtl.iTradelaneSpaceObj2)));

@@ -111,18 +111,11 @@ namespace Hk::Player
 
 	cpp::result<bool, Error> GetReservedSlot(const std::variant<uint, std::wstring>& player)
 	{
-		ClientId client = Hk::Client::ExtractClientID(player);
-
-		const CAccount* acc = nullptr;
-		if (client != UINT_MAX)
-			acc = Players.FindAccountFromClientID(client);
-		else
-			acc = player.index() ? Hk::Client::GetAccountByCharName(std::get<std::wstring>(player)).value() : nullptr;
-
-		if (!acc)
+		const auto acc = Hk::Client::ExtractAccount(player);
+		if (acc.has_error() || !acc.value())
 			return cpp::fail(Error::CharacterDoesNotExist);
 
-		const auto dir = Hk::Client::GetAccountDirName(acc);
+		const auto dir = Hk::Client::GetAccountDirName(acc.value());
 		std::string scUserFile = CoreGlobals::c()->accPath + wstos(dir) + "\\flhookuser.ini";
 
 		return IniGetB(scUserFile, "Settings", "ReservedSlot", false);

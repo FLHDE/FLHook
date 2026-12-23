@@ -111,10 +111,14 @@ namespace IServerImplHook
 
 			if (cidFrom.iId == SpecialChatIds::CONSOLE)
 				chatData->characterName = L"CONSOLE";
-			else if (Hk::Client::IsValidClientID(cidFrom.iId))
-				chatData->characterName = Hk::Client::GetCharacterNameByID(cidFrom.iId).value();
+			else if (const auto character = Hk::Client::GetCharacterNameByID(cidFrom.iId); character.has_value())
+				chatData->characterName = character.value();
 			else
+			{
+				// Commands and events need a character
 				chatData->characterName = L"";
+				return true;
+			}
 
 			const std::wstring text = Hk::Message::ReadChatText(rdlReader, size);
 

@@ -203,7 +203,7 @@ void BaseDestroyed(uint objectId, ClientId clientBy)
 
 	uint baseId = 0;
 	pub::SpaceObj::GetDockingTarget(objectId, baseId);
-	const std::wstring baseName = baseId ? Hk::Client::GetBaseNickByID(baseId).value() : L"";
+	const std::wstring baseName = baseId ? Hk::Client::GetBaseNickByID(baseId).value_or(L"") : L"";
 	const auto* killer = ToWCharSafe(Players.GetActiveCharacterName(clientBy));
 	ProcessEvent(std::format(L"basedestroy basename={} basehash={} solarhash={} by={}", baseName, objectId, baseId, killer));
 }

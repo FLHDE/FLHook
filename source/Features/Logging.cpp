@@ -222,7 +222,7 @@ bool AddCheaterLog(const std::variant<uint, std::wstring>& player, const std::st
 	if (acc)
 	{
 		wscAccountDir = Hk::Client::GetAccountDirName(acc);
-		wscAccountId = Hk::Client::GetAccountID(acc).value();
+		wscAccountId = Hk::Client::GetAccountID(acc).value_or(L"???");
 	}
 
 	std::wstring wscHostName = L"???";
@@ -231,7 +231,7 @@ bool AddCheaterLog(const std::variant<uint, std::wstring>& player, const std::st
 	wscHostName = ClientInfo[client].wscHostname;
 	wscIp = Hk::Admin::GetPlayerIP(client);
 
-	const std::wstring wscCharacterName = Hk::Client::GetCharacterNameByID(client).value();
+	const std::wstring wscCharacterName = Hk::Client::GetCharacterNameByID(client).value_or(L"???");
 
 	AddLog(LogType::Cheater,
 	    LogLevel::Info,
@@ -253,7 +253,7 @@ bool AddKickLog(ClientId client, const std::string& wscReason)
 
 	AddLog(LogType::Kick,
 	    LogLevel::Info,
-	    wstos(std::format(L"Kick ({}): {}({})({})\n", stows(wscReason), wszCharname, wscAccountDir, Hk::Client::GetAccountID(acc).value())));
+	    wstos(std::format(L"Kick ({}): {}({})({})\n", stows(wscReason), wszCharname, wscAccountDir, Hk::Client::GetAccountID(acc).value_or(L"???"))));
 	return true;
 }
 
@@ -270,6 +270,6 @@ bool AddConnectLog(ClientId client, const std::string& wscReason)
 
 	AddLog(LogType::Connects,
 	    LogLevel::Info,
-	    wstos(std::format(L"Connect ({}): {}({})({})\n", stows(wscReason), wszCharname, wscAccountDir, Hk::Client::GetAccountID(acc).value())));
+	    wstos(std::format(L"Connect ({}): {}({})({})\n", stows(wscReason), wszCharname, wscAccountDir, Hk::Client::GetAccountID(acc).value_or(L"???"))));
 	return true;
 }
