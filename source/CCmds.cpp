@@ -315,7 +315,8 @@ void CCmds::CmdEnumCargo(const std::variant<uint, std::wstring>& player)
 	auto cargo = Hk::Player::EnumCargo(player, holdSize);
 	if (cargo.has_error())
 	{
-		PrintError(cargo.error());	
+		PrintError(cargo.error());
+		return;
 	}
 
 	Print(std::format("remainingholdsize={}", holdSize));
