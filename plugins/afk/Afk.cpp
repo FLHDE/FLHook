@@ -33,7 +33,9 @@ namespace Plugins::Afk
 	 */
 	void UserCmdAfk(ClientId& client, [[maybe_unused]] const std::wstring& param)
 	{
-		global->awayClients.emplace_back(client);
+		if (std::ranges::find(global->awayClients, client) == global->awayClients.end())
+			global->awayClients.emplace_back(client);
+
 		const std::wstring playerName = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
 		const auto message = Hk::Message::FormatMsg(MessageColor::Red, MessageFormat::Normal, playerName + L" is now away from keyboard.");
 
@@ -56,7 +58,7 @@ namespace Plugins::Afk
 	 */
 	void UserCmdBack(ClientId& client)
 	{
-		if (const auto it = global->awayClients.begin(); std::find(it, global->awayClients.end(), client) != global->awayClients.end())
+		if (const auto it = std::ranges::find(global->awayClients, client); it != global->awayClients.end())
 		{
 			const auto systemId = Hk::Player::GetSystem(client);
 
