@@ -509,7 +509,7 @@ namespace Plugins::DailyTasks
 		PrintUserCmdText(client, L"CURRENT DAILY TASKS");
 		for (auto& task : global->accountTasks[account].tasks)
 		{
-			int taskExpiry = ((86400 - (Hk::Time::GetUnixSeconds() - task.setTime)) / 60) / 60;
+			int taskExpiry = ((global->config->taskDuration - (Hk::Time::GetUnixSeconds() - task.setTime)) / 60) / 60;
 			if (!task.isCompleted)
 			{
 				PrintUserCmdText(client,
@@ -539,7 +539,7 @@ namespace Plugins::DailyTasks
 	}
 
 	/** @ingroup DailyTasks
-	 * @brief Iterates over online players and checks the time status of their tasks, clearing and resetting them if they exceed 24 hours.
+	 * @brief Iterates over online players and checks the time status of their tasks, clearing and resetting them if they exceed taskDuration.
 	 */
 	void DailyTaskCheck()
 	{
@@ -549,18 +549,19 @@ namespace Plugins::DailyTasks
 		{
 			auto account = Hk::Client::GetAccountByClientID(players.client);
 			auto accountId = account->wszAccId;
-			for (const auto& tasks : global->accountTasks[account].tasks)
+			auto& tasks = global->accountTasks[account].tasks;
+
+			// All tasks of a player are created at the same time.
+			if (tasks.empty() || (currentTime - tasks.front().setTime) < global->config->taskDuration)
 			{
-				if ((currentTime - tasks.setTime) < 86400)
-				{
-					return;
-				}
-				AddLog(LogType::Normal, LogLevel::Debug, std::format("Tasks for {} are out of date, refreshing and creating new tasks...", wstos(accountId)));
-				global->accountTasks[account].tasks.erase(global->accountTasks[account].tasks.begin(), global->accountTasks[account].tasks.end());
-				for (int iterator = 0; iterator < global->config->taskQuantity; iterator++)
-				{
-					GenerateDailyTask(account);
-				}
+				continue;
+			}
+
+			AddLog(LogType::Normal, LogLevel::Debug, std::format("Tasks for {} are out of date, refreshing and creating new tasks...", wstos(accountId)));
+			tasks.clear();
+			for (int iterator = 0; iterator < global->config->taskQuantity; iterator++)
+			{
+				GenerateDailyTask(account);
 			}
 		}
 	}
@@ -653,8 +654,8 @@ namespace Plugins::DailyTasks
 		}
 		else
 		{
-			// If tasks are older than 24 hours, refresh them.
-			if ((Hk::Time::GetUnixSeconds() - global->accountTasks[account].tasks[0].setTime) > 86400)
+			// If tasks are older than taskDuration, refresh them.
+			if ((Hk::Time::GetUnixSeconds() - global->accountTasks[account].tasks[0].setTime) > global->config->taskDuration)
 			{
 				AddLog(LogType::Normal, LogLevel::Debug, std::format("Tasks for {} are out of date, refreshing and creating new tasks...", wstos(accountId)));
 				global->accountTasks[account].tasks.erase(global->accountTasks[account].tasks.begin(), global->accountTasks[account].tasks.end());

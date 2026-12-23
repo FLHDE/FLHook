@@ -54,9 +54,6 @@ namespace Plugins::Chat
 		//! Time in second to repeat display of standard banner
 		int standardBannerTimeout = 60;
 
-		//! true if we override flhook built in help
-		bool customHelp = false;
-
 		//! true if we don't echo mistyped user and admin commands to other players.
 		bool suppressMistypedCommands = true;
 

@@ -914,7 +914,7 @@ namespace Plugins::Chat
 
 using namespace Plugins::Chat;
 REFL_AUTO(type(Config), field(greetingBannerLines), field(specialBannerLines), field(standardBannerLines), field(specialBannerTimeout),
-    field(standardBannerTimeout), field(customHelp), field(suppressMistypedCommands), field(enableSetMessage), field(enableMe), field(enableDo),
+    field(standardBannerTimeout), field(suppressMistypedCommands), field(enableSetMessage), field(enableMe), field(enableDo),
     field(disconnectSwearingInSpaceMsg), field(disconnectSwearingInSpaceRange), field(swearWords), field(swearingTempBanDuration))
 
 DefaultDllMainSettings(LoadSettings);
