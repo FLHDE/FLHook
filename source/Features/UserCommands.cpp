@@ -1,6 +1,8 @@
 ﻿#include "Global.hpp"
 #include "Features/Mail.hpp"
 
+#include <ranges>
+
 #define PRINT_ERROR()                                                     \
 	{                                                                     \
 		for (uint i = 0; (i < sizeof(error) / sizeof(std::wstring)); i++) \
@@ -716,9 +718,9 @@ std::vector<std::wstring> CmdArr(std::initializer_list<std::wstring> cmds)
 	return cmds;
 }
 
-const std::wstring helpUsage = L"/help [module] [command]";
+const std::wstring helpUsage = L"/help [page|command]";
 const std::wstring helpDescription =
-    L"/help, /h, or /? will list all command modules, commands within a specific module, or information on a specific command.";
+    L"/help, /h, or /? lists the available commands one page at a time. Follow it with a page number, or with a command to see what that command does.";
 const std::vector UserCmds = {{CreateUserCommand(L"/set diemsg", L"<all/system/self/none>", UserCmd_SetDieMsg, L""),
     CreateUserCommand(L"/set diemsgsize", L"<small/default>", UserCmd_SetDieMsgSize, L"Sets the text size of death messages."),
     CreateUserCommand(L"/set chatfont", L"<small/default/big> <default/bold/italic/underline>", UserCmd_SetChatFont, L"Sets the font of chat."),
@@ -769,95 +771,84 @@ bool GetCommand(const std::wstring& cmd, const UserCommand& userCmd)
 	}
 }
 
+std::wstring GetCommandName(const UserCommand& userCmd)
+{
+	if (userCmd.command.index() == 0)
+		return std::get<std::wstring>(userCmd.command);
+
+	const auto& arr = std::get<std::vector<std::wstring>>(userCmd.command);
+	return arr.empty() ? L"" : arr.front();
+}
+
+std::wstring GetCommandSyntax(const UserCommand& userCmd)
+{
+	// Usage normally only holds the arguments, but some commands write out the whole thing, e.g. "/s<msgNumber>" for /s0 to /s9.
+	if (userCmd.usage.starts_with(L'/'))
+		return userCmd.usage;
+
+	return Trim(std::format(L"{} {}", GetCommandName(userCmd), userCmd.usage));
+}
+
 void UserCmd_Help(ClientId& client, const std::wstring& paramView)
 {
+	constexpr int commandsPerPage = 10;
+
 	if (const auto* config = FLHookConfig::c(); !config->userCommands.userCmdHelp)
 	{
 		PRINT_DISABLED()
 		return;
 	}
 
-	const auto& plugins = PluginManager::ir();
-	if (paramView.find(L' ') == std::string::npos)
-	{
-		PrintUserCmdText(client, L"The following command modules are available to you. Use /help <module> [command] for detailed information.");
-		PrintUserCmdText(client, L"core");
-		for (const auto& plugin : plugins)
-		{
-			if (!plugin->commands || plugin->commands->empty())
-				continue;
+	// Sorted by name. Plugins are added first because they are also first to handle a command, so if two share a name we list the one that will run.
+	std::map<std::wstring, const UserCommand*> commands;
+	const auto addCommands = [&commands](const std::vector<UserCommand>& toAdd) {
+		for (const auto& command : toAdd)
+			commands.try_emplace(GetCommandName(command), &command);
+	};
 
-			PrintUserCmdText(client, ToLower(stows(plugin->shortName)));
+	for (const auto& plugin : PluginManager::ir())
+	{
+		if (plugin->commands)
+			addCommands(*plugin->commands);
+	}
+	addCommands(UserCmds);
+
+	// /help has aliases, so paramView is the full text the player typed and the first argument is at index 1.
+	const auto arg = GetParam(paramView, L' ', 1);
+	const bool isPage = std::ranges::all_of(arg, [](const wchar_t c) { return c >= L'0' && c <= L'9'; });
+
+	if (!isPage)
+	{
+		const auto cmd = ToLower(Trim(GetParamToEnd(paramView, L' ', 1)));
+		const auto match = std::ranges::find_if(commands, [&cmd](const auto& entry) { return GetCommand(cmd, *entry.second); });
+		if (match == commands.end())
+		{
+			PrintUserCmdText(client, std::format(L"Command '{}' not found. Use /help to list all commands.", cmd));
+			return;
 		}
+
+		PrintUserCmdText(client, GetCommandSyntax(*match->second));
+		if (!match->second->description.empty())
+			PrintUserCmdText(client, match->second->description);
 		return;
 	}
 
-	const auto mod = GetParam(paramView, L' ', 1);
-	const auto cmd = ToLower(Trim(GetParam(paramView, L' ', 2)));
-
-	if (mod == L"core")
+	const int pageCount = (static_cast<int>(commands.size()) + commandsPerPage - 1) / commandsPerPage;
+	const int page = arg.empty() ? 1 : ToInt(arg);
+	if (page < 1 || page > pageCount)
 	{
-		if (cmd.empty())
-		{
-			for (const auto& i : UserCmds)
-			{
-				if (i.command.index() == 0)
-					PrintUserCmdText(client, std::get<std::wstring>(i.command));
-				else
-					PrintUserCmdText(client, i.usage);
-			}
-		}
-		else if (const auto& userCommand = std::ranges::find_if(UserCmds, [&cmd](const UserCommand& userCmd) { return GetCommand(cmd, userCmd); });
-		         userCommand != UserCmds.end())
-		{
-			PrintUserCmdText(client, userCommand->usage);
-			PrintUserCmdText(client, userCommand->description);
-		}
-		else
-		{
-			PrintUserCmdText(client, std::format(L"Command '{}' not found within module 'Core'", cmd.c_str()));
-		}
+		PrintUserCmdText(client, std::format(L"Page not found. Use /help 1 to /help {}.", pageCount));
 		return;
 	}
 
-	const auto& pluginIterator =
-	    std::ranges::find_if(plugins, [&mod](const std::shared_ptr<PluginData> plug) { return ToLower(stows(plug->shortName)) == ToLower(mod); });
+	PrintUserCmdText(client, std::format(L"Commands (page {} of {}):", page, pageCount));
+	for (const auto& command : commands | std::views::values | std::views::drop((page - 1) * commandsPerPage) | std::views::take(commandsPerPage))
+		PrintUserCmdText(client, GetCommandSyntax(*command));
 
-	if (pluginIterator == plugins.end())
-	{
-		PrintUserCmdText(client, L"Command module not found.");
-		return;
-	}
-
-	const auto plugin = *pluginIterator;
-
-	if (plugin->commands)
-	{
-		if (cmd.empty())
-		{
-			for (const auto& command : *plugin->commands)
-			{
-				if (command.command.index() == 0)
-					PrintUserCmdText(client, std::get<std::wstring>(command.command));
-				else
-					PrintUserCmdText(client, command.usage);
-			}
-		}
-		else if (const auto& userCommand = std::ranges::find_if(*plugin->commands, [&cmd](const UserCommand& userCmd) { return GetCommand(cmd, userCmd); });
-		         userCommand != plugin->commands->end())
-		{
-			PrintUserCmdText(client, userCommand->usage);
-			PrintUserCmdText(client, userCommand->description);
-		}
-		else
-		{
-			PrintUserCmdText(client, std::format(L"Command '{}' not found within module '{}'", cmd, stows(plugin->shortName)));
-		}
-	}
+	if (page < pageCount)
+		PrintUserCmdText(client, std::format(L"Use /help {} for the next page, or /help <command> for details.", page + 1));
 	else
-	{
-		PrintUserCmdText(client, std::format(L"Module '{}' does not have commands.", stows(plugin->shortName)));
-	}
+		PrintUserCmdText(client, L"Use /help <command> for details.");
 }
 
 bool ProcessPluginCommand(ClientId& client, const std::wstring& originalCmdString, const std::vector<UserCommand>& commands)
