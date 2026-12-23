@@ -49,9 +49,7 @@ void PluginManager::clearData(bool free)
 
 // Plugins can use every hook point before and after the call, except these: there is no step after them.
 constexpr HookedCall hooksWithoutAfter[] = {
-    HookedCall::IEngine__CShip__Init,
     HookedCall::IEngine__CShip__Destroy,
-    HookedCall::IEngine__DockCall,
     HookedCall::IEngine__LaunchPosition,
     HookedCall::IEngine__ShipDestroyed,
     HookedCall::IEngine__BaseDestroyed,
@@ -67,6 +65,14 @@ constexpr HookedCall hooksWithoutAfter[] = {
     HookedCall::IChat__SendChat,
     HookedCall::IServerImpl__Shutdown,
 };
+
+static bool HasStep(HookedCall call, HookStep step)
+{
+	if (step == HookStep::After)
+		return std::ranges::find(hooksWithoutAfter, call) == std::end(hooksWithoutAfter);
+
+	return call != HookedCall::IEngine__CShip__Init; // There is nothing to see before the ship is created
+}
 
 PluginManager::PluginManager()
 {
@@ -228,7 +234,7 @@ void PluginManager::load(const std::wstring& fileName, CCmds* adminInterface, bo
 			continue;
 		}
 
-		if (hook.step_ == HookStep::After && std::ranges::find(hooksWithoutAfter, hook.targetFunction_) != std::end(hooksWithoutAfter))
+		if (!HasStep(hook.targetFunction_, hook.step_))
 		{
 			adminInterface->Print(std::format("ERR could not bind function. plugin: {}, step not available", wstos(plugin->dllName)));
 			continue;
