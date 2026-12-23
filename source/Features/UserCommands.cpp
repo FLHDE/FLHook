@@ -721,7 +721,7 @@ std::vector<std::wstring> CmdArr(std::initializer_list<std::wstring> cmds)
 const std::wstring helpUsage = L"/help [page|command]";
 const std::wstring helpDescription =
     L"/help, /h, or /? lists the available commands one page at a time. Follow it with a page number, or with a command to see what that command does.";
-const std::vector UserCmds = {{CreateUserCommand(L"/set diemsg", L"<all/system/self/none>", UserCmd_SetDieMsg, L""),
+const std::vector UserCmds = {{CreateUserCommand(L"/set diemsg", L"<all/system/self/none>", UserCmd_SetDieMsg, L"Sets whose death messages you see."),
     CreateUserCommand(L"/set diemsgsize", L"<small/default>", UserCmd_SetDieMsgSize, L"Sets the text size of death messages."),
     CreateUserCommand(L"/set chatfont", L"<small/default/big> <default/bold/italic/underline>", UserCmd_SetChatFont, L"Sets the font of chat."),
     CreateUserCommand(L"/ignorelist", L"", UserCmd_IgnoreList, L"Lists currently ignored players."),
@@ -738,7 +738,7 @@ const std::vector UserCmds = {{CreateUserCommand(L"/set diemsg", L"<all/system/s
     CreateUserCommand(L"/i$", L"<id>", UserCmd_InviteID, L"Shortcut for /invite$"),
     CreateUserCommand(L"/factioninvite", L"<name>", UserCmd_FactionInvite, L"Send a group invite to online members of the specified tag."),
     CreateUserCommand(L"/fi", L"<name>", UserCmd_FactionInvite, L"Shortcut for /factioninvite."),
-    CreateUserCommand(L"/flhookinfo", L"", UserCmd_FLHookInfo, L""),
+    CreateUserCommand(L"/flhookinfo", L"", UserCmd_FLHookInfo, L"Shows the version of FLHook and the running plugins."),
     CreateUserCommand(L"/maildel", L"/maildel <id/all> [readonly]", UserCmdDelMail,
         L"Delete the specified mail, or if all is provided delete all mail. If all is specified with the param of readonly, unread mail will be preserved."),
     CreateUserCommand(L"/mailread", L"/mailread <id>", UserCmdReadMail, L"Read the specified mail."),

@@ -352,7 +352,8 @@ namespace Plugins::Depot
 	}
 
 	const std::vector commands = {{
-	    CreateUserCommand(L"/depot", L"", UserCmdDepot, L""),
+	    CreateUserCommand(L"/depot", L"<store/list/withdraw/liststored>", UserCmdDepot,
+	        L"Stores cargo and equipment at the base you are docked at, or withdraws it. Enter /depot to see what each option does."),
 	}};
 
 } // namespace Plugins::Depot

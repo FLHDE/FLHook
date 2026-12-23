@@ -360,7 +360,7 @@ namespace Plugins::ShipLights
 
 	// Client command processing
 	const std::vector commands = {{
-	    CreateUserCommand(L"/lights", L"", UserCommandHandler, L""),
+	    CreateUserCommand(L"/lights", L"<show/options/change>", UserCommandHandler, L"Shows or changes the lights of your ship."),
 	}};
 } // namespace Plugins::ShipLights
 

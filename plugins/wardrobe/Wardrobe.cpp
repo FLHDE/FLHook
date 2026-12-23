@@ -192,7 +192,7 @@ namespace Plugins::Wardrobe
 
 	// Define usable chat commands here
 	const std::vector commands = {{
-	    CreateUserCommand(L"/wardrobe", L"<show/change> <head/body> [name]", UserCmdHandle, L"Shows the available heads or bodies."),
+	    CreateUserCommand(L"/wardrobe", L"<list/change> <head/body> [name]", UserCmdHandle, L"Lists the available heads or bodies, or changes yours."),
 	}};
 
 } // namespace Plugins::Wardrobe
