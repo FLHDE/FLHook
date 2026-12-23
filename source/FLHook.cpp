@@ -1,24 +1,9 @@
 ﻿#include "Global.hpp"
+#include "AdminSocket.hpp"
 #include "CConsole.h"
 
 #include "Hooks/Interface.hpp"
 #include "Memory/MemoryManager.hpp"
-
-// structs
-struct SOCKET_CONNECTION
-{
-	std::wstring wscPending;
-	CSocket csock;
-};
-
-struct SOCKET_LISTENER
-{
-	const char* name;
-	int FLHookConfig::Socket::* port;
-	bool unicode;
-	bool encrypted;
-	SOCKET s = INVALID_SOCKET;
-};
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -36,17 +21,7 @@ HANDLE hConsoleIn;
 HANDLE hConsoleOut;
 HANDLE hConsoleErr;
 
-// The admin socket listens on up to four ports, for ASCII and for Unicode text, each of them with and without encryption.
-std::array<SOCKET_LISTENER, 4> socketListeners = {{
-    {"ascii", &FLHookConfig::Socket::port, false, false},
-    {"unicode", &FLHookConfig::Socket::wPort, true, false},
-    {"encrypted-ascii", &FLHookConfig::Socket::ePort, false, true},
-    {"encrypted-unicode", &FLHookConfig::Socket::eWPort, true, true},
-}};
-
 std::list<std::wstring*> lstConsoleCmds;
-std::list<SOCKET_CONNECTION*> lstSockets;
-std::list<SOCKET_CONNECTION*> lstDelete;
 
 CRITICAL_SECTION cs;
 
@@ -326,78 +301,6 @@ void FLHookInit_Pre()
 	}
 }
 
-/**************************************************************************************************************
-admin socket
-**************************************************************************************************************/
-
-void OpenSocketListeners()
-{
-	WSADATA wsa;
-	WSAStartup(MAKEWORD(2, 0), &wsa);
-
-	for (auto& listener : socketListeners)
-	{
-		const int port = FLHookConfig::c()->socket.*listener.port;
-		if (port <= 0)
-			continue;
-
-		listener.s = socket(AF_INET, SOCK_STREAM, 0);
-		sockaddr_in adr;
-		memset(&adr, 0, sizeof(adr));
-		adr.sin_family = AF_INET;
-		adr.sin_port = htons(port);
-		if (::bind(listener.s, (sockaddr*)&adr, sizeof(adr)) != 0)
-			throw std::runtime_error(std::format("{}: socket-bind failed, port already in use?", listener.name));
-
-		if (listen(listener.s, SOMAXCONN) != 0)
-			throw std::runtime_error(std::format("{}: socket-listen failed", listener.name));
-
-		Console::ConInfo(std::format("socket({}): socket connection listening", listener.name));
-	}
-}
-
-void CloseSocketListeners()
-{
-	for (auto& listener : socketListeners)
-	{
-		if (listener.s != INVALID_SOCKET)
-			closesocket(listener.s);
-		listener.s = INVALID_SOCKET;
-	}
-}
-
-void AcceptSocketConnections()
-{
-	for (const auto& listener : socketListeners)
-	{
-		if (listener.s == INVALID_SOCKET)
-			continue;
-
-		FD_SET fds;
-		FD_ZERO(&fds);
-		FD_SET(listener.s, &fds);
-		struct timeval tv = {0, 0};
-		if (!select(0, &fds, 0, 0, &tv))
-			continue;
-
-		sockaddr_in adr;
-		int iLen = sizeof(adr);
-		SOCKET s = accept(listener.s, (sockaddr*)&adr, &iLen);
-		ulong lNB = 1;
-		ioctlsocket(s, FIONBIO, &lNB);
-		SOCKET_CONNECTION* sc = new SOCKET_CONNECTION;
-		sc->csock.s = s;
-		sc->csock.sIP = (std::string)inet_ntoa(adr.sin_addr);
-		sc->csock.iPort = ntohs(adr.sin_port);
-		sc->csock.bUnicode = listener.unicode;
-		sc->csock.bEncrypted = listener.encrypted;
-		sc->csock.bfc = static_cast<BLOWFISH_CTX*>(FLHookConfig::c()->socket.bfCTX);
-		lstSockets.push_back(sc);
-		Console::ConInfo(std::format("socket({}): new socket connection from {}:{}", listener.name, sc->csock.sIP, sc->csock.iPort));
-		sc->csock.Print("Welcome to FLHack, please authenticate");
-	}
-}
-
 bool FLHookInit()
 {
 	bool bInitHookExports = false;
@@ -426,11 +329,11 @@ bool FLHookInit()
 
 		bInitHookExports = true;
 		if (FLHookConfig::c()->socket.activated)
-			OpenSocketListeners();
+			AdminSocket::Open();
 	}
 	catch (const std::exception& error)
 	{
-		CloseSocketListeners();
+		AdminSocket::CloseListeners();
 		Console::ConErr(error.what());
 
 		// If only the admin socket is unavailable, everything else can still be used.
@@ -455,14 +358,7 @@ void FLHookUnload()
 	FreeConsole();
 
 	// quit network sockets
-	CloseSocketListeners();
-
-	for (auto i : lstSockets)
-	{
-		closesocket(i->csock.s);
-		delete i;
-	}
-	lstSockets.clear();
+	AdminSocket::Close();
 
 	// free blowfish encryption data
 	if (const FLHookConfig* config = FLHookConfig::i(); config->socket.bfCTX)
@@ -514,102 +410,6 @@ void FLHookShutdown()
 }
 
 /**************************************************************************************************************
-process a socket command
-return true -> close socket connection
-**************************************************************************************************************/
-
-bool ProcessSocketCmd(SOCKET_CONNECTION* sc, std::wstring wscCmd)
-{
-	if (!ToLower(wscCmd).find(L"quit"))
-	{ // quit connection
-		sc->csock.DoPrint("Goodbye.\r");
-		Console::ConInfo("socket: connection closed");
-		return true;
-	}
-	else if (!(sc->csock.bAuthed))
-	{
-		const std::wstring wscLwr = ToLower(wscCmd);
-		auto passFind = wscLwr.find(L"pass ");
-		if (passFind == std::wstring::npos)
-		{
-			sc->csock.Print("ERR Please authenticate first");
-			return false;
-		}
-
-		if (wscCmd.length() >= 256)
-		{
-			sc->csock.DoPrint("ERR Wrong password");
-			sc->csock.DoPrint("Goodbye.\r");
-			Console::ConInfo("socket: connection closed (invalid pass)");
-			AddLog(LogType::Normal, LogLevel::Info, std::format("socket: socket connection from {}:{} closed (invalid pass)", sc->csock.sIP, sc->csock.iPort));
-			return true;
-		}
-
-		const auto* config = FLHookConfig::c();
-
-		// Remove the string "pass " from the string
-		auto pass = wscCmd.substr(passFind + 5);
-		pass = Trim(pass);
-
-		const auto auth = config->socket.passRightsMap.find(pass);
-		if (auth == config->socket.passRightsMap.end())
-		{
-			sc->csock.DoPrint("ERR Wrong password");
-			sc->csock.DoPrint("Goodbye.\r");
-			Console::ConInfo("socket: connection closed (invalid pass)");
-			AddLog(LogType::Normal,
-			    LogLevel::Info,
-			    std::format("socket: socket connection from {}:{} closed (invalid pass)", sc->csock.sIP.c_str(), sc->csock.iPort));
-			return true;
-		}
-
-		sc->csock.bAuthed = true;
-		sc->csock.SetRightsByString(auth->second);
-		sc->csock.Print("OK");
-		Console::ConInfo("socket: socket authentication successful");
-		return false;
-	}
-	else
-	{
-		if (const auto cmd = Trim(wscCmd); cmd == L"eventmode")
-		{
-			if (sc->csock.rights & RIGHT_EVENTMODE)
-			{
-				sc->csock.Print("OK");
-				sc->csock.bEventMode = true;
-			}
-			else
-			{
-				sc->csock.Print("ERR No permission");
-			}
-		}
-		else
-			sc->csock.ExecuteCommandString(cmd);
-
-		return false;
-	}
-}
-
-/**************************************************************************************************************
-send event to all sockets which are in eventmode
-**************************************************************************************************************/
-
-void ProcessEvent(std::wstring text)
-{
-	// The message arrives already formatted: callers wrap themselves in std::format,
-	// exactly as AddLog's callers do. This used to take C varargs and format with
-	// _vsnwprintf_s, so every call site that had been converted to std::format-style
-	// {} placeholders broadcast its raw format string instead of the event.
-	CallPluginsBefore(HookedCall::FLHook__ProcessEvent, text);
-
-	for (auto& socket : lstSockets)
-	{
-		if (socket->csock.bEventMode)
-			socket->csock.Print(wstos(text));
-	}
-}
-
-/**************************************************************************************************************
 check for pending admin commands in console or socket and execute them
 **************************************************************************************************************/
 
@@ -631,109 +431,7 @@ void ProcessPendingCommands()
 		}
 		LeaveCriticalSection(&cs);
 
-		AcceptSocketConnections();
-
-		// check for pending socket-commands
-		for (auto& sc : lstSockets)
-		{
-			FD_SET fds;
-			FD_ZERO(&fds);
-			FD_SET(sc->csock.s, &fds);
-			struct timeval tv = {0, 0};
-			if (select(0, &fds, 0, 0, &tv))
-			{ // data to be read
-				ulong lSize;
-				ioctlsocket(sc->csock.s, FIONREAD, &lSize);
-				char* szData = new char[lSize + 1];
-				memset(szData, 0, lSize + 1);
-				if (int err = recv(sc->csock.s, szData, lSize, 0); err <= 0)
-				{
-					if (FLHookConfig::c()->general.debugMode)
-					{
-						int wsaLastErr = WSAGetLastError();
-						Console::ConWarn(std::format("Socket Error - recv: {} - WSAGetLastError: {}", err, wsaLastErr));
-					}
-					Console::ConWarn("socket: socket connection closed");
-					delete[] szData;
-					lstDelete.push_back(sc);
-					continue;
-				}
-
-				// enqueue commands (terminated by \n)
-				std::wstring wscData;
-				if (sc->csock.bEncrypted)
-				{
-					SwapBytes(szData, lSize);
-					Blowfish_Decrypt(sc->csock.bfc, szData, lSize);
-					SwapBytes(szData, lSize);
-				}
-				if (sc->csock.bUnicode)
-					wscData = std::wstring((wchar_t*)szData, lSize / 2);
-				else
-					wscData = stows(szData);
-
-				std::wstring wscTmp = sc->wscPending + wscData;
-				wscData = wscTmp;
-
-				// check for memory overflow ddos attack
-				uint iMaxKB = 1;
-				if ((sc->csock.bAuthed)) // not authenticated yet
-					iMaxKB = 500;
-				if (wscData.length() > (1024 * iMaxKB))
-				{
-					Console::ConWarn("socket: socket connection closed (possible ddos attempt)");
-					AddLog(LogType::Normal,
-					    LogLevel::Info,
-					    std::format("socket: socket connection from {}:{} closed (possible ddos attempt)", sc->csock.sIP, sc->csock.iPort));
-					delete[] szData;
-					lstDelete.push_back(sc);
-					continue;
-				}
-
-				std::list<std::wstring> lstCmds;
-				std::wstring wscCmd;
-				for (uint i = 0; (i < wscData.length()); i++)
-				{
-					if (!wscData.substr(i, 2).compare(L"\r\n"))
-					{
-						lstCmds.push_back(wscCmd);
-						wscCmd = L"";
-						i++;
-					}
-					else if (wscData[i] == '\n')
-					{
-						lstCmds.push_back(wscCmd);
-						wscCmd = L"";
-					}
-					else
-						wscCmd.append(1, wscData[i]);
-				}
-
-				sc->wscPending = wscCmd;
-
-				// process cmds
-				for (auto& cmd : lstCmds)
-				{
-					if (ProcessSocketCmd(sc, cmd))
-					{
-						lstDelete.push_back(sc);
-						break;
-					}
-				}
-
-				delete[] szData;
-			}
-		}
-
-		// delete closed connections
-		for (auto it = lstDelete.begin(); it != lstDelete.end(); ++it)
-		{
-			closesocket((*it)->csock.s);
-			lstSockets.remove(*it);
-			delete (*it);
-		}
-
-		lstDelete.clear();
+		AdminSocket::ProcessCommands();
 	}
 	CATCH_HOOK({})
 }

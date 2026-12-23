@@ -1,0 +1,241 @@
+#include "Global.hpp"
+#include "AdminSocket.hpp"
+
+namespace AdminSocket
+{
+	struct Listener
+	{
+		const char* name;
+		int FLHookConfig::Socket::* port;
+		bool unicode;
+		bool encrypted;
+		SOCKET s = INVALID_SOCKET;
+	};
+
+	struct Connection
+	{
+		CSocket socket;
+		std::wstring pending; // the start of a command, of which the rest has not arrived yet
+	};
+
+	// There are up to four ports, for ASCII and for Unicode text, each of them with and without encryption.
+	static std::array<Listener, 4> listeners = {{
+	    {"ascii", &FLHookConfig::Socket::port, false, false},
+	    {"unicode", &FLHookConfig::Socket::wPort, true, false},
+	    {"encrypted-ascii", &FLHookConfig::Socket::ePort, false, true},
+	    {"encrypted-unicode", &FLHookConfig::Socket::eWPort, true, true},
+	}};
+	static std::list<Connection> connections;
+
+	void Open()
+	{
+		WSADATA wsa;
+		WSAStartup(MAKEWORD(2, 0), &wsa);
+
+		for (auto& listener : listeners)
+		{
+			const int port = FLHookConfig::c()->socket.*listener.port;
+			if (port <= 0)
+				continue;
+
+			listener.s = socket(AF_INET, SOCK_STREAM, 0);
+			sockaddr_in adr;
+			memset(&adr, 0, sizeof(adr));
+			adr.sin_family = AF_INET;
+			adr.sin_port = htons(port);
+			if (::bind(listener.s, (sockaddr*)&adr, sizeof(adr)) != 0)
+				throw std::runtime_error(std::format("{}: socket-bind failed, port already in use?", listener.name));
+
+			if (listen(listener.s, SOMAXCONN) != 0)
+				throw std::runtime_error(std::format("{}: socket-listen failed", listener.name));
+
+			Console::ConInfo(std::format("socket({}): socket connection listening", listener.name));
+		}
+	}
+
+	void CloseListeners()
+	{
+		for (auto& listener : listeners)
+		{
+			if (listener.s != INVALID_SOCKET)
+				closesocket(listener.s);
+			listener.s = INVALID_SOCKET;
+		}
+	}
+
+	void Close()
+	{
+		CloseListeners();
+
+		for (const auto& connection : connections)
+			closesocket(connection.socket.s);
+		connections.clear();
+	}
+
+	/// Whether there is a new connection, or something to read. Does not wait for it.
+	static bool IsReady(SOCKET s)
+	{
+		FD_SET fds;
+		FD_ZERO(&fds);
+		FD_SET(s, &fds);
+		const timeval noTime = {0, 0};
+		return select(0, &fds, nullptr, nullptr, &noTime) != 0;
+	}
+
+	static void AcceptConnections()
+	{
+		for (const auto& listener : listeners)
+		{
+			if (listener.s == INVALID_SOCKET || !IsReady(listener.s))
+				continue;
+
+			sockaddr_in adr;
+			int length = sizeof(adr);
+			auto& socket = connections.emplace_back().socket;
+			socket.s = accept(listener.s, (sockaddr*)&adr, &length);
+			ulong nonBlocking = 1;
+			ioctlsocket(socket.s, FIONBIO, &nonBlocking);
+			socket.sIP = inet_ntoa(adr.sin_addr);
+			socket.iPort = ntohs(adr.sin_port);
+			socket.bUnicode = listener.unicode;
+			socket.bEncrypted = listener.encrypted;
+			socket.bfc = static_cast<BLOWFISH_CTX*>(FLHookConfig::c()->socket.bfCTX);
+			Console::ConInfo(std::format("socket({}): new socket connection from {}:{}", listener.name, socket.sIP, socket.iPort));
+			socket.Print("Welcome to FLHack, please authenticate");
+		}
+	}
+
+	/// Returns false if the connection is to be closed.
+	static bool ProcessCommand(CSocket& socket, const std::wstring& text)
+	{
+		if (ToLower(text).starts_with(L"quit"))
+		{
+			socket.DoPrint("Goodbye.\r");
+			Console::ConInfo("socket: connection closed");
+			return false;
+		}
+
+		if (!socket.bAuthed)
+		{
+			const auto passFind = ToLower(text).find(L"pass ");
+			if (passFind == std::wstring::npos)
+			{
+				socket.Print("ERR Please authenticate first");
+				return true;
+			}
+
+			const auto& passwords = FLHookConfig::c()->socket.passRightsMap;
+			const auto rights = passwords.find(Trim(text.substr(passFind + 5)));
+			if (text.length() >= 256 || rights == passwords.end())
+			{
+				socket.DoPrint("ERR Wrong password");
+				socket.DoPrint("Goodbye.\r");
+				Console::ConInfo("socket: connection closed (invalid pass)");
+				AddLog(LogType::Normal, LogLevel::Info, std::format("socket: socket connection from {}:{} closed (invalid pass)", socket.sIP, socket.iPort));
+				return false;
+			}
+
+			socket.bAuthed = true;
+			socket.SetRightsByString(rights->second);
+			socket.Print("OK");
+			Console::ConInfo("socket: socket authentication successful");
+			return true;
+		}
+
+		if (const auto command = Trim(text); command != L"eventmode")
+			socket.ExecuteCommandString(command);
+		else if (socket.rights & RIGHT_EVENTMODE)
+		{
+			socket.Print("OK");
+			socket.bEventMode = true;
+		}
+		else
+			socket.Print("ERR No permission");
+
+		return true;
+	}
+
+	/// Reads what has arrived, and executes the commands in it. Returns false if the connection is to be closed.
+	static bool ReadCommands(Connection& connection)
+	{
+		auto& [socket, pending] = connection;
+		if (!IsReady(socket.s))
+			return true;
+
+		ulong size = 0;
+		ioctlsocket(socket.s, FIONREAD, &size);
+		std::string data(size, '\0');
+		if (const int received = recv(socket.s, data.data(), size, 0); received <= 0)
+		{
+			if (FLHookConfig::c()->general.debugMode)
+				Console::ConWarn(std::format("Socket Error - recv: {} - WSAGetLastError: {}", received, WSAGetLastError()));
+			Console::ConWarn("socket: socket connection closed");
+			return false;
+		}
+
+		if (socket.bEncrypted)
+		{
+			SwapBytes(data.data(), size);
+			Blowfish_Decrypt(socket.bfc, data.data(), size);
+			SwapBytes(data.data(), size);
+		}
+
+		if (socket.bUnicode)
+			pending.append(reinterpret_cast<const wchar_t*>(data.data()), size / 2);
+		else
+			pending += stows(data.c_str()); // encrypted text can end with zeros
+
+		// Those who are not logged in have no reason to send much.
+		const size_t limit = socket.bAuthed ? 500 * 1024 : 1024;
+		if (pending.length() > limit)
+		{
+			Console::ConWarn("socket: socket connection closed (possible ddos attempt)");
+			AddLog(
+			    LogType::Normal, LogLevel::Info, std::format("socket: socket connection from {}:{} closed (possible ddos attempt)", socket.sIP, socket.iPort));
+			return false;
+		}
+
+		// Commands end with \n or \r\n.
+		for (size_t end; (end = pending.find(L'\n')) != std::wstring::npos;)
+		{
+			std::wstring command = pending.substr(0, end);
+			pending.erase(0, end + 1);
+			if (command.ends_with(L'\r'))
+				command.pop_back();
+
+			if (!ProcessCommand(socket, command))
+				return false;
+		}
+
+		return true;
+	}
+
+	void ProcessCommands()
+	{
+		AcceptConnections();
+
+		for (auto connection = connections.begin(); connection != connections.end();)
+		{
+			if (ReadCommands(*connection))
+			{
+				++connection;
+				continue;
+			}
+
+			closesocket(connection->socket.s);
+			connection = connections.erase(connection);
+		}
+	}
+} // namespace AdminSocket
+
+/// Sends an event to all connections that asked for events, and to the plugins.
+void ProcessEvent(std::wstring text)
+{
+	CallPluginsBefore(HookedCall::FLHook__ProcessEvent, text);
+
+	for (auto& [socket, pending] : AdminSocket::connections)
+	{
+		if (socket.bEventMode)
+			socket.Print(wstos(text));
+	}
+}

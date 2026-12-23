@@ -62,6 +62,7 @@ endfunction()
 file(GLOB_RECURSE headers CONFIGURE_DEPENDS include/*.h include/*.hpp source/*.h source/*.hpp)
 add_library(FLHook SHARED
 	${headers}
+	source/AdminSocket.cpp
 	source/blowfish.cpp
 	source/CCmds.cpp
 	source/CConsole.cpp
