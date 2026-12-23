@@ -49,6 +49,17 @@ Other terminals don't know where the CMake and vcpkg of Visual Studio are. To us
 
 To work in Visual Studio, run the first command and then open the solution that it creates in `build`, or open the folder of the repository directly. Don't change settings or add files in the solution itself, because it is created again whenever `CMakeLists.txt` changes.
 
+### Where Things Are
+
+- `include`: the headers for plugins. A plugin only needs to include `FLHook.hpp`.
+- `plugins`: one folder for each plugin.
+- `source\Hooks`: the functions that the game calls instead of its own ones. `Install.cpp` lists everything that FLHook changes in the game.
+- `source\Features`: what FLHook does by itself, such as commands, bans, mail and loading plugins.
+- `source\Admin`: the console, the admin socket and admins in the game.
+- `source\Helpers`: the functions of the namespace `Hk`, which plugins use as well.
+- `source\Data`: what FLHook reads from the files of the game.
+- `source\Diagnostics`: logs, crash dumps and measuring.
+
 ### Checking the Code
 
 `.clang-tidy` lists checks that find likely bugs and needless code. To run them on everything, which takes a few minutes, use this command after `cmake --preset default`:

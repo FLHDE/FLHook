@@ -7,7 +7,7 @@
 #include <SQLiteCpp/SQLiteCpp.h>
 
 /// Console is declared further down the include chain than this header, so database warnings are
-/// routed through this shim instead. Defined in Features/Logging.cpp.
+/// routed through this shim instead. Defined in Diagnostics/Logging.cpp.
 DLL void LogDatabaseWarning(const std::string& message);
 
 namespace SqlHelpers
