@@ -29,7 +29,7 @@ inline void WriteProcMem(void* pAddress, const void* pMem, int iSize)
 	HANDLE hProc = OpenProcess(PROCESS_VM_OPERATION | PROCESS_VM_WRITE | PROCESS_VM_READ, FALSE, GetCurrentProcessId());
 	DWORD dwOld = 0;
 	VirtualProtectEx(hProc, pAddress, iSize, PAGE_EXECUTE_READWRITE, &dwOld);
-	WriteProcessMemory(hProc, pAddress, pMem, iSize, 0);
+	WriteProcessMemory(hProc, pAddress, pMem, iSize, nullptr);
 	CloseHandle(hProc);
 }
 
@@ -38,7 +38,7 @@ inline void ReadProcMem(void* pAddress, void* pMem, int iSize)
 	HANDLE hProc = OpenProcess(PROCESS_VM_OPERATION | PROCESS_VM_WRITE | PROCESS_VM_READ, FALSE, GetCurrentProcessId());
 	DWORD dwOld = 0;
 	VirtualProtectEx(hProc, pAddress, iSize, PAGE_EXECUTE_READWRITE, &dwOld);
-	ReadProcessMemory(hProc, pAddress, pMem, iSize, 0);
+	ReadProcessMemory(hProc, pAddress, pMem, iSize, nullptr);
 	CloseHandle(hProc);
 }
 
@@ -304,7 +304,7 @@ inline std::string ViewToString(const std::string_view& stringView)
 
 inline std::wstring stows(const std::string& text)
 {
-	int size = MultiByteToWideChar(CP_ACP, 0, text.c_str(), -1, 0, 0);
+	int size = MultiByteToWideChar(CP_ACP, 0, text.c_str(), -1, nullptr, 0);
 	auto wideText = new wchar_t[size];
 	MultiByteToWideChar(CP_ACP, 0, text.c_str(), -1, wideText, size);
 	std::wstring wscRet = wideText;
@@ -316,7 +316,7 @@ inline std::string wstos(const std::wstring& text)
 {
 	uint iLen = (uint)text.length() + 1;
 	auto szBuf = new char[iLen];
-	WideCharToMultiByte(CP_ACP, 0, text.c_str(), -1, szBuf, iLen, 0, 0);
+	WideCharToMultiByte(CP_ACP, 0, text.c_str(), -1, szBuf, iLen, nullptr, nullptr);
 	std::string scRet = szBuf;
 	delete[] szBuf;
 	return scRet;

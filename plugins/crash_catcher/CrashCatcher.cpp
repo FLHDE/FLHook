@@ -283,7 +283,7 @@ namespace Plugins::CrashCatcher
 		{
 			AddLogInternal("Exception/Crash suppression engbase.dll:0x124BD");
 			AddLogInternal("Cmp=%s Part=%s", cmp, part);
-			data = 0;
+			data = nullptr;
 		}
 
 		return data;

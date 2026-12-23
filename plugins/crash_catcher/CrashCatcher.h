@@ -25,7 +25,7 @@ namespace Plugins::CrashCatcher
 		ReturnCode returncode = ReturnCode::Default;
 
 		bool bPatchInstalled = false;
-		FARPROC fpOldTimingSeconds = 0;
+		FARPROC fpOldTimingSeconds = nullptr;
 
 		HMODULE hModServerAC {};
 		HMODULE hEngBase {};

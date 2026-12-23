@@ -30,71 +30,69 @@ extern FARPROC g_OldGuidedHit;
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-PatchInfo piFLServerEXE = { "flserver.exe",
-	                         0x0400000,
-	                         {
-	                             { 0x041B094, &IEngineHook::UpdateTime, 4, 0, false },
-	                             { 0x041BAB0, &IEngineHook::ElapseTime, 4, 0, false },
+PatchInfo piFLServerEXE = {"flserver.exe",
+    0x0400000,
+    {
+        {0x041B094, &IEngineHook::UpdateTime, 4, nullptr, false},
+        {0x041BAB0, &IEngineHook::ElapseTime, 4, nullptr, false},
 
-	                             { 0, 0, 0, 0 } // terminate
-	                         } };
+        {0, nullptr, 0, nullptr} // terminate
+    }};
 
-PatchInfo piContentDLL = { "content.dll",
-	                        0x6EA0000,
-	                        {
-	                            { 0x6FB358C, &IEngineHook::DockCall, 4, 0, false },
+PatchInfo piContentDLL = {"content.dll",
+    0x6EA0000,
+    {
+        {0x6FB358C, &IEngineHook::DockCall, 4, nullptr, false},
 
-	                            { 0, 0, 0, 0 } // terminate
-	                        } };
+        {0, nullptr, 0, nullptr} // terminate
+    }};
 
-PatchInfo piCommonDLL = { "common.dll",
-	                       0x6260000,
-	                       {
+PatchInfo piCommonDLL = {"common.dll",
+    0x6260000,
+    {
 
-	                           { 0x0639C138, &IEngineHook::Naked__CShip__Init, 4, &IEngineHook::g_OldInitCShip, false },
-	                           { 0x0639C064, &IEngineHook::Naked__CShip__Destroy, 4, &IEngineHook::g_OldDestroyCShip,
-	                             false },
+        {0x0639C138, &IEngineHook::Naked__CShip__Init, 4, &IEngineHook::g_OldInitCShip, false},
+        {0x0639C064, &IEngineHook::Naked__CShip__Destroy, 4, &IEngineHook::g_OldDestroyCShip, false},
 
-	                           { 0, 0, 0, 0 } // terminate
-	                       } };
+        {0, nullptr, 0, nullptr} // terminate
+    }};
 
-PatchInfo piServerDLL = { "server.dll",
-	                       0x6CE0000,
-	                       {
-	                           { 0x6D67274, &Naked__ShipDestroyed, 4, &g_OldShipDestroyed, false },
-	                           { 0x6D641EC, &Naked__AddDamageEntry, 4, 0, false },
-	                           { 0x6D67320, &Naked__GuidedHit, 4, &g_OldGuidedHit, false },
-	                           { 0x6D65448, &Naked__GuidedHit, 4, 0, false },
-	                           { 0x6D67670, &Naked__GuidedHit, 4, 0, false },
-	                           { 0x6D653F4, &Naked__DamageHit, 4, &g_OldDamageHit, false },
-	                           { 0x6D672CC, &Naked__DamageHit, 4, 0, false },
-	                           { 0x6D6761C, &Naked__DamageHit, 4, 0, false },
-	                           { 0x6D65458, &Naked__DamageHit2, 4, &g_OldDamageHit2, false },
-	                           { 0x6D67330, &Naked__DamageHit2, 4, 0, false },
-	                           { 0x6D67680, &Naked__DamageHit2, 4, 0, false },
-	                           { 0x6D67668, &Naked__NonGunWeaponHitsBase, 4, &g_OldNonGunWeaponHitsBase, false },
-	                           { 0x6D6420C, &IEngineHook::Naked__LaunchPosition, 4, &IEngineHook::g_OldLaunchPosition,
-	                             false },
-	                           { 0x6D648E0, &IEngineHook::FreeReputationVibe, 4, 0, false },
+PatchInfo piServerDLL = {"server.dll",
+    0x6CE0000,
+    {
+        {0x6D67274, &Naked__ShipDestroyed, 4, &g_OldShipDestroyed, false},
+        {0x6D641EC, &Naked__AddDamageEntry, 4, nullptr, false},
+        {0x6D67320, &Naked__GuidedHit, 4, &g_OldGuidedHit, false},
+        {0x6D65448, &Naked__GuidedHit, 4, nullptr, false},
+        {0x6D67670, &Naked__GuidedHit, 4, nullptr, false},
+        {0x6D653F4, &Naked__DamageHit, 4, &g_OldDamageHit, false},
+        {0x6D672CC, &Naked__DamageHit, 4, nullptr, false},
+        {0x6D6761C, &Naked__DamageHit, 4, nullptr, false},
+        {0x6D65458, &Naked__DamageHit2, 4, &g_OldDamageHit2, false},
+        {0x6D67330, &Naked__DamageHit2, 4, nullptr, false},
+        {0x6D67680, &Naked__DamageHit2, 4, nullptr, false},
+        {0x6D67668, &Naked__NonGunWeaponHitsBase, 4, &g_OldNonGunWeaponHitsBase, false},
+        {0x6D6420C, &IEngineHook::Naked__LaunchPosition, 4, &IEngineHook::g_OldLaunchPosition, false},
+        {0x6D648E0, &IEngineHook::FreeReputationVibe, 4, nullptr, false},
 
-	                           { 0, 0, 0, 0 } // terminate
-	                       } };
+        {0, nullptr, 0, nullptr} // terminate
+    }};
 
-PatchInfo piRemoteClientDLL = { "remoteclient.dll",
-	                             0x6B30000,
-	                             {
-	                                 { 0x6B6BB80, &SendChat, 4, &RCSendChatMsg, false },
+PatchInfo piRemoteClientDLL = {"remoteclient.dll",
+    0x6B30000,
+    {
+        {0x6B6BB80, &SendChat, 4, &RCSendChatMsg, false},
 
-	                                 { 0, 0, 0, 0 } // terminate
-	                             } };
+        {0, nullptr, 0, nullptr} // terminate
+    }};
 
-PatchInfo piDaLibDLL = { "dalib.dll",
-	                      0x65C0000,
-	                      {
-	                          { 0x65C4BEC, &Naked__DisconnectPacketSent, 4, &g_OldDisconnectPacketSent, false },
+PatchInfo piDaLibDLL = {"dalib.dll",
+    0x65C0000,
+    {
+        {0x65C4BEC, &Naked__DisconnectPacketSent, 4, &g_OldDisconnectPacketSent, false},
 
-	                          { 0, 0, 0, 0 } // terminate
-	                      } };
+        {0, nullptr, 0, nullptr} // terminate
+    }};
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -265,7 +263,7 @@ bool InitHookExports()
 	InitializeCriticalSection(&csIPResolve);
 	DWORD dwId = 0;
 	DWORD dwParam[34]; // else release version crashes, dont ask me why...
-	hThreadResolver = CreateThread(0, 0, (LPTHREAD_START_ROUTINE)ThreadResolver, &dwParam, 0, &dwId);
+	hThreadResolver = CreateThread(nullptr, 0, (LPTHREAD_START_ROUTINE)ThreadResolver, &dwParam, 0, &dwId);
 
 	GetShipInspect = (_GetShipInspect)SRV_ADDR(ADDR_SRV_GETINSPECT);
 

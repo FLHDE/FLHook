@@ -7,14 +7,14 @@
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-HANDLE hProcFL = 0;
-HMODULE hModServer = 0;
-HMODULE hModCommon = 0;
-HMODULE hModRemoteClient = 0;
-HMODULE hMe = 0;
-HMODULE hModDPNet = 0;
-HMODULE hModDaLib = 0;
-HMODULE hModContent = 0;
+HANDLE hProcFL = nullptr;
+HMODULE hModServer = nullptr;
+HMODULE hModCommon = nullptr;
+HMODULE hModRemoteClient = nullptr;
+HMODULE hMe = nullptr;
+HMODULE hModDPNet = nullptr;
+HMODULE hModDaLib = nullptr;
+HMODULE hModContent = nullptr;
 HANDLE hConsoleThread;
 
 HANDLE hConsoleIn;
@@ -50,7 +50,7 @@ BOOL WINAPI DllMain(HINSTANCE /*hinstDLL*/, DWORD /*fdwReason*/, LPVOID /*lpvRes
 		return TRUE;
 
 	char szFile[MAX_PATH];
-	GetModuleFileName(0, szFile, sizeof(szFile));
+	GetModuleFileName(nullptr, szFile, sizeof(szFile));
 
 	if (std::wstring wscFileName = ToLower(stows(szFile)); wscFileName.find(L"flserver.exe") != -1)
 	{ 
@@ -61,23 +61,23 @@ BOOL WINAPI DllMain(HINSTANCE /*hinstDLL*/, DWORD /*fdwReason*/, LPVOID /*lpvRes
 
 		// redirect IServerImpl::Update
 		FARPROC fpLoop = (FARPROC)IServerImplHook::Update;
-		void* pAddress = (void*)((char*)GetModuleHandle(0) + ADDR_UPDATE);
+		void* pAddress = (void*)((char*)GetModuleHandle(nullptr) + ADDR_UPDATE);
 		ReadProcMem(pAddress, &fpOldUpdate, 4);
 		WriteProcMem(pAddress, &fpLoop, 4);
 
 		// install startup hook
 		FARPROC fpStartup = (FARPROC)IServerImplHook::Startup;
-		pAddress = (void*)((char*)GetModuleHandle(0) + ADDR_STARTUP);
+		pAddress = (void*)((char*)GetModuleHandle(nullptr) + ADDR_STARTUP);
 		WriteProcMem(pAddress, &fpStartup, 4);
 
 		// install shutdown hook
 		FARPROC fpShutdown = (FARPROC)IServerImplHook::Shutdown;
-		pAddress = (void*)((char*)GetModuleHandle(0) + ADDR_SHUTDOWN);
+		pAddress = (void*)((char*)GetModuleHandle(nullptr) + ADDR_SHUTDOWN);
 		WriteProcMem(pAddress, &fpShutdown, 4);
 
 		// create log dirs
-		CreateDirectoryA("./logs/", NULL);
-		CreateDirectoryA("./logs/debug", NULL);
+		CreateDirectoryA("./logs/", nullptr);
+		CreateDirectoryA("./logs/debug", nullptr);
 	}
 	return TRUE;
 }
@@ -98,7 +98,7 @@ LONG WINAPI FLHookTopLevelFilter(struct _EXCEPTION_POINTERS* pExceptionInfo)
 
 LPTOP_LEVEL_EXCEPTION_FILTER WINAPI Cb_SetUnhandledExceptionFilter(LPTOP_LEVEL_EXCEPTION_FILTER /*lpTopLevelExceptionFilter*/)
 {
-	return NULL;
+	return nullptr;
 }
 #endif
 
@@ -138,7 +138,7 @@ init
 void FLHookInit_Pre()
 {
 	InitializeCriticalSection(&cs);
-	hProcFL = GetModuleHandle(0);
+	hProcFL = GetModuleHandle(nullptr);
 
 	// Get direct pointers to malloc and free for st6 to prevent debug heap
 	// issues
@@ -382,7 +382,7 @@ void FLHookShutdown()
 		}
 	}
 	// And restore the default exception filter.
-	SetUnhandledExceptionFilter(0);
+	SetUnhandledExceptionFilter(nullptr);
 #endif
 
 	AddLog(LogType::Normal, LogLevel::Err, "-------------------");
@@ -390,7 +390,7 @@ void FLHookShutdown()
 	// unload rest
 	DWORD id = 0;
 	DWORD dwParam = 0;
-	CreateThread(0, 0, (LPTHREAD_START_ROUTINE)FLHookUnload, &dwParam, 0, &id);
+	CreateThread(nullptr, 0, (LPTHREAD_START_ROUTINE)FLHookUnload, &dwParam, 0, &id);
 }
 
 /**************************************************************************************************************

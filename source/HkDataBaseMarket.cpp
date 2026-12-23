@@ -17,7 +17,7 @@ bool LoadBaseMarket()
 			continue;
 
 		const char* szBaseName = ini.get_value_string();
-		BaseInfo* biBase = 0;
+		BaseInfo* biBase = nullptr;
 		for (auto& base : CoreGlobals::i()->allBases)
 		{
 			if (!ToLower(base.scBasename).compare(ToLower(szBaseName)))

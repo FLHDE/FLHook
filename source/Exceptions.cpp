@@ -26,7 +26,7 @@ HMODULE GetModuleAddr(uint iAddr)
 			}
 		}
 	}
-	return 0;
+	return nullptr;
 }
 
 	#include "dbghelp.h"
@@ -51,7 +51,7 @@ void WriteMiniDump(SEHException* ex)
 			char szDumpPath[_MAX_PATH];
 			char szDumpPathFirst[_MAX_PATH];
 
-			time_t tNow = time(0);
+			time_t tNow = time(nullptr);
 			tm t;
 			localtime_s(&t, &tNow);
 			strftime(szDumpPathFirst, sizeof(szDumpPathFirst), "./logs/debug/flserver_%d.%m.%Y_%H.%M.%S", &t);
@@ -64,7 +64,7 @@ void WriteMiniDump(SEHException* ex)
 			} while (FileExists(szDumpPath));
 
 			// create the file
-			HANDLE hFile = ::CreateFile(szDumpPath, GENERIC_WRITE, FILE_SHARE_WRITE, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+			HANDLE hFile = ::CreateFile(szDumpPath, GENERIC_WRITE, FILE_SHARE_WRITE, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
 
 			if (hFile != INVALID_HANDLE_VALUE)
 			{
@@ -78,11 +78,11 @@ void WriteMiniDump(SEHException* ex)
 					ep.ExceptionRecord = &ex->record;
 					ExInfo.ExceptionPointers = &ep;
 					ExInfo.ClientPointers = NULL;
-					pDump(GetCurrentProcess(), GetCurrentProcessId(), hFile, MiniDumpNormal, &ExInfo, NULL, NULL);
+					pDump(GetCurrentProcess(), GetCurrentProcessId(), hFile, MiniDumpNormal, &ExInfo, nullptr, nullptr);
 				}
 				else
 				{
-					pDump(GetCurrentProcess(), GetCurrentProcessId(), hFile, MiniDumpNormal, NULL, NULL, NULL);
+					pDump(GetCurrentProcess(), GetCurrentProcessId(), hFile, MiniDumpNormal, nullptr, nullptr, nullptr);
 				}
 				::CloseHandle(hFile);
 
@@ -153,7 +153,7 @@ void AddExceptionInfoLog(SEHException* ex)
 			}
 
 			void* callers[62];
-			int count = CaptureStackBackTrace(0, 62, callers, NULL);
+			int count = CaptureStackBackTrace(0, 62, callers, nullptr);
 			for (int i = 0; i < count; i++)
 				AddLog(LogType::Normal, LogLevel::Debug, std::vformat("{} called from {:#X}", std::make_format_args(i, callers[i])));
 		}

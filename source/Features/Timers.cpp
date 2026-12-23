@@ -77,7 +77,7 @@ void TimerCheckKick()
 				uint baseId = 0;
 				pub::Player::GetBase(client, baseId);
 				if (baseId && ClientInfo[client].iBaseEnterTime
-				&&	(time(0) - ClientInfo[client].iBaseEnterTime) >= config->general.antiBaseIdle)
+				&&	(time(nullptr) - ClientInfo[client].iBaseEnterTime) >= config->general.antiBaseIdle)
 				{
 					AddKickLog(client, "Base idling");
 					Hk::Player::MsgAndKick(client, L"Base idling", 10);
@@ -91,7 +91,7 @@ void TimerCheckKick()
 				{
 					if (!ClientInfo[client].iCharMenuEnterTime)
 						ClientInfo[client].iCharMenuEnterTime = static_cast<uint>(time(nullptr));
-					else if ((time(0) - ClientInfo[client].iCharMenuEnterTime) >= config->general.antiCharMenuIdle)
+					else if ((time(nullptr) - ClientInfo[client].iCharMenuEnterTime) >= config->general.antiCharMenuIdle)
 					{
 						AddKickLog(client, "Charmenu idling");
 						Hk::Player::Kick(client);

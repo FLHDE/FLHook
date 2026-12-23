@@ -26,7 +26,7 @@ namespace IServerImplHook
 			AddPendingCash(client);
 
 			// anti base-idle
-			ClientInfo[client].iBaseEnterTime = static_cast<uint>(time(0));
+			ClientInfo[client].iBaseEnterTime = static_cast<uint>(time(nullptr));
 
 			// event
 			ProcessEvent(std::format(L"baseenter char={} id={} base={} system={}",

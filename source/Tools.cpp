@@ -92,14 +92,14 @@ std::wstring IniGetWS(const std::string& scFile, const std::string& scApp, const
 
 void IniDelete(const std::string& scFile, const std::string& scApp, const std::string& scKey)
 {
-	WritePrivateProfileString(scApp.c_str(), scKey.c_str(), NULL, scFile.c_str());
+	WritePrivateProfileString(scApp.c_str(), scKey.c_str(), nullptr, scFile.c_str());
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 void IniDelSection(const std::string& scFile, const std::string& scApp)
 {
-	WritePrivateProfileString(scApp.c_str(), NULL, NULL, scFile.c_str());
+	WritePrivateProfileString(scApp.c_str(), nullptr, nullptr, scFile.c_str());
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
