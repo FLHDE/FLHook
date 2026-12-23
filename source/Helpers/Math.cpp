@@ -145,4 +145,4 @@ constexpr float PI = std::numbers::pi_v<float>;
 	{
 		return std::discrete_distribution<size_t>(weights.begin(), weights.end())(RandomEngine());
 	}
-}
+} // namespace Hk::Math

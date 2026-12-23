@@ -554,4 +554,4 @@ namespace Hk::Client
 		}
 		return playersInSystem;
 	}
-}
+} // namespace Hk::Client
