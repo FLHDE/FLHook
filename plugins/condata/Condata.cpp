@@ -418,6 +418,14 @@ namespace Plugins::ConData
 	}
 
 	/** @ingroup Condata
+	 * @brief Lists the admin commands of this plugin when an admin uses the help command.
+	 */
+	void CmdHelp(CCmds* cmds)
+	{
+		cmds->Print("getstats");
+	}
+
+	/** @ingroup Condata
 	 * @brief Process admin commands.
 	 */
 	bool ExecuteCommandString(CCmds* classptr, const std::wstring& command)
@@ -528,6 +536,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->emplaceHook(HookedCall::IServerImpl__SPObjUpdate, &SPObjUpdate);
 	pi->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
 	pi->emplaceHook(HookedCall::FLHook__AdminCommand__Process, &ExecuteCommandString);
+	pi->emplaceHook(HookedCall::FLHook__AdminCommand__Help, &CmdHelp);
 
 	// Register plugin for IPC
 	global->communicator = new ConDataCommunicator(ConDataCommunicator::pluginName);

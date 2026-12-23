@@ -891,8 +891,8 @@ namespace Plugins::Rename
 	{
 		classptr->Print("setaccmovecode <charname> <code>");
 		classptr->Print("showtags");
-		classptr->Print("addtag <tag> <password>");
-		classptr->Print("droptag <tag> <password>");
+		classptr->Print("addtag <tag> <master password> <description>");
+		classptr->Print("droptag <tag>");
 	}
 
 	bool ExecuteCommandString(CCmds* cmds, const std::wstring& cmd)
@@ -964,4 +964,5 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->emplaceHook(HookedCall::IServerImpl__DestroyCharacter, &DeleteCharacter);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 	pi->emplaceHook(HookedCall::FLHook__AdminCommand__Process, &ExecuteCommandString);
+	pi->emplaceHook(HookedCall::FLHook__AdminCommand__Help, &CmdHelp);
 }

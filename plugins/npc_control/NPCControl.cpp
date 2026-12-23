@@ -645,6 +645,21 @@ namespace Plugins::Npc
 	}
 
 	/** @ingroup NPCControl
+	 * @brief Lists the admin commands of this plugin when an admin uses the help command.
+	 */
+	void CmdHelp(CCmds* cmds)
+	{
+		cmds->Print("aicreate <count> <npc name>");
+		cmds->Print("aidestroy");
+		cmds->Print("aicancel");
+		cmds->Print("aifollow <charname>");
+		cmds->Print("aicome");
+		cmds->Print("aifleet <fleet name>");
+		cmds->Print("fleetlist");
+		cmds->Print("npclist");
+	}
+
+	/** @ingroup NPCControl
 	 * @brief Admin command processing
 	 */
 	bool ExecuteCommandString(CCmds* commands, const std::wstring& cmd)
@@ -701,6 +716,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->versionMinor(PluginMinorVersion::VERSION_00);
 	pi->emplaceHook(HookedCall::IServerImpl__Startup, &AfterStartup, HookStep::After);
 	pi->emplaceHook(HookedCall::FLHook__AdminCommand__Process, &ExecuteCommandString);
+	pi->emplaceHook(HookedCall::FLHook__AdminCommand__Help, &CmdHelp);
 	pi->emplaceHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
 
 	// Register IPC

@@ -935,9 +935,77 @@ void CCmds::CmdMove(std::wstring adminName, float x, float y, float z)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+// Every command in ExecuteCommandString, and the right it needs. Plugins list their own commands from the FLHook__AdminCommand__Help hook.
+constexpr std::pair<uint, const char*> AdminCommandHelp[] = {
+    {RIGHT_CASH, "getcash <charname>"},
+    {RIGHT_CASH, "setcash <charname> <amount>"},
+    {RIGHT_CASH, "addcash <charname> <amount>"},
+    {RIGHT_KICKBAN, "kick <charname> [reason]"},
+    {RIGHT_KICKBAN, "ban <charname>"},
+    {RIGHT_KICKBAN, "tempban <charname> <minutes>"},
+    {RIGHT_KICKBAN, "unban <charname>"},
+    {RIGHT_BEAMKILL, "beam <charname> <basename>"},
+    {RIGHT_BEAMKILL, "kill <charname>"},
+    {RIGHT_REPUTATION, "resetrep <charname>"},
+    {RIGHT_REPUTATION, "setrep <charname> <repgroup> <value>"},
+    {RIGHT_REPUTATION, "getrep <charname> <repgroup>"},
+    {RIGHT_MSG, "msg <charname> <text>"},
+    {RIGHT_MSG, "msgs <systemname> <text>"},
+    {RIGHT_MSG, "msgu <text>"},
+    {RIGHT_MSG, "fmsg <charname> <xmltext>"},
+    {RIGHT_MSG, "fmsgs <systemname> <xmltext>"},
+    {RIGHT_MSG, "fmsgu <xmltext>"},
+    {RIGHT_CARGO, "enumcargo <charname>"},
+    {RIGHT_CARGO, "addcargo <charname> <good> <count> <mission>"},
+    {RIGHT_CARGO, "removecargo <charname> <id> <count>"},
+    {RIGHT_CHARACTERS, "rename <oldcharname> <newcharname>"},
+    {RIGHT_CHARACTERS, "deletechar <charname>"},
+    {RIGHT_CHARACTERS, "readcharfile <charname>"},
+    {RIGHT_CHARACTERS, "writecharfile <charname> <data>"},
+    {RIGHT_OTHER, "getclientid <charname>"},
+    {RIGHT_OTHER, "getplayerinfo <charname>"},
+    {RIGHT_OTHER, "getplayers"},
+    {RIGHT_OTHER, "xgetplayerinfo <charname>"},
+    {RIGHT_OTHER, "xgetplayers"},
+    {RIGHT_OTHER, "getplayerids"},
+    {RIGHT_OTHER, "getaccountdirname <charname>"},
+    {RIGHT_OTHER, "getcharfilename <charname>"},
+    {RIGHT_OTHER, "getgroupmembers <charname>"},
+    {RIGHT_OTHER, "isonserver <charname>"},
+    {RIGHT_OTHER, "savechar <charname>"},
+    {RIGHT_OTHER, "moneyfixlist"},
+    {RIGHT_OTHER, "serverinfo"},
+    {RIGHT_SETTINGS, "getreservedslot <charname>"},
+    {RIGHT_SETTINGS, "setreservedslot <charname> <value>"},
+    {RIGHT_PLUGINS, "listplugins"},
+    {RIGHT_PLUGINS, "loadplugins"},
+    {RIGHT_PLUGINS, "loadplugin <plugin filename>"},
+    {RIGHT_PLUGINS, "reloadplugin <plugin shortname>"},
+    {RIGHT_PLUGINS, "unloadplugin <plugin shortname>"},
+    {RIGHT_SUPERADMIN, "getadmin <charname>"},
+    {RIGHT_SUPERADMIN, "setadmin <charname> <rights>"},
+    {RIGHT_SUPERADMIN, "deladmin <charname>"},
+    {RIGHT_SUPERADMIN, "chase <charname>"},
+    {RIGHT_SUPERADMIN, "pull <charname>"},
+    {RIGHT_SUPERADMIN, "move <x> <y> <z>"},
+    {RIGHT_SUPERADMIN, "shutdown"},
+    {RIGHT_NOTHING, "help"},
+};
+
 void CCmds::CmdHelp()
 {
-	// TODO: Reimplement
+	CallPluginsBefore(HookedCall::FLHook__AdminCommand__Help, this);
+
+	// RIGHT_SUPERADMIN is every right at once, so all the bits have to be there and not just one of them.
+	for (const auto& [right, usage] : AdminCommandHelp)
+	{
+		if ((rights & right) == right)
+			Print(usage);
+	}
+
+	CallPluginsAfter(HookedCall::FLHook__AdminCommand__Help, this);
+
+	Print("OK");
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////

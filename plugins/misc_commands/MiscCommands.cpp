@@ -354,6 +354,16 @@ namespace Plugins::MiscCommands
 		return;
 	}
 
+	/** @ingroup MiscCommands
+	 * @brief Lists the admin commands of this plugin when an admin uses the help command.
+	 */
+	void CmdHelp(CCmds* cmds)
+	{
+		// Smites everyone around the admin, so it can only be used in game.
+		if (cmds->IsPlayer())
+			cmds->Print("smiteall [die]");
+	}
+
 	bool ExecuteCommandString(CCmds* cmds, const std::wstring& cmd)
 	{
 		if (!cmds->IsPlayer())
@@ -392,6 +402,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->versionMajor(PluginMajorVersion::VERSION_04);
 	pi->versionMinor(PluginMinorVersion::VERSION_00);
 	pi->emplaceHook(HookedCall::FLHook__AdminCommand__Process, &ExecuteCommandString);
+	pi->emplaceHook(HookedCall::FLHook__AdminCommand__Help, &CmdHelp);
 	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 }

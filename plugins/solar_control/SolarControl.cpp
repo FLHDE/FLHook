@@ -526,6 +526,16 @@ namespace Plugins::SolarControl
 	}
 
 	/** @ingroup SolarControl
+	 * @brief Lists the admin commands of this plugin when an admin uses the help command.
+	 */
+	void CmdHelp(CCmds* cmds)
+	{
+		cmds->Print("solarcreate <count> <solar name>");
+		cmds->Print("solarformationcreate <formation name>");
+		cmds->Print("solardestroy");
+	}
+
+	/** @ingroup SolarControl
 	 * @brief Processing for admin commands
 	 */
 	bool AdminCommandProcessing(CCmds* commands, const std::wstring& command)
@@ -770,6 +780,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pluginInfo)
 	using enum HookStep;
 	pluginInfo->emplaceHook(HookedCall::IServerImpl__Login, &Login);
 	pluginInfo->emplaceHook(HookedCall::FLHook__AdminCommand__Process, &AdminCommandProcessing);
+	pluginInfo->emplaceHook(HookedCall::FLHook__AdminCommand__Help, &CmdHelp);
 	pluginInfo->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, After);
 	pluginInfo->emplaceHook(HookedCall::IServerImpl__SetTarget, &SetTarget, After);
 	pluginInfo->emplaceHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter);
