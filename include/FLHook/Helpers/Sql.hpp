@@ -1,5 +1,6 @@
 #pragma once
 
+#include <FLHook/Diagnostics/Logging.hpp>
 #include <FLHook/FLCore.hpp>
 
 #include <SQLiteCpp/SQLiteCpp.h>
@@ -8,10 +9,6 @@
 #include <format>
 #include <string>
 
-/// Console is declared further down the include chain than this header, so database warnings are
-/// routed through this shim instead. Defined in Diagnostics/Logging.cpp.
-DLL void LogDatabaseWarning(const std::string& message);
-
 namespace SqlHelpers
 {
 	inline SQLite::Database Create(const std::string_view& path)
@@ -19,7 +16,7 @@ namespace SqlHelpers
 		char dataPath[MAX_PATH] {};
 		if (!GetUserDataPath(dataPath))
 		{
-			LogDatabaseWarning(std::format("Unable to resolve the Freelancer user data path while opening {}.", path));
+			Console::ConWarn(std::format("Unable to resolve the Freelancer user data path while opening {}.", path));
 			return {":memory:", SQLite::OPEN_CREATE | SQLite::OPEN_READWRITE};
 		}
 
@@ -38,7 +35,7 @@ namespace SqlHelpers
 			// running FLServer cannot write to. Fall back to an in-memory database so that the feature
 			// stays usable for this session rather than throwing out of whoever asked for it - which, for
 			// anything constructed from a Singleton, means terminating the process.
-			LogDatabaseWarning(std::format("Unable to open the database {} ({}). Falling back to an in-memory database; "
+			Console::ConWarn(std::format("Unable to open the database {} ({}). Falling back to an in-memory database; "
 			                               "changes made this session will not be saved.",
 			    dir,
 			    ex.what()));

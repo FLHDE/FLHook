@@ -41,7 +41,9 @@ set(CMAKE_CXX_FLAGS_RELEASE "/O2")
 set(CMAKE_CXX_FLAGS_RELEASEWITHDEBUG "/Od")
 set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT ProgramDatabase)
 
-add_compile_options(/W3 /permissive- /MP /wd5222)
+# 5222: attributes that MSVC does not know. 4251: a class for plugins has members that are not exported. That only matters if plugins are built with
+# another compiler or other settings than FLHook.
+add_compile_options(/W3 /permissive- /MP /wd5222 /wd4251)
 # /DEBUG would keep code that nobody uses, and with it functions of Windows that older versions of Wine do not have.
 add_link_options(/DEBUG /INCREMENTAL:NO /OPT:REF)
 

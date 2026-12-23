@@ -114,11 +114,6 @@ bool InitLogs()
 	return allLogsOpened;
 }
 
-void LogDatabaseWarning(const std::string& message)
-{
-	Console::ConWarn(message);
-}
-
 bool IsDebugLogUsed()
 {
 	return FLHookConfig::i()->general.debugMode || FLHookDebugLog || IsDebuggerPresent();
