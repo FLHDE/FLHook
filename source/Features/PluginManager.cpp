@@ -235,10 +235,19 @@ void PluginManager::loadAll(bool startup, CCmds* adminInterface)
 	WIN32_FIND_DATAW findData;
 	HANDLE findPluginsHandle = FindFirstFileW(L"./plugins/*.dll", &findData);
 
+	const auto toName = [](const std::filesystem::path& file) {
+		return ToLower(file.stem().wstring());
+	};
+
 	do
 	{
 		if (findPluginsHandle == INVALID_HANDLE_VALUE)
 			break;
+
+		// When all plugins are loaded on startup, the configured ones are those to leave out.
+		if (startup &&
+		    std::ranges::any_of(FLHookConfig::c()->plugins.plugins, [&](const auto& plugin) { return toName(plugin) == toName(findData.cFileName); }))
+			continue;
 
 		load(findData.cFileName, adminInterface, startup);
 
