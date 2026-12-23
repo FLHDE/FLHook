@@ -58,7 +58,7 @@ namespace Plugins::Rename
 		{
 			// If this ship name starts with a restricted tag then the ship may only be created using rename and the faction password
 			const std::wstring charName(si.wszCharname);
-			if (const auto& tag = global->tagList.FindTagPartial(charName); tag != global->tagList.tags.end() && !tag->renamePassword.empty())
+			if (const auto& tag = global->tagList.FindTagOfCharacter(charName); tag != global->tagList.tags.end() && !tag->renamePassword.empty())
 			{
 				Server.CharacterInfoReq(client, true);
 				return true;
@@ -110,7 +110,7 @@ namespace Plugins::Rename
 			return;
 
 		const auto charName = Hk::Client::GetCharacterNameByID(client);
-		if (const auto& tag = global->tagList.FindTagPartial(charName.value()); tag != global->tagList.tags.end() && !tag->renamePassword.empty())
+		if (const auto& tag = global->tagList.FindTagOfCharacter(charName.value()); tag != global->tagList.tags.end() && !tag->renamePassword.empty())
 		{
 			tag->lastAccess = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
 		}
@@ -166,13 +166,10 @@ namespace Plugins::Rename
 		}
 
 		// If this tag is in use then reject the request.
-		for (const auto& i : global->tagList.tags)
+		if (global->tagList.FindConflictingTag(tag) != global->tagList.tags.end())
 		{
-			if (tag.find(i.tag) == 0 || i.tag.find(tag) == 0)
-			{
-				PrintUserCmdText(client, L"ERR Tag already exists or conflicts with existing tag");
-				return;
-			}
+			PrintUserCmdText(client, L"ERR Tag already exists or conflicts with existing tag");
+			return;
 		}
 
 		// Save character and exit if kicked on save.
@@ -833,7 +830,7 @@ namespace Plugins::Rename
 		}
 
 		// If this tag is in use then reject the request.
-		if (global->tagList.FindTagPartial(tag) == global->tagList.tags.end())
+		if (global->tagList.FindConflictingTag(tag) != global->tagList.tags.end())
 		{
 			cmds->Print("ERR Tag already exists or conflicts with another tag\n");
 			return;
@@ -931,9 +928,14 @@ namespace Plugins::Rename
 		return std::ranges::find_if(tags, [&tag](const TagData& data) { return data.tag == tag; });
 	}
 
-	std::vector<TagData>::iterator TagList::FindTagPartial(const std::wstring& tag)
+	std::vector<TagData>::iterator TagList::FindTagOfCharacter(const std::wstring& charName)
 	{
-		return std::ranges::find_if(tags, [&tag](const TagData& data) { return data.tag.find(tag) || tag.find(data.tag); });
+		return std::ranges::find_if(tags, [&charName](const TagData& data) { return charName.starts_with(data.tag); });
+	}
+
+	std::vector<TagData>::iterator TagList::FindConflictingTag(const std::wstring& tag)
+	{
+		return std::ranges::find_if(tags, [&tag](const TagData& data) { return tag.starts_with(data.tag) || data.tag.starts_with(tag); });
 	}
 } // namespace Plugins::Rename
 

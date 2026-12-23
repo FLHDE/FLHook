@@ -47,7 +47,10 @@ namespace Plugins::Rename
 
 		std::vector<TagData> tags;
 		std::vector<TagData>::iterator FindTag(const std::wstring& tag);
-		std::vector<TagData>::iterator FindTagPartial(const std::wstring& tag);
+		//! Finds the tag that this character name starts with.
+		std::vector<TagData>::iterator FindTagOfCharacter(const std::wstring& charName);
+		//! Finds a tag that this one cannot exist alongside, because one of them starts with the other.
+		std::vector<TagData>::iterator FindConflictingTag(const std::wstring& tag);
 	};
 
 	//! Config data for this plugin
