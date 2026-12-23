@@ -279,6 +279,41 @@ namespace Hk::Player
 		return {};
 	}
 
+	/** Split a line of a character file like "cargo = 2215091209, 5" at the equals sign */
+	static std::pair<std::wstring, std::wstring> SplitLine(const std::wstring& line)
+	{
+		const auto equalsSign = line.find(L'=');
+		return {Trim(line.substr(0, equalsSign)), equalsSign == std::wstring::npos ? L"" : Trim(line.substr(equalsSign + 1))};
+	}
+
+	/** Return what a base pays for goods or equipment */
+	static double GetResaleValue(BaseId baseId, uint archId, uint count)
+	{
+		float price = 0;
+		if (!baseId || !archId || pub::Market::GetPrice(baseId, Arch2Good(archId), price) != 0)
+			return 0;
+
+		if (arch_is_combinable(archId))
+			return static_cast<double>(price) * count;
+
+		const auto* equipmentResaleFactor = reinterpret_cast<const float*>(reinterpret_cast<const char*>(hModServer) + 0x8AE7C);
+		return price * *equipmentResaleFactor;
+	}
+
+	/** Return what a base pays for a ship without its equipment */
+	static double GetHullResaleValue(uint shipArchId)
+	{
+		const GoodInfoList* goods = GoodList_get();
+		const GoodInfo* ship = goods ? goods->find_by_ship_arch(shipArchId) : nullptr;
+		const GoodInfo* hull = ship ? GoodList::find_by_id(ship->iArchId) : nullptr;
+		if (!hull)
+			return 0;
+
+		const auto* shipResaleFactor = reinterpret_cast<const float*>(reinterpret_cast<const char*>(hModServer) + 0x8AE78);
+		return hull->fPrice * *shipResaleFactor;
+	}
+
+	/** Return the money of a player plus what they would get for their ship, equipment and cargo at their (last) base */
 	cpp::result<const uint, Error> GetShipValue(const std::variant<uint, std::wstring>& player)
 	{
 		if (ClientId client = Hk::Client::ExtractClientID(player); client != UINT_MAX && !Hk::Client::IsInCharSelectMenu(client))
@@ -295,99 +330,33 @@ namespace Hk::Player
 			}
 		}
 
-		float fValue = 0.0f;
-
-		uint iBaseId = 0;
-
-		const auto lstCharFile = ReadCharFile(player);
-		if (lstCharFile.has_error())
+		const auto charFile = ReadCharFile(player);
+		if (charFile.has_error())
 		{
-			return cpp::fail(lstCharFile.error());
+			return cpp::fail(charFile.error());
 		}
 
-		for (const auto& line : lstCharFile.value())
+		uint baseId = 0;
+		for (const auto& line : charFile.value())
 		{
-			std::wstring wscKey = Trim(line.substr(0, line.find(L'=')));
-			if (wscKey == L"base" || wscKey == L"last_base")
+			if (const auto [key, value] = SplitLine(line); (key == L"base" || key == L"last_base") && !value.empty())
 			{
-				int iFindEqual = line.find(L'=');
-				if (iFindEqual == -1)
-				{
-					continue;
-				}
-
-				if ((iFindEqual + 1) >= (int)line.size())
-				{
-					continue;
-				}
-
-				iBaseId = CreateID(wstos(Trim(line.substr(iFindEqual + 1))).c_str());
+				baseId = CreateID(wstos(value).c_str());
 				break;
 			}
 		}
 
-		for (const auto& line : lstCharFile.value())
+		double total = 0;
+		for (const auto& line : charFile.value())
 		{
-			std::wstring wscKey = Trim(line.substr(0, line.find(L'=')));
-			if (wscKey == L"cargo" || wscKey == L"equip")
-			{
-				int iFindEqual = line.find(L'=');
-				if (iFindEqual == -1)
-				{
-					continue;
-				}
-				int iFindComma = line.find(L',', iFindEqual);
-				if (iFindComma == -1)
-				{
-					continue;
-				}
-				uint iGoodId = ToUInt(Trim(line.substr(iFindEqual + 1, iFindComma)));
-				uint iGoodCount = ToUInt(Trim(line.substr(iFindComma + 1, line.find(L',', iFindComma + 1))));
-
-				float fItemValue = 0.0f;
-				if (iBaseId && iGoodId && pub::Market::GetPrice(iBaseId, Arch2Good(iGoodId), fItemValue) == 0)
-				{
-					if (arch_is_combinable(iGoodId))
-					{
-						fValue += fItemValue * static_cast<float>(iGoodCount);
-					}
-					else
-					{
-						float const* fResaleFactor = (float*)((char*)hModServer + 0x8AE7C);
-						fValue += fItemValue * (*fResaleFactor);
-					}
-				}
-			}
-			else if (wscKey == L"money")
-			{
-				int iFindEqual = line.find(L'=');
-				if (iFindEqual == -1)
-				{
-					continue;
-				}
-				uint fItemValue = ToUInt(Trim(line.substr(iFindEqual + 1)));
-				fValue += fItemValue;
-			}
-			else if (wscKey == L"ship_archetype")
-			{
-				uint shipArchId = ToUInt(Trim(line.substr(line.find(L'=') + 1, line.length())));
-				if (const GoodInfoList* goodList = GoodList_get(); goodList)
-				{
-					const GoodInfo* gi = goodList->find_by_ship_arch(shipArchId);
-					if (gi)
-					{
-						gi = GoodList::find_by_id(gi->iArchId);
-						if (gi)
-						{
-							auto fResaleFactor = (float*)((char*)hModServer + 0x8AE78);
-							float fItemValue = gi->fPrice * (*fResaleFactor);
-							fValue += fItemValue;
-						}
-					}
-				}
-			}
+			const auto [key, value] = SplitLine(line);
+			if (key == L"money")
+				total += ToUInt(value);
+			else if (key == L"ship_archetype")
+				total += GetHullResaleValue(ToUInt(value));
+			else if (key == L"cargo" || key == L"equip")
+				total += GetResaleValue(baseId, ToUInt(GetParam(value, L',', 0)), ToUInt(Trim(GetParam(value, L',', 1))));
 		}
-
-		return static_cast<uint>(fValue);
+		return static_cast<uint>(total);
 	}
 } // namespace Hk::Player
