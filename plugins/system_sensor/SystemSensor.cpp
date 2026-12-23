@@ -102,16 +102,16 @@ namespace Plugins::SystemSensor
 			return;
 		}
 
-		const auto& [targetSensorClientId, targetSensor] = *global->networks.find(targetClientId.value());
-		if (!targetSensorClientId || !global->networks[client].availableNetworkId || !targetSensor.lastScanNetworkId ||
-		    global->networks[client].availableNetworkId != targetSensor.lastScanNetworkId)
+		const uint networkId = global->networks[client].availableNetworkId;
+		const auto target = global->networks.find(targetClientId.value());
+		if (!networkId || target == global->networks.end() || target->second.lastScanNetworkId != networkId)
 		{
 			PrintUserCmdText(client, L"ERR Scan data not available");
 			return;
 		}
 
 		std::wstring eqList;
-		for (auto const& ci : targetSensor.lastScanList)
+		for (auto const& ci : target->second.lastScanList)
 		{
 			std::string hardpoint = ci.hardpoint.value;
 			if (!hardpoint.empty())
