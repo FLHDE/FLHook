@@ -49,18 +49,8 @@ void AdminCmd_Process(CCmds* admin, const std::wstring& name, const std::wstring
 bool AllowPlayerDamage(ClientId client, ClientId clientTarget);
 
 // Logs
-template<typename T>
-std::wstring ToLogString(const T& val)
-{
-	// Get type without reference
-	typedef std::remove_reference_t<decltype(val)> DeclType;
-	if constexpr (std::is_same_v<DeclType, int> || std::is_same_v<DeclType, uint> || std::is_same_v<DeclType, float> || std::is_same_v<DeclType, double>)
-	{
-		return std::to_wstring(val);
-	}
-
-	return L"<undefined>";
-}
+//! Whether anyone reads the debug messages. Use this if it takes time to put the message together.
+bool IsDebugLogUsed();
 
 // FuncCache
 namespace StartupCache
@@ -153,47 +143,6 @@ inline auto* ToUShort(wchar_t* val)
 {
 	return reinterpret_cast<ushort*>(val);
 }
-
-#define CALL_SERVER_PREAMBLE                    \
-	{                                           \
-		static CTimer timer(__FUNCTION__, 100); \
-		timer.start();                          \
-		TRY_HOOK                                \
-		{
-#define CALL_SERVER_POSTAMBLE(catchArgs, rval)                                                               \
-	}                                                                                                        \
-	CATCH_HOOK({                                                                                             \
-		AddLog(LogType::Normal, LogLevel::Err, std::format("Exception in {} on server call", __FUNCTION__)); \
-		bool ret = catchArgs;                                                                                \
-		if (!ret)                                                                                            \
-		{                                                                                                    \
-			timer.stop();                                                                                    \
-			return rval;                                                                                     \
-		}                                                                                                    \
-	})                                                                                                       \
-	timer.stop();                                                                                            \
-	}
-
-#define CALL_CLIENT_PREAMBLE      \
-	{                             \
-		void* vRet;               \
-		char* tmp;                \
-		memcpy(&tmp, &Client, 4); \
-		memcpy(&Client, &OldClient, 4);
-
-#define CALL_CLIENT_POSTAMBLE \
-	__asm { mov [vRet], eax}   \
-	memcpy(&Client, &tmp, 4); \
-	}
-
-#define CHECK_FOR_DISCONNECT                                                                                                       \
-	{                                                                                                                              \
-		if (ClientInfo[client].bDisconnected)                                                                                      \
-		{                                                                                                                          \
-			AddLog(LogType::Normal, LogLevel::Err, std::format("Ignoring disconnected client in {} id={}", __FUNCTION__, client)); \
-			return;                                                                                                                \
-		};                                                                                                                         \
-	}
 
 #define ADDR_UPDATE 0x1BAB4
 #define ADDR_STARTUP 0x1BABC

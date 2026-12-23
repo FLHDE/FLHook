@@ -689,11 +689,10 @@ bool CharacterInfoReq__Inner(ClientId client, bool)
 	return true;
 }
 
-bool CharacterInfoReq__Catch(ClientId client, bool)
+void CharacterInfoReq__Catch(ClientId client)
 {
 	AddKickLog(client, "Corrupt charfile?");
 	Hk::Player::Kick(client);
-	return false;
 }
 
 bool OnConnect__Inner(ClientId client)
@@ -895,7 +894,7 @@ void GoTradelane__Inner(ClientId client, const XGoTradelane& gtl)
 		ClientInfo[client].bTradelane = true;
 }
 
-bool GoTradelane__Catch(ClientId client, const XGoTradelane& gtl)
+void GoTradelane__Catch(ClientId client, const XGoTradelane& gtl)
 {
 	uint system;
 	pub::Player::GetSystem(client, system);
@@ -906,7 +905,6 @@ bool GoTradelane__Catch(ClientId client, const XGoTradelane& gtl)
 	        system,
 	        gtl.iTradelaneSpaceObj1,
 	        gtl.iTradelaneSpaceObj2)));
-	return true;
 }
 
 void StopTradelane__Inner(ClientId client, uint, uint, uint)
@@ -960,4119 +958,669 @@ void Startup__InnerAfter(const SStartupInfo& si)
 }
 }
 
-bool IClientImpl::Send_FLPACKET_COMMON_FIREWEAPON(ClientId client, XFireWeaponInfo& fwi)
+/* The functions that the game calls instead of its own ones.
+ *
+ * Most of them write the call to the debug log, call the plugins, the function of the game, and then the plugins again. Those take one line below. The others
+ * are written out, because FLHook itself has something to do in them. */
+
+// The value of an argument for the debug log. Structs and lists are not written out.
+template<typename T>
+std::string ToLogText(const T& value)
 {
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_COMMON_FIREWEAPON(\n\tClientId client = {}\n\tXFireWeaponInfo& fwi = {}\n)", client, ToLogString(fwi))));
+	if constexpr (std::is_same_v<T, bool> || std::is_floating_point_v<T>)
+		return std::format("{}", value);
+	else if constexpr (std::is_integral_v<T> || std::is_enum_v<T>)
+		return std::to_string(static_cast<int64_t>(value));
+	else if constexpr (std::is_convertible_v<T, const char*>)
+		return value ? value : "";
+	else if constexpr (std::is_convertible_v<T, const wchar_t*>)
+		return value ? wstos(value) : "";
+	else if constexpr (std::is_pointer_v<T>)
+		return std::format("{}", static_cast<const void*>(value));
+	else
+		return "...";
+}
 
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_COMMON_FIREWEAPON, client, fwi);
+// Use LOG_CALL(client, shipId) to log "FunctionName(client = 1, shipId = 2)".
+template<typename... Args>
+void LogCall(const char* function, const char* names, const Args&... args)
+{
+	if (!IsDebugLogUsed())
+		return;
 
-	if (!skip)
+	std::istringstream nameStream(names);
+	std::string text;
+	for (const auto& value : {ToLogText(args)...})
 	{
-		CALL_CLIENT_PREAMBLE
+		std::string name;
+		std::getline(nameStream >> std::ws, name, ',');
+		text += std::format("{}{} = {}", text.empty() ? "" : ", ", name, value);
+	}
+	AddLog(LogType::Normal, LogLevel::Debug, std::format("{}({})", function, text));
+}
+
+#define LOG_CALL(...) LogCall(__FUNCTION__, #__VA_ARGS__, __VA_ARGS__)
+
+// Calls a function of the client interface. FLHook has replaced the table of functions of that object, so the original table is put back during the call.
+template<typename F>
+auto CallClient(const F& call)
+{
+	struct OriginalTable
+	{
+		char* hookedTable;
+
+		OriginalTable()
 		{
-			retVal = Send_FLPACKET_COMMON_FIREWEAPON(client, fwi);
+			memcpy(&hookedTable, &Client, sizeof(hookedTable));
+			memcpy(&Client, &OldClient, sizeof(OldClient));
 		}
-		CALL_CLIENT_POSTAMBLE;
-	}
+		~OriginalTable() { memcpy(&Client, &hookedTable, sizeof(hookedTable)); }
+	} originalTable;
 
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_COMMON_FIREWEAPON, client, fwi);
-
-	return retVal;
+	return call();
 }
 
-bool IClientImpl::Send_FLPACKET_COMMON_ACTIVATEEQUIP(ClientId client, XActivateEquip& aq)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_COMMON_ACTIVATEEQUIP(\n\tClientId client = {}\n\tXActivateEquip& aq = {}\n)", client, ToLogString(aq))));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_COMMON_ACTIVATEEQUIP, client, aq);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_COMMON_ACTIVATEEQUIP(client, aq);
-		}
-		CALL_CLIENT_POSTAMBLE;
+#define CLIENT_FUNCTION(name, parameters, ...)                                                       \
+	bool IClientImpl::name parameters                                                                \
+	{                                                                                                \
+		LOG_CALL(__VA_ARGS__);                                                                       \
+		auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__##name, __VA_ARGS__); \
+		if (!skip)                                                                                   \
+			retVal = CallClient([&] { return name(__VA_ARGS__); });                                  \
+		CallPluginsAfter(HookedCall::IClientImpl__##name, __VA_ARGS__);                              \
+		return retVal;                                                                               \
 	}
 
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_COMMON_ACTIVATEEQUIP, client, aq);
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_COMMON_ACTIVATECRUISE(ClientId client, XActivateCruise& aq)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(
-	        std::format(L"IClientImpl::Send_FLPACKET_COMMON_ACTIVATECRUISE(\n\tClientId client = {}\n\tXActivateCruise& aq = {}\n)", client, ToLogString(aq))));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_COMMON_ACTIVATECRUISE, client, aq);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_COMMON_ACTIVATECRUISE(client, aq);
-		}
-		CALL_CLIENT_POSTAMBLE;
+#define CLIENT_FUNCTION_WITHOUT_HOOK(returnType, name, parameters, ...) \
+	returnType IClientImpl::name parameters                             \
+	{                                                                   \
+		LOG_CALL(__VA_ARGS__);                                          \
+		return CallClient([&] { return name(__VA_ARGS__); });           \
 	}
 
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_COMMON_ACTIVATECRUISE, client, aq);
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_COMMON_ACTIVATETHRUSTERS(ClientId client, XActivateThrusters& aq)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(
-	        L"IClientImpl::Send_FLPACKET_COMMON_ACTIVATETHRUSTERS(\n\tClientId client = {}\n\tXActivateThrusters& aq = {}\n)", client, ToLogString(aq))));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_COMMON_ACTIVATETHRUSTERS, client, aq);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_COMMON_ACTIVATETHRUSTERS(client, aq);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_COMMON_ACTIVATETHRUSTERS, client, aq);
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_COMMON_SETTARGET(ClientId client, XSetTarget& st)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_COMMON_SETTARGET(\n\tClientId client = {}\n\tXSetTarget& st = {}\n)", client, ToLogString(st))));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_COMMON_SETTARGET(client, st);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-void IClientImpl::unknown_6(ClientId client, FLPACKET_UNKNOWN& _genArg1)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::unknown_6(\n\tClientId client = {}\n\tFLPACKET_UNKNOWN& _genArg1 = {}\n)", client, ToLogString(_genArg1))));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_6(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-bool IClientImpl::Send_FLPACKET_COMMON_GOTRADELANE(ClientId client, XGoTradelane& tl)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_COMMON_GOTRADELANE(\n\tClientId client = {}\n\tXGoTradelane& tl = {}\n)", client, ToLogString(tl))));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_COMMON_GOTRADELANE(client, tl);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_COMMON_STOPTRADELANE(ClientId client, uint shipId, uint archTradelane1, uint archTradelane2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_COMMON_STOPTRADELANE(\n\tClientId client = {}\n\tuint shipId = {}\n\tuint archTradelane1 = {}\n\tuint "
-	                      L"archTradelane2 = {}\n)",
-	        client,
-	        shipId,
-	        archTradelane1,
-	        archTradelane2)));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_COMMON_STOPTRADELANE(client, shipId, archTradelane1, archTradelane2);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_COMMON_JETTISONCARGO(ClientId client, XJettisonCargo& jc)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_COMMON_JETTISONCARGO(\n\tClientId client = {}\n\tXJettisonCargo& jc = {}\n)", client, ToLogString(jc))));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_COMMON_JETTISONCARGO(client, jc);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
+CLIENT_FUNCTION(Send_FLPACKET_COMMON_FIREWEAPON, (ClientId client, XFireWeaponInfo& fwi), client, fwi)
+CLIENT_FUNCTION(Send_FLPACKET_COMMON_ACTIVATEEQUIP, (ClientId client, XActivateEquip& aq), client, aq)
+CLIENT_FUNCTION(Send_FLPACKET_COMMON_ACTIVATECRUISE, (ClientId client, XActivateCruise& aq), client, aq)
+CLIENT_FUNCTION(Send_FLPACKET_COMMON_ACTIVATETHRUSTERS, (ClientId client, XActivateThrusters& aq), client, aq)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_COMMON_SETTARGET, (ClientId client, XSetTarget& st), client, st)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_6, (ClientId client, FLPACKET_UNKNOWN& _genArg1), client, _genArg1)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_COMMON_GOTRADELANE, (ClientId client, XGoTradelane& tl), client, tl)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_COMMON_STOPTRADELANE, (ClientId client, uint shipId, uint archTradelane1, uint archTradelane2), client, shipId,
+    archTradelane1, archTradelane2)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_COMMON_JETTISONCARGO, (ClientId client, XJettisonCargo& jc), client, jc)
 
 bool IClientImpl::SendPacket(ClientId client, void* _genArg1)
 {
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = SendPacket(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
+	return CallClient([&] { return SendPacket(client, _genArg1); });
 }
 
 bool IClientImpl::Startup(uint _genArg1, uint _genArg2)
 {
 	IClientImpl__Startup__Inner(_genArg1, _genArg2);
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Startup(_genArg1, _genArg2);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
+	return CallClient([&] { return Startup(_genArg1, _genArg2); });
 }
 
-void IClientImpl::nullsub(uint _genArg1)
-{
-	AddLog(LogType::Normal, LogLevel::Debug, std::format("IClientImpl::nullsub(\n\tuint _genArg1 = {}\n)", _genArg1));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		nullsub(_genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_LOGINRESPONSE(ClientId client, FLPACKET_UNKNOWN& _genArg1)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(
-	        L"IClientImpl::Send_FLPACKET_SERVER_LOGINRESPONSE(\n\tClientId client = {}\n\tFLPACKET_UNKNOWN& _genArg1 = {}\n)", client, ToLogString(_genArg1))));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_SERVER_LOGINRESPONSE(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_CHARACTERINFO(ClientId client, FLPACKET_UNKNOWN& _genArg1)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(
-	        L"IClientImpl::Send_FLPACKET_SERVER_CHARACTERINFO(\n\tClientId client = {}\n\tFLPACKET_UNKNOWN& _genArg1 = {}\n)", client, ToLogString(_genArg1))));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_SERVER_CHARACTERINFO(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_CHARSELECTVERIFIED(ClientId client, FLPACKET_UNKNOWN& _genArg1)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_CHARSELECTVERIFIED(\n\tClientId client = {}\n\tFLPACKET_UNKNOWN& _genArg1 = {}\n)",
-	        client,
-	        ToLogString(_genArg1))));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_SERVER_CHARSELECTVERIFIED(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
+CLIENT_FUNCTION_WITHOUT_HOOK(void, nullsub, (uint _genArg1), _genArg1)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_SERVER_LOGINRESPONSE, (ClientId client, FLPACKET_UNKNOWN& _genArg1), client, _genArg1)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_SERVER_CHARACTERINFO, (ClientId client, FLPACKET_UNKNOWN& _genArg1), client, _genArg1)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_SERVER_CHARSELECTVERIFIED, (ClientId client, FLPACKET_UNKNOWN& _genArg1), client, _genArg1)
 
 void IClientImpl::Shutdown()
 {
-	CALL_CLIENT_PREAMBLE
-	{
-		Shutdown();
-	}
-	CALL_CLIENT_POSTAMBLE;
+	CallClient([&] { Shutdown(); });
 }
 
-bool IClientImpl::CDPClientProxy__Disconnect(ClientId client)
-{
-	AddLog(LogType::Normal, LogLevel::Debug, std::format("IClientImpl::CDPClientProxy__Disconnect(\n\tClientId client = {}\n)", client));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = CDPClientProxy__Disconnect(client);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-uint IClientImpl::CDPClientProxy__GetSendQSize(ClientId client)
-{
-	AddLog(LogType::Normal, LogLevel::Debug, std::format("IClientImpl::CDPClientProxy__GetSendQSize(\n\tClientId client = {}\n)", client));
-
-	uint retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = CDPClientProxy__GetSendQSize(client);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-uint IClientImpl::CDPClientProxy__GetSendQBytes(ClientId client)
-{
-	AddLog(LogType::Normal, LogLevel::Debug, std::format("IClientImpl::CDPClientProxy__GetSendQBytes(\n\tClientId client = {}\n)", client));
-
-	uint retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = CDPClientProxy__GetSendQBytes(client);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, CDPClientProxy__Disconnect, (ClientId client), client)
+CLIENT_FUNCTION_WITHOUT_HOOK(uint, CDPClientProxy__GetSendQSize, (ClientId client), client)
+CLIENT_FUNCTION_WITHOUT_HOOK(uint, CDPClientProxy__GetSendQBytes, (ClientId client), client)
 
 double IClientImpl::CDPClientProxy__GetLinkSaturation(ClientId client)
 {
 	auto [retVal, skip] = CallPluginsBefore<double>(HookedCall::IClientImpl__CDPClientProxy__GetLinkSaturation, client);
-
 	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = CDPClientProxy__GetLinkSaturation(client);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
+		retVal = CallClient([&] { return CDPClientProxy__GetLinkSaturation(client); });
 	CallPluginsAfter(HookedCall::IClientImpl__CDPClientProxy__GetLinkSaturation, client);
-
 	return retVal;
 }
 
-bool IClientImpl::Send_FLPACKET_SERVER_SETSHIPARCH(ClientId client, uint shipArch)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_SETSHIPARCH(\n\tClientId client = {}\n\tuint shipArch = {}\n)", client, shipArch)));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_SETSHIPARCH, client, shipArch);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_SETSHIPARCH(client, shipArch);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_SETSHIPARCH, client, shipArch);
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_SETHULLSTATUS(ClientId client, float status)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_SETHULLSTATUS(\n\tClientId client = {}\n\tfloat status = {}\n)", client, status)));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_SETHULLSTATUS, client, status);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_SETHULLSTATUS(client, status);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_SETHULLSTATUS, client, status);
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_SETCOLLISIONGROUPS(ClientId client, st6::list<XCollision>& collisionGroupList)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_SETCOLLISIONGROUPS(\n\tClientId client = {}\n\tst6::list<XCollisionGroup>& collisionGroupList = {}\n)",
-	        client,
-	        ToLogString(collisionGroupList))));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_SETCOLLISIONGROUPS, client, collisionGroupList);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_SETCOLLISIONGROUPS(client, collisionGroupList);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_SETCOLLISIONGROUPS, client, collisionGroupList);
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_SETEQUIPMENT(ClientId client, st6::vector<EquipDesc>& equipmentVector)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_SETEQUIPMENT(\n\tClientId client = {}\n\tst6::vector<EquipDesc>& equipmentVector = {}\n)",
-	        client,
-	        ToLogString(equipmentVector))));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_SETEQUIPMENT, client, equipmentVector);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_SETEQUIPMENT(client, equipmentVector);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_SETEQUIPMENT, client, equipmentVector);
-
-	return retVal;
-}
-
-void IClientImpl::unknown_26(ClientId client, uint _genArg1)
-{
-	AddLog(LogType::Normal, LogLevel::Debug, std::format("IClientImpl::unknown_26(\n\tClientId client = {}\n\tuint _genArg1 = {}\n)", client, _genArg1));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_26(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_SETADDITEM(ClientId client, FLPACKET_UNKNOWN& _genArg1, FLPACKET_UNKNOWN& _genArg2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(
-	        L"IClientImpl::Send_FLPACKET_SERVER_SETADDITEM(\n\tClientId client = {}\n\tFLPACKET_UNKNOWN& _genArg1 = {}\n\tFLPACKET_UNKNOWN& _genArg2 = {}\n)",
-	        client,
-	        ToLogString(_genArg1),
-	        ToLogString(_genArg2))));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_SETADDITEM, client, _genArg1, _genArg2);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_SETADDITEM(client, _genArg1, _genArg2);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_SETADDITEM, client, _genArg1, _genArg2);
-
-	return retVal;
-}
-
-void IClientImpl::unknown_28(ClientId client, uint _genArg1, uint _genArg2, uint _genArg3)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::unknown_28(\n\tClientId client = {}\n\tuint _genArg1 = {}\n\tuint _genArg2 = {}\n\tuint _genArg3 = {}\n)",
-	        client,
-	        _genArg1,
-	        _genArg2,
-	        _genArg3)));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_28(client, _genArg1, _genArg2, _genArg3);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_SETSTARTROOM(ClientId client, uint _genArg1, uint _genArg2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_SETSTARTROOM(\n\tClientId client = {}\n\tuint _genArg1 = {}\n\tuint _genArg2 = {}\n)",
-	        client,
-	        _genArg1,
-	        _genArg2)));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_SETSTARTROOM, client, _genArg1, _genArg2);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_SETSTARTROOM(client, _genArg1, _genArg2);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_SETSTARTROOM, client, _genArg1, _genArg2);
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_GFDESTROYCHARACTER(ClientId client, uint _genArg1, uint _genArg2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_GFDESTROYCHARACTER(\n\tClientId client = {}\n\tuint _genArg1 = {}\n\tuint _genArg2 = {}\n)",
-	        client,
-	        _genArg1,
-	        _genArg2)));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_SERVER_GFDESTROYCHARACTER(client, _genArg1, _genArg2);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_GFUPDATECHAR(ClientId client, uint _genArg1, uint _genArg2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_GFUPDATECHAR(\n\tClientId client = {}\n\tuint _genArg1 = {}\n\tuint _genArg2 = {}\n)",
-	        client,
-	        _genArg1,
-	        _genArg2)));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_SERVER_GFUPDATECHAR(client, _genArg1, _genArg2);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_GFCOMPLETECHARLIST(ClientId client, uint _genArg1)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_GFCOMPLETECHARLIST(\n\tClientId client = {}\n\tuint _genArg1 = {}\n)", client, _genArg1)));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_SERVER_GFCOMPLETECHARLIST(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_GFSCRIPTBEHAVIOR(ClientId client, uint _genArg1, uint _genArg2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_GFSCRIPTBEHAVIOR(\n\tClientId client = {}\n\tuint _genArg1 = {}\n\tuint _genArg2 = {}\n)",
-	        client,
-	        _genArg1,
-	        _genArg2)));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_SERVER_GFSCRIPTBEHAVIOR(client, _genArg1, _genArg2);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR(ClientId client, uint _genArg1, uint _genArg2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR(\n\tClientId client = {}\n\tuint _genArg1 = "
-	                      L"{}\n\tuint _genArg2 = {}\n)",
-	        client,
-	        _genArg1,
-	        _genArg2)));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR(client, _genArg1, _genArg2);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST(ClientId client, uint _genArg1)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(
-	        L"IClientImpl::Send_FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST(\n\tClientId client = {}\n\tuint _genArg1 = {}\n)", client, _genArg1)));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-void IClientImpl::unknown_36(ClientId client, uint _genArg1, uint _genArg2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::unknown_36(\n\tClientId client = {}\n\tuint _genArg1 = {}\n\tuint _genArg2 = {}\n)", client, _genArg1, _genArg2)));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_36(client, _genArg1, _genArg2);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-void IClientImpl::unknown_37(ClientId client, uint _genArg1, uint _genArg2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::unknown_37(\n\tClientId client = {}\n\tuint _genArg1 = {}\n\tuint _genArg2 = {}\n)", client, _genArg1, _genArg2)));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_37(client, _genArg1, _genArg2);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST(ClientId client, uint _genArg1)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(
-	        std::format(L"IClientImpl::Send_FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST(\n\tClientId client = {}\n\tuint _genArg1 = {}\n)", client, _genArg1)));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER(ClientId client, uint _genArg1, uint _genArg2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER(\n\tClientId client = {}\n\tuint _genArg1 = "
-	                      L"{}\n\tuint _genArg2 = {}\n)",
-	        client,
-	        _genArg1,
-	        _genArg2)));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER(client, _genArg1, _genArg2);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER(ClientId client, uint _genArg1, uint _genArg2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER(\n\tClientId client = {}\n\tuint _genArg1 = "
-	                      L"{}\n\tuint _genArg2 = {}\n)",
-	        client,
-	        _genArg1,
-	        _genArg2)));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER(client, _genArg1, _genArg2);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST(ClientId client, uint _genArg1)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST(\n\tClientId client = {}\n\tuint _genArg1 = "
-	                      L"{}\n)",
-	        client,
-	        _genArg1)));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE(ClientId client, uint _genArg1, uint _genArg2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE(\n\tClientId client = {}\n\tuint _genArg1 = "
-	                      L"{}\n\tuint _genArg2 = {}\n)",
-	        client,
-	        _genArg1,
-	        _genArg2)));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE(client, _genArg1, _genArg2);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY(ClientId client, uint reason)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY(\n\tClientId client = {}\n\tuint reason = {}\n)", client, reason)));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY(client, reason);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-void IClientImpl::unknown_44(ClientId client, uint _genArg1, uint _genArg2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::unknown_44(\n\tClientId client = {}\n\tuint _genArg1 = {}\n\tuint _genArg2 = {}\n)", client, _genArg1, _genArg2)));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_44(client, _genArg1, _genArg2);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_GFUPDATENEWSBROADCAST(ClientId client, uint _genArg1, uint _genArg2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_GFUPDATENEWSBROADCAST(\n\tClientId client = {}\n\tuint _genArg1 = "
-	                      L"{}\n\tuint _genArg2 = {}\n)",
-	        client,
-	        _genArg1,
-	        _genArg2)));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_SERVER_GFUPDATENEWSBROADCAST(client, _genArg1, _genArg2);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST(ClientId client, uint _genArg1)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST(\n\tClientId client = {}\n\tuint _genArg1 = "
-	                      L"{}\n)",
-	        client,
-	        _genArg1)));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_CREATESOLAR(ClientId client, FLPACKET_CREATESOLAR& solar)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_CREATESOLAR(\n\tClientId client = {}\n\tFLPACKET_CREATESOLAR& solar = "
-	                      L"{}\n)",
-	        client,
-	        ToLogString(solar))));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_CREATESOLAR, client, solar);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_CREATESOLAR(client, solar);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_CREATESOLAR, client, solar);
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_CREATESHIP(ClientId client, FLPACKET_CREATESHIP& ship)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(
-	        L"IClientImpl::Send_FLPACKET_SERVER_CREATESHIP(\n\tClientId client = {}\n\tFLPACKET_CREATESHIP& ship = {}\n)", client, ToLogString(ship))));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_CREATESHIP, client, ship);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_CREATESHIP(client, ship);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_CREATESHIP, client, ship);
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_CREATELOOT(ClientId client, FLPACKET_UNKNOWN& _genArg1)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(
-	        L"IClientImpl::Send_FLPACKET_SERVER_CREATELOOT(\n\tClientId client = {}\n\tFLPACKET_UNKNOWN& _genArg1 = {}\n)", client, ToLogString(_genArg1))));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_CREATELOOT, client, _genArg1);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_CREATELOOT(client, _genArg1);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_CREATELOOT, client, _genArg1);
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_CREATEMINE(ClientId client, FLPACKET_UNKNOWN& _genArg1)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(
-	        L"IClientImpl::Send_FLPACKET_SERVER_CREATEMINE(\n\tClientId client = {}\n\tFLPACKET_UNKNOWN& _genArg1 = {}\n)", client, ToLogString(_genArg1))));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_CREATEMINE, client, _genArg1);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_CREATEMINE(client, _genArg1);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_CREATEMINE, client, _genArg1);
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_CREATEGUIDED(ClientId client, FLPACKET_UNKNOWN& _genArg1)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(
-	        L"IClientImpl::Send_FLPACKET_SERVER_CREATEGUIDED(\n\tClientId client = {}\n\tFLPACKET_UNKNOWN& _genArg1 = {}\n)", client, ToLogString(_genArg1))));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_CREATEGUIDED, client, _genArg1);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_CREATEGUIDED(client, _genArg1);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_CREATEGUIDED, client, _genArg1);
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_CREATECOUNTER(ClientId client, FLPACKET_UNKNOWN& _genArg1)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(
-	        L"IClientImpl::Send_FLPACKET_SERVER_CREATECOUNTER(\n\tClientId client = {}\n\tFLPACKET_UNKNOWN& _genArg1 = {}\n)", client, ToLogString(_genArg1))));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_CREATECOUNTER, client, _genArg1);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_CREATECOUNTER(client, _genArg1);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_CREATECOUNTER, client, _genArg1);
-
-	return retVal;
-}
-
-void IClientImpl::unknown_53(ClientId client, FLPACKET_UNKNOWN& _genArg1)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::unknown_53(\n\tClientId client = {}\n\tFLPACKET_UNKNOWN& _genArg1 = {}\n)", client, ToLogString(_genArg1))));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_53(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-void IClientImpl::unknown_54(ClientId client, uint _genArg1, uint _genArg2, uint _genArg3)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::unknown_54(\n\tClientId client = {}\n\tuint _genArg1 = {}\n\tuint _genArg2 = {}\n\tuint _genArg3 = {}\n)",
-	        client,
-	        _genArg1,
-	        _genArg2,
-	        _genArg3)));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_54(client, _genArg1, _genArg2, _genArg3);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
+CLIENT_FUNCTION(Send_FLPACKET_SERVER_SETSHIPARCH, (ClientId client, uint shipArch), client, shipArch)
+CLIENT_FUNCTION(Send_FLPACKET_SERVER_SETHULLSTATUS, (ClientId client, float status), client, status)
+CLIENT_FUNCTION(Send_FLPACKET_SERVER_SETCOLLISIONGROUPS, (ClientId client, st6::list<XCollision>& collisionGroupList), client, collisionGroupList)
+CLIENT_FUNCTION(Send_FLPACKET_SERVER_SETEQUIPMENT, (ClientId client, st6::vector<EquipDesc>& equipmentVector), client, equipmentVector)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_26, (ClientId client, uint _genArg1), client, _genArg1)
+CLIENT_FUNCTION(Send_FLPACKET_SERVER_SETADDITEM, (ClientId client, FLPACKET_UNKNOWN& _genArg1, FLPACKET_UNKNOWN& _genArg2), client, _genArg1, _genArg2)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_28, (ClientId client, uint _genArg1, uint _genArg2, uint _genArg3), client, _genArg1, _genArg2, _genArg3)
+CLIENT_FUNCTION(Send_FLPACKET_SERVER_SETSTARTROOM, (ClientId client, uint _genArg1, uint _genArg2), client, _genArg1, _genArg2)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_SERVER_GFDESTROYCHARACTER, (ClientId client, uint _genArg1, uint _genArg2), client, _genArg1, _genArg2)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_SERVER_GFUPDATECHAR, (ClientId client, uint _genArg1, uint _genArg2), client, _genArg1, _genArg2)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_SERVER_GFCOMPLETECHARLIST, (ClientId client, uint _genArg1), client, _genArg1)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_SERVER_GFSCRIPTBEHAVIOR, (ClientId client, uint _genArg1, uint _genArg2), client, _genArg1, _genArg2)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR, (ClientId client, uint _genArg1, uint _genArg2), client, _genArg1, _genArg2)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST, (ClientId client, uint _genArg1), client, _genArg1)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_36, (ClientId client, uint _genArg1, uint _genArg2), client, _genArg1, _genArg2)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_37, (ClientId client, uint _genArg1, uint _genArg2), client, _genArg1, _genArg2)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST, (ClientId client, uint _genArg1), client, _genArg1)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER, (ClientId client, uint _genArg1, uint _genArg2), client, _genArg1, _genArg2)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER, (ClientId client, uint _genArg1, uint _genArg2), client, _genArg1, _genArg2)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST, (ClientId client, uint _genArg1), client, _genArg1)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE, (ClientId client, uint _genArg1, uint _genArg2), client, _genArg1, _genArg2)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY, (ClientId client, uint reason), client, reason)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_44, (ClientId client, uint _genArg1, uint _genArg2), client, _genArg1, _genArg2)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_SERVER_GFUPDATENEWSBROADCAST, (ClientId client, uint _genArg1, uint _genArg2), client, _genArg1, _genArg2)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST, (ClientId client, uint _genArg1), client, _genArg1)
+CLIENT_FUNCTION(Send_FLPACKET_SERVER_CREATESOLAR, (ClientId client, FLPACKET_CREATESOLAR& solar), client, solar)
+CLIENT_FUNCTION(Send_FLPACKET_SERVER_CREATESHIP, (ClientId client, FLPACKET_CREATESHIP& ship), client, ship)
+CLIENT_FUNCTION(Send_FLPACKET_SERVER_CREATELOOT, (ClientId client, FLPACKET_UNKNOWN& _genArg1), client, _genArg1)
+CLIENT_FUNCTION(Send_FLPACKET_SERVER_CREATEMINE, (ClientId client, FLPACKET_UNKNOWN& _genArg1), client, _genArg1)
+CLIENT_FUNCTION(Send_FLPACKET_SERVER_CREATEGUIDED, (ClientId client, FLPACKET_UNKNOWN& _genArg1), client, _genArg1)
+CLIENT_FUNCTION(Send_FLPACKET_SERVER_CREATECOUNTER, (ClientId client, FLPACKET_UNKNOWN& _genArg1), client, _genArg1)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_53, (ClientId client, FLPACKET_UNKNOWN& _genArg1), client, _genArg1)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_54, (ClientId client, uint _genArg1, uint _genArg2, uint _genArg3), client, _genArg1, _genArg2, _genArg3)
 
 bool IClientImpl::Send_FLPACKET_COMMON_UPDATEOBJECT(ClientId client, SSPObjUpdateInfo& update)
 {
 	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_COMMON_UPDATEOBJECT, client, update);
-
 	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_COMMON_UPDATEOBJECT(client, update);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
+		retVal = CallClient([&] { return Send_FLPACKET_COMMON_UPDATEOBJECT(client, update); });
 	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_COMMON_UPDATEOBJECT, client, update);
-
 	return retVal;
 }
 
-bool IClientImpl::Send_FLPACKET_SERVER_DESTROYOBJECT(ClientId client, FLPACKET_DESTROYOBJECT& destroy)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_DESTROYOBJECT(\n\tClientId client = {}\n\tFLPACKET_DESTROYOBJECT& destroy = {}\n)",
-	        client,
-	        ToLogString(destroy))));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_DESTROYOBJECT, client, destroy);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_DESTROYOBJECT(client, destroy);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_DESTROYOBJECT, client, destroy);
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_ACTIVATEOBJECT(ClientId client, XActivateEquip& aq)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(
-	        std::format(L"IClientImpl::Send_FLPACKET_SERVER_ACTIVATEOBJECT(\n\tClientId client = {}\n\tXActivateEquip& aq = {}\n)", client, ToLogString(aq))));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_ACTIVATEOBJECT, client, aq);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_ACTIVATEOBJECT(client, aq);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_ACTIVATEOBJECT, client, aq);
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_SYSTEM_SWITCH_OUT(ClientId client, FLPACKET_UNKNOWN& _genArg1)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_SYSTEM_SWITCH_OUT(\n\tClientId client = {}\n\tFLPACKET_UNKNOWN& _genArg1 = {}\n)",
-	        client,
-	        ToLogString(_genArg1))));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_SERVER_SYSTEM_SWITCH_OUT(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_SYSTEM_SWITCH_IN(ClientId client, FLPACKET_UNKNOWN& _genArg1)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_SYSTEM_SWITCH_IN(\n\tClientId client = {}\n\tFLPACKET_UNKNOWN& _genArg1 = {}\n)",
-	        client,
-	        ToLogString(_genArg1))));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_SERVER_SYSTEM_SWITCH_IN(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_LAND(ClientId client, FLPACKET_LAND& land)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_LAND(\n\tClientId client = {}\n\tFLPACKET_LAND& land = {}\n)", client, ToLogString(land))));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_SERVER_LAND(client, land);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_LAUNCH(ClientId client, FLPACKET_LAUNCH& launch)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(
-	        std::format(L"IClientImpl::Send_FLPACKET_SERVER_LAUNCH(\n\tClientId client = {}\n\tFLPACKET_LAUNCH& launch = {}\n)", client, ToLogString(launch))));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_LAUNCH, client, launch);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_LAUNCH(client, launch);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_LAUNCH, client, launch);
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_REQUESTCREATESHIPRESP(ClientId client, bool response, uint shipId)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_REQUESTCREATESHIPRESP(\n\tClientId client = {}\n\tbool response = {}\n\tuint shipId = {}\n)",
-	        client,
-	        response,
-	        shipId)));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_REQUESTCREATESHIPRESP, client, response, shipId);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_REQUESTCREATESHIPRESP(client, response, shipId);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_REQUESTCREATESHIPRESP, client, response, shipId);
-
-	return retVal;
-}
-
-void IClientImpl::unknown_63(ClientId client, FLPACKET_UNKNOWN& _genArg1)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::unknown_63(\n\tClientId client = {}\n\tFLPACKET_UNKNOWN& _genArg1 = {}\n)", client, ToLogString(_genArg1))));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_63(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
+CLIENT_FUNCTION(Send_FLPACKET_SERVER_DESTROYOBJECT, (ClientId client, FLPACKET_DESTROYOBJECT& destroy), client, destroy)
+CLIENT_FUNCTION(Send_FLPACKET_SERVER_ACTIVATEOBJECT, (ClientId client, XActivateEquip& aq), client, aq)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_SERVER_SYSTEM_SWITCH_OUT, (ClientId client, FLPACKET_UNKNOWN& _genArg1), client, _genArg1)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_SERVER_SYSTEM_SWITCH_IN, (ClientId client, FLPACKET_UNKNOWN& _genArg1), client, _genArg1)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_SERVER_LAND, (ClientId client, FLPACKET_LAND& land), client, land)
+CLIENT_FUNCTION(Send_FLPACKET_SERVER_LAUNCH, (ClientId client, FLPACKET_LAUNCH& launch), client, launch)
+CLIENT_FUNCTION(Send_FLPACKET_SERVER_REQUESTCREATESHIPRESP, (ClientId client, bool response, uint shipId), client, response, shipId)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_63, (ClientId client, FLPACKET_UNKNOWN& _genArg1), client, _genArg1)
 
 bool IClientImpl::Send_FLPACKET_SERVER_DAMAGEOBJECT(ClientId client, uint objId, DamageList& dmgList)
 {
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_SERVER_DAMAGEOBJECT(client, objId, dmgList);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
+	return CallClient([&] { return Send_FLPACKET_SERVER_DAMAGEOBJECT(client, objId, dmgList); });
 }
 
-bool IClientImpl::Send_FLPACKET_SERVER_ITEMTRACTORED(ClientId client, uint _genArg1)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_ITEMTRACTORED(\n\tClientId client = {}\n\tuint _genArg1 = {}\n)", client, _genArg1)));
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_SERVER_ITEMTRACTORED, (ClientId client, uint _genArg1), client, _genArg1)
+CLIENT_FUNCTION(Send_FLPACKET_SERVER_USE_ITEM, (ClientId client, uint _genArg1), client, _genArg1)
+CLIENT_FUNCTION(Send_FLPACKET_SERVER_SETREPUTATION, (ClientId client, FLPACKET_SETREPUTATION& rep), client, rep)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_68, (ClientId client, FLPACKET_UNKNOWN& _genArg1), client, _genArg1)
+CLIENT_FUNCTION(Send_FLPACKET_SERVER_SENDCOMM,
+    (ClientId client, uint _genArg1, uint _genArg2, uint _genArg3, uint _genArg4, uint _genArg5, uint _genArg6, uint _genArg7, uint _genArg8, uint _genArg9,
+        uint _genArg10, uint _genArg11, uint _genArg12, uint _genArg13, uint _genArg14, uint _genArg15, uint _genArg16, uint _genArg17, uint _genArg18,
+        uint _genArg19, uint _genArg20, uint _genArg21, uint _genArg22),
+    client, _genArg1, _genArg2, _genArg3, _genArg4, _genArg5, _genArg6, _genArg7, _genArg8, _genArg9, _genArg10, _genArg11, _genArg12, _genArg13, _genArg14,
+    _genArg15, _genArg16, _genArg17, _genArg18, _genArg19, _genArg20, _genArg21, _genArg22)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_70, (ClientId client, uint _genArg1), client, _genArg1)
+CLIENT_FUNCTION(Send_FLPACKET_SERVER_SET_MISSION_MESSAGE, (ClientId client, FLPACKET_UNKNOWN& _genArg1), client, _genArg1)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_72, (ClientId client, FLPACKET_UNKNOWN& _genArg1), client, _genArg1)
+CLIENT_FUNCTION(Send_FLPACKET_SERVER_SETMISSIONOBJECTIVES, (ClientId client, uint _genArg1), client, _genArg1)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_74, (ClientId client, FLPACKET_UNKNOWN& _genArg1), client, _genArg1)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_75, (ClientId client, uint _genArg1), client, _genArg1)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_SERVER_MARKOBJ, (ClientId client, uint _genArg1, uint _genArg2), client, _genArg1, _genArg2)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_77, (ClientId client, uint _genArg1), client, _genArg1)
+CLIENT_FUNCTION(Send_FLPACKET_SERVER_SETCASH, (ClientId client, uint cash), client, cash)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_79, (ClientId client, uint _genArg1), client, _genArg1)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_80, (ClientId client, uint _genArg1), client, _genArg1)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_81, (ClientId client, uint _genArg1), client, _genArg1)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_82, (ClientId client, uint _genArg1), client, _genArg1)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_83, (ClientId client, char* _genArg1), client, _genArg1)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_SERVER_REQUEST_RETURNED, (ClientId client, uint shipId, uint flag, uint _genArg1, uint _genArg2), client,
+    shipId, flag, _genArg1, _genArg2)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_85, (ClientId client, FLPACKET_UNKNOWN& _genArg1), client, _genArg1)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_86, (ClientId client, uint _genArg1, uint _genArg2, uint _genArg3), client, _genArg1, _genArg2, _genArg3)
+CLIENT_FUNCTION_WITHOUT_HOOK(
+    bool, Send_FLPACKET_SERVER_OBJECTCARGOUPDATE, (SObjectCargoUpdate & cargoUpdate, uint iDunno1, uint iDunno2), cargoUpdate, iDunno1, iDunno2)
+CLIENT_FUNCTION(Send_FLPACKET_SERVER_BURNFUSE, (ClientId client, FLPACKET_BURNFUSE& burnFuse), client, burnFuse)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_89, (ClientId client, FLPACKET_UNKNOWN& _genArg1), client, _genArg1)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_90, (ClientId client), client)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_91, (ClientId client, uint _genArg1), client, _genArg1)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_COMMON_SET_WEAPON_GROUP, (ClientId client, uint _genArg1, int _genArg2), client, _genArg1, _genArg2)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_COMMON_SET_VISITED_STATE, (ClientId client, uint objHash, int state), client, objHash, state)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_COMMON_REQUEST_BEST_PATH, (ClientId client, uint objHash, int _genArg2), client, objHash, _genArg2)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_COMMON_REQUEST_PLAYER_STATS, (ClientId client, uint _genArg1, int _genArg2), client, _genArg1, _genArg2)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_96, (ClientId client, uint _genArg1, uint _genArg2, uint _genArg3), client, _genArg1, _genArg2, _genArg3)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_COMMON_REQUEST_GROUP_POSITIONS, (ClientId client, uint _genArg1, int _genArg2), client, _genArg1, _genArg2)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_COMMON_SET_MISSION_LOG, (ClientId client, uint _genArg1, int _genArg2), client, _genArg1, _genArg2)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_COMMON_SET_INTERFACE_STATE, (ClientId client, uint _genArg1, int _genArg2), client, _genArg1, _genArg2)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_100, (ClientId client, uint _genArg1, uint _genArg2), client, _genArg1, _genArg2)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_101, (ClientId client, FLPACKET_UNKNOWN& _genArg1), client, _genArg1)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_102, (ClientId client, uint _genArg1), client, _genArg1)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_103, (ClientId client, uint _genArg1), client, _genArg1)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_104, (ClientId client, uint _genArg1, uint _genArg2), client, _genArg1, _genArg2)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_105, (ClientId client, uint _genArg1, uint _genArg2), client, _genArg1, _genArg2)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_106, (ClientId client, uint _genArg1, uint _genArg2), client, _genArg1, _genArg2)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_107, (ClientId client, uint _genArg1, uint _genArg2), client, _genArg1, _genArg2)
+CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_COMMON_PLAYER_TRADE, (ClientId client, uint _genArg1), client, _genArg1)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_109, (ClientId client, uint _genArg1), client, _genArg1)
+CLIENT_FUNCTION(Send_FLPACKET_SERVER_SCANNOTIFY, (ClientId client, uint _genArg1, uint _genArg2), client, _genArg1, _genArg2)
+CLIENT_FUNCTION(
+    Send_FLPACKET_SERVER_PLAYERLIST, (ClientId client, wchar_t* characterName, uint _genArg2, char _genArg3), client, characterName, _genArg2, _genArg3)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_112, (ClientId client, uint _genArg1), client, _genArg1)
+CLIENT_FUNCTION(Send_FLPACKET_SERVER_PLAYERLIST_2, (ClientId client), client)
+CLIENT_FUNCTION(Send_FLPACKET_SERVER_MISCOBJUPDATE_6, (ClientId client, uint _genArg1, uint _genArg2), client, _genArg1, _genArg2)
+CLIENT_FUNCTION(Send_FLPACKET_SERVER_MISCOBJUPDATE_7, (ClientId client, uint _genArg1, uint _genArg2), client, _genArg1, _genArg2)
+CLIENT_FUNCTION(Send_FLPACKET_SERVER_MISCOBJUPDATE, (ClientId client, FLPACKET_UNKNOWN& _genArg1), client, _genArg1)
+CLIENT_FUNCTION(Send_FLPACKET_SERVER_MISCOBJUPDATE_2, (ClientId client, uint _genArg1, uint _genArg2), client, _genArg1, _genArg2)
+CLIENT_FUNCTION(Send_FLPACKET_SERVER_MISCOBJUPDATE_3, (ClientId client, uint targetId, uint rank), client, targetId, rank)
+CLIENT_FUNCTION(Send_FLPACKET_SERVER_MISCOBJUPDATE_4, (ClientId client, uint _genArg1, uint _genArg2), client, _genArg1, _genArg2)
+CLIENT_FUNCTION(Send_FLPACKET_SERVER_MISCOBJUPDATE_5, (ClientId client, uint _genArg1, uint _genArg2), client, _genArg1, _genArg2)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_121, (ClientId client, uint _genArg1), client, _genArg1)
+CLIENT_FUNCTION_WITHOUT_HOOK(
+    bool, Send_FLPACKET_SERVER_FORMATION_UPDATE, (ClientId client, uint shipId, Vector& formationOffset), client, shipId, formationOffset)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_123, (ClientId client, uint _genArg1, uint _genArg2, uint _genArg3, uint _genArg4, uint _genArg5, uint _genArg6),
+    client, _genArg1, _genArg2, _genArg3, _genArg4, _genArg5, _genArg6)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_124, (ClientId client), client)
+CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_125, (ClientId client, uint _genArg1), client, _genArg1)
+CLIENT_FUNCTION_WITHOUT_HOOK(int, unknown_126, (char* _genArg1), _genArg1)
 
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_SERVER_ITEMTRACTORED(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_USE_ITEM(ClientId client, uint _genArg1)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    std::format("IClientImpl::Send_FLPACKET_SERVER_USE_ITEM(\n\tClientId client = {}\n\tuint _genArg1 = {}\n)", client, _genArg1));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_USE_ITEM, client, _genArg1);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_USE_ITEM(client, _genArg1);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_USE_ITEM, client, _genArg1);
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_SETREPUTATION(ClientId client, FLPACKET_SETREPUTATION& rep)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(
-	        L"IClientImpl::Send_FLPACKET_SERVER_SETREPUTATION(\n\tClientId client = {}\n\tFLPACKET_SETREPUTATION& rep = {}\n)", client, ToLogString(rep))));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_SETREPUTATION, client, rep);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_SETREPUTATION(client, rep);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_SETREPUTATION, client, rep);
-
-	return retVal;
-}
-
-void IClientImpl::unknown_68(ClientId client, FLPACKET_UNKNOWN& _genArg1)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::unknown_68(\n\tClientId client = {}\n\tFLPACKET_UNKNOWN& _genArg1 = {}\n)", client, ToLogString(_genArg1))));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_68(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_SENDCOMM(ClientId client, uint _genArg1, uint _genArg2, uint _genArg3, uint _genArg4, uint _genArg5, uint _genArg6,
-    uint _genArg7, uint _genArg8, uint _genArg9, uint _genArg10, uint _genArg11, uint _genArg12, uint _genArg13, uint _genArg14, uint _genArg15, uint _genArg16,
-    uint _genArg17, uint _genArg18, uint _genArg19, uint _genArg20, uint _genArg21, uint _genArg22)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_SENDCOMM(\n\tClientId client = {}\n\tuint _genArg1 = {}\n\tuint _genArg2 = "
-	                      L"{}\n\tuint _genArg3 = {}\n\tuint _genArg4 = {}\n\tuint _genArg5 = {}\n\tuint _genArg6 = {}\n\tuint _genArg7 "
-	                      L"= {}\n\tuint _genArg8 = {}\n\tuint _genArg9 = {}\n\tuint _genArg10 = {}\n\tuint _genArg11 = {}\n\tuint "
-	                      L"_genArg12 = {}\n\tuint _genArg13 = {}\n\tuint _genArg14 = {}\n\tuint _genArg15 = {}\n\tuint _genArg16 = "
-	                      L"{}\n\tuint _genArg17 = {}\n\tuint _genArg18 = {}\n\tuint _genArg19 = {}\n\tuint _genArg20 = {}\n\tuint "
-	                      L"_genArg21 = {}\n\tuint _genArg22 = {}\n)",
-	        client,
-	        _genArg1,
-	        _genArg2,
-	        _genArg3,
-	        _genArg4,
-	        _genArg5,
-	        _genArg6,
-	        _genArg7,
-	        _genArg8,
-	        _genArg9,
-	        _genArg10,
-	        _genArg11,
-	        _genArg12,
-	        _genArg13,
-	        _genArg14,
-	        _genArg15,
-	        _genArg16,
-	        _genArg17,
-	        _genArg18,
-	        _genArg19,
-	        _genArg20,
-	        _genArg21,
-	        _genArg22)));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_SENDCOMM,
-	    client,
-	    _genArg1,
-	    _genArg2,
-	    _genArg3,
-	    _genArg4,
-	    _genArg5,
-	    _genArg6,
-	    _genArg7,
-	    _genArg8,
-	    _genArg9,
-	    _genArg10,
-	    _genArg11,
-	    _genArg12,
-	    _genArg13,
-	    _genArg14,
-	    _genArg15,
-	    _genArg16,
-	    _genArg17,
-	    _genArg18,
-	    _genArg19,
-	    _genArg20,
-	    _genArg21,
-	    _genArg22);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_SENDCOMM(client,
-			    _genArg1,
-			    _genArg2,
-			    _genArg3,
-			    _genArg4,
-			    _genArg5,
-			    _genArg6,
-			    _genArg7,
-			    _genArg8,
-			    _genArg9,
-			    _genArg10,
-			    _genArg11,
-			    _genArg12,
-			    _genArg13,
-			    _genArg14,
-			    _genArg15,
-			    _genArg16,
-			    _genArg17,
-			    _genArg18,
-			    _genArg19,
-			    _genArg20,
-			    _genArg21,
-			    _genArg22);
-		}
-		CALL_CLIENT_POSTAMBLE;
+// Calls a function of the server, and logs if it takes long. An exception is logged as well, and then the first argument is executed.
+#define CALL_SERVER_OR(onException, ...)                                                                         \
+	{                                                                                                            \
+		static CTimer timer(__FUNCTION__, 100);                                                                  \
+		timer.start();                                                                                           \
+		TRY_HOOK                                                                                                 \
+		{                                                                                                        \
+			__VA_ARGS__;                                                                                         \
+		}                                                                                                        \
+		CATCH_HOOK({                                                                                             \
+			AddLog(LogType::Normal, LogLevel::Err, std::format("Exception in {} on server call", __FUNCTION__)); \
+			onException;                                                                                         \
+		})                                                                                                       \
+		timer.stop();                                                                                            \
 	}
 
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_SENDCOMM,
-	    client,
-	    _genArg1,
-	    _genArg2,
-	    _genArg3,
-	    _genArg4,
-	    _genArg5,
-	    _genArg6,
-	    _genArg7,
-	    _genArg8,
-	    _genArg9,
-	    _genArg10,
-	    _genArg11,
-	    _genArg12,
-	    _genArg13,
-	    _genArg14,
-	    _genArg15,
-	    _genArg16,
-	    _genArg17,
-	    _genArg18,
-	    _genArg19,
-	    _genArg20,
-	    _genArg21,
-	    _genArg22);
+#define CALL_SERVER(...) CALL_SERVER_OR((void)0, __VA_ARGS__)
 
-	return retVal;
-}
-
-void IClientImpl::unknown_70(ClientId client, uint _genArg1)
-{
-	AddLog(LogType::Normal, LogLevel::Debug, std::format("IClientImpl::unknown_70(\n\tClientId client = {}\n\tuint _genArg1 = {}\n)", client, _genArg1));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_70(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_SET_MISSION_MESSAGE(ClientId client, FLPACKET_UNKNOWN& _genArg1)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_SET_MISSION_MESSAGE(\n\tClientId client = {}\n\tFLPACKET_UNKNOWN& _genArg1 = {}\n)",
-	        client,
-	        ToLogString(_genArg1))));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_SET_MISSION_MESSAGE, client, _genArg1);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_SET_MISSION_MESSAGE(client, _genArg1);
-		}
-		CALL_CLIENT_POSTAMBLE;
+#define CHECK_FOR_DISCONNECT                                                                                                   \
+	if (ClientInfo[client].bDisconnected)                                                                                      \
+	{                                                                                                                          \
+		AddLog(LogType::Normal, LogLevel::Err, std::format("Ignoring disconnected client in {} id={}", __FUNCTION__, client)); \
+		return;                                                                                                                \
 	}
 
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_SET_MISSION_MESSAGE, client, _genArg1);
-
-	return retVal;
-}
-
-void IClientImpl::unknown_72(ClientId client, FLPACKET_UNKNOWN& _genArg1)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::unknown_72(\n\tClientId client = {}\n\tFLPACKET_UNKNOWN& _genArg1 = {}\n)", client, ToLogString(_genArg1))));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_72(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_SETMISSIONOBJECTIVES(ClientId client, uint _genArg1)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_SETMISSIONOBJECTIVES(\n\tClientId client = {}\n\tuint _genArg1 = {}\n)", client, _genArg1)));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_SETMISSIONOBJECTIVES, client, _genArg1);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_SETMISSIONOBJECTIVES(client, _genArg1);
-		}
-		CALL_CLIENT_POSTAMBLE;
+// For functions whose arguments have other types than those of the server
+#define SERVER_FUNCTION_AS(name, parameters, serverCall, ...)                       \
+	void __stdcall name parameters                                                  \
+	{                                                                               \
+		LOG_CALL(__VA_ARGS__);                                                      \
+		if (!CallPluginsBefore<void>(HookedCall::IServerImpl__##name, __VA_ARGS__)) \
+			CALL_SERVER(serverCall);                                                \
+		CallPluginsAfter(HookedCall::IServerImpl__##name, __VA_ARGS__);             \
 	}
 
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_SETMISSIONOBJECTIVES, client, _genArg1);
-
-	return retVal;
-}
-
-void IClientImpl::unknown_74(ClientId client, FLPACKET_UNKNOWN& _genArg1)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::unknown_74(\n\tClientId client = {}\n\tFLPACKET_UNKNOWN& _genArg1 = {}\n)", client, ToLogString(_genArg1))));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_74(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-void IClientImpl::unknown_75(ClientId client, uint _genArg1)
-{
-	AddLog(LogType::Normal, LogLevel::Debug, std::format("IClientImpl::unknown_75(\n\tClientId client = {}\n\tuint _genArg1 = {}\n)", client, _genArg1));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_75(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_MARKOBJ(ClientId client, uint _genArg1, uint _genArg2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(
-	        L"IClientImpl::Send_FLPACKET_SERVER_MARKOBJ(\n\tClientId client = {}\n\tuint _genArg1 = {}\n\tuint _genArg2 = {}\n)", client, _genArg1, _genArg2)));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_SERVER_MARKOBJ(client, _genArg1, _genArg2);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-void IClientImpl::unknown_77(ClientId client, uint _genArg1)
-{
-	AddLog(LogType::Normal, LogLevel::Debug, std::format("IClientImpl::unknown_77(\n\tClientId client = {}\n\tuint _genArg1 = {}\n)", client, _genArg1));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_77(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_SETCASH(ClientId client, uint cash)
-{
-	AddLog(
-	    LogType::Normal, LogLevel::Debug, std::format("IClientImpl::Send_FLPACKET_SERVER_SETCASH(\n\tClientId client = {}\n\tuint cash = {}\n)", client, cash));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_SETCASH, client, cash);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_SETCASH(client, cash);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_SETCASH, client, cash);
-
-	return retVal;
-}
-
-void IClientImpl::unknown_79(ClientId client, uint _genArg1)
-{
-	AddLog(LogType::Normal, LogLevel::Debug, std::format("IClientImpl::unknown_79(\n\tClientId client = {}\n\tuint _genArg1 = {}\n)", client, _genArg1));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_79(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-void IClientImpl::unknown_80(ClientId client, uint _genArg1)
-{
-	AddLog(LogType::Normal, LogLevel::Debug, std::format("IClientImpl::unknown_80(\n\tClientId client = {}\n\tuint _genArg1 = {}\n)", client, _genArg1));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_80(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-void IClientImpl::unknown_81(ClientId client, uint _genArg1)
-{
-	AddLog(LogType::Normal, LogLevel::Debug, std::format("IClientImpl::unknown_81(\n\tClientId client = {}\n\tuint _genArg1 = {}\n)", client, _genArg1));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_81(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-void IClientImpl::unknown_82(ClientId client, uint _genArg1)
-{
-	AddLog(LogType::Normal, LogLevel::Debug, std::format("IClientImpl::unknown_82(\n\tClientId client = {}\n\tuint _genArg1 = {}\n)", client, _genArg1));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_82(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-void IClientImpl::unknown_83(ClientId client, char* _genArg1)
-{
-	AddLog(LogType::Normal, LogLevel::Debug, std::format("IClientImpl::unknown_83(\n\tClientId client = {}\n\tchar* _genArg1 = {}\n)", client, _genArg1));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_83(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_REQUEST_RETURNED(ClientId client, uint shipId, uint flag, uint _genArg1, uint _genArg2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_REQUEST_RETURNED(\n\tClientId client = {}\n\tuint shipId = {}\n\tuint flag = {}\n\tuint _genArg1 "
-	                      L"= {}\n\tuint _genArg2 = {}\n)",
-	        client,
-	        shipId,
-	        flag,
-	        _genArg1,
-	        _genArg2)));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_SERVER_REQUEST_RETURNED(client, shipId, flag, _genArg1, _genArg2);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-void IClientImpl::unknown_85(ClientId client, FLPACKET_UNKNOWN& _genArg1)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::unknown_85(\n\tClientId client = {}\n\tFLPACKET_UNKNOWN& _genArg1 = {}\n)", client, ToLogString(_genArg1))));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_85(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-void IClientImpl::unknown_86(ClientId client, uint _genArg1, uint _genArg2, uint _genArg3)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::unknown_86(\n\tClientId client = {}\n\tuint _genArg1 = {}\n\tuint _genArg2 = {}\n\tuint _genArg3 = {}\n)",
-	        client,
-	        _genArg1,
-	        _genArg2,
-	        _genArg3)));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_86(client, _genArg1, _genArg2, _genArg3);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_OBJECTCARGOUPDATE(SObjectCargoUpdate& cargoUpdate, uint iDunno1, uint iDunno2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(
-	        L"IClientImpl::Send_FLPACKET_SERVER_OBJECTCARGOUPDATE(\n\tSObjectCargoUpdate client = {}\n\tuint iDunno1 = {}\n\tuint iDunno2 = {}\n)",
-	        cargoUpdate.client,
-	        iDunno1,
-	        iDunno2)));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_SERVER_OBJECTCARGOUPDATE(cargoUpdate, iDunno1, iDunno2);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_BURNFUSE(ClientId client, FLPACKET_BURNFUSE& burnFuse)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(
-	        L"IClientImpl::Send_FLPACKET_SERVER_BURNFUSE(\n\tClientId client = {}\n\tFLPACKET_BURNFUSE& burnFuse = {}\n)", client, ToLogString(burnFuse))));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_BURNFUSE, client, burnFuse);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_BURNFUSE(client, burnFuse);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_BURNFUSE, client, burnFuse);
-
-	return retVal;
-}
-
-void IClientImpl::unknown_89(ClientId client, FLPACKET_UNKNOWN& _genArg1)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::unknown_89(\n\tClientId client = {}\n\tFLPACKET_UNKNOWN& _genArg1 = {}\n)", client, ToLogString(_genArg1))));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_89(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-void IClientImpl::unknown_90(ClientId client)
-{
-	AddLog(LogType::Normal, LogLevel::Debug, std::format("IClientImpl::unknown_90(\n\tClientId client = {}\n)", client));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_90(client);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-void IClientImpl::unknown_91(ClientId client, uint _genArg1)
-{
-	AddLog(LogType::Normal, LogLevel::Debug, std::format("IClientImpl::unknown_91(\n\tClientId client = {}\n\tuint _genArg1 = {}\n)", client, _genArg1));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_91(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-bool IClientImpl::Send_FLPACKET_COMMON_SET_WEAPON_GROUP(ClientId client, uint _genArg1, int _genArg2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    std::format("IClientImpl::Send_FLPACKET_COMMON_SET_WEAPON_GROUP(\n\tClientId client = {}\n\tuint _genArg1 = {}\n\tint _genArg2 = {}\n)",
-	        client,
-	        _genArg1,
-	        _genArg2));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_COMMON_SET_WEAPON_GROUP(client, _genArg1, _genArg2);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_COMMON_SET_VISITED_STATE(ClientId client, uint objHash, int state)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    std::format(
-	        "IClientImpl::Send_FLPACKET_COMMON_SET_VISITED_STATE(\n\tClientId client = {}\n\tuint objHash = {}\n\tint state = {}\n)", client, objHash, state));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_COMMON_SET_VISITED_STATE(client, objHash, state);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_COMMON_REQUEST_BEST_PATH(ClientId client, uint objHash, int _genArg2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_COMMON_REQUEST_BEST_PATH(\n\tClientId client = {}\n\tobjHash = {}\n\tint _genArg2 = {}\n)",
-	        client,
-	        objHash,
-	        _genArg2)));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_COMMON_REQUEST_BEST_PATH(client, objHash, _genArg2);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_COMMON_REQUEST_PLAYER_STATS(ClientId client, uint _genArg1, int _genArg2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_COMMON_REQUEST_PLAYER_STATS(\n\tClientId client = {}\n\tuint _genArg1 = {}\n\tint _genArg2 = {}\n)",
-	        client,
-	        _genArg1,
-	        _genArg2)));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_COMMON_REQUEST_PLAYER_STATS(client, _genArg1, _genArg2);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-void IClientImpl::unknown_96(ClientId client, uint _genArg1, uint _genArg2, uint _genArg3)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::unknown_96(\n\tClientId client = {}\n\tuint _genArg1 = {}\n\tuint _genArg2 = {}\n\tuint _genArg3 = {}\n)",
-	        client,
-	        _genArg1,
-	        _genArg2,
-	        _genArg3)));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_96(client, _genArg1, _genArg2, _genArg3);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-bool IClientImpl::Send_FLPACKET_COMMON_REQUEST_GROUP_POSITIONS(ClientId client, uint _genArg1, int _genArg2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_COMMON_REQUEST_GROUP_POSITIONS(\n\tClientId client = {}\n\tuint _genArg1 = {}\n\tint _genArg2 = {}\n)",
-	        client,
-	        _genArg1,
-	        _genArg2)));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_COMMON_REQUEST_GROUP_POSITIONS(client, _genArg1, _genArg2);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_COMMON_SET_MISSION_LOG(ClientId client, uint _genArg1, int _genArg2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_COMMON_SET_MISSION_LOG(\n\tClientId client = {}\n\tuint _genArg1 = {}\n\tint _genArg2 = {}\n)",
-	        client,
-	        _genArg1,
-	        _genArg2)));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_COMMON_SET_MISSION_LOG(client, _genArg1, _genArg2);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_COMMON_SET_INTERFACE_STATE(ClientId client, uint _genArg1, int _genArg2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_COMMON_SET_INTERFACE_STATE(\n\tClientId client = {}\n\tuint _genArg1 = {}\n\tint _genArg2 = {}\n)",
-	        client,
-	        _genArg1,
-	        _genArg2)));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_COMMON_SET_INTERFACE_STATE(client, _genArg1, _genArg2);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-void IClientImpl::unknown_100(ClientId client, uint _genArg1, uint _genArg2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::unknown_100(\n\tClientId client = {}\n\tuint _genArg1 = {}\n\tuint _genArg2 = {}\n)", client, _genArg1, _genArg2)));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_100(client, _genArg1, _genArg2);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-void IClientImpl::unknown_101(ClientId client, FLPACKET_UNKNOWN& _genArg1)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::unknown_101(\n\tClientId client = {}\n\tFLPACKET_UNKNOWN& _genArg1 = {}\n)", client, ToLogString(_genArg1))));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_101(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-void IClientImpl::unknown_102(ClientId client, uint _genArg1)
-{
-	AddLog(LogType::Normal, LogLevel::Debug, std::format("IClientImpl::unknown_102(\n\tClientId client = {}\n\tuint _genArg1 = {}\n)", client, _genArg1));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_102(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-void IClientImpl::unknown_103(ClientId client, uint _genArg1)
-{
-	AddLog(LogType::Normal, LogLevel::Debug, std::format("IClientImpl::unknown_103(\n\tClientId client = {}\n\tuint _genArg1 = {}\n)", client, _genArg1));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_103(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-void IClientImpl::unknown_104(ClientId client, uint _genArg1, uint _genArg2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::unknown_104(\n\tClientId client = {}\n\tuint _genArg1 = {}\n\tuint _genArg2 = {}\n)", client, _genArg1, _genArg2)));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_104(client, _genArg1, _genArg2);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-void IClientImpl::unknown_105(ClientId client, uint _genArg1, uint _genArg2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::unknown_105(\n\tClientId client = {}\n\tuint _genArg1 = {}\n\tuint _genArg2 = {}\n)", client, _genArg1, _genArg2)));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_105(client, _genArg1, _genArg2);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-void IClientImpl::unknown_106(ClientId client, uint _genArg1, uint _genArg2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::unknown_106(\n\tClientId client = {}\n\tuint _genArg1 = {}\n\tuint _genArg2 = {}\n)", client, _genArg1, _genArg2)));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_106(client, _genArg1, _genArg2);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-void IClientImpl::unknown_107(ClientId client, uint _genArg1, uint _genArg2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::unknown_107(\n\tClientId client = {}\n\tuint _genArg1 = {}\n\tuint _genArg2 = {}\n)", client, _genArg1, _genArg2)));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_107(client, _genArg1, _genArg2);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-bool IClientImpl::Send_FLPACKET_COMMON_PLAYER_TRADE(ClientId client, uint _genArg1)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_COMMON_PLAYER_TRADE(\n\tClientId client = {}\n\tuint _genArg1 = {}\n)", client, _genArg1)));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_COMMON_PLAYER_TRADE(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-void IClientImpl::unknown_109(ClientId client, uint _genArg1)
-{
-	AddLog(LogType::Normal, LogLevel::Debug, std::format("IClientImpl::unknown_109(\n\tClientId client = {}\n\tuint _genArg1 = {}\n)", client, _genArg1));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_109(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_SCANNOTIFY(ClientId client, uint _genArg1, uint _genArg2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_SCANNOTIFY(\n\tClientId client = {}\n\tuint _genArg1 = {}\n\tuint _genArg2 = {}\n)",
-	        client,
-	        _genArg1,
-	        _genArg2)));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_SCANNOTIFY, client, _genArg1, _genArg2);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_SCANNOTIFY(client, _genArg1, _genArg2);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_SCANNOTIFY, client, _genArg1, _genArg2);
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_PLAYERLIST(ClientId client, wchar_t* characterName, uint _genArg2, char _genArg3)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_PLAYERLIST(\n\tClientId client = {}\n\twchar_t* characterName = {}\n\tuint _genArg2 = {}\n\tchar "
-	                      L"_genArg3 = {}\n)",
-	        client,
-	        std::wstring(characterName),
-	        _genArg2,
-	        ToLogString(_genArg3))));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_PLAYERLIST, client, characterName, _genArg2, _genArg3);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_PLAYERLIST(client, characterName, _genArg2, _genArg3);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_PLAYERLIST, client, characterName, _genArg2, _genArg3);
-
-	return retVal;
-}
-
-void IClientImpl::unknown_112(ClientId client, uint _genArg1)
-{
-	AddLog(LogType::Normal, LogLevel::Debug, std::format("IClientImpl::unknown_112(\n\tClientId client = {}\n\tuint _genArg1 = {}\n)", client, _genArg1));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_112(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_PLAYERLIST_2(ClientId client)
-{
-	AddLog(LogType::Normal, LogLevel::Debug, std::format("IClientImpl::Send_FLPACKET_SERVER_PLAYERLIST_2(\n\tClientId client = {}\n)", client));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_PLAYERLIST_2, client);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_PLAYERLIST_2(client);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_PLAYERLIST_2, client);
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_MISCOBJUPDATE_6(ClientId client, uint _genArg1, uint _genArg2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_MISCOBJUPDATE_6(\n\tClientId client = {}\n\tuint _genArg1 = {}\n\tuint _genArg2 = {}\n)",
-	        client,
-	        _genArg1,
-	        _genArg2)));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_MISCOBJUPDATE_6, client, _genArg1, _genArg2);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_MISCOBJUPDATE_6(client, _genArg1, _genArg2);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_MISCOBJUPDATE_6, client, _genArg1, _genArg2);
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_MISCOBJUPDATE_7(ClientId client, uint _genArg1, uint _genArg2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_MISCOBJUPDATE_7(\n\tClientId client = {}\n\tuint _genArg1 = {}\n\tuint _genArg2 = {}\n)",
-	        client,
-	        _genArg1,
-	        _genArg2)));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_MISCOBJUPDATE_7, client, _genArg1, _genArg2);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_MISCOBJUPDATE_7(client, _genArg1, _genArg2);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_MISCOBJUPDATE_7, client, _genArg1, _genArg2);
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_MISCOBJUPDATE(ClientId client, FLPACKET_UNKNOWN& _genArg1)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(
-	        L"IClientImpl::Send_FLPACKET_SERVER_MISCOBJUPDATE(\n\tClientId client = {}\n\tFLPACKET_UNKNOWN& _genArg1 = {}\n)", client, ToLogString(_genArg1))));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_MISCOBJUPDATE, client, _genArg1);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_MISCOBJUPDATE(client, _genArg1);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_MISCOBJUPDATE, client, _genArg1);
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_MISCOBJUPDATE_2(ClientId client, uint _genArg1, uint _genArg2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_MISCOBJUPDATE_2(\n\tClientId client = {}\n\tuint _genArg1 = {}\n\tuint _genArg2 = {}\n)",
-	        client,
-	        _genArg1,
-	        _genArg2)));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_MISCOBJUPDATE_2, client, _genArg1, _genArg2);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_MISCOBJUPDATE_2(client, _genArg1, _genArg2);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_MISCOBJUPDATE_2, client, _genArg1, _genArg2);
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_MISCOBJUPDATE_3(ClientId client, uint targetId, uint rank)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(
-	        L"IClientImpl::Send_FLPACKET_SERVER_MISCOBJUPDATE_3(\n\tClientId client = {}\n\tuint targetId = {}\n\tuint rank = {}\n)", client, targetId, rank)));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_MISCOBJUPDATE_3, client, targetId, rank);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_MISCOBJUPDATE_3(client, targetId, rank);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_MISCOBJUPDATE_3, client, targetId, rank);
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_MISCOBJUPDATE_4(ClientId client, uint _genArg1, uint _genArg2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_MISCOBJUPDATE_4(\n\tClientId client = {}\n\tuint _genArg1 = {}\n\tuint "
-	                      L"_genArg2 = {}\n)",
-	        client,
-	        _genArg1,
-	        _genArg2)));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_MISCOBJUPDATE_4, client, _genArg1, _genArg2);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_MISCOBJUPDATE_4(client, _genArg1, _genArg2);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_MISCOBJUPDATE_4, client, _genArg1, _genArg2);
-
-	return retVal;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_MISCOBJUPDATE_5(ClientId client, uint _genArg1, uint _genArg2)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_MISCOBJUPDATE_5(\n\tClientId client = {}\n\tuint _genArg1 = {}\n\tuint _genArg2 = {}\n)",
-	        client,
-	        _genArg1,
-	        _genArg2)));
-
-	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_MISCOBJUPDATE_5, client, _genArg1, _genArg2);
-
-	if (!skip)
-	{
-		CALL_CLIENT_PREAMBLE
-		{
-			retVal = Send_FLPACKET_SERVER_MISCOBJUPDATE_5(client, _genArg1, _genArg2);
-		}
-		CALL_CLIENT_POSTAMBLE;
-	}
-
-	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_MISCOBJUPDATE_5, client, _genArg1, _genArg2);
-
-	return retVal;
-}
-
-void IClientImpl::unknown_121(ClientId client, uint _genArg1)
-{
-	AddLog(LogType::Normal, LogLevel::Debug, std::format("IClientImpl::unknown_121(\n\tClientId client = {}\n\tuint _genArg1 = {}\n)", client, _genArg1));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_121(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-bool IClientImpl::Send_FLPACKET_SERVER_FORMATION_UPDATE(ClientId client, uint shipId, Vector& formationOffset)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::Send_FLPACKET_SERVER_FORMATION_UPDATE(\n\tClientId client = {}\n\tuint shipId = {}\n\tVector& formationOffset = {}\n)",
-	        client,
-	        shipId,
-	        ToLogString(formationOffset))));
-
-	bool retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = Send_FLPACKET_SERVER_FORMATION_UPDATE(client, shipId, formationOffset);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
-
-void IClientImpl::unknown_123(ClientId client, uint _genArg1, uint _genArg2, uint _genArg3, uint _genArg4, uint _genArg5, uint _genArg6)
-{
-	AddLog(LogType::Normal,
-	    LogLevel::Debug,
-	    wstos(std::format(L"IClientImpl::unknown_123(\n\tClientId client = {}\n\tuint _genArg1 = {}\n\tuint _genArg2 = {}\n\tuint "
-	                      L"_genArg3 = {}\n\tuint _genArg4 = {}\n\tuint _genArg5 = {}\n\tuint _genArg6 = {}\n)",
-	        client,
-	        _genArg1,
-	        _genArg2,
-	        _genArg3,
-	        _genArg4,
-	        _genArg5,
-	        _genArg6)));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_123(client, _genArg1, _genArg2, _genArg3, _genArg4, _genArg5, _genArg6);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-void IClientImpl::unknown_124(ClientId client)
-{
-	AddLog(LogType::Normal, LogLevel::Debug, std::format("IClientImpl::unknown_124(\n\tClientId client = {}\n)", client));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_124(client);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-void IClientImpl::unknown_125(ClientId client, uint _genArg1)
-{
-	AddLog(LogType::Normal, LogLevel::Debug, std::format("IClientImpl::unknown_125(\n\tClientId client = {}\n\tuint _genArg1 = {}\n)", client, _genArg1));
-
-	CALL_CLIENT_PREAMBLE
-	{
-		unknown_125(client, _genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-}
-
-int IClientImpl::unknown_126(char* _genArg1)
-{
-	AddLog(LogType::Normal, LogLevel::Debug, std::format("IClientImpl::unknown_126(\n\tchar* _genArg1 = {}\n)", _genArg1));
-
-	int retVal;
-	CALL_CLIENT_PREAMBLE
-	{
-		retVal = unknown_126(_genArg1);
-	}
-	CALL_CLIENT_POSTAMBLE;
-
-	return retVal;
-}
+#define SERVER_FUNCTION(name, parameters, ...) SERVER_FUNCTION_AS(name, parameters, Server.name(__VA_ARGS__), __VA_ARGS__)
 
 namespace IServerImplHook
 {
 	void __stdcall FireWeapon(ClientId client, XFireWeaponInfo const& fwi)
 	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    wstos(std::format(L"FireWeapon(\n\tClientId client = {}\n\tXFireWeaponInfo const& fwi = {}\n)", client, ToLogString(fwi))));
-
-		auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__FireWeapon, client, fwi);
-
+		LOG_CALL(client, fwi);
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__FireWeapon, client, fwi);
 		CHECK_FOR_DISCONNECT;
-
 		if (!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.FireWeapon(client, fwi);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
+			CALL_SERVER(Server.FireWeapon(client, fwi));
 		CallPluginsAfter(HookedCall::IServerImpl__FireWeapon, client, fwi);
 	}
-} // namespace IServerImplHook
 
-namespace IServerImplHook
-{
 	void __stdcall ActivateEquip(ClientId client, XActivateEquip const& aq)
 	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    wstos(std::format(L"ActivateEquip(\n\tClientId client = {}\n\tXActivateEquip const& aq = {}\n)", client, ToLogString(aq))));
-
-		auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__ActivateEquip, client, aq);
-
+		LOG_CALL(client, aq);
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__ActivateEquip, client, aq);
 		CHECK_FOR_DISCONNECT;
-
 		ActivateEquip__Inner(client, aq);
-
 		if (!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.ActivateEquip(client, aq);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
+			CALL_SERVER(Server.ActivateEquip(client, aq));
 		CallPluginsAfter(HookedCall::IServerImpl__ActivateEquip, client, aq);
 	}
-} // namespace IServerImplHook
 
-namespace IServerImplHook
-{
 	void __stdcall ActivateCruise(ClientId client, XActivateCruise const& ac)
 	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    wstos(std::format(L"ActivateCruise(\n\tClientId client = {}\n\tXActivateCruise const& ac = {}\n)", client, ToLogString(ac))));
-
-		auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__ActivateCruise, client, ac);
-
+		LOG_CALL(client, ac);
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__ActivateCruise, client, ac);
 		CHECK_FOR_DISCONNECT;
-
 		ActivateCruise__Inner(client, ac);
-
 		if (!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.ActivateCruise(client, ac);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
+			CALL_SERVER(Server.ActivateCruise(client, ac));
 		CallPluginsAfter(HookedCall::IServerImpl__ActivateCruise, client, ac);
 	}
-} // namespace IServerImplHook
 
-namespace IServerImplHook
-{
 	void __stdcall ActivateThrusters(ClientId client, XActivateThrusters const& at)
 	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    wstos(std::format(L"ActivateThrusters(\n\tClientId client = {}\n\tXActivateThrusters const& at = {}\n)", client, ToLogString(at))));
-
-		auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__ActivateThrusters, client, at);
-
+		LOG_CALL(client, at);
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__ActivateThrusters, client, at);
 		CHECK_FOR_DISCONNECT;
-
 		ActivateThrusters__Inner(client, at);
-
 		if (!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.ActivateThrusters(client, at);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
+			CALL_SERVER(Server.ActivateThrusters(client, at));
 		CallPluginsAfter(HookedCall::IServerImpl__ActivateThrusters, client, at);
 	}
-} // namespace IServerImplHook
 
-namespace IServerImplHook
-{
-	void __stdcall SetTarget(ClientId client, XSetTarget const& st)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    wstos(std::format(L"SetTarget(\n\tClientId client = {}\n\tXSetTarget const& st = {}\n)", client, ToLogString(st))));
+	SERVER_FUNCTION(SetTarget, (ClientId client, XSetTarget const& st), client, st)
+	SERVER_FUNCTION(TractorObjects, (ClientId client, XTractorObjects const& to), client, to)
 
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__SetTarget, client, st); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.SetTarget(client, st);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__SetTarget, client, st);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall TractorObjects(ClientId client, XTractorObjects const& to)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    wstos(std::format(L"TractorObjects(\n\tClientId client = {}\n\tXTractorObjects const& to = {}\n)", client, ToLogString(to))));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__TractorObjects, client, to); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.TractorObjects(client, to);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__TractorObjects, client, to);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
 	void __stdcall GoTradelane(ClientId client, XGoTradelane const& gt)
 	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    wstos(std::format(L"GoTradelane(\n\tClientId client = {}\n\tXGoTradelane const& gt = {}\n)", client, ToLogString(gt))));
-
-		auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__GoTradelane, client, gt);
-
+		LOG_CALL(client, gt);
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__GoTradelane, client, gt);
 		GoTradelane__Inner(client, gt);
-
 		if (!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.GoTradelane(client, gt);
-			}
-			CALL_SERVER_POSTAMBLE(GoTradelane__Catch(client, gt), );
-		}
-
+			CALL_SERVER_OR(GoTradelane__Catch(client, gt), Server.GoTradelane(client, gt));
 		CallPluginsAfter(HookedCall::IServerImpl__GoTradelane, client, gt);
 	}
-} // namespace IServerImplHook
 
-namespace IServerImplHook
-{
 	void __stdcall StopTradelane(ClientId client, uint shipId, uint tradelaneRing1, uint tradelaneRing2)
 	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    wstos(std::format(L"StopTradelane(\n\tClientId client = {}\n\tuint shipId = {}\n\tuint tradelaneRing1 = {}\n\tuint tradelaneRing2 = {}\n)",
-		        client,
-		        shipId,
-		        tradelaneRing1,
-		        tradelaneRing2)));
-
-		auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__StopTradelane, client, shipId, tradelaneRing1, tradelaneRing2);
-
+		LOG_CALL(client, shipId, tradelaneRing1, tradelaneRing2);
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__StopTradelane, client, shipId, tradelaneRing1, tradelaneRing2);
 		StopTradelane__Inner(client, shipId, tradelaneRing1, tradelaneRing2);
-
 		if (!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.StopTradelane(client, shipId, tradelaneRing1, tradelaneRing2);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
+			CALL_SERVER(Server.StopTradelane(client, shipId, tradelaneRing1, tradelaneRing2));
 		CallPluginsAfter(HookedCall::IServerImpl__StopTradelane, client, shipId, tradelaneRing1, tradelaneRing2);
 	}
-} // namespace IServerImplHook
 
-namespace IServerImplHook
-{
-	void __stdcall JettisonCargo(ClientId client, XJettisonCargo const& jc)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    wstos(std::format(L"JettisonCargo(\n\tClientId client = {}\n\tXJettisonCargo const& jc = {}\n)", client, ToLogString(jc))));
+	SERVER_FUNCTION(JettisonCargo, (ClientId client, XJettisonCargo const& jc), client, jc)
 
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__JettisonCargo, client, jc); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.JettisonCargo(client, jc);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__JettisonCargo, client, jc);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
 	bool __stdcall Startup(SStartupInfo const& si)
 	{
 		Startup__Inner(si);
-
 		auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IServerImpl__Startup, si);
-
 		if (!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				retVal = Server.Startup(si);
-			}
-			CALL_SERVER_POSTAMBLE(true, bool());
-		}
+			CALL_SERVER(retVal = Server.Startup(si));
 		Startup__InnerAfter(si);
-
 		CallPluginsAfter(HookedCall::IServerImpl__Startup, si);
-
 		return retVal;
 	}
-} // namespace IServerImplHook
 
-namespace IServerImplHook
-{
 	void __stdcall Shutdown()
 	{
 		AddLog(LogType::Normal, LogLevel::Debug, "Shutdown()");
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__Shutdown); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.Shutdown();
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
+		if (!CallPluginsBefore<void>(HookedCall::IServerImpl__Shutdown))
+			CALL_SERVER(Server.Shutdown());
 		Shutdown__InnerAfter();
 	}
-} // namespace IServerImplHook
 
-namespace IServerImplHook
-{
 	int __stdcall Update()
 	{
 		auto [retVal, skip] = CallPluginsBefore<int>(HookedCall::IServerImpl__Update);
-
 		Update__Inner();
-
 		if (!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				retVal = Server.Update();
-			}
-			CALL_SERVER_POSTAMBLE(true, int());
-		}
-
+			CALL_SERVER(retVal = Server.Update());
 		CallPluginsAfter(HookedCall::IServerImpl__Update);
-
 		return retVal;
 	}
-} // namespace IServerImplHook
 
-namespace IServerImplHook
-{
 	void __stdcall DisConnect(ClientId client, EFLConnection conn)
 	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    wstos(std::format(L"DisConnect(\n\tClientId client = {}\n\tEFLConnection conn = {}\n)", client, ToLogString(conn))));
-
-		auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__DisConnect, client, conn);
-
+		LOG_CALL(client, conn);
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__DisConnect, client, conn);
 		DisConnect__Inner(client, conn);
-
 		if (!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.DisConnect(client, conn);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
+			CALL_SERVER(Server.DisConnect(client, conn));
 		CallPluginsAfter(HookedCall::IServerImpl__DisConnect, client, conn);
 	}
-} // namespace IServerImplHook
 
-namespace IServerImplHook
-{
 	void __stdcall OnConnect(ClientId client)
 	{
-		AddLog(LogType::Normal, LogLevel::Debug, wstos(std::format(L"OnConnect(\n\tClientId client = {}\n)", client)));
-
-		auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__OnConnect, client);
-
-		if (bool innerCheck = OnConnect__Inner(client); 
-			!innerCheck)
+		LOG_CALL(client);
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__OnConnect, client);
+		if (!OnConnect__Inner(client))
 			return;
 		if (!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.OnConnect(client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
+			CALL_SERVER(Server.OnConnect(client));
 		OnConnect__InnerAfter(client);
-
 		CallPluginsAfter(HookedCall::IServerImpl__OnConnect, client);
 	}
-} // namespace IServerImplHook
 
-namespace IServerImplHook
-{
 	void __stdcall Login(SLoginInfo const& li, ClientId client)
 	{
-		AddLog(
-		    LogType::Normal, LogLevel::Debug, wstos(std::format(L"Login(\n\tSLoginInfo const& li = {}\n\tClientId client = {}\n)", ToLogString(li), client)));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__Login, li, client); 
-			!skip && Login__InnerBefore(li, client))
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.Login(li, client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
+		LOG_CALL(li, client);
+		if (!CallPluginsBefore<void>(HookedCall::IServerImpl__Login, li, client) && Login__InnerBefore(li, client))
+			CALL_SERVER(Server.Login(li, client));
 		Login__InnerAfter(li, client);
-
 		if (TempBanManager::i()->CheckIfTempBanned(client))
 		{
 			Hk::Player::Kick(client);
 			return;
 		}
-
 		CallPluginsAfter(HookedCall::IServerImpl__Login, li, client);
 	}
-} // namespace IServerImplHook
 
-namespace IServerImplHook
-{
 	void __stdcall CharacterInfoReq(ClientId client, bool _genArg1)
 	{
-		AddLog(LogType::Normal, LogLevel::Debug, wstos(std::format(L"CharacterInfoReq(\n\tClientId client = {}\n\tbool _genArg1 = {}\n)", client, _genArg1)));
-
-		auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__CharacterInfoReq, client, _genArg1);
-
+		LOG_CALL(client, _genArg1);
+		bool failed = false;
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__CharacterInfoReq, client, _genArg1);
 		CHECK_FOR_DISCONNECT;
-
-		if (bool innerCheck = CharacterInfoReq__Inner(client, _genArg1); 
-			!innerCheck)
+		if (!CharacterInfoReq__Inner(client, _genArg1))
 			return;
 		if (!skip)
+			CALL_SERVER_OR(failed = true, Server.CharacterInfoReq(client, _genArg1));
+		if (failed)
 		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.CharacterInfoReq(client, _genArg1);
-			}
-			CALL_SERVER_POSTAMBLE(CharacterInfoReq__Catch(client, _genArg1), );
+			CharacterInfoReq__Catch(client);
+			return;
 		}
-
 		CallPluginsAfter(HookedCall::IServerImpl__CharacterInfoReq, client, _genArg1);
 	}
-} // namespace IServerImplHook
 
-namespace IServerImplHook
-{
 	void __stdcall CharacterSelect(CHARACTER_ID const& cid, ClientId client)
 	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    wstos(std::format(L"CharacterSelect(\n\tCHARACTER_ID const& cid = {}\n\tClientId client = {}\n)", ToLogString(cid), client)));
-
+		LOG_CALL(cid, client);
 		std::string charName = cid.szCharFilename;
-		auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__CharacterSelect, charName, client);
-
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__CharacterSelect, charName, client);
 		CHECK_FOR_DISCONNECT;
-
-		if (bool innerCheck = CharacterSelect__Inner(cid, client); 
-			!innerCheck)
+		if (!CharacterSelect__Inner(cid, client))
 			return;
 		if (!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.CharacterSelect(cid, client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
+			CALL_SERVER(Server.CharacterSelect(cid, client));
 		CharacterSelect__InnerAfter(cid, client);
-
 		CallPluginsAfter(HookedCall::IServerImpl__CharacterSelect, charName, client);
 	}
-} // namespace IServerImplHook
 
-namespace IServerImplHook
-{
-	void __stdcall CreateNewCharacter(SCreateCharacterInfo const& _genArg1, ClientId client)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    wstos(std::format(L"CreateNewCharacter(\n\tSCreateCharacterInfo const& _genArg1 = {}\n\tClientId client = {}\n)", ToLogString(_genArg1), client)));
+	SERVER_FUNCTION(CreateNewCharacter, (SCreateCharacterInfo const& _genArg1, ClientId client), _genArg1, client)
+	SERVER_FUNCTION(DestroyCharacter, (CHARACTER_ID const& _genArg1, ClientId client), _genArg1, client)
+	SERVER_FUNCTION(ReqShipArch, (uint archId, ClientId client), archId, client)
+	SERVER_FUNCTION(ReqHullStatus, (float status, ClientId client), status, client)
+	SERVER_FUNCTION(ReqCollisionGroups, (st6::list<CollisionGroupDesc> const& collisionGroups, ClientId client), collisionGroups, client)
+	SERVER_FUNCTION(ReqEquipment, (EquipDescList const& edl, ClientId client), edl, client)
+	SERVER_FUNCTION(ReqAddItem, (uint goodId, char const* hardpoint, int count, float status, bool mounted, ClientId client), goodId, hardpoint, count, status,
+	    mounted, client)
+	SERVER_FUNCTION(ReqRemoveItem, (ushort slotId, int count, ClientId client), slotId, count, client)
+	SERVER_FUNCTION(ReqModifyItem, (ushort slotId, char const* hardpoint, int count, float status, bool mounted, ClientId client), slotId, hardpoint, count,
+	    status, mounted, client)
+	SERVER_FUNCTION(ReqSetCash, (int cash, ClientId client), cash, client)
+	SERVER_FUNCTION(ReqChangeCash, (int cashAdd, ClientId client), cashAdd, client)
 
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__CreateNewCharacter, _genArg1, client); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.CreateNewCharacter(_genArg1, client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__CreateNewCharacter, _genArg1, client);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall DestroyCharacter(CHARACTER_ID const& _genArg1, ClientId client)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    wstos(std::format(L"DestroyCharacter(\n\tCHARACTER_ID const& _genArg1 = {}\n\tClientId client = {}\n)", ToLogString(_genArg1), client)));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__DestroyCharacter, _genArg1, client); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.DestroyCharacter(_genArg1, client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__DestroyCharacter, _genArg1, client);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall ReqShipArch(uint archId, ClientId client)
-	{
-		AddLog(LogType::Normal, LogLevel::Debug, wstos(std::format(L"ReqShipArch(\n\tuint archId = {}\n\tClientId client = {}\n)", archId, client)));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__ReqShipArch, archId, client); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.ReqShipArch(archId, client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__ReqShipArch, archId, client);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall ReqHullStatus(float status, ClientId client)
-	{
-		AddLog(LogType::Normal, LogLevel::Debug, wstos(std::format(L"ReqHullStatus(\n\tfloat status = {}\n\tClientId client = {}\n)", status, client)));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__ReqHullStatus, status, client); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.ReqHullStatus(status, client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__ReqHullStatus, status, client);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall ReqCollisionGroups(st6::list<CollisionGroupDesc> const& collisionGroups, ClientId client)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    wstos(std::format(L"ReqCollisionGroups(\n\tst6::list<CollisionGroupDesc> const& CollisionGroups = {}\n\tClientId client = {}\n)",
-		        ToLogString(collisionGroups),
-		        client)));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__ReqCollisionGroups, collisionGroups, client); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.ReqCollisionGroups(collisionGroups, client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__ReqCollisionGroups, collisionGroups, client);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall ReqEquipment(EquipDescList const& edl, ClientId client)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    wstos(std::format(L"ReqEquipment(\n\tEquipDescList const& edl = {}\n\tClientId client = {}\n)", ToLogString(edl), client)));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__ReqEquipment, edl, client); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.ReqEquipment(edl, client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__ReqEquipment, edl, client);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall ReqAddItem(uint goodId, char const* hardpoint, int count, float status, bool mounted, ClientId client)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    wstos(std::format(L"ReqAddItem(\n\tuint goodId = {}\n\tchar const* hardpoint = {}\n\tint count = {}\n\tfloat status = "
-		                      L"{}\n\tbool mounted = {}\n\tClientId client = {}\n)",
-		        goodId,
-		        stows(std::string(hardpoint)),
-		        count,
-		        status,
-		        mounted,
-		        client)));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__ReqAddItem, goodId, hardpoint, count, status, mounted, client); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.ReqAddItem(goodId, hardpoint, count, status, mounted, client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__ReqAddItem, goodId, hardpoint, count, status, mounted, client);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall ReqRemoveItem(ushort slotId, int count, ClientId client)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    std::format("ReqRemoveItem(\n\tushort slotId = {}\n\tint count = {}\n\tClientId client = {}\n)", slotId, count, client));
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__ReqRemoveItem, slotId, count, client); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.ReqRemoveItem(slotId, count, client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__ReqRemoveItem, slotId, count, client);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall ReqModifyItem(ushort slotId, char const* hardpoint, int count, float status, bool mounted, ClientId client)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    std::format("ReqModifyItem(\n\tushort slotId = {}\n\tchar const* hardpoint = {}\n\tint count = {}\n\tfloat status = "
-		                "{}\n\tbool mounted = {}\n\tClientId client = {}\n)",
-		        slotId,
-		        std::string(hardpoint),
-		        count,
-		        status,
-		        mounted,
-		        client));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__ReqModifyItem, slotId, hardpoint, count, status, mounted, client); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.ReqModifyItem(slotId, hardpoint, count, status, mounted, client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__ReqModifyItem, slotId, hardpoint, count, status, mounted, client);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall ReqSetCash(int cash, ClientId client)
-	{
-		AddLog(LogType::Normal, LogLevel::Debug, std::format("ReqSetCash(\n\tint cash = {}\n\tClientId client = {}\n)", cash, client));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__ReqSetCash, cash, client); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.ReqSetCash(cash, client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__ReqSetCash, cash, client);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall ReqChangeCash(int cashAdd, ClientId client)
-	{
-		AddLog(LogType::Normal, LogLevel::Debug, std::format("ReqChangeCash(\n\tint cashAdd = {}\n\tClientId client = {}\n)", cashAdd, client));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__ReqChangeCash, cashAdd, client); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.ReqChangeCash(cashAdd, client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__ReqChangeCash, cashAdd, client);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
 	void __stdcall BaseEnter(uint baseId, ClientId client)
 	{
-		AddLog(LogType::Normal, LogLevel::Debug, std::format("BaseEnter(\n\tuint baseId = {}\n\tClientId client = {}\n)", baseId, client));
-
-		auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__BaseEnter, baseId, client);
-
+		LOG_CALL(baseId, client);
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__BaseEnter, baseId, client);
 		CHECK_FOR_DISCONNECT;
-
 		BaseEnter__Inner(baseId, client);
-
 		if (!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.BaseEnter(baseId, client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
+			CALL_SERVER(Server.BaseEnter(baseId, client));
 		BaseEnter__InnerAfter(baseId, client);
-
 		CallPluginsAfter(HookedCall::IServerImpl__BaseEnter, baseId, client);
 	}
-} // namespace IServerImplHook
 
-namespace IServerImplHook
-{
 	void __stdcall BaseExit(uint baseId, ClientId client)
 	{
-		AddLog(LogType::Normal, LogLevel::Debug, std::format("BaseExit(\n\tuint baseId = {}\n\tClientId client = {}\n)", baseId, client));
-
-		auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__BaseExit, baseId, client);
-
+		LOG_CALL(baseId, client);
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__BaseExit, baseId, client);
 		CHECK_FOR_DISCONNECT;
-
 		BaseExit__Inner(baseId, client);
-
 		if (!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.BaseExit(baseId, client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
+			CALL_SERVER(Server.BaseExit(baseId, client));
 		BaseExit__InnerAfter(baseId, client);
-
 		CallPluginsAfter(HookedCall::IServerImpl__BaseExit, baseId, client);
 	}
-} // namespace IServerImplHook
 
-namespace IServerImplHook
-{
-	void __stdcall LocationEnter(uint locationId, ClientId client)
-	{
-		AddLog(LogType::Normal, LogLevel::Debug, std::format("LocationEnter(\n\tuint locationId = {}\n\tClientId client = {}\n)", locationId, client));
+	SERVER_FUNCTION(LocationEnter, (uint locationId, ClientId client), locationId, client)
+	SERVER_FUNCTION(LocationExit, (uint locationId, ClientId client), locationId, client)
+	SERVER_FUNCTION(BaseInfoRequest, (unsigned int _genArg1, unsigned int _genArg2, bool _genArg3), _genArg1, _genArg2, _genArg3)
+	SERVER_FUNCTION(LocationInfoRequest, (unsigned int _genArg1, unsigned int _genArg2, bool _genArg3), _genArg1, _genArg2, _genArg3)
+	SERVER_FUNCTION(GFObjSelect, (unsigned int _genArg1, unsigned int _genArg2), _genArg1, _genArg2)
+	SERVER_FUNCTION(GFGoodVaporized, (SGFGoodVaporizedInfo const& gvi, ClientId client), gvi, client)
+	SERVER_FUNCTION(MissionResponse, (unsigned int _genArg1, unsigned long _genArg2, bool _genArg3, ClientId client), _genArg1, _genArg2, _genArg3, client)
+	SERVER_FUNCTION(TradeResponse, (unsigned char const* _genArg1, int _genArg2, ClientId client), _genArg1, _genArg2, client)
+	SERVER_FUNCTION(GFGoodBuy, (SGFGoodBuyInfo const& _genArg1, ClientId client), _genArg1, client)
 
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__LocationEnter, locationId, client); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.LocationEnter(locationId, client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__LocationEnter, locationId, client);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall LocationExit(uint locationId, ClientId client)
-	{
-		AddLog(LogType::Normal, LogLevel::Debug, std::format("LocationExit(\n\tuint locationId = {}\n\tClientId client = {}\n)", locationId, client));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__LocationExit, locationId, client); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.LocationExit(locationId, client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__LocationExit, locationId, client);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall BaseInfoRequest(unsigned int _genArg1, unsigned int _genArg2, bool _genArg3)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    std::format("BaseInfoRequest(\n\tunsigned int _genArg1 = {}\n\tunsigned int _genArg2 = {}\n\tbool _genArg3 = {}\n)", _genArg1, _genArg2, _genArg3));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__BaseInfoRequest, _genArg1, _genArg2, _genArg3); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.BaseInfoRequest(_genArg1, _genArg2, _genArg3);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__BaseInfoRequest, _genArg1, _genArg2, _genArg3);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall LocationInfoRequest(unsigned int _genArg1, unsigned int _genArg2, bool _genArg3)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    std::format(
-		        "LocationInfoRequest(\n\tunsigned int _genArg1 = {}\n\tunsigned int _genArg2 = {}\n\tbool _genArg3 = {}\n)", _genArg1, _genArg2, _genArg3));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__LocationInfoRequest, _genArg1, _genArg2, _genArg3); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.LocationInfoRequest(_genArg1, _genArg2, _genArg3);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__LocationInfoRequest, _genArg1, _genArg2, _genArg3);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall GFObjSelect(unsigned int _genArg1, unsigned int _genArg2)
-	{
-		AddLog(
-		    LogType::Normal, LogLevel::Debug, std::format("GFObjSelect(\n\tunsigned int _genArg1 = {}\n\tunsigned int _genArg2 = {}\n)", _genArg1, _genArg2));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__GFObjSelect, _genArg1, _genArg2); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.GFObjSelect(_genArg1, _genArg2);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__GFObjSelect, _genArg1, _genArg2);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall GFGoodVaporized(SGFGoodVaporizedInfo const& gvi, ClientId client)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    wstos(std::format(L"GFGoodVaporized(\n\tSGFGoodVaporizedInfo const& gvi = {}\n\tClientId client = {}\n)", ToLogString(gvi), client)));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__GFGoodVaporized, gvi, client); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.GFGoodVaporized(gvi, client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__GFGoodVaporized, gvi, client);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall MissionResponse(unsigned int _genArg1, unsigned long _genArg2, bool _genArg3, ClientId client)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    std::format("MissionResponse(\n\tunsigned int _genArg1 = {}\n\tunsigned long _genArg2 = {}\n\tbool _genArg3 = "
-		                "{}\n\tClientId client = {}\n)",
-		        _genArg1,
-		        _genArg2,
-		        _genArg3,
-		        client));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__MissionResponse, _genArg1, _genArg2, _genArg3, client); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.MissionResponse(_genArg1, _genArg2, _genArg3, client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__MissionResponse, _genArg1, _genArg2, _genArg3, client);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall TradeResponse(unsigned char const* _genArg1, int _genArg2, ClientId client)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    std::format("TradeResponse(\n\tunsigned char const* _genArg1 = {}\n\tint _genArg2 = {}\n\tClientId client = {}\n)",
-		        std::string(reinterpret_cast<char const*>(_genArg1)),
-		        _genArg2,
-		        client));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__TradeResponse, _genArg1, _genArg2, client); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.TradeResponse(_genArg1, _genArg2, client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__TradeResponse, _genArg1, _genArg2, client);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall GFGoodBuy(SGFGoodBuyInfo const& _genArg1, ClientId client)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    wstos(std::format(L"GFGoodBuy(\n\tSGFGoodBuyInfo const& _genArg1 = {}\n\tClientId client = {}\n)", ToLogString(_genArg1), client)));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__GFGoodBuy, _genArg1, client); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.GFGoodBuy(_genArg1, client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__GFGoodBuy, _genArg1, client);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
 	void __stdcall GFGoodSell(SGFGoodSellInfo const& _genArg1, ClientId client)
 	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    wstos(std::format(L"GFGoodSell(\n\tSGFGoodSellInfo const& _genArg1 = {}\n\tClientId client = {}\n)", ToLogString(_genArg1), client)));
-
-		auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__GFGoodSell, _genArg1, client);
-
+		LOG_CALL(_genArg1, client);
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__GFGoodSell, _genArg1, client);
 		CHECK_FOR_DISCONNECT;
-
-		if (bool innerCheck = GFGoodSell__Inner(_genArg1, client); 
-			!innerCheck)
+		if (!GFGoodSell__Inner(_genArg1, client))
 			return;
 		if (!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.GFGoodSell(_genArg1, client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
+			CALL_SERVER(Server.GFGoodSell(_genArg1, client));
 		CallPluginsAfter(HookedCall::IServerImpl__GFGoodSell, _genArg1, client);
 	}
-} // namespace IServerImplHook
 
-namespace IServerImplHook
-{
 	void __stdcall SystemSwitchOutComplete(uint shipId, ClientId client)
 	{
-		AddLog(LogType::Normal, LogLevel::Debug, std::format("SystemSwitchOutComplete(\n\tuint shipId = {}\n\tClientId client = {}\n)", shipId, client));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__SystemSwitchOutComplete, shipId, client); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.SystemSwitchOutComplete(shipId, client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
+		LOG_CALL(shipId, client);
+		if (!CallPluginsBefore<void>(HookedCall::IServerImpl__SystemSwitchOutComplete, shipId, client))
+			CALL_SERVER(Server.SystemSwitchOutComplete(shipId, client));
 		SystemSwitchOutComplete__InnerAfter(shipId, client);
-
 		CallPluginsAfter(HookedCall::IServerImpl__SystemSwitchOutComplete, shipId, client);
 	}
-} // namespace IServerImplHook
 
-namespace IServerImplHook
-{
 	void __stdcall PlayerLaunch(uint shipId, ClientId client)
 	{
-		AddLog(LogType::Normal, LogLevel::Debug, std::format("PlayerLaunch(\n\tuint shipId = {}\n\tClientId client = {}\n)", shipId, client));
-
-		auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__PlayerLaunch, shipId, client);
-
+		LOG_CALL(shipId, client);
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__PlayerLaunch, shipId, client);
 		CHECK_FOR_DISCONNECT;
-
 		PlayerLaunch__Inner(shipId, client);
-
 		if (!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.PlayerLaunch(shipId, client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
+			CALL_SERVER(Server.PlayerLaunch(shipId, client));
 		PlayerLaunch__InnerAfter(shipId, client);
-
 		CallPluginsAfter(HookedCall::IServerImpl__PlayerLaunch, shipId, client);
 	}
-} // namespace IServerImplHook
 
-namespace IServerImplHook
-{
 	void __stdcall LaunchComplete(uint baseId, uint shipId)
 	{
-		AddLog(LogType::Normal, LogLevel::Debug, std::format("LaunchComplete(\n\tuint baseId = {}\n\tuint shipId = {}\n)", baseId, shipId));
-
-		auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__LaunchComplete, baseId, shipId);
-
+		LOG_CALL(baseId, shipId);
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__LaunchComplete, baseId, shipId);
 		LaunchComplete__Inner(baseId, shipId);
-
 		if (!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.LaunchComplete(baseId, shipId);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
+			CALL_SERVER(Server.LaunchComplete(baseId, shipId));
 		CallPluginsAfter(HookedCall::IServerImpl__LaunchComplete, baseId, shipId);
 	}
-} // namespace IServerImplHook
 
-namespace IServerImplHook
-{
 	void __stdcall JumpInComplete(uint systemId, uint shipId)
 	{
-		AddLog(LogType::Normal, LogLevel::Debug, std::format("JumpInComplete(\n\tuint systemId = {}\n\tuint shipId = {}\n)", systemId, shipId));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__JumpInComplete, systemId, shipId); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.JumpInComplete(systemId, shipId);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
+		LOG_CALL(systemId, shipId);
+		if (!CallPluginsBefore<void>(HookedCall::IServerImpl__JumpInComplete, systemId, shipId))
+			CALL_SERVER(Server.JumpInComplete(systemId, shipId));
 		JumpInComplete__InnerAfter(systemId, shipId);
-
 		CallPluginsAfter(HookedCall::IServerImpl__JumpInComplete, systemId, shipId);
 	}
-} // namespace IServerImplHook
 
-namespace IServerImplHook
-{
-	void __stdcall Hail(unsigned int _genArg1, unsigned int _genArg2, unsigned int _genArg3)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    std::format("Hail(\n\tunsigned int _genArg1 = {}\n\tunsigned int _genArg2 = {}\n\tunsigned int _genArg3 = {}\n)", _genArg1, _genArg2, _genArg3));
+	SERVER_FUNCTION(Hail, (unsigned int _genArg1, unsigned int _genArg2, unsigned int _genArg3), _genArg1, _genArg2, _genArg3)
 
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__Hail, _genArg1, _genArg2, _genArg3); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.Hail(_genArg1, _genArg2, _genArg3);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__Hail, _genArg1, _genArg2, _genArg3);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
 	void __stdcall SPObjUpdate(SSPObjUpdateInfo const& ui, ClientId client)
 	{
-		auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__SPObjUpdate, ui, client);
-
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__SPObjUpdate, ui, client);
 		CHECK_FOR_DISCONNECT;
-
-		if (bool innerCheck = SPObjUpdate__Inner(ui, client); 
-			!innerCheck)
+		if (!SPObjUpdate__Inner(ui, client))
 			return;
 		if (!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.SPObjUpdate(ui, client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
+			CALL_SERVER(Server.SPObjUpdate(ui, client));
 		CallPluginsAfter(HookedCall::IServerImpl__SPObjUpdate, ui, client);
 	}
-} // namespace IServerImplHook
 
-namespace IServerImplHook
-{
 	void __stdcall SPMunitionCollision(SSPMunitionCollisionInfo const& mci, ClientId client)
 	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    wstos(std::format(L"SPMunitionCollision(\n\tSSPMunitionCollisionInfo const& mci = {}\n\tClientId client = {}\n)", ToLogString(mci), client)));
-
-		auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__SPMunitionCollision, mci, client);
-
+		LOG_CALL(mci, client);
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__SPMunitionCollision, mci, client);
 		CHECK_FOR_DISCONNECT;
-
 		SPMunitionCollision__Inner(mci, client);
-
 		if (!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.SPMunitionCollision(mci, client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
+			CALL_SERVER(Server.SPMunitionCollision(mci, client));
 		CallPluginsAfter(HookedCall::IServerImpl__SPMunitionCollision, mci, client);
 	}
-} // namespace IServerImplHook
 
-namespace IServerImplHook
-{
 	void __stdcall SPObjCollision(SSPObjCollisionInfo const& oci, ClientId client)
 	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    wstos(std::format(L"SPObjCollision(\n\tSSPObjCollisionInfo const& oci = {}\n\tClientId client = {}\n)", ToLogString(oci), client)));
-
-		auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__SPObjCollision, oci, client);
-
+		LOG_CALL(oci, client);
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__SPObjCollision, oci, client);
 		CHECK_FOR_DISCONNECT;
-
 		if (!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.SPObjCollision(oci, client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
+			CALL_SERVER(Server.SPObjCollision(oci, client));
 		CallPluginsAfter(HookedCall::IServerImpl__SPObjCollision, oci, client);
 	}
-} // namespace IServerImplHook
 
-namespace IServerImplHook
-{
-	void __stdcall SPRequestUseItem(SSPUseItem const& ui, ClientId client)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    wstos(std::format(L"SPRequestUseItem(\n\tSSPUseItem const& ui = {}\n\tClientId client = {}\n)", ToLogString(ui), client)));
+	SERVER_FUNCTION(SPRequestUseItem, (SSPUseItem const& ui, ClientId client), ui, client)
+	SERVER_FUNCTION(SPRequestInvincibility, (uint shipId, bool enable, InvincibilityReason reason, ClientId client), shipId, enable, reason, client)
+	SERVER_FUNCTION(RequestEvent, (int eventType, uint shipId, uint dockTarget, uint _genArg1, ulong _genArg2, ClientId client), eventType, shipId, dockTarget,
+	    _genArg1, _genArg2, client)
+	SERVER_FUNCTION(RequestCancel, (int eventType, uint shipId, uint _genArg1, ulong _genArg2, ClientId client), eventType, shipId, _genArg1, _genArg2, client)
+	SERVER_FUNCTION(
+	    MineAsteroid, (uint systemId, Vector const& pos, uint crateId, uint lootId, uint count, ClientId client), systemId, pos, crateId, lootId, count, client)
+	SERVER_FUNCTION(RequestCreateShip, (ClientId client), client)
+	SERVER_FUNCTION(SPScanCargo, (uint const& _genArg1, uint const& _genArg2, uint _genArg3), _genArg1, _genArg2, _genArg3)
+	SERVER_FUNCTION(SetManeuver, (ClientId client, XSetManeuver const& sm), client, sm)
+	SERVER_FUNCTION(InterfaceItemUsed, (uint _genArg1, uint _genArg2), _genArg1, _genArg2)
+	SERVER_FUNCTION(AbortMission, (ClientId client, uint _genArg1), client, _genArg1)
+	SERVER_FUNCTION_AS(
+	    SetWeaponGroup, (ClientId client, uint _genArg1, int _genArg2), Server.SetWeaponGroup(client, (uchar*)_genArg1, _genArg2), client, _genArg1, _genArg2)
+	SERVER_FUNCTION_AS(
+	    SetVisitedState, (ClientId client, uint objHash, int state), Server.SetVisitedState(client, (uchar*)objHash, state), client, objHash, state)
+	SERVER_FUNCTION_AS(RequestBestPath, (ClientId client, BestPathInfo* bpi, int bestPathInfoStructSize),
+	    Server.RequestBestPath(client, (uchar*)bpi, bestPathInfoStructSize), client, bpi, bestPathInfoStructSize)
+	SERVER_FUNCTION_AS(RequestPlayerStats, (ClientId client, uint _genArg1, int _genArg2), Server.RequestPlayerStats(client, (uchar*)_genArg1, _genArg2),
+	    client, _genArg1, _genArg2)
+	SERVER_FUNCTION_AS(PopupDialog, (ClientId client, uint buttonClicked), Server.PopUpDialog(client, buttonClicked), client, buttonClicked)
+	SERVER_FUNCTION_AS(RequestGroupPositions, (ClientId client, uint _genArg1, int _genArg2), Server.RequestGroupPositions(client, (uchar*)_genArg1, _genArg2),
+	    client, _genArg1, _genArg2)
+	SERVER_FUNCTION_AS(SetInterfaceState, (ClientId client, uint _genArg1, int _genArg2), Server.SetInterfaceState(client, (uchar*)_genArg1, _genArg2), client,
+	    _genArg1, _genArg2)
+	SERVER_FUNCTION_AS(RequestRankLevel, (ClientId client, uint _genArg1, int _genArg2), Server.RequestRankLevel(client, (uchar*)_genArg1, _genArg2), client,
+	    _genArg1, _genArg2)
 
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__SPRequestUseItem, ui, client); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.SPRequestUseItem(ui, client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__SPRequestUseItem, ui, client);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall SPRequestInvincibility(uint shipId, bool enable, InvincibilityReason reason, ClientId client)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    wstos(std::format(L"SPRequestInvincibility(\n\tuint shipId = {}\n\tbool enable = {}\n\tInvincibilityReason reason = "
-		                      L"{}\n\tClientId client = {}\n)",
-		        shipId,
-		        enable,
-		        ToLogString(reason),
-		        client)));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__SPRequestInvincibility, shipId, enable, reason, client); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.SPRequestInvincibility(shipId, enable, reason, client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__SPRequestInvincibility, shipId, enable, reason, client);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall RequestEvent(int eventType, uint shipId, uint dockTarget, uint _genArg1, ulong _genArg2, ClientId client)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    std::format("RequestEvent(\n\tint eventType = {}\n\tuint shipId = {}\n\tuint dockTarget = {}\n\tuint _genArg1 = {}\n\tulong _genArg2 = "
-		                "{}\n\tClientId client = {}\n)",
-		        eventType,
-		        shipId,
-		        dockTarget,
-		        _genArg1,
-		        _genArg2,
-		        client));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__RequestEvent, eventType, shipId, dockTarget, _genArg1, _genArg2, client); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.RequestEvent(eventType, shipId, dockTarget, _genArg1, _genArg2, client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__RequestEvent, eventType, shipId, dockTarget, _genArg1, _genArg2, client);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall RequestCancel(int eventType, uint shipId, uint _genArg1, ulong _genArg2, ClientId client)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    std::format("RequestCancel(\n\tint eventType = {}\n\tuint shipId = {}\n\tuint _genArg1 = {}\n\tulong _genArg2 = {}\n\tClientId client = {}\n)",
-		        eventType,
-		        shipId,
-		        _genArg1,
-		        _genArg2,
-		        client));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__RequestCancel, eventType, shipId, _genArg1, _genArg2, client); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.RequestCancel(eventType, shipId, _genArg1, _genArg2, client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__RequestCancel, eventType, shipId, _genArg1, _genArg2, client);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall MineAsteroid(uint systemId, Vector const& pos, uint crateId, uint lootId, uint count, ClientId client)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    wstos(std::format(L"MineAsteroid(\n\tuint systemId = {}\n\tVector const& pos = {}\n\tuint crateId = {}\n\tuint lootId = {}\n\tuint count = "
-		                      L"{}\n\tClientId client = {}\n)",
-		        systemId,
-		        ToLogString(pos),
-		        crateId,
-		        lootId,
-		        count,
-		        client)));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__MineAsteroid, systemId, pos, crateId, lootId, count, client); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.MineAsteroid(systemId, pos, crateId, lootId, count, client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__MineAsteroid, systemId, pos, crateId, lootId, count, client);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall RequestCreateShip(ClientId client)
-	{
-		AddLog(LogType::Normal, LogLevel::Debug, std::format("RequestCreateShip(\n\tClientId client = {}\n)", client));
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__RequestCreateShip, client); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.RequestCreateShip(client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__RequestCreateShip, client);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall SPScanCargo(uint const& _genArg1, uint const& _genArg2, uint _genArg3)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    wstos(std::format(L"SPScanCargo(\n\tuint const& _genArg1 = {}\n\tuint const& _genArg2 = {}\n\tuint _genArg3 = {}\n)",
-		        ToLogString(_genArg1),
-		        ToLogString(_genArg2),
-		        _genArg3)));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__SPScanCargo, _genArg1, _genArg2, _genArg3); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.SPScanCargo(_genArg1, _genArg2, _genArg3);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__SPScanCargo, _genArg1, _genArg2, _genArg3);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall SetManeuver(ClientId client, XSetManeuver const& sm)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    wstos(std::format(L"SetManeuver(\n\tClientId client = {}\n\tXSetManeuver const& sm = {}\n)", client, ToLogString(sm))));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__SetManeuver, client, sm); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.SetManeuver(client, sm);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__SetManeuver, client, sm);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall InterfaceItemUsed(uint _genArg1, uint _genArg2)
-	{
-		AddLog(LogType::Normal, LogLevel::Debug, std::format("InterfaceItemUsed(\n\tuint _genArg1 = {}\n\tuint _genArg2 = {}\n)", _genArg1, _genArg2));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__InterfaceItemUsed, _genArg1, _genArg2); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.InterfaceItemUsed(_genArg1, _genArg2);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__InterfaceItemUsed, _genArg1, _genArg2);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall AbortMission(ClientId client, uint _genArg1)
-	{
-		AddLog(LogType::Normal, LogLevel::Debug, std::format("AbortMission(\n\tClientId client = {}\n\tuint _genArg1 = {}\n)", client, _genArg1));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__AbortMission, client, _genArg1); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.AbortMission(client, _genArg1);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__AbortMission, client, _genArg1);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall SetWeaponGroup(ClientId client, uint _genArg1, int _genArg2)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    std::format("SetWeaponGroup(\n\tClientId client = {}\n\tuint _genArg1 = 0x{:08X}\n\tint _genArg2 = {}\n)", client, _genArg1, _genArg2));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__SetWeaponGroup, client, _genArg1, _genArg2); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.SetWeaponGroup(client, (uchar*)_genArg1, _genArg2);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__SetWeaponGroup, client, _genArg1, _genArg2);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall SetVisitedState(ClientId client, uint objHash, int state)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    std::format("SetVisitedState(\n\tClientId client = {}\n\tuint objHash = {}\n\tint state = {}\n)", client, objHash, state));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__SetVisitedState, client, objHash, state); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.SetVisitedState(client, (uchar*)objHash, state);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__SetVisitedState, client, objHash, state);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall RequestBestPath(ClientId client, BestPathInfo* bpi, int bestPathInfoStructSize)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    std::format("RequestBestPath(\n\tClientId client = {}\n\tuint _genArg1 = 0x{:08X}\n\tint _genArg2 = {}\n)", client, (uint)bpi, bestPathInfoStructSize));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__RequestBestPath, client, bpi, bestPathInfoStructSize); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.RequestBestPath(client, (uchar*)bpi, bestPathInfoStructSize);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__RequestBestPath, client, bpi, bestPathInfoStructSize);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall RequestPlayerStats(ClientId client, uint _genArg1, int _genArg2)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    std::format("RequestPlayerStats(\n\tClientId client = {}\n\tuint _genArg1 = 0x{:08X}\n\tint _genArg2 = {}\n)", client, _genArg1, _genArg2));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__RequestPlayerStats, client, _genArg1, _genArg2); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.RequestPlayerStats(client, (uchar*)_genArg1, _genArg2);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__RequestPlayerStats, client, _genArg1, _genArg2);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall PopupDialog(ClientId client, uint buttonClicked)
-	{
-		AddLog(LogType::Normal, LogLevel::Debug, std::format("PopupDialog(\n\tClientId client = {}\n\tuint buttonClicked = {}\n)", client, buttonClicked));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__PopupDialog, client, buttonClicked); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.PopUpDialog(client, buttonClicked);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__PopupDialog, client, buttonClicked);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall RequestGroupPositions(ClientId client, uint _genArg1, int _genArg2)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    std::format("RequestGroupPositions(\n\tClientId client = {}\n\tuint _genArg1 = 0x{:08X}\n\tint _genArg2 = {}\n)", client, _genArg1, _genArg2));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__RequestGroupPositions, client, _genArg1, _genArg2); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.RequestGroupPositions(client, (uchar*)_genArg1, _genArg2);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__RequestGroupPositions, client, _genArg1, _genArg2);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall SetInterfaceState(ClientId client, uint _genArg1, int _genArg2)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    std::format("SetInterfaceState(\n\tClientId client = {}\n\tuint _genArg1 = 0x{:08X}\n\tint _genArg2 = {}\n)", client, _genArg1, _genArg2));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__SetInterfaceState, client, _genArg1, _genArg2); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.SetInterfaceState(client, (uchar*)_genArg1, _genArg2);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__SetInterfaceState, client, _genArg1, _genArg2);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall RequestRankLevel(ClientId client, uint _genArg1, int _genArg2)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    std::format("RequestRankLevel(\n\tClientId client = {}\n\tuint _genArg1 = 0x{:08X}\n\tint _genArg2 = {}\n)", client, _genArg1, _genArg2));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__RequestRankLevel, client, _genArg1, _genArg2); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.RequestRankLevel(client, (uchar*)_genArg1, _genArg2);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__RequestRankLevel, client, _genArg1, _genArg2);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
 	void __stdcall InitiateTrade(ClientId client1, ClientId client2)
 	{
-		AddLog(LogType::Normal, LogLevel::Debug, std::format("InitiateTrade(\n\tClientId client1 = {}\n\tClientId client2 = {}\n)", client1, client2));
-
-		auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__InitiateTrade, client1, client2);
-
+		LOG_CALL(client1, client2);
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__InitiateTrade, client1, client2);
 		InitiateTrade__Inner(client1, client2);
-
 		if (!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.InitiateTrade(client1, client2);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
+			CALL_SERVER(Server.InitiateTrade(client1, client2));
 		CallPluginsAfter(HookedCall::IServerImpl__InitiateTrade, client1, client2);
 	}
-} // namespace IServerImplHook
 
-namespace IServerImplHook
-{
 	void __stdcall TerminateTrade(ClientId client, int accepted)
 	{
-		AddLog(LogType::Normal, LogLevel::Debug, std::format("TerminateTrade(\n\tClientId client = {}\n\tint accepted = {}\n)", client, accepted));
-
-		auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__TerminateTrade, client, accepted);
-
+		LOG_CALL(client, accepted);
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__TerminateTrade, client, accepted);
 		CHECK_FOR_DISCONNECT;
-
 		if (!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.TerminateTrade(client, accepted);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
+			CALL_SERVER(Server.TerminateTrade(client, accepted));
 		TerminateTrade__InnerAfter(client, accepted);
-
 		CallPluginsAfter(HookedCall::IServerImpl__TerminateTrade, client, accepted);
 	}
-} // namespace IServerImplHook
 
-namespace IServerImplHook
-{
-	void __stdcall AcceptTrade(ClientId client, bool _genArg1)
-	{
-		AddLog(LogType::Normal, LogLevel::Debug, std::format("AcceptTrade(\n\tClientId client = {}\n\tbool _genArg1 = {}\n)", client, _genArg1));
+	SERVER_FUNCTION(AcceptTrade, (ClientId client, bool _genArg1), client, _genArg1)
+	SERVER_FUNCTION(SetTradeMoney, (ClientId client, ulong _genArg1), client, _genArg1)
+	SERVER_FUNCTION(AddTradeEquip, (ClientId client, EquipDesc const& ed), client, ed)
+	SERVER_FUNCTION(DelTradeEquip, (ClientId client, EquipDesc const& ed), client, ed)
+	SERVER_FUNCTION(RequestTrade, (uint _genArg1, uint _genArg2), _genArg1, _genArg2)
+	SERVER_FUNCTION(StopTradeRequest, (ClientId client), client)
 
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__AcceptTrade, client, _genArg1); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.AcceptTrade(client, _genArg1);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__AcceptTrade, client, _genArg1);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall SetTradeMoney(ClientId client, ulong _genArg1)
-	{
-		AddLog(LogType::Normal, LogLevel::Debug, std::format("SetTradeMoney(\n\tClientId client = {}\n\tulong _genArg1 = {}\n)", client, _genArg1));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__SetTradeMoney, client, _genArg1); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.SetTradeMoney(client, _genArg1);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__SetTradeMoney, client, _genArg1);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall AddTradeEquip(ClientId client, EquipDesc const& ed)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    wstos(std::format(L"AddTradeEquip(\n\tClientId client = {}\n\tEquipDesc const& ed = {}\n)", client, ToLogString(ed))));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__AddTradeEquip, client, ed); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.AddTradeEquip(client, ed);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__AddTradeEquip, client, ed);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall DelTradeEquip(ClientId client, EquipDesc const& ed)
-	{
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    wstos(std::format(L"DelTradeEquip(\n\tClientId client = {}\n\tEquipDesc const& ed = {}\n)", client, ToLogString(ed))));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__DelTradeEquip, client, ed); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.DelTradeEquip(client, ed);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__DelTradeEquip, client, ed);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall RequestTrade(uint _genArg1, uint _genArg2)
-	{
-		AddLog(LogType::Normal, LogLevel::Debug, std::format("RequestTrade(\n\tuint _genArg1 = {}\n\tuint _genArg2 = {}\n)", _genArg1, _genArg2));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__RequestTrade, _genArg1, _genArg2); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.RequestTrade(_genArg1, _genArg2);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__RequestTrade, _genArg1, _genArg2);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
-	void __stdcall StopTradeRequest(ClientId client)
-	{
-		AddLog(LogType::Normal, LogLevel::Debug, std::format("StopTradeRequest(\n\tClientId client = {}\n)", client));
-
-
-		if (auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__StopTradeRequest, client); 
-			!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.StopTradeRequest(client);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
-
-		CallPluginsAfter(HookedCall::IServerImpl__StopTradeRequest, client);
-	}
-} // namespace IServerImplHook
-
-namespace IServerImplHook
-{
 	void __stdcall Dock([[maybe_unused]] uint const& _genArg1, [[maybe_unused]] uint const& _genArg2)
 	{
 	}
-} // namespace IServerImplHook
 
-namespace IServerImplHook
-{
 	void __stdcall SubmitChat(CHAT_ID cidFrom, ulong size, void const* rdlReader, CHAT_ID cidTo, int _genArg1)
 	{
-		AddLog(
-		    LogType::Normal, LogLevel::Debug, std::format("SubmitChat(\n\tuint From = {}\n\tulong size = {}\n\tuint cidTo = {}", cidFrom.iId, size, cidTo.iId));
-
-		auto skip = CallPluginsBefore<void>(HookedCall::IServerImpl__SubmitChat, cidFrom.iId, size, rdlReader, cidTo.iId, _genArg1);
-
-		bool innerCheck = SubmitChat__Inner(cidFrom, size, rdlReader, cidTo, _genArg1);
-		if (!innerCheck)
+		LOG_CALL(cidFrom.iId, size, cidTo.iId);
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__SubmitChat, cidFrom.iId, size, rdlReader, cidTo.iId, _genArg1);
+		if (!SubmitChat__Inner(cidFrom, size, rdlReader, cidTo, _genArg1))
 			return;
 		chatData->inSubmitChat = true;
 		if (!skip)
-		{
-			CALL_SERVER_PREAMBLE
-			{
-				Server.SubmitChat(cidFrom, size, rdlReader, cidTo, _genArg1);
-			}
-			CALL_SERVER_POSTAMBLE(true, );
-		}
+			CALL_SERVER(Server.SubmitChat(cidFrom, size, rdlReader, cidTo, _genArg1));
 		chatData->inSubmitChat = false;
-
 		CallPluginsAfter(HookedCall::IServerImpl__SubmitChat, cidFrom.iId, size, rdlReader, cidTo.iId, _genArg1);
 	}
 } // namespace IServerImplHook

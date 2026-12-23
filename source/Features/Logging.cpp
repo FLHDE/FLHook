@@ -118,6 +118,11 @@ void LogDatabaseWarning(const std::string& message)
 	Console::ConWarn(message);
 }
 
+bool IsDebugLogUsed()
+{
+	return FLHookConfig::i()->general.debugMode || FLHookDebugLog || IsDebuggerPresent();
+}
+
 void AddLog(LogType LogType, LogLevel lvl, const std::string& str)
 {
 	auto level = static_cast<spdlog::level::level_enum>(lvl);
