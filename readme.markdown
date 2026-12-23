@@ -17,6 +17,33 @@ For the purpose of this readme, your Freelancer root installation folder (e.g. b
 3. Launch `FLServer.exe`, this should generate a fresh `FLHook.json` file.
 4. Edit this file as needed and relaunch `FLServer.exe`.
 
+## Updating
+
+Copy all files from `dist\$Configuration` to your `.\EXE` directory again, and leave out the plugins you don't use.
+
+These plugins have a different name than in version 4.0.33 and earlier:
+
+| Old DLL | New DLL |
+|---|---|
+| `advanced_startup_solars` | `startup_solars` |
+| `bountyhunt` | `bounty_hunt` |
+| `cash_manager` | `bank` |
+| `condata` | `connection_monitor` |
+| `deathpenalty` | `death_penalty` |
+| `event` | `event_missions` |
+| `lightcontrol` | `ship_lights` |
+| `loottables` | `loot_tables` |
+| `message` | `chat` |
+| `minecontrol` | `mining_control` |
+| `npc` | `npc_control` |
+| `npc_spin_protection` | `spin_protection` |
+| `restarts` | `character_restarts` |
+| `solar` | `solar_control` |
+| `sound_manager` | `login_sound` |
+| `stats` | `server_status` |
+
+When FLHook loads a plugin under its new name for the first time, it renames the configuration file in `.\EXE\config` to match, so your settings are kept. Old names in the list of plugins in `FLHook.json` are replaced too. An old DLL is not loaded if the new one is there as well, and you can delete it.
+
 ## Plugin Installation
 
 Typically, plugins are distributed as DLL files (or archives with a DLL and configuration files).
@@ -36,10 +63,9 @@ FLHook is built with CMake and Visual Studio 2022 or later. The finished build e
 
 ### Compiling Instructions
 
-1. Install Visual Studio with these components: `MSVC v143 - VS 2022 C++ x64/x86 build tools`, `C++ CMake tools for Windows` and a Windows SDK.
-2. If you don't already have vcpkg, install it as described on https://github.com/microsoft/vcpkg/tree/master#quick-start-windows and run `vcpkg integrate install`. If you would rather not do the latter, set the `VCPKG_ROOT` environment variable to the vcpkg folder.
-3. Clone this repository (`git clone https://github.com/FLHDE/FLHook.git`)
-4. Open `Developer PowerShell for VS` from the start menu, go to the folder of the repository, and run:
+1. Install Visual Studio with the `Desktop development with C++` workload and these components: `MSVC v143 - VS 2022 C++ x64/x86 build tools`, `C++ CMake tools for Windows`, `vcpkg package manager` and a Windows SDK.
+2. Clone this repository (`git clone https://github.com/FLHDE/FLHook.git`)
+3. Open `Developer PowerShell for VS` from the start menu, go to the folder of the repository, and run:
 
 ```
 cmake --preset default
@@ -48,11 +74,13 @@ cmake --build --preset release
 
 The first command downloads and builds the libraries that FLHook needs, which takes a while the first time only. Use `release-with-debug` instead of `release` to build without optimisation, which makes debugging easier.
 
+Other terminals don't know where the CMake and vcpkg of Visual Studio are. To use one, put `cmake` on the `PATH` and either set the `VCPKG_ROOT` environment variable to the folder of a vcpkg you installed yourself, or run `vcpkg integrate install` once.
+
 To work in Visual Studio, run the first command and then open the solution that it creates in `build`, or open the folder of the repository directly. Don't change settings or add files in the solution itself, because it is created again whenever `CMakeLists.txt` changes.
 
 ### Adding a Plugin
 
-Copy `plugins\_plugin_template`, give the copy the name of your plugin, and add that name to the list of plugins in `CMakeLists.txt`. All `.cpp` files in the folder are compiled, and the name of the folder is the name of the DLL.
+Copy `plugins\_plugin_template`, give the copy the name of your plugin, and add that name to the list of plugins in `CMakeLists.txt`. All `.cpp` files in the folder are compiled, and the name of the folder is the name of the DLL. Use the same name for `shortName` and for the configuration file.
 
 ### Copying to a Server
 
