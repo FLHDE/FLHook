@@ -16,7 +16,7 @@ namespace Plugins::MiningControl
 		//! The loot bonus multiplier.
 		float Bonus = 0.0f;
 
-		//! The affiliation/reputation of the player
+		//! The affiliation/reputation of the player. If it is empty, every player can get the bonus.
 		std::string Rep = "li_n_grp";
 		uint RepId = UINT_MAX;
 
@@ -48,13 +48,13 @@ namespace Plugins::MiningControl
 		uint ReplacementLootId = 0;
 
 		//! The recharge rate of the zone. This is the number of units of ore added to the reserve per minute.
-		float RechargeRate = 0;
+		float RechargeRate = 50;
 
 		//! The current amount of ore in the zone. When this gets low, ore gets harder to mine. When it gets to 0, ore is impossible to mine.
 		float CurrentReserve = 100000;
 
 		//! The maximum limit for the amount of ore in the field
-		float MaxReserve = 50000;
+		float MaxReserve = 100000;
 
 		//! The amount of ore that has been mined.
 		float Mined = 0;
@@ -66,11 +66,13 @@ namespace Plugins::MiningControl
 		ClientData() = default;
 
 		bool Setup = false;
-		std::map<uint, float> LootBonus;
-		std::map<uint, std::vector<uint>> LootAmmo;
-		std::map<uint, std::vector<uint>> LootShip;
+
+		//! The bonuses that the player can get with their reputation, ship and equipment
+		std::vector<PlayerBonus> Bonuses;
 		int Debug = 0;
 
+		//! The number of hits that still give something, because the player has destroyed rocks that can be mined
+		int PendingMineAsteroidEvents = 0;
 		int MineAsteroidEvents = 0;
 		time_t MineAsteroidSampleStart = 0;
 	};
@@ -116,7 +118,7 @@ namespace Plugins::MiningControl
 	{
 		ReturnCode returnCode = ReturnCode::Default;
 		std::map<uint, ClientData> Clients;
-		std::multimap<uint, PlayerBonus> PlayerBonus;
+		std::vector<PlayerBonus> PlayerBonus;
 		std::map<uint, ZoneBonus> ZoneBonus;
 		std::unique_ptr<Config> config = nullptr;
 	};

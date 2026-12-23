@@ -38,9 +38,9 @@
  *         {
  *             "Bonus": 0.0,
  *             "CurrentReserve": 100000.0,
- *             "MaxReserve": 50000.0,
+ *             "MaxReserve": 100000.0,
  *             "Mined": 0.0,
- *             "RechargeRate": 0.0,
+ *             "RechargeRate": 50.0,
  *             "ReplacementLoot": "commodity_gold",
  *             "Zone": "ExampleZone"
  *         }
@@ -69,106 +69,64 @@ namespace Plugins::MiningControl
 	}
 
 	/** @ingroup MiningControl
-	 * @brief Return the factor to modify a mining loot drop by.
+	 * @brief Return true if the player has the reputation, the ship and the equipment that a bonus needs.
 	 */
-	static float GetBonus(uint reputation, uint shipId, const std::list<CARGO_INFO>& cargoList, uint lootId)
+	static bool CanGetBonus(const PlayerBonus& bonus, uint reputation, uint shipId, const std::list<CARGO_INFO>& cargoList)
 	{
-		if (global->PlayerBonus.empty())
-			return 0.0f;
-
-		// Get all player bonuses for this commodity.
-		auto start = global->PlayerBonus.lower_bound(lootId);
-		auto end = global->PlayerBonus.upper_bound(lootId);
-		for (; start != end; start++)
-		{
-			// Check for matching reputation if reputation is required.
-			if (start->second.RepId != -1 && reputation != start->second.RepId)
-				continue;
-
-			// Check for matching ship.
-			if (std::ranges::find(start->second.ShipIds, shipId) == start->second.ShipIds.end())
-				continue;
-
-			// Check that every simple item in the equipment list is present and
-			// mounted.
-			bool bEquipMatch = true;
-			for (auto item : start->second.ItemIds)
-			{
-				if (!ContainsEquipment(cargoList, item))
-				{
-					bEquipMatch = false;
-					break;
-				}
-			}
-
-			// This is a match.
-			if (bEquipMatch)
-				return start->second.Bonus;
-		}
-
-		return 0.0f;
+		return (bonus.Rep.empty() || bonus.RepId == reputation) && std::ranges::find(bonus.ShipIds, shipId) != bonus.ShipIds.end() &&
+		    std::ranges::all_of(bonus.ItemIds, [&cargoList](uint item) { return ContainsEquipment(cargoList, item); });
 	}
 
 	/** @ingroup MiningControl
-	 * @brief Check if the client qualifies for bonuses
+	 * @brief Find out which bonuses a player can get, if this has not been done since they left the base.
 	 */
-	void CheckClientSetup(ClientId client)
+	static void CheckClientSetup(ClientId client)
 	{
-		if (!global->Clients[client].Setup)
+		auto& data = global->Clients[client];
+		if (data.Setup)
+			return;
+		data.Setup = true;
+
+		const auto shipId = Hk::Player::GetShipID(client);
+		int remainingHoldSize = 0;
+		const auto cargo = Hk::Player::EnumCargo(client, remainingHoldSize);
+		if (shipId.has_error() || cargo.has_error())
+			return;
+
+		uint reputation = UINT_MAX;
+		if (const auto shipObj = Hk::Client::GetInspect(client); shipObj.has_value())
+			shipObj.value()->get_affiliation(reputation);
+
+		if (global->config->PluginDebug > 1)
 		{
-			if (global->config->PluginDebug > 1)
-				Console::ConInfo(std::format("client={} setup bonuses", client));
-			global->Clients[client].Setup = true;
-
-			// Get the player affiliation
-			uint repGroupId = -1;
-			if (const auto shipObj = Hk::Client::GetInspect(client); shipObj.has_value())
-				shipObj.value()->get_affiliation(repGroupId);
-
-			// Get the ship type
-			uint shipId = Hk::Player::GetShipID(client).value();
-
-			// Get the ship cargo so that we can check ids, guns, etc.
-			int remainingHoldSize = 0;
-			const auto lstCargo = Hk::Player::EnumCargo((const wchar_t*)Players.GetActiveCharacterName(client), remainingHoldSize);
-			if (lstCargo.has_error())
-			{
-				return;
-			}
-			if (global->config->PluginDebug > 1)
-			{
-				Console::ConInfo(std::format("client={} iRepGroupId={} shipId={} lstCargo=", client, repGroupId, shipId));
-				for (auto& ci : lstCargo.value())
-				{
-					Console::ConInfo(std::format("{} ", ci.iArchId));
-				}
-			}
-
-			// Check the player bonus list and if this player has the right ship and
-			// equipment then record the bonus and the weapon types that can be used
-			// to gather the ore.
-			global->Clients[client].LootBonus.clear();
-			global->Clients[client].LootAmmo.clear();
-			global->Clients[client].LootShip.clear();
-			for (const auto& [lootId, playerBonus] : global->PlayerBonus)
-			{
-				float bonus = GetBonus(repGroupId, shipId, lstCargo.value(), lootId);
-				if (bonus > 0.0f)
-				{
-					global->Clients[client].LootBonus[lootId] = bonus;
-					global->Clients[client].LootAmmo[lootId] = playerBonus.AmmoIds;
-					global->Clients[client].LootShip[lootId] = playerBonus.ShipIds;
-					if (global->config->PluginDebug > 1)
-					{
-						Console::ConInfo(std::format("client={} LootId={} Bonus={}\n", client, lootId, bonus));
-					}
-				}
-			}
-
-			const auto rights = Hk::Admin::GetAdmin((const wchar_t*)Players.GetActiveCharacterName(client));
-			if (rights.has_value())
-				global->Clients[client].Debug = global->config->PluginDebug;
+			Console::ConInfo(std::format("client={} reputation={} shipId={} cargo:", client, reputation, shipId.value()));
+			for (const auto& item : cargo.value())
+				Console::ConInfo(std::to_string(item.iArchId));
 		}
+
+		for (const auto& bonus : global->PlayerBonus)
+		{
+			if (!CanGetBonus(bonus, reputation, shipId.value(), cargo.value()))
+				continue;
+
+			data.Bonuses.push_back(bonus);
+			if (global->config->PluginDebug > 1)
+				Console::ConInfo(std::format("client={} LootId={} Bonus={}", client, bonus.LootId, bonus.Bonus));
+		}
+
+		if (Hk::Admin::GetAdmin(client).has_value())
+			data.Debug = global->config->PluginDebug;
+	}
+
+	/** @ingroup MiningControl
+	 * @brief Return the state of a field. Fields without configuration get the default values. They have no name, so they are not saved.
+	 */
+	static ZoneBonus& GetField(uint zoneId)
+	{
+		const auto [field, isNew] = global->ZoneBonus.try_emplace(zoneId);
+		if (isNew)
+			field->second.Zone.clear();
+		return field->second;
 	}
 
 	/** @ingroup MiningControl
@@ -183,6 +141,9 @@ namespace Plugins::MiningControl
 			zoneBonus.CurrentReserve += zoneBonus.RechargeRate;
 			if (zoneBonus.CurrentReserve > zoneBonus.MaxReserve)
 				zoneBonus.CurrentReserve = zoneBonus.MaxReserve;
+
+			if (zoneBonus.Zone.empty())
+				continue;
 
 			ZoneStats zs;
 			zs.CurrentReserve = zoneBonus.CurrentReserve;
@@ -200,12 +161,7 @@ namespace Plugins::MiningControl
 	 */
 	void ClearClientInfo(const uint& client)
 	{
-		global->Clients[client].Setup = false;
-		global->Clients[client].LootBonus.clear();
-		global->Clients[client].LootAmmo.clear();
-		global->Clients[client].Debug = 0;
-		global->Clients[client].MineAsteroidEvents = 0;
-		global->Clients[client].MineAsteroidSampleStart = 0;
+		global->Clients[client] = {};
 	}
 
 	/** @ingroup MiningControl
@@ -244,8 +200,9 @@ namespace Plugins::MiningControl
 			}
 
 			pb.RepId = -1;
-			pub::Reputation::GetReputationGroup(pb.RepId, pb.Rep.c_str());
-			if (pb.RepId == UINT_MAX)
+			if (!pb.Rep.empty())
+				pub::Reputation::GetReputationGroup(pb.RepId, pb.Rep.c_str());
+			if (!pb.Rep.empty() && pb.RepId == UINT_MAX)
 			{
 				Console::ConErr(std::format("{}: reputation not valid", pb.Rep));
 				continue;
@@ -265,7 +222,7 @@ namespace Plugins::MiningControl
 			for (const auto& item : pb.Items)
 			{
 				uint ItemId = CreateID(item.c_str());
-				if (auto equipment = Archetype::GetEquipment(ItemId); equipment && equipment->get_class_type() != Archetype::GUN)
+				if (auto equipment = Archetype::GetEquipment(ItemId); equipment ? equipment->get_class_type() != Archetype::GUN : Archetype::GetSimple(ItemId) != nullptr)
 					pb.ItemIds.push_back(ItemId);
 				else
 				{
@@ -289,7 +246,7 @@ namespace Plugins::MiningControl
 				Console::ConErr(std::format("{}: ammo not valid", ammo));
 			}
 
-			global->PlayerBonus.insert(std::multimap<uint, PlayerBonus>::value_type(pb.LootId, pb));
+			global->PlayerBonus.push_back(pb);
 
 			if (config.PluginDebug)
 			{
@@ -311,7 +268,6 @@ namespace Plugins::MiningControl
 				continue;
 			}
 
-			uint iReplacementLootId = 0;
 			if (!zb.ReplacementLoot.empty())
 				zb.ReplacementLootId = CreateID(zb.ReplacementLoot.c_str());
 
@@ -321,6 +277,7 @@ namespace Plugins::MiningControl
 			if (zb.MaxReserve <= 0.0f)
 				zb.MaxReserve = 100000;
 
+			zb.CurrentReserve = std::min(zb.CurrentReserve, zb.MaxReserve);
 			global->ZoneBonus[CreateID(zb.Zone.c_str())] = zb;
 
 			if (config.PluginDebug)
@@ -329,7 +286,7 @@ namespace Plugins::MiningControl
 				    zb.Zone,
 				    zb.Bonus,
 				    zb.ReplacementLoot,
-				    iReplacementLootId,
+				    zb.ReplacementLootId,
 				    zb.RechargeRate,
 				    zb.MaxReserve));
 			}
@@ -340,7 +297,7 @@ namespace Plugins::MiningControl
 			uint ZoneId = CreateID(zone.Zone.c_str());
 			if (global->ZoneBonus.contains(ZoneId))
 			{
-				global->ZoneBonus[ZoneId].CurrentReserve = zone.CurrentReserve;
+				global->ZoneBonus[ZoneId].CurrentReserve = std::min(zone.CurrentReserve, global->ZoneBonus[ZoneId].MaxReserve);
 				global->ZoneBonus[ZoneId].Mined = zone.Mined;
 			}
 		}
@@ -402,51 +359,55 @@ namespace Plugins::MiningControl
 					{
 						ClientData& cd = global->Clients[client];
 
+						// If something else than a rock that can be mined is shot, we do not have a mining event
+						if (cd.PendingMineAsteroidEvents == 0)
+							return;
+						cd.PendingMineAsteroidEvents--;
+
+						ZoneBonus& field = GetField(zone->iZoneId);
+
 						// Adjust the bonus based on the zone.
 						float zoneBonus = 0.25f;
-						if (global->ZoneBonus[zone->iZoneId].Bonus != 0.0f)
-							zoneBonus = global->ZoneBonus[zone->iZoneId].Bonus;
+						if (field.Bonus != 0.0f)
+							zoneBonus = field.Bonus;
 
 						// If the field is getting mined out, reduce the bonus
-						zoneBonus *= global->ZoneBonus[zone->iZoneId].CurrentReserve / global->ZoneBonus[zone->iZoneId].MaxReserve;
+						zoneBonus *= field.CurrentReserve / field.MaxReserve;
 
 						uint lootId = zone->lootableZone->dynamic_loot_commodity;
 						uint crateId = zone->lootableZone->dynamic_loot_container;
 
 						// Change the commodity if appropriate.
-						if (global->ZoneBonus[zone->iZoneId].ReplacementLootId)
-							lootId = global->ZoneBonus[zone->iZoneId].ReplacementLootId;
+						if (field.ReplacementLootId)
+							lootId = field.ReplacementLootId;
 
-						// If no mining bonus entry for this commodity is found,
-						// flag as no bonus
-						auto ammolst = cd.LootAmmo.find(lootId);
-						bool miningBonusEligible = true;
-						if (ammolst == cd.LootAmmo.end())
+						// Look for a bonus for this commodity and this gun
+						const PlayerBonus* bonus = nullptr;
+						bool isRightShip = false;
+						for (const auto& possible : cd.Bonuses)
 						{
-							miningBonusEligible = false;
-							if (cd.Debug)
-								PrintUserCmdText(client, L"* Wrong ship/equip/rep");
+							if (possible.LootId != lootId)
+								continue;
+
+							isRightShip = true;
+							if (std::ranges::find(possible.AmmoIds, ci.iProjectileArchId) != possible.AmmoIds.end())
+							{
+								bonus = &possible;
+								break;
+							}
 						}
-						// If this minable commodity was not hit by the right type
-						// of gun, flag as no bonus
-						else if (std::ranges::find(ammolst->second, ci.iProjectileArchId) == ammolst->second.end())
-						{
-							miningBonusEligible = false;
-							if (cd.Debug)
-								PrintUserCmdText(client, L"* Wrong gun");
-						}
+						if (!bonus && cd.Debug)
+							PrintUserCmdText(client, isRightShip ? L"* Wrong gun" : L"* Wrong ship/equip/rep");
 
 						// If either no mining gun was used in the shot, or the
 						// character isn't using a valid mining combo for this
 						// commodity, set bonus to *0.5
-						float fPlayerBonus = 0.5f;
-						if (miningBonusEligible)
-							fPlayerBonus = cd.LootBonus[lootId];
+						const float fPlayerBonus = bonus ? bonus->Bonus : 0.5f;
 
 						// If this ship is has another ship targetted then send the
 						// ore into the cargo hold of the other ship.
 						uint sendToClientId = client;
-						if (!miningBonusEligible)
+						if (bonus)
 						{
 							if (const auto target = Hk::Player::GetTargetClientID(client); target.has_value())
 							{
@@ -464,18 +425,18 @@ namespace Plugins::MiningControl
 						    random * global->config->GenericFactor * zoneBonus * fPlayerBonus * static_cast<float>(zone->lootableZone->dynamic_loot_count2));
 
 						// Remove this lootCount from the field
-						global->ZoneBonus[zone->iZoneId].CurrentReserve -= static_cast<float>(lootCount);
-						global->ZoneBonus[zone->iZoneId].Mined += static_cast<float>(lootCount);
-						if (global->ZoneBonus[zone->iZoneId].CurrentReserve <= 0)
+						field.CurrentReserve -= static_cast<float>(lootCount);
+						field.Mined += static_cast<float>(lootCount);
+						if (field.CurrentReserve <= 0)
 						{
-							global->ZoneBonus[zone->iZoneId].CurrentReserve = 0;
+							field.CurrentReserve = 0;
 							lootCount = 0;
 						}
 
 						if (global->Clients[client].Debug)
 						{
 							PrintUserCmdText(client,
-							    std::format(L"* fRand={} fGenericBonus={} fPlayerBonus={} fZoneBonus{} iLootCount={} LootId={}/{} CurrentReserve={:.1f}",
+							    std::format(L"* fRand={} fGenericBonus={} fPlayerBonus={} fZoneBonus={} iLootCount={} LootId={}/{} CurrentReserve={:.1f}",
 							        random,
 							        global->config->GenericFactor,
 							        fPlayerBonus,
@@ -483,7 +444,7 @@ namespace Plugins::MiningControl
 							        lootCount,
 							        lootId,
 							        crateId,
-							        global->ZoneBonus[zone->iZoneId].CurrentReserve));
+							        field.CurrentReserve));
 						}
 
 						global->Clients[client].MineAsteroidEvents++;
@@ -535,12 +496,13 @@ namespace Plugins::MiningControl
 	}
 
 	/** @ingroup MiningControl
-	 * @brief Called when an asteriod is mined. We ignore all of the parameters from the client.
+	 * @brief Called when an asteroid is mined. We ignore all of the parameters from the client, but the next hits of the player give something.
 	 */
 	void MineAsteroid([[maybe_unused]] SystemId& clientSystemId, [[maybe_unused]] const class Vector& vPos, [[maybe_unused]] const uint& crateId,
-	    [[maybe_unused]] const uint& lootId, [[maybe_unused]] const uint& count, [[maybe_unused]] ClientId& client)
+	    [[maybe_unused]] const uint& lootId, [[maybe_unused]] const uint& count, ClientId& client)
 	{
 		global->returnCode = ReturnCode::SkipAll;
+		global->Clients[client].PendingMineAsteroidEvents += 4;
 	}
 } // namespace Plugins::MiningControl
 
