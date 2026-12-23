@@ -417,6 +417,7 @@ void UnloadHookExports()
 	// undivert call to house load/save func
 	pAddress = SRV_ADDR(0x679C6);
 	char szDivertJump[] = { '\x76' };
+	WriteProcMem(pAddress, szDivertJump, 1);
 
 	// anti-death-msg
 	char szOld[] = { '\x74' };
