@@ -57,7 +57,13 @@ std::wstring RunCommand(const Command& command, const std::wstring& arguments, u
 bool UserCmd_Process(ClientId client, const std::wstring& text);
 void AdminCmd_Process(CCmds* admin, const std::wstring& name, const std::wstring& arguments);
 
+// Features/PlayerDamage.cpp
+//! Whether one player may damage another one now
 bool AllowPlayerDamage(ClientId client, ClientId clientTarget);
+
+// Features/DeathMessages.cpp
+//! Tells the players, and the admin socket with an event, who killed the player.
+void AnnounceDeath(ClientId client, DamageList dmg);
 
 // Logs
 //! Whether anyone reads the debug messages. Use this if it takes time to put the message together.

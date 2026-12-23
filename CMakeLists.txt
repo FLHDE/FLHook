@@ -83,8 +83,10 @@ add_library(FLHook SHARED
 	source/Features/AdminCommands.cpp
 	source/Features/ClientInfo.cpp
 	source/Features/Commands.cpp
+	source/Features/DeathMessages.cpp
 	source/Features/Mail.cpp
 	source/Features/OfflineChanges.cpp
+	source/Features/PlayerDamage.cpp
 	source/Features/PluginManager.cpp
 	source/Features/StartupCache.cpp
 	source/Features/TempBan.cpp

@@ -6,48 +6,16 @@ EXPORT uint g_DmgToSpaceId = 0;
 bool g_NonGunHitsBase = false;
 float g_LastHitPts;
 
-/**************************************************************************************************************
-Whether one player may damage another one now
-**************************************************************************************************************/
-
-bool AllowPlayerDamage(ClientId client, ClientId clientTarget)
-{
-	auto [rval, skip] = CallPluginsBefore<bool>(HookedCall::IEngine__AllowPlayerDamage, client, clientTarget);
-	if (skip)
-		return rval;
-
-	const auto* config = FLHookConfig::c();
-
-	if (clientTarget)
-	{
-		// anti-dockkill check
-		if (ClientInfo[clientTarget].bSpawnProtected)
-		{
-			if ((Hk::Time::GetUnixMiliseconds() - ClientInfo[clientTarget].tmSpawnTime) <= config->general.antiDockKill)
-				return false; // target is protected
-			else
-				ClientInfo[clientTarget].bSpawnProtected = false;
-		}
-		if (ClientInfo[client].bSpawnProtected)
-		{
-			if ((Hk::Time::GetUnixMiliseconds() - ClientInfo[client].tmSpawnTime) <= config->general.antiDockKill)
-				return false; // target may not shoot
-			else
-				ClientInfo[client].bSpawnProtected = false;
-		}
-
-		// no-pvp check
-		uint systemId = 0;
-		pub::Player::GetSystem(client, systemId);
-		if (std::ranges::find(config->general.noPVPSystemsHashed, systemId) != config->general.noPVPSystemsHashed.end())
-			return false;
-	}
-
-	return true;
-}
-
 namespace IEngineHook
 {
+	/// Stores who is hit, because AddDamageEntry cannot find that out.
+	static void SetTarget(const char* inspect)
+	{
+		const char* target = nullptr;
+		memcpy(&target, inspect + 0x10, 4);
+		memcpy(&g_DmgTo, target + 0xB4, 4);
+		memcpy(&g_DmgToSpaceId, target + 0xB0, 4);
+	}
 
 	/**************************************************************************************************************
 	Called when a torp/missile/mine/wasp hits a ship
@@ -65,16 +33,8 @@ namespace IEngineHook
 
 		TRY_HOOK
 		{
-			char* p = nullptr;
-			memcpy(&p, ecx + 0x10, 4);
-			uint client = 0;
-			memcpy(&client, p + 0xB4, 4);
-			uint spaceId = 0;
-			memcpy(&spaceId, p + 0xB0, 4);
-
-			g_DmgTo = client;
-			g_DmgToSpaceId = spaceId;
-			if (client)
+			SetTarget(ecx);
+			if (const ClientId client = g_DmgTo)
 			{ // a player was hit
 				uint inflictorShip = 0;
 				memcpy(&inflictorShip, p1 + 4, 4);
@@ -120,8 +80,7 @@ go_ahead:
 
 	/**************************************************************************************************************
 	Called when ship was damaged
-	however you can't figure out here, which ship is being damaged, that's why i use
-	the g_DmgTo variable...
+	The game doesn't tell here which ship it is, so the functions that are called before this one store it in g_DmgTo.
 	**************************************************************************************************************/
 
 	void __stdcall AddDamageEntry(
@@ -213,15 +172,7 @@ go_ahead:
 
 		TRY_HOOK
 		{
-			char* p = nullptr;
-			memcpy(&p, ecx + 0x10, 4);
-			uint client = 0;
-			memcpy(&client, p + 0xB4, 4);
-			uint spaceId = 0;
-			memcpy(&spaceId, p + 0xB0, 4);
-
-			g_DmgTo = client;
-			g_DmgToSpaceId = spaceId;
+			SetTarget(ecx);
 		}
 		CATCH_HOOK({})
 	}
