@@ -1,0 +1,74 @@
+#include "Helpers/Player/Player.hpp"
+
+namespace Hk::Player
+{
+	// returns ship instance ID
+	cpp::result<const ShipId, Error> GetShip(const std::variant<uint, std::wstring>& player)
+	{
+		ClientId client = Hk::Client::ExtractClientID(player);
+		RETURN_IF_OFFLINE(client);
+
+		uint ship;
+		pub::Player::GetShip(client, ship);
+		if (!ship)
+			return cpp::fail(Error::PlayerNotInSpace);
+
+		return ship;
+	}
+
+	// returns Ship Type
+	cpp::result<const uint, Error> GetShipID(const std::variant<uint, std::wstring>& player)
+	{
+		ClientId client = Hk::Client::ExtractClientID(player);
+		RETURN_IF_OFFLINE(client);
+
+		uint shipId;
+		pub::Player::GetShipID(client, shipId);
+		if (!shipId)
+			return cpp::fail(Error::PlayerNotInSpace);
+
+		return shipId;
+	}
+
+	CShip* CShipFromShipDestroyed(const DWORD** ecx)
+	{
+		return reinterpret_cast<CShip*>((*ecx)[4]); // NOLINT(performance-no-int-to-ptr)
+	}
+
+	cpp::result<const ShipId, Error> GetTarget(const std::variant<uint, std::wstring>& player)
+	{
+		ClientId client = Hk::Client::ExtractClientID(player);
+		const auto ship = GetShip(client);
+		if (ship.has_error())
+			return cpp::fail(ship.error());
+
+		uint target;
+		pub::SpaceObj::GetTarget(ship.value(), target);
+		if (!target)
+			return cpp::fail(Error::NoTargetSelected);
+
+		return target;
+	}
+
+	cpp::result<ClientId, Error> GetTargetClientID(const std::variant<uint, std::wstring>& player)
+	{
+		const auto target = GetTarget(player);
+		if (target.has_error())
+			return cpp::fail(target.error());
+
+		auto targetClientId = Hk::Client::GetClientIdByShip(target.value());
+		if (targetClientId.has_error())
+			return cpp::fail(Error::TargetIsNotPlayer);
+
+		return targetClientId;
+	}
+
+	cpp::result<void, Error> MarkObj(const std::variant<uint, std::wstring>& player, uint objId, int markStatus)
+	{
+		ClientId client = Hk::Client::ExtractClientID(player);
+		RETURN_IF_OFFLINE(client);
+		pub::Player::MarkObj(client, objId, markStatus);
+
+		return {};
+	}
+} // namespace Hk::Player

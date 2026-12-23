@@ -1,0 +1,35 @@
+#pragma once
+#include "Global.hpp"
+
+// What the files in this folder share. The functions for plugins are in Tools/Hk.hpp.
+
+// For functions that only work for players who are online: returns the error to the caller
+#define RETURN_IF_OFFLINE(client) \
+	if (client == UINT_MAX)       \
+		return cpp::fail(Error::PlayerNotLoggedIn);
+
+namespace Hk::Player
+{
+	/// The path of the file of a character, which is the active one if the player is given by client ID
+	cpp::result<std::string, Error> GetCharFilePath(const std::variant<uint, std::wstring>& player);
+
+	/// Calls a function with the path of the file of a character, or of a decrypted copy if the file is encrypted. Returns what the function returns.
+	template<typename F>
+	cpp::result<std::invoke_result_t<F, const std::string&>, Error> ReadFromCharFile(const std::variant<uint, std::wstring>& player, const F& read)
+	{
+		const auto file = GetCharFilePath(player);
+		if (file.has_error())
+			return cpp::fail(file.error());
+
+		if (!Hk::Client::IsEncoded(file.value()))
+			return read(file.value());
+
+		const std::string copy = file.value() + ".ini";
+		if (!FlcDecodeFile(file.value().c_str(), copy.c_str()))
+			return cpp::fail(Error::CouldNotDecodeCharFile);
+
+		auto result = read(copy);
+		DeleteFile(copy.c_str());
+		return result;
+	}
+} // namespace Hk::Player

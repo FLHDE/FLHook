@@ -90,7 +90,16 @@ add_library(FLHook SHARED
 	source/Helpers/Math.cpp
 	source/Helpers/Message.cpp
 	source/Helpers/PilotPersonalities.cpp
-	source/Helpers/Player.cpp
+	source/Helpers/Player/Cash.cpp
+	source/Helpers/Player/CharacterFile.cpp
+	source/Helpers/Player/Characters.cpp
+	source/Helpers/Player/Equipment.cpp
+	source/Helpers/Player/Group.cpp
+	source/Helpers/Player/Moderation.cpp
+	source/Helpers/Player/Position.cpp
+	source/Helpers/Player/Reputation.cpp
+	source/Helpers/Player/Ship.cpp
+	source/Helpers/Player/Statistics.cpp
 	source/Helpers/Solar.cpp
 	source/Helpers/Time.cpp
 	source/Helpers/ZoneUtilities.cpp
