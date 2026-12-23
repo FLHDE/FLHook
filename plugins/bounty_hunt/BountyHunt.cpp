@@ -93,15 +93,13 @@ namespace Plugins::BountyHunt
 		uint time = wcstol(timeString.c_str(), nullptr, 10);
 		const auto targetId = Hk::Client::GetClientIdFromCharName(target);
 
-		int rankTarget = Hk::Player::GetRank(targetId.value()).value();
-
-		if (targetId == UINT_MAX || Hk::Client::IsInCharSelectMenu(targetId.value()))
+		if (targetId.has_error() || Hk::Client::IsInCharSelectMenu(targetId.value()))
 		{
 			PrintUserCmdText(client, std::format(L"{} is not online.", target));
 			return;
 		}
 
-		if (rankTarget < global->config->levelProtect)
+		if (Hk::Player::GetRank(targetId.value()).value() < global->config->levelProtect)
 		{
 			PrintUserCmdText(client, L"Low level players may not be hunted.");
 			return;
