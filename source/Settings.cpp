@@ -15,19 +15,6 @@ void LoadSettings()
 {
 	auto config = Serializer::JsonToObject<FLHookConfig>();
 
-	bool pluginsRenamed = false;
-	for (auto& plugin : config.plugins.plugins)
-	{
-		if (const auto newName = PluginManager::currentName(plugin))
-		{
-			Console::ConInfo(std::format("The plugin {} is now called {}. The list of plugins in {} has been updated.", plugin, *newName, config.File()));
-			plugin = *newName;
-			pluginsRenamed = true;
-		}
-	}
-	if (pluginsRenamed)
-		Serializer::SaveToJson(config);
-
 	if (!config.socket.encryptionKey.empty())
 	{
 		if (!config.socket.bfCTX)

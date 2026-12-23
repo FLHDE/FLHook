@@ -289,10 +289,6 @@ class PluginManager : public Singleton<PluginManager>
 	void unloadAll();
 
 	void load(const std::wstring& fileName, CCmds*, bool);
-
-	//! The name of an installed plugin that used to have this name, with or without .dll. Nothing if no plugin has been renamed from it.
-	static std::optional<std::string> currentName(const std::string& oldName);
-
 	cpp::result<std::wstring, Error> unload(const std::string& shortName);
 
 	auto begin() { return plugins_.begin(); }

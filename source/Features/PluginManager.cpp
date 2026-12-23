@@ -1,90 +1,5 @@
 ﻿#include "Global.hpp"
 
-namespace
-{
-	struct RenamedPlugin
-	{
-		// The name that the DLL, the settings and the plugin itself have now
-		std::string_view name;
-		std::string_view oldDll;
-		std::string_view oldSettings;
-	};
-
-	// Servers that were set up with version 4.0.33 or earlier have these names in FLHook.json and in the config and plugins folders.
-	constexpr auto renamedPlugins = std::to_array<RenamedPlugin>({
-	    {"bank", "cash_manager", "cash_manager"},
-	    {"bounty_hunt", "bountyhunt", "bountyhunt"},
-	    {"character_restarts", "restarts", "restarts"},
-	    {"chat", "message", "message"},
-	    {"connection_monitor", "condata", "condata"},
-	    {"crash_catcher", "crash_catcher", "crashcatcher"},
-	    {"death_penalty", "deathpenalty", "deathpenalty"},
-	    {"event_missions", "event", "event"},
-	    {"kill_tracker", "kill_tracker", "killtracker"},
-	    {"login_sound", "sound_manager", "sound_manager"},
-	    {"loot_tables", "loottables", "loottables"},
-	    {"mining_control", "minecontrol", "mine_control"},
-	    {"npc_control", "npc", "npc"},
-	    {"purchase_restrictions", "purchase_restrictions", "purchaseRestrictions"},
-	    {"server_status", "stats", "stats"},
-	    {"ship_lights", "lightcontrol", "light_control"},
-	    {"solar_control", "solar", "solar"},
-	    {"spin_protection", "npc_spin_protection", "npc_spin_protection"},
-	    {"startup_solars", "advanced_startup_solars", "advanced_startup_solars"},
-	    {"system_sensor", "system_sensor", "systemSensor"},
-	});
-
-	// File names are not case sensitive, so neither is this
-	std::string RemoveDllExtension(const std::string& fileName)
-	{
-		auto name = ToLower(fileName);
-		if (name.ends_with(".dll"))
-			name.erase(name.size() - 4);
-		return name;
-	}
-
-	// Has to happen before the plugin is loaded, otherwise it finds no settings and creates new ones
-	void RenameSettings(const std::string& pluginName)
-	{
-		const auto plugin = std::ranges::find(renamedPlugins, pluginName, &RenamedPlugin::name);
-		if (plugin == renamedPlugins.end())
-			return;
-
-		const auto oldPath = std::format("config/{}.json", plugin->oldSettings);
-		const auto newPath = std::format("config/{}.json", plugin->name);
-
-		std::error_code ec;
-		if (!std::filesystem::exists(oldPath, ec) || std::filesystem::exists(newPath, ec))
-			return;
-
-		std::filesystem::rename(oldPath, newPath, ec);
-		if (ec)
-			Console::ConErr(
-			    std::format("Unable to rename {} to {} ({}). The plugin starts with default settings. To get yours back, stop the server and replace "
-			                "the new file with the old one.",
-			        oldPath,
-			        newPath,
-			        ec.message()));
-		else
-			Console::ConInfo(std::format("{} has been renamed to {}", oldPath, newPath));
-	}
-} // namespace
-
-std::optional<std::string> PluginManager::currentName(const std::string& oldName)
-{
-	const auto name = RemoveDllExtension(oldName);
-	const auto plugin = std::ranges::find(renamedPlugins, name, &RenamedPlugin::oldDll);
-	if (plugin == renamedPlugins.end() || plugin->name == name)
-		return std::nullopt;
-
-	// Without the new DLL, this is either a plugin that has not been updated yet or somebody else's plugin with the same name
-	std::error_code ec;
-	if (!std::filesystem::exists(std::format("plugins/{}.dll", plugin->name), ec))
-		return std::nullopt;
-
-	return std::string(plugin->name);
-}
-
 // Map of plugins to their relative communicators, if they have any.
 static std::map<std::string, PluginCommunicator*> pluginCommunicators;
 void PluginCommunicator::ExportPluginCommunicator(PluginCommunicator* communicator)
@@ -143,9 +58,8 @@ PluginManager::~PluginManager()
 	clearData(false);
 }
 
-cpp::result<std::wstring, Error> PluginManager::unload(const std::string& shortName)
+cpp::result<std::wstring, Error> PluginManager::unload(const std::string& name)
 {
-	const auto name = currentName(shortName).value_or(shortName);
 	const auto pluginIterator = std::ranges::find_if(plugins_, [&name](const std::shared_ptr<PluginData> data) { return name == data->shortName; });
 
 	if (pluginIterator == end())
@@ -186,12 +100,6 @@ void PluginManager::unloadAll()
 void PluginManager::load(const std::wstring& fileName, CCmds* adminInterface, bool startup)
 {
 	std::wstring dllName = fileName;
-	if (const auto newName = currentName(wstos(fileName)))
-	{
-		adminInterface->Print(std::format("The plugin {} is now called {}", wstos(fileName), *newName));
-		dllName = stows(*newName);
-	}
-
 	if (dllName.find(L".dll") == std::string::npos)
 		dllName.append(L".dll");
 
@@ -208,8 +116,6 @@ void PluginManager::load(const std::wstring& fileName, CCmds* adminInterface, bo
 	if (!fp)
 		return adminInterface->Print(std::format("ERR plugin {} not found", wstos(dllName)));
 	fclose(fp);
-
-	RenameSettings(RemoveDllExtension(wstos(dllName)));
 
 	auto plugin = std::make_shared<PluginData>();
 	plugin->dllName = dllName;
@@ -333,14 +239,6 @@ void PluginManager::loadAll(bool startup, CCmds* adminInterface)
 	{
 		if (findPluginsHandle == INVALID_HANDLE_VALUE)
 			break;
-
-		// Both files would run the same plugin twice
-		const auto fileName = wstos(findData.cFileName);
-		if (const auto newName = currentName(fileName))
-		{
-			adminInterface->Print(std::format("Skipping {} because this plugin is now called {}. You can delete plugins/{}.", fileName, *newName, fileName));
-			continue;
-		}
 
 		load(findData.cFileName, adminInterface, startup);
 

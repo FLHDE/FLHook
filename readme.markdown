@@ -17,33 +17,6 @@ For the purpose of this readme, your Freelancer root installation folder (e.g. b
 3. Launch `FLServer.exe`, this should generate a fresh `FLHook.json` file.
 4. Edit this file as needed and relaunch `FLServer.exe`.
 
-## Updating
-
-Copy all files from `dist\$Configuration` to your `.\EXE` directory again, and leave out the plugins you don't use.
-
-These plugins have a different name than in version 4.0.33 and earlier:
-
-| Old DLL | New DLL |
-|---|---|
-| `advanced_startup_solars` | `startup_solars` |
-| `bountyhunt` | `bounty_hunt` |
-| `cash_manager` | `bank` |
-| `condata` | `connection_monitor` |
-| `deathpenalty` | `death_penalty` |
-| `event` | `event_missions` |
-| `lightcontrol` | `ship_lights` |
-| `loottables` | `loot_tables` |
-| `message` | `chat` |
-| `minecontrol` | `mining_control` |
-| `npc` | `npc_control` |
-| `npc_spin_protection` | `spin_protection` |
-| `restarts` | `character_restarts` |
-| `solar` | `solar_control` |
-| `sound_manager` | `login_sound` |
-| `stats` | `server_status` |
-
-When FLHook loads a plugin under its new name for the first time, it renames the configuration file in `.\EXE\config` to match, so your settings are kept. Old names in the list of plugins in `FLHook.json` are replaced too. An old DLL is not loaded if the new one is there as well, and you can delete it.
-
 ## Plugin Installation
 
 Typically, plugins are distributed as DLL files (or archives with a DLL and configuration files).
