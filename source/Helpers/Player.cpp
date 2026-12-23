@@ -92,18 +92,15 @@ namespace Hk::Player
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
-		if (client != UINT_MAX)
+		if (client != UINT_MAX && !Client::IsInCharSelectMenu(client))
 		{
-			if (Client::IsInCharSelectMenu(client))
-				return cpp::fail(Error::CharacterNotSelected);
-
 			pub::Player::AdjustCash(client, iAmount);
 			return {};
 		}
 
 		if (!player.index())
 		{
-			return cpp::fail(Error::InvalidClientId);
+			return cpp::fail(client == UINT_MAX ? Error::InvalidClientId : Error::CharacterNotSelected);
 		}
 
 		const auto& character = std::get<std::wstring>(player);
@@ -144,27 +141,15 @@ namespace Hk::Player
 			IniWrite(scCharFile, "Player", "money", " " + std::to_string(iRet + iAmount));
 		}
 
-		if (client != UINT_MAX)
-		{ // money fix in case player logs in with this account
-			bool bFound = false;
-			std::wstring characterLower = ToLower(character);
-			for (auto& money : ClientInfo[client].lstMoneyFix)
-			{
-				if (money.character == characterLower)
-				{
-					money.uAmount += iAmount;
-					bFound = true;
-					break;
-				}
-			}
-
-			if (!bFound)
-			{
-				MONEY_FIX mf;
-				mf.character = characterLower;
-				mf.uAmount = iAmount;
-				ClientInfo[client].lstMoneyFix.push_back(mf);
-			}
+		// The server reads the save files of an account only when it logs in. If it is online, the cash is added once the player selects this character.
+		if (const auto accountClient = Client::GetClientIdFromAccount(acc.value()); accountClient.has_value())
+		{
+			auto& moneyFixes = ClientInfo[accountClient.value()].lstMoneyFix;
+			const MONEY_FIX moneyFix {ToLower(character), static_cast<uint>(iAmount)};
+			if (const auto existing = std::ranges::find(moneyFixes, moneyFix); existing != moneyFixes.end())
+				existing->uAmount += moneyFix.uAmount;
+			else
+				moneyFixes.push_back(moneyFix);
 		}
 
 		return {};

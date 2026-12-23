@@ -158,7 +158,11 @@ namespace Hk::Client
 		if (!IsValidClientID(client))
 			return cpp::fail(Error::InvalidClientId);
 
-		return reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
+		const auto* name = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
+		if (!name)
+			return cpp::fail(Error::CharacterNotSelected);
+
+		return name;
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
