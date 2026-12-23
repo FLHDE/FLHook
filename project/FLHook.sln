@@ -36,7 +36,7 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Cargo Drop", "..\plugins\ca
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Crash Catcher", "..\plugins\crash_catcher\Crash Catcher.vcxproj", "{141F7653-54FB-45ED-9E4A-7B9309CD9313}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Cash Manager", "..\plugins\cash_manager\Cash Manager.vcxproj", "{DFA28F29-9A64-45E7-8CF5-F9D3DB556BC2}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Bank", "..\plugins\bank\Bank.vcxproj", "{DFA28F29-9A64-45E7-8CF5-F9D3DB556BC2}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "IP Ban", "..\plugins\ip_ban\IP Ban.vcxproj", "{16253ADD-D317-4C44-98C4-CE451814A3E9}"
 EndProject
