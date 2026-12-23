@@ -1,4 +1,4 @@
-﻿#include "Global.hpp"
+﻿#include "Hooks/Engine/Engine.hpp"
 
 /**************************************************************************************************************
 Send "Death: ..." chat-message
@@ -143,44 +143,47 @@ static void AnnounceDeath(ClientId client, DamageList dmg)
 		ProcessEvent(L"kill victim=" + victimName + L" type=" + eventType);
 }
 
-void __stdcall ShipDestroyed(DamageList* dmgList, DWORD* ecx, uint kill)
+namespace IEngineHook
 {
-	CallPluginsBefore(HookedCall::IEngine__ShipDestroyed, dmgList, ecx, kill);
 
-	TRY_HOOK
+	void __stdcall ShipDestroyed(DamageList* dmgList, DWORD* ecx, uint kill)
 	{
-		if (kill == 1)
+		CallPluginsBefore(HookedCall::IEngine__ShipDestroyed, dmgList, ecx, kill);
+
+		TRY_HOOK
 		{
-			auto* cship = reinterpret_cast<CShip*>(ecx[4]);
-			ClientId client = cship->GetOwnerPlayer();
+			if (kill == 1)
+			{
+				auto* cship = reinterpret_cast<CShip*>(ecx[4]);
+				ClientId client = cship->GetOwnerPlayer();
 
-			if (client)
-			{ // a player was killed
-				DamageList dmg;
-				try
-				{
-					dmg = *dmgList;
-				}
-				catch (...)
-				{
-					return;
+				if (client)
+				{ // a player was killed
+					DamageList dmg;
+					try
+					{
+						dmg = *dmgList;
+					}
+					catch (...)
+					{
+						return;
+					}
+
+					AnnounceDeath(client, dmg);
 				}
 
-				AnnounceDeath(client, dmg);
+				ClientInfo[client].shipOld = ClientInfo[client].ship;
+				ClientInfo[client].ship = 0;
 			}
-
-			ClientInfo[client].shipOld = ClientInfo[client].ship;
-			ClientInfo[client].ship = 0;
 		}
+		CATCH_HOOK({})
 	}
-	CATCH_HOOK({})
-}
 
-FARPROC g_OldShipDestroyed;
+	FARPROC g_OldShipDestroyed;
 
-__declspec(naked) void Naked__ShipDestroyed()
-{
-	__asm {
+	__declspec(naked) void Naked__ShipDestroyed()
+	{
+		__asm {
         mov eax, [esp+0Ch] ; +4
         mov edx, [esp+4]
         push ecx
@@ -191,20 +194,22 @@ __declspec(naked) void Naked__ShipDestroyed()
         pop ecx
         mov eax, [g_OldShipDestroyed]
         jmp eax
+		}
 	}
-}
 
-/**************************************************************************************************************
-Called when base was destroyed
-**************************************************************************************************************/
+	/**************************************************************************************************************
+	Called when base was destroyed
+	**************************************************************************************************************/
 
-void BaseDestroyed(uint objectId, ClientId clientBy)
-{
-	CallPluginsBefore(HookedCall::IEngine__BaseDestroyed, objectId, clientBy);
+	void BaseDestroyed(uint objectId, ClientId clientBy)
+	{
+		CallPluginsBefore(HookedCall::IEngine__BaseDestroyed, objectId, clientBy);
 
-	uint baseId = 0;
-	pub::SpaceObj::GetDockingTarget(objectId, baseId);
-	const std::wstring baseName = baseId ? Hk::Client::GetBaseNickByID(baseId).value_or(L"") : L"";
-	const auto* killer = ToWCharSafe(Players.GetActiveCharacterName(clientBy));
-	ProcessEvent(std::format(L"basedestroy basename={} basehash={} solarhash={} by={}", baseName, objectId, baseId, killer));
-}
+		uint baseId = 0;
+		pub::SpaceObj::GetDockingTarget(objectId, baseId);
+		const std::wstring baseName = baseId ? Hk::Client::GetBaseNickByID(baseId).value_or(L"") : L"";
+		const auto* killer = ToWCharSafe(Players.GetActiveCharacterName(clientBy));
+		ProcessEvent(std::format(L"basedestroy basename={} basehash={} solarhash={} by={}", baseName, objectId, baseId, killer));
+	}
+
+} // namespace IEngineHook

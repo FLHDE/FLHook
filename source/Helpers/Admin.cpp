@@ -1,4 +1,4 @@
-#include "Global.hpp"
+#include "Hooks/PatchList.hpp"
 
 namespace Hk::Admin
 {
@@ -203,27 +203,21 @@ some_error:
 
 	cpp::result<void, Error> ChangeNPCSpawn(bool bDisable)
 	{
-		if (CoreGlobals::c()->disableNpcs == bDisable)
+		static PatchList patches;
+
+		bool& isDisabled = CoreGlobals::i()->disableNpcs;
+		if (isDisabled == bDisable)
 			return {};
 
-		char szJump[1];
-		char szCmp[1];
 		if (bDisable)
 		{
-			szJump[0] = '\xEB';
-			szCmp[0] = '\xFF';
+			patches.Write(CONTENT_ADDR(0x5987B), {0xEB});
+			patches.Write(CONTENT_ADDR(0x59CD3), {0xFF});
 		}
 		else
-		{
-			szJump[0] = '\x75';
-			szCmp[0] = '\xF9';
-		}
+			patches.Undo();
 
-		void* pAddress = CONTENT_ADDR(ADDR_DISABLENPCSPAWNS1);
-		WriteProcMem(pAddress, &szJump, 1);
-		pAddress = CONTENT_ADDR(ADDR_DISABLENPCSPAWNS2);
-		WriteProcMem(pAddress, &szCmp, 1);
-		CoreGlobals::i()->disableNpcs = bDisable;
+		isDisabled = bDisable;
 		return {};
 	}
 

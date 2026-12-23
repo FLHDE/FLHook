@@ -1,10 +1,12 @@
-﻿#include "Global.hpp"
+﻿#include "Hooks/Engine/Engine.hpp"
+
+_RCSendChatMsg RCSendChatMsg;
 
 /**************************************************************************************************************
 called when chat-text is being sent to a player, we reformat it(/set chatfont)
 **************************************************************************************************************/
 
-void __stdcall SendChat(ClientId client, ClientId clientTo, uint size, void* rdl)
+void __stdcall IEngineHook::SendChat(ClientId client, ClientId clientTo, uint size, void* rdl)
 {
 	CallPluginsBefore(HookedCall::IChat__SendChat, client, clientTo, size, rdl);
 

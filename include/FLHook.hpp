@@ -116,7 +116,6 @@ extern DLL HMODULE hModRemoteClient;
 extern DLL HMODULE hModDPNet;
 extern DLL HMODULE hModDaLib;
 extern DLL HMODULE hModContent;
-extern DLL FARPROC fpOldUpdate;
 
 // A base class/struct used for denoting that a class can be scanned.
 // Reflectable values are numbers, bool, enums, std::string, std::wstring, Reflectable, and std::vector and std::map of these.
@@ -672,7 +671,6 @@ extern DLL CDPServer* cdpSrv;
 extern DLL _GetShipInspect GetShipInspect;
 extern DLL char* g_FLServerDataPtr;
 extern DLL CDPClientProxy** clientProxyArray;
-extern DLL void* pClient;
 extern DLL _RCSendChatMsg RCSendChatMsg;
 extern DLL _CRCAntiCheat CRCAntiCheat;
 extern DLL IClientImpl* FakeClient;

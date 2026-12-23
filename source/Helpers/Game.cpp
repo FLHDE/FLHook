@@ -34,7 +34,7 @@ void FindGame()
 	hModContent = FindModule("content");
 
 	char* connections = nullptr;
-	ReadProcMem(ModuleAddress(hModRemoteClient, 0x43D74), &connections, sizeof(connections));
+	ReadProcMem(RC_ADDR(0x43D74), &connections, sizeof(connections));
 	clientProxyArray = reinterpret_cast<CDPClientProxy**>(connections + 0x10);
 	ReadProcMem(DALIB_ADDR(0xA284), &cdpSrv, sizeof(cdpSrv));
 	ReadProcMem(FLSERVER_ADDR(0x277EC), &g_FLServerDataPtr, sizeof(g_FLServerDataPtr));

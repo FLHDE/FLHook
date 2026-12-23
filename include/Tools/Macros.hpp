@@ -18,6 +18,8 @@
 #define DALIB_ADDR(a) ModuleAddress(hModDaLib, a)
 #define FLSERVER_ADDR(a) ModuleAddress(hProcFL, a)
 #define CONTENT_ADDR(a) ModuleAddress(hModContent, a)
+#define COMMON_ADDR(a) ModuleAddress(hModCommon, a)
+#define RC_ADDR(a) ModuleAddress(hModRemoteClient, a)
 
 #ifndef DISABLE_EXTENDED_EXCEPTION_LOGGING
 	#pragma warning(disable : 4091)

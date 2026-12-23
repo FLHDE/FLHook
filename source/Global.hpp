@@ -8,10 +8,16 @@ void FLHookShutdown();
 void LoadSettings();
 void ProcessPendingCommands();
 
-void PatchClientImpl();
-void InitHookExports();
-void UnloadHookExports();
-void HookRehashed();
+// Hooks/Install.cpp
+void InstallHooksWhenLoaded();
+void InstallHooksBeforeStartup();
+//! For what needs Content.dll, which is loaded when the server starts
+void InstallHooksBeforeFirstUpdate();
+void RemoveHooks();
+
+// Diagnostics/Exceptions.cpp
+LONG WINAPI WriteDumpOfCrash(EXCEPTION_POINTERS* exception);
+LPTOP_LEVEL_EXCEPTION_FILTER WINAPI KeepExceptionFilter(LPTOP_LEVEL_EXCEPTION_FILTER filter);
 
 // Features/ClientInfo.cpp
 void ClearClientInfo(ClientId client);
@@ -69,9 +75,10 @@ namespace Hk
 	namespace Ini
 	{
 		// Ini processing functions
-		void CharacterInit();
-		void CharacterShutdown();
 		void CharacterClearClientInfo(ClientId client);
+		std::string GetAccountDir(ClientId client);
+		//! The [flhook] section for the character file
+		std::string GetSavedLines(ClientId client);
 		void CharacterSelect(CHARACTER_ID const charId, ClientId client);
 	} // namespace Ini
 
@@ -93,27 +100,12 @@ namespace Hk
 	} // namespace Client
 } // namespace Hk
 
-// Death
-void Naked__ShipDestroyed();
-
-// Dmg
-void Naked__GuidedHit();
-void Naked__AddDamageEntry();
-void Naked__NonGunWeaponHitsBase();
-void Naked__DamageHit();
-void Naked__DamageHit2();
-void Naked__DisconnectPacketSent();
-
 // Timers
 void TimerTempBanCheck();
 void TimerCheckKick();
 void TimerNPCAndF1Check();
 DWORD WINAPI ThreadResolver(LPVOID);
 void TimerCheckResolveResults();
-
-void BaseDestroyed(uint objectId, ClientId clientBy);
-
-extern HookEntry IServerImplEntries[73];
 
 // DataBaseMarket
 bool LoadBaseMarket();
@@ -123,22 +115,9 @@ extern std::list<RESOLVE_IP> g_lstResolveIPs;
 extern std::list<RESOLVE_IP> g_lstResolveIPsResult;
 extern HANDLE hThreadResolver;
 
-#define ADDR_UPDATE 0x1BAB4
-#define ADDR_STARTUP 0x1BABC
-#define ADDR_SHUTDOWN 0x1BAB8
-#define ADDR_ANTIdIEMSG 0x39124
-#define ADDR_DISCFENCR 0x6E10D
-#define ADDR_DISCFENCR2 0x6BFA6
-#define ADDR_DISABLENPCSPAWNS1 0x5987B  // 06EF987B
-#define ADDR_DISABLENPCSPAWNS2 0x59CD3  // 06EF9CD3
 #define ADDR_RC_DISCONNECT 0x93E0       // 06B393E0
 #define ADDR_DALIB_DISC_SUPPRESS 0x49C6 // 065C49C6
 #define ADDR_SRV_GETCOMMODITIES 0x32EC2 // 06D12EC2
-#define ADDR_SRV_MAXGROUPSIZE 0x3A068   // 06D1A068
-#define ADDR_SRV_MAXGROUPSIZE2 0x3A46E  // 06D1A46E
-#define ADDR_SRV_PLAYERDBMAXPLAYERSPATCH 0x64BC3
-#define ADDR_SRV_PLAYERDBMAXPLAYERS 0xB0264
-#define ADDR_SRV_REPARRAYFREE 0x7F3F0
 #define ADDR_COMMON_VFTABLE_SCANNER 0x139920
 #define ADDR_COMMON_VFTABLE_LIGHT 0x13994C
 #define ADDR_COMMON_VFTABLE_TRACTOR 0x139978
@@ -300,16 +279,3 @@ bool CallPluginsOther(HookedCall target, HookStep step, Args&&... args)
 }
 
 using ExportPluginInfoT = void (*)(PluginInfo*);
-
-class DebugTools
-{
-	static std::map<std::string, uint> hashMap;
-
-	static uint CreateIdDetour(const char* str);
-
-  public:
-	static void Init();
-};
-
-void DetourSendComm();
-void UnDetourSendComm();

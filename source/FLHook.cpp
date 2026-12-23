@@ -2,9 +2,6 @@
 #include "Admin/AdminSocket.hpp"
 #include "Admin/CConsole.h"
 
-#include "Hooks/Interface.hpp"
-#include "Hooks/Engine/MemoryManager.hpp"
-
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 HMODULE hMe = nullptr;
@@ -30,8 +27,6 @@ bool Init();
 DllMain
 **************************************************************************************************************/
 
-FARPROC fpOldUpdate;
-
 BOOL WINAPI DllMain(HINSTANCE /*hinstDLL*/, DWORD /*fdwReason*/, LPVOID /*lpvReserved*/)
 {
 	if (bExecuted)
@@ -42,24 +37,10 @@ BOOL WINAPI DllMain(HINSTANCE /*hinstDLL*/, DWORD /*fdwReason*/, LPVOID /*lpvRes
 
 	if (std::wstring wscFileName = ToLower(stows(szFile)); wscFileName.find(L"flserver.exe") != -1)
 	{ 
-		// We need to init our memory hooks before anything is loaded!
-		MemoryManager::i()->AddHooks();
-
 		bExecuted = true;
 
-		// redirect IServerImpl::Update
-		const HMODULE server = GetModuleHandle(nullptr);
-		const auto fpLoop = &IServerImplHook::Update;
-		ReadProcMem(ModuleAddress(server, ADDR_UPDATE), &fpOldUpdate, 4);
-		WriteProcMem(ModuleAddress(server, ADDR_UPDATE), &fpLoop, 4);
-
-		// install startup hook
-		const auto fpStartup = &IServerImplHook::Startup;
-		WriteProcMem(ModuleAddress(server, ADDR_STARTUP), &fpStartup, 4);
-
-		// install shutdown hook
-		const auto fpShutdown = &IServerImplHook::Shutdown;
-		WriteProcMem(ModuleAddress(server, ADDR_SHUTDOWN), &fpShutdown, 4);
+		hProcFL = GetModuleHandle(nullptr);
+		InstallHooksWhenLoaded();
 
 		// create log dirs
 		CreateDirectoryA("./logs/", nullptr);
@@ -67,26 +48,6 @@ BOOL WINAPI DllMain(HINSTANCE /*hinstDLL*/, DWORD /*fdwReason*/, LPVOID /*lpvRes
 	}
 	return TRUE;
 }
-
-/**************************************************************************************************************
-Replace FLServer's exception handler with our own.
-**************************************************************************************************************/
-#ifndef DISABLE_EXTENDED_EXCEPTION_LOGGING
-BYTE oldSetUnhandledExceptionFilter[5];
-
-LONG WINAPI FLHookTopLevelFilter(struct _EXCEPTION_POINTERS* pExceptionInfo)
-{
-	AddLog(LogType::Normal, LogLevel::Critical, "!!TOP LEVEL EXCEPTION!!");
-	SEHException ex(0, pExceptionInfo);
-	WriteMiniDump(&ex);
-	return EXCEPTION_EXECUTE_HANDLER; // EXCEPTION_CONTINUE_SEARCH;
-}
-
-LPTOP_LEVEL_EXCEPTION_FILTER WINAPI Cb_SetUnhandledExceptionFilter(LPTOP_LEVEL_EXCEPTION_FILTER /*lpTopLevelExceptionFilter*/)
-{
-	return nullptr;
-}
-#endif
 
 /**************************************************************************************************************
 thread that reads console input
@@ -126,7 +87,6 @@ init
 void FLHookInit_Pre()
 {
 	InitializeCriticalSection(&cs);
-	hProcFL = GetModuleHandle(nullptr);
 
 	// Get direct pointers to malloc and free for st6 to prevent debug heap
 	// issues
@@ -178,12 +138,8 @@ void FLHookInit_Pre()
 			                 "to the FLHook directory. FLHook will continue without them.");
 		}
 
-		// Setup needed debug tools
-		DebugTools::Init();
-
-		// get module handles
-		if (!(hModServer = GetModuleHandle("server")))
-			throw std::runtime_error("server.dll not loaded");
+		hModServer = GetModuleHandle("server");
+		InstallHooksBeforeStartup();
 
 		hConsoleThread = CreateThread(nullptr, 0, ReadConsoleEvents, nullptr, 0, nullptr);
 		PluginManager::i();
@@ -218,32 +174,7 @@ void FLHookInit_Pre()
 
 		dataManager->LoadLights();
 
-		Hk::Ini::CharacterInit();
 		Hk::Personalities::LoadPersonalities();
-
-		PatchClientImpl();
-
-#ifndef DISABLE_EXTENDED_EXCEPTION_LOGGING
-		// Install our own exception handler to automatically log minidumps.
-		::SetUnhandledExceptionFilter(FLHookTopLevelFilter);
-
-		// Hook the kernel SetUnhandledExceptionFilter function to prevent
-		// newer versions of the crt disabling our filter function if a buffer
-		// overrun is detected.
-		HMODULE ernel32 = LoadLibrary("kernel32.dll");
-		if (ernel32)
-		{
-			void* dwOrgEntry = GetProcAddress(ernel32, "SetUnhandledExceptionFilter");
-			if (dwOrgEntry)
-			{
-				ReadProcMem(dwOrgEntry, oldSetUnhandledExceptionFilter, 5);
-
-				BYTE patch[] = {0xE9};
-				WriteProcMem(dwOrgEntry, patch, 1);
-				PatchCallAddr(dwOrgEntry, 0, Cb_SetUnhandledExceptionFilter);
-			}
-		}
-#endif
 
 		CallPluginsAfter(HookedCall::FLHook__LoadSettings);
 	}
@@ -278,7 +209,7 @@ void FLHookInit()
 		InitializeCriticalSection(&csIPResolve);
 		hThreadResolver = CreateThread(nullptr, 0, ThreadResolver, nullptr, 0, nullptr);
 
-		InitHookExports();
+		InstallHooksBeforeFirstUpdate();
 
 		char szDataPath[MAX_PATH];
 		GetUserDataPath(szDataPath);
@@ -332,25 +263,8 @@ void FLHookShutdown()
 {
 	TerminateThread(hThreadResolver, 0);
 
-	// unload update hook
-	WriteProcMem(FLSERVER_ADDR(ADDR_UPDATE), &fpOldUpdate, 4);
-
-	// unload hooks
-	UnloadHookExports();
-	MemoryManager::RemoveHooks();
-
-#ifndef DISABLE_EXTENDED_EXCEPTION_LOGGING
-	// If extended exception logging is in use, restore patched functions
-	HMODULE ernel32 = GetModuleHandle("kernel32.dll");
-	if (ernel32)
-	{
-		void* dwOrgEntry = GetProcAddress(ernel32, "SetUnhandledExceptionFilter");
-		if (dwOrgEntry)
-			WriteProcMem(dwOrgEntry, oldSetUnhandledExceptionFilter, 5);
-	}
-	// And restore the default exception filter.
-	SetUnhandledExceptionFilter(nullptr);
-#endif
+	RemoveHooks();
+	PluginManager::i()->unloadAll();
 
 	AddLog(LogType::Normal, LogLevel::Err, "-------------------");
 

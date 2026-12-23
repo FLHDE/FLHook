@@ -111,15 +111,16 @@ add_library(FLHook SHARED
 	source/Helpers/Time.cpp
 	source/Helpers/Tools.cpp
 	source/Hooks/Client/ClientInterface.cpp
+	source/Hooks/Engine/CharacterFile.cpp
 	source/Hooks/Engine/Damage.cpp
 	source/Hooks/Engine/Death.cpp
 	source/Hooks/Engine/Disconnect.cpp
 	source/Hooks/Engine/Engine.cpp
-	source/Hooks/Engine/MemoryManager.cpp
 	source/Hooks/Engine/SaveFolder.cpp
 	source/Hooks/Engine/SendChat.cpp
 	source/Hooks/Engine/SendComm.cpp
 	source/Hooks/Install.cpp
+	source/Hooks/PatchList.cpp
 	source/Hooks/Server/Character.cpp
 	source/Hooks/Server/Chat.cpp
 	source/Hooks/Server/Connection.cpp

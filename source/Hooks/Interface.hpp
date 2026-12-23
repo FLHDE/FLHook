@@ -72,6 +72,13 @@ void LogCall(const char* function, const char* names, const Args&... args)
 
 namespace IServerImplHook
 {
+	struct ServerFunction
+	{
+		FARPROC function;
+		long offset; // in the table of functions of the object Server
+	};
+	extern const std::vector<ServerFunction> functions;
+
 	// Server.cpp
 	bool __stdcall Startup(SStartupInfo const& si);
 	int __stdcall Update();

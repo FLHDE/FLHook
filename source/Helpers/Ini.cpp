@@ -19,112 +19,20 @@ namespace Hk::Ini
 		return dirname;
 	}
 
+	std::string GetSavedLines(ClientId client)
+	{
+		std::string text = "\n[flhook]\n";
+		for (const auto& [key, value] : clients[client].lines)
+			text += wstos(std::format(L"{} = {}\n", key, value));
+		return text;
+	}
+
 	std::string GetCharfilename(const std::wstring& charname)
 	{
 		static const auto GetFLName = reinterpret_cast<_GetFLName>(SRV_ADDR(0x66370));
 		char filename[1024];
 		GetFLName(filename, charname.c_str());
 		return filename;
-	}
-
-	static PlayerData* CurrPlayer;
-	static void* Cb_UpdateFileOriginal;
-	int __stdcall Cb_UpdateFile(char* filename, const wchar_t* savetime, int b)
-	{
-		// Call the original save charfile function
-		int retv = 0;
-		if (!CurrPlayer || !filename || !Cb_UpdateFileOriginal)
-			return 0;
-
-		__asm {
-			pushad
-			mov ecx, [CurrPlayer]
-			push b
-			push savetime
-			push filename
-			mov eax, Cb_UpdateFileOriginal
-			call eax
-			mov retv, eax
-			popad
-		}
-
-		// Readd the flhook section.
-		// This runs inside a native FLServer callback, so nothing may escape here.
-		if (retv)
-		{
-			try
-			{
-				ClientId client = CurrPlayer->iOnlineId;
-				if (!Hk::Client::IsValidClientID(client))
-					return retv;
-
-				const std::string path = CoreGlobals::c()->accPath + GetAccountDir(client) + "\\" + filename;
-
-				const bool encryptFiles = !FLHookConfig::c()->general.disableCharfileEncryption;
-
-				const auto writeFlhookSection = [client](std::string& str)
-				{
-					str += "\n[flhook]\n";
-					for (const auto& [key, value] : clients[client].lines)
-					{
-						str += wstos(std::format(L"{} = {}\n", key, value));
-					}
-				};
-
-				std::fstream saveFile;
-				std::string data;
-				if (encryptFiles)
-				{
-					saveFile.open(path, std::ios::ate | std::ios::in | std::ios::out | std::ios::binary);
-					if (!saveFile.is_open())
-						return retv;
-
-					// Copy old version that we plan to rewrite.
-					// tellg() returns pos_type(-1) if the stream failed. Casting
-					// that to a size_t yields SIZE_MAX, which makes the
-					// std::string below throw std::length_error("string too long").
-					const std::streampos endPos = saveFile.tellg();
-					if (endPos == std::streampos(-1))
-						return retv;
-
-					const size_t size = static_cast<size_t>(endPos);
-					std::string buffer(size, ' ');
-					saveFile.seekg(0);
-					saveFile.read(buffer.data(), size);
-
-					// Reset the file pointer so we can start overwriting
-					saveFile.seekg(0);
-					buffer = FlcDecode(buffer);
-					writeFlhookSection(buffer);
-					data = FlcEncode(buffer);
-				}
-				else
-				{
-					saveFile.open(path, std::ios::app | std::ios::binary);
-					if (!saveFile.is_open())
-						return retv;
-
-					writeFlhookSection(data);
-				}
-
-				saveFile.write(data.data(), data.size());
-				saveFile.close();
-			}
-			catch (...)
-			{
-				return retv;
-			}
-		}
-
-		return retv;
-	}
-
-	__declspec(naked) void Cb_UpdateFileNaked()
-	{
-		__asm {
-        mov CurrPlayer, ecx
-        jmp Cb_UpdateFile
-		}
 	}
 
 	void CharacterClearClientInfo(ClientId client) { clients.erase(client); }
@@ -152,34 +60,6 @@ namespace Hk::Ini
 			}
 			ini.close();
 		}
-	}
-
-	static bool patched = false;
-	void CharacterInit()
-	{
-		clients.clear();
-		if (patched)
-			return;
-
-		Cb_UpdateFileOriginal = PatchCallAddr(hModServer, 0x6c547, Cb_UpdateFileNaked);
-		PatchCallAddr(hModServer, 0x6c9cd, Cb_UpdateFileNaked);
-
-		patched = true;
-	}
-
-	void CharacterShutdown()
-	{
-		if (!patched)
-			return;
-
-		BYTE patch[] = {0xE8, 0x84, 0x07, 0x00, 0x00};
-		WriteProcMem(SRV_ADDR(0x6c547), patch, 5);
-
-		BYTE patch2[] = {0xE8, 0xFE, 0x2, 0x00, 0x00};
-		WriteProcMem(SRV_ADDR(0x6c9cd), patch2, 5);
-
-		Cb_UpdateFileOriginal = nullptr;
-		patched = false;
 	}
 
 	cpp::result<void, Error> WriteToPlayerFile(const std::variant<uint, std::wstring>& player, const std::wstring& wscKey, const std::wstring& wscValue)

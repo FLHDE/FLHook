@@ -3,21 +3,9 @@
 
 namespace IServerImplHook
 {
-	// The maximum number of players we can support is MaxClientId
-	// Add one to the maximum number to allow renames
-	const int g_MaxPlayers = MaxClientId + 1;
-
 	static void Startup__Inner()
 	{
 		FLHookInit_Pre();
-
-		// Startup the server with this number of players.
-		char* address = (reinterpret_cast<char*>(hModServer) + ADDR_SRV_PLAYERDBMAXPLAYERSPATCH);
-		char nop[] = {'\x90'};
-		char movECX[] = {'\xB9'};
-		WriteProcMem(address, movECX, sizeof(movECX));
-		WriteProcMem(address + 1, &g_MaxPlayers, sizeof(g_MaxPlayers));
-		WriteProcMem(address + 5, nop, sizeof(nop));
 
 		StartupCache::Init();
 	}
@@ -26,8 +14,7 @@ namespace IServerImplHook
 	{
 		// Patch to set maximum number of players to connect. This is normally
 		// less than MaxClientId
-		char* address = (reinterpret_cast<char*>(hModServer) + ADDR_SRV_PLAYERDBMAXPLAYERS);
-		WriteProcMem(address, reinterpret_cast<const void*>(&si.iMaxPlayers), sizeof(g_MaxPlayers));
+		WriteProcMem(SRV_ADDR(0xB0264), &si.iMaxPlayers, sizeof(si.iMaxPlayers));
 
 		// read base market data from ini
 		LoadBaseMarket();

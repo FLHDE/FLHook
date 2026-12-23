@@ -1,7 +1,5 @@
 #include "Hooks/Interface.hpp"
 
-_RCSendChatMsg RCSendChatMsg;
-
 namespace Hk::Message
 {
 	cpp::result<void, Error> Msg(const std::variant<uint, std::wstring>& player, const std::wstring& message)

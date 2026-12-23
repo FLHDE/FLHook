@@ -1,7 +1,10 @@
-#include "Global.hpp"
+#include "Hooks/PatchList.hpp"
 
 namespace StartupCache
 {
+	// What is only changed while the server starts
+	static PatchList patches;
+
 	// The number of characters loaded.
 	static int chars_loaded = 0;
 
@@ -99,19 +102,11 @@ namespace StartupCache
 	// Call from Startup
 	void Init()
 	{
-		// Disable the admin and banned file checks.
-		{
-			const BYTE patch[] = {
-				0x5f, 0x5e, 0x5d, 0x5b, 0x81, 0xC4, 0x08, 0x11, 0x00, 0x00, 0xC2, 0x04, 0x00
-			}; // pop regs, restore esp, ret 4
-			WriteProcMem(SRV_ADDR(0x76b3e), patch, 13);
-		}
+		// Skip the search for the files that mark admins and banned accounts: pop the registers, restore esp, ret 4
+		patches.Write(SRV_ADDR(0x76B3E), {0x5F, 0x5E, 0x5D, 0x5B, 0x81, 0xC4, 0x08, 0x11, 0x00, 0x00, 0xC2, 0x04, 0x00});
 
-		// Hook the read character name and replace it with the caching version
-		PatchCallAddr(hModServer, 0x717be, Cb_ReadCharacterName);
-
-		// Keep a reference to the old read character name function.
-		ReadCharName = reinterpret_cast<_ReadCharacterName>(SRV_ADDR(0x72fe0));
+		// Read the names of characters from the cache
+		patches.ReplaceCall(SRV_ADDR(0x717BE), Cb_ReadCharacterName, &ReadCharName);
 
 		// Calculate our base path
 		char szDataPath[MAX_PATH];
@@ -127,17 +122,6 @@ namespace StartupCache
 	void Done()
 	{
 		SaveCache();
-
-		// Restore admin and banned file checks
-		{
-			BYTE patch[] = { 0x8b, 0x35, 0xc0, 0x4b, 0xd6, 0x06, 0x6a, 0x00, 0x68, 0xB0, 0xB8, 0xD6, 0x06 };
-			WriteProcMem(SRV_ADDR(0x76b3e), patch, 13);
-		}
-
-		// Unhook the read character name function.
-		{
-			BYTE patch[] = { 0xe8, 0x1d, 0x18, 0x00, 0x00 };
-			WriteProcMem(SRV_ADDR(0x717be), patch, 5);
-		}
+		patches.Undo();
 	}
 } // namespace StartupCache

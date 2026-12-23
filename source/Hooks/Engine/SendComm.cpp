@@ -1,11 +1,9 @@
-#include <Global.hpp>
-#include <Tools/Detour.hpp>
-#include <Tools/Typedefs.hpp>
+#include "Hooks/Engine/Engine.hpp"
 
-using SendCommType = int(__cdecl*)(uint, uint, uint, const Costume*, uint, uint*, int, uint, float, bool);
-const std::unique_ptr<FunctionDetour<SendCommType>> func = std::make_unique<FunctionDetour<SendCommType>>(pub::SpaceObj::SendComm);
+FunctionDetour<decltype(&pub::SpaceObj::SendComm)> IEngineHook::sendCommDetour(pub::SpaceObj::SendComm);
 
-int SendComm(uint fromShipId, uint toShipId, uint voiceId, const Costume* costume, uint infocardId, uint* a5, int a6, uint infocardId2, float a8, bool a9)
+int IEngineHook::SendComm(
+    uint fromShipId, uint toShipId, uint voiceId, const Costume* costume, uint infocardId, uint* a5, int a6, uint infocardId2, float a8, bool a9)
 {
 	if (auto* ship = static_cast<CShip*>(CObject::Find(toShipId, CObject::Class::CSHIP_OBJECT)); ship)
 	{
@@ -57,18 +55,8 @@ int SendComm(uint fromShipId, uint toShipId, uint voiceId, const Costume* costum
 		ship->Release();
 	}
 
-	func->UnDetour();
-	const int res = func->GetOriginalFunc()(fromShipId, toShipId, voiceId, costume, infocardId, a5, a6, infocardId2, a8, a9);
-	func->Detour(SendComm);
+	sendCommDetour.UnDetour();
+	const int res = sendCommDetour.GetOriginalFunc()(fromShipId, toShipId, voiceId, costume, infocardId, a5, a6, infocardId2, a8, a9);
+	sendCommDetour.Detour(SendComm);
 	return res;
-}
-
-void DetourSendComm()
-{
-	func->Detour(SendComm);
-}
-
-void UnDetourSendComm()
-{
-	func->UnDetour();
 }

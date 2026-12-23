@@ -167,4 +167,17 @@ void AddExceptionInfoLog()
 	AddExceptionInfoLog(&ex);
 }
 
+LONG WINAPI WriteDumpOfCrash(EXCEPTION_POINTERS* exception)
+{
+	AddLog(LogType::Normal, LogLevel::Critical, "!!TOP LEVEL EXCEPTION!!");
+	SEHException ex(0, exception);
+	WriteMiniDump(&ex);
+	return EXCEPTION_EXECUTE_HANDLER;
+}
+
+LPTOP_LEVEL_EXCEPTION_FILTER WINAPI KeepExceptionFilter(LPTOP_LEVEL_EXCEPTION_FILTER /*filter*/)
+{
+	return nullptr;
+}
+
 #endif
