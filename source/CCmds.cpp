@@ -1014,6 +1014,11 @@ std::wstring CCmds::ArgCharname(uint iArg)
 {
 	std::wstring wscArg = GetParam(wscCurCmdString, ' ', iArg);
 
+	const auto getTargetedPlayer = [this]() -> std::wstring {
+		const auto target = Hk::Player::GetTargetClientID(this->GetAdminName());
+		return target.has_value() ? L"id " + std::to_wstring(target.value()) : L"";
+	};
+
 	if (iArg == 1)
 	{
 		if (bId)
@@ -1023,15 +1028,7 @@ std::wstring CCmds::ArgCharname(uint iArg)
 		else if (bSelf)
 			return this->GetAdminName();
 		else if (bTarget)
-		{
-			uint target = Hk::Player::GetTarget(this->GetAdminName()).value();
-			if (!target)
-				return L"";
-			auto targetId = Hk::Client::GetClientIdByShip(target);
-			if (!targetId.has_error())
-				return L"";
-			return L"id " + std::to_wstring(targetId.value());
-		}
+			return getTargetedPlayer();
 	}
 
 	{
@@ -1040,15 +1037,7 @@ std::wstring CCmds::ArgCharname(uint iArg)
 		else if (wscArg.find(L">i") == 0)
 			return L"id " + wscArg.substr(2);
 		else if (wscArg == L">t")
-		{
-			uint target = Hk::Player::GetTarget(this->GetAdminName()).value();
-			if (!target)
-				return L"";
-			auto targetId = Hk::Client::GetClientIdByShip(target);
-			if (!targetId.has_error())
-				return L"";
-			return L"id " + std::to_wstring(targetId.value());
-		}
+			return getTargetedPlayer();
 		else
 			return wscArg;
 	}
