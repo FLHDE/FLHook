@@ -1374,18 +1374,8 @@ namespace Hk::Player
 		if (&equip != &Players[client].equipDescList.equip)
 			Players[client].equipDescList.equip = equip;
 
-		// Calculate packet size. First two bytes reserved for items count.
-		uint itemBufSize = 2;
-		for (const auto& item : equip)
-		{
-			itemBufSize += sizeof(SetEquipmentItem) + strlen(item.szHardPoint.value) + 1;
-		}
-
-		FLPACKET* packet = FLPACKET::Create(itemBufSize, FLPACKET::FLPACKET_SERVER_SETEQUIPMENT);
-		auto pSetEquipment = reinterpret_cast<FlPacketSetEquipment*>(packet->content);
-
-		// Add items to packet as array of variable size.
-		uint index = 0;
+		// The items have different sizes, because the name of the hardpoint follows each of them.
+		std::vector<byte> items;
 		for (const auto& item : equip)
 		{
 			SetEquipmentItem setEquipItem;
@@ -1396,24 +1386,19 @@ namespace Hk::Player
 			setEquipItem.bMounted = item.bMounted;
 			setEquipItem.bMission = item.bMission;
 
-			if (uint len = strlen(item.szHardPoint.value); len && item.szHardPoint.value != "BAY")
-			{
-				setEquipItem.szHardPointLen = static_cast<ushort>(len + 1); // add 1 for the null - char* is a null-terminated string in C++
-			}
-			else
-			{
-				setEquipItem.szHardPointLen = 0;
-			}
-			pSetEquipment->count++;
+			// Items in the cargo hold have no hardpoint. The length of a name includes the null at its end.
+			const auto* hardPoint = reinterpret_cast<const byte*>(item.szHardPoint.value);
+			setEquipItem.szHardPointLen = item.is_internal() ? 0 : static_cast<ushort>(strlen(item.szHardPoint.value) + 1);
 
-			const byte* buf = (byte*)&setEquipItem;
-			for (int i = 0; i < sizeof(SetEquipmentItem); i++)
-				pSetEquipment->items[index++] = buf[i];
-
-			const byte* szHardPoint = (byte*)item.szHardPoint.value;
-			for (int i = 0; i < setEquipItem.szHardPointLen; i++)
-				pSetEquipment->items[index++] = szHardPoint[i];
+			const auto* data = reinterpret_cast<const byte*>(&setEquipItem);
+			items.insert(items.end(), data, data + sizeof(setEquipItem));
+			items.insert(items.end(), hardPoint, hardPoint + setEquipItem.szHardPointLen);
 		}
+
+		FLPACKET* packet = FLPACKET::Create(sizeof(FlPacketSetEquipment::count) + items.size(), FLPACKET::FLPACKET_SERVER_SETEQUIPMENT);
+		auto* setEquipment = reinterpret_cast<FlPacketSetEquipment*>(packet->content);
+		setEquipment->count = static_cast<ushort>(equip.size());
+		std::ranges::copy(items, setEquipment->items);
 
 		if (packet->SendTo(client))
 		{
