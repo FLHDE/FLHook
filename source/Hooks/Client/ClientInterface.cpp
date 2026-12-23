@@ -1,5 +1,9 @@
 #include "Hooks/Interface.hpp"
 
+IClientImpl* FakeClient;
+IClientImpl* HookClient;
+char* OldClient;
+
 // Calls a function of the client interface. FLHook has replaced the table of functions of that object, so the original table is put back during the call.
 template<typename F>
 auto CallClient(const F& call)

@@ -7,19 +7,9 @@
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-HANDLE hProcFL = nullptr;
-HMODULE hModServer = nullptr;
-HMODULE hModCommon = nullptr;
-HMODULE hModRemoteClient = nullptr;
 HMODULE hMe = nullptr;
-HMODULE hModDPNet = nullptr;
-HMODULE hModDaLib = nullptr;
-HMODULE hModContent = nullptr;
 HANDLE hConsoleThread;
-
 HANDLE hConsoleIn;
-HANDLE hConsoleOut;
-HANDLE hConsoleErr;
 
 std::list<std::wstring> consoleCommands;
 
@@ -31,8 +21,6 @@ CConsole AdminConsole;
 
 st6_malloc_t st6_malloc;
 st6_free_t st6_free;
-
-bool flhookReady;
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -163,8 +151,6 @@ void FLHookInit_Pre()
 
 	SetConsoleCtrlHandler(ConsoleHandler, TRUE);
 	hConsoleIn = GetStdHandle(STD_INPUT_HANDLE);
-	hConsoleOut = GetStdHandle(STD_OUTPUT_HANDLE);
-	hConsoleErr = GetStdHandle(STD_ERROR_HANDLE);
 
 	// change version number here:
 	// https://patorjk.com/software/taag/#p=display&f=Big&t=FLHook%204.0
@@ -282,33 +268,32 @@ void FLHookInit_Pre()
 	}
 }
 
-bool FLHookInit()
+void FLHookInit()
 {
-	bool bInitHookExports = false;
-
 	try
 	{
-		// get module handles
-		if (!(hModServer = GetModuleHandle("server")))
-			throw std::runtime_error("server.dll not loaded");
-		if (!(hModRemoteClient = GetModuleHandle("remoteclient")))
-			throw std::runtime_error("remoteclient.dll not loaded");
-		if (!(hModCommon = GetModuleHandle("common")))
-			throw std::runtime_error("common.dll not loaded");
-		if (!(hModDPNet = GetModuleHandle("dpnet")))
-			throw std::runtime_error("dpnet.dll not loaded");
-		if (!(hModDaLib = GetModuleHandle("dalib")))
-			throw std::runtime_error("dalib.dll not loaded");
-		if (!(hModContent = GetModuleHandle("content")))
-			throw std::runtime_error("content.dll not loaded");
-		if (!(hMe = GetModuleHandle("FLHook")))
-			throw std::runtime_error("FLHook.dll not loaded");
+		FindGame();
+		hMe = GetModuleHandle("FLHook");
 
-		// init hooks
-		if (!InitHookExports())
-			throw std::runtime_error("InitHookExports failed");
+		InitializeCriticalSection(&csIPResolve);
+		hThreadResolver = CreateThread(nullptr, 0, ThreadResolver, nullptr, 0, nullptr);
 
-		bInitHookExports = true;
+		InitHookExports();
+
+		char szDataPath[MAX_PATH];
+		GetUserDataPath(szDataPath);
+		CoreGlobals::i()->accPath = std::string(szDataPath) + "\\Accts\\MultiPlayer\\";
+
+		// Load DLLs for strings
+		Hk::Message::LoadStringDLLs();
+
+		for (uint client = 0; client < ClientInfo.size(); client++)
+		{
+			ClientInfo[client].iConnects = 0; // only set to 0 on start
+			ClearClientInfo(client);
+		}
+
+		// If the admin socket is unavailable, everything else can still be used.
 		if (FLHookConfig::c()->socket.activated)
 			AdminSocket::Open();
 	}
@@ -316,12 +301,7 @@ bool FLHookInit()
 	{
 		AdminSocket::CloseListeners();
 		Console::ConErr(error.what());
-
-		// If only the admin socket is unavailable, everything else can still be used.
-		return bInitHookExports;
 	}
-
-	return true;
 }
 
 /**************************************************************************************************************

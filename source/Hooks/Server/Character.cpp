@@ -80,7 +80,7 @@ namespace IServerImplHook
 
 			if (g_CharBefore.compare(charName) != 0)
 			{
-				LoadUserCharSettings(client);
+				CallPluginsAfter(HookedCall::FLHook__LoadCharacterSettings, client);
 
 				if (FLHookConfig::i()->userCommands.userCmdHelp)
 					PrintUserCmdText(client,

@@ -78,6 +78,7 @@ add_library(FLHook SHARED
 	source/Diagnostics/HashLog.cpp
 	source/Diagnostics/Logging.cpp
 	source/Features/AdminCommands.cpp
+	source/Features/ClientInfo.cpp
 	source/Features/Commands.cpp
 	source/Features/Mail.cpp
 	source/Features/OfflineChanges.cpp
@@ -92,6 +93,7 @@ add_library(FLHook SHARED
 	source/Helpers/Error.cpp
 	source/Helpers/Flcodec.cpp
 	source/Helpers/FLPacket.cpp
+	source/Helpers/Game.cpp
 	source/Helpers/Ini.cpp
 	source/Helpers/Math.cpp
 	source/Helpers/Message.cpp

@@ -2,20 +2,25 @@
 
 #include <FLHook.hpp>
 
-bool FLHookInit();
+void FLHookInit();
 void FLHookInit_Pre();
 void FLHookShutdown();
 void LoadSettings();
 void ProcessPendingCommands();
 
 void PatchClientImpl();
-bool InitHookExports();
+void InitHookExports();
 void UnloadHookExports();
 void HookRehashed();
-void LoadUserCharSettings(ClientId client);
 
+// Features/ClientInfo.cpp
 void ClearClientInfo(ClientId client);
+//! Loads what the player has set with commands like /set and /ignore.
 void LoadUserSettings(ClientId client);
+
+// Helpers/Game.cpp
+//! Finds the DLLs and objects of the game. Throws an exception if a DLL is missing, some are only there when the server runs.
+void FindGame();
 
 // Commands
 using CommandTables = std::vector<const std::vector<Command>*>;
@@ -124,26 +129,16 @@ extern HANDLE hThreadResolver;
 #define ADDR_ANTIdIEMSG 0x39124
 #define ADDR_DISCFENCR 0x6E10D
 #define ADDR_DISCFENCR2 0x6BFA6
-#define ADDR_CRCANTICHEAT 0x6FAF0
-#define ADDR_RCSENDCHAT 0x7F30
-#define ADDR_CPLIST 0x43D74
-#define ADDR_CDPSERVER 0xA284           // 065CA284
-#define ADDR_CREATECHAR 0x6B790         // 06D4B790
-#define ADDR_FLNEW 0x80012              // 06D60012
-#define ADDR_SERVERFLSERVER 0x1BC90     // 0041BC90
 #define ADDR_DISABLENPCSPAWNS1 0x5987B  // 06EF987B
 #define ADDR_DISABLENPCSPAWNS2 0x59CD3  // 06EF9CD3
-#define ADDR_DATAPTR 0x277EC            // 004277EC
 #define ADDR_RC_DISCONNECT 0x93E0       // 06B393E0
 #define ADDR_DALIB_DISC_SUPPRESS 0x49C6 // 065C49C6
 #define ADDR_SRV_GETCOMMODITIES 0x32EC2 // 06D12EC2
 #define ADDR_SRV_MAXGROUPSIZE 0x3A068   // 06D1A068
 #define ADDR_SRV_MAXGROUPSIZE2 0x3A46E  // 06D1A46E
-#define ADDR_SRV_GETINSPECT 0x206C0     // 06D006C0
 #define ADDR_SRV_PLAYERDBMAXPLAYERSPATCH 0x64BC3
 #define ADDR_SRV_PLAYERDBMAXPLAYERS 0xB0264
 #define ADDR_SRV_REPARRAYFREE 0x7F3F0
-#define ADDR_COMMON_VFTABLE_POWER 0x1398F4
 #define ADDR_COMMON_VFTABLE_SCANNER 0x139920
 #define ADDR_COMMON_VFTABLE_LIGHT 0x13994C
 #define ADDR_COMMON_VFTABLE_TRACTOR 0x139978

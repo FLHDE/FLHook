@@ -1,9 +1,5 @@
 #include "Hooks/Interface.hpp"
 
-bool g_bMsg;
-bool g_bMsgU;
-bool g_bMsgS;
-
 _RCSendChatMsg RCSendChatMsg;
 
 namespace Hk::Message

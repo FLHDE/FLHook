@@ -147,124 +147,14 @@ bool RestorePatch(PatchInfo& pi)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-CDPClientProxy** clientProxyArray;
-CDPServer* cdpSrv;
-IClientImpl* FakeClient;
-IClientImpl* HookClient;
-char* OldClient;
-_CRCAntiCheat CRCAntiCheat;
-char* g_FLServerDataPtr;
-_GetShipInspect GetShipInspect;
-std::array<CLIENT_INFO, MaxClientId + 1> ClientInfo;
 char szRepFreeFixOld[5];
-
-/**************************************************************************************************************
-clear the clientinfo
-**************************************************************************************************************/
-
-void ClearClientInfo(ClientId client)
-{
-	auto* info = &ClientInfo[client];
-
-	info->dieMsg = DIEMSG_ALL;
-	info->ship = 0;
-	info->shipOld = 0;
-	info->tmSpawnTime = 0;
-	info->lstMoneyFix.clear();
-	info->iTradePartner = 0;
-	info->iBaseEnterTime = 0;
-	info->iCharMenuEnterTime = 0;
-	info->bCruiseActivated = false;
-	info->tmKickTime = 0;
-	info->iLastExitedBaseId = 0;
-	info->bDisconnected = false;
-	info->bCharSelected = false;
-	info->tmF1Time = 0;
-	info->tmF1TimeDisconnect = 0;
-
-	DamageList dmg;
-	info->dmgLast = dmg;
-	info->dieMsgSize = CS_DEFAULT;
-	info->chatSize = CS_DEFAULT;
-	info->chatStyle = CST_DEFAULT;
-
-	info->lstIgnore.clear();
-	info->wscHostname = L"";
-	info->bEngineKilled = false;
-	info->bThrusterActivated = false;
-	info->bTradelane = false;
-	info->iGroupId = 0;
-
-	info->bSpawnProtected = false;
-
-	// Reset the dmg list if this client was the inflictor
-	for (auto& i : ClientInfo)
-	{
-		if (i.dmgLast.inflictorPlayerId == client)
-			i.dmgLast = dmg;
-	}
-
-	Hk::Ini::CharacterClearClientInfo(client);
-
-	CallPluginsAfter(HookedCall::FLHook__ClearClientInfo, client);
-}
-
-/**************************************************************************************************************
-load settings from flhookhuser.ini
-**************************************************************************************************************/
-
-void LoadUserSettings(ClientId client)
-{
-	auto* info = &ClientInfo[client];
-
-	CAccount const* acc = Players.FindAccountFromClientID(client);
-	std::wstring dir = Hk::Client::GetAccountDirName(acc);
-	std::string scUserFile = CoreGlobals::c()->accPath + wstos(dir) + "\\flhookuser.ini";
-
-	// read diemsg settings
-	info->dieMsg = (DIEMSGTYPE)IniGetI(scUserFile, "settings", "DieMsg", DIEMSG_ALL);
-	info->dieMsgSize = (CHATSIZE)IniGetI(scUserFile, "settings", "DieMsgSize", CS_DEFAULT);
-
-	// read chatstyle settings
-	info->chatSize = (CHATSIZE)IniGetI(scUserFile, "settings", "ChatSize", CS_DEFAULT);
-	info->chatStyle = (CHATSTYLE)IniGetI(scUserFile, "settings", "ChatStyle", CST_DEFAULT);
-
-	// read ignorelist
-	info->lstIgnore.clear();
-	for (int i = 1;; i++)
-	{
-		std::wstring wscIgnore = IniGetWS(scUserFile, "IgnoreList", std::to_string(i), L"");
-		if (wscIgnore.empty())
-			break;
-
-		IGNORE_INFO ii;
-		ii.character = GetParam(wscIgnore, ' ', 0);
-		ii.wscFlags = GetParam(wscIgnore, ' ', 1);
-		info->lstIgnore.push_back(ii);
-	}
-}
-
-/**************************************************************************************************************
-load settings from flhookhuser.ini (specific to character)
-**************************************************************************************************************/
-
-void LoadUserCharSettings(ClientId client)
-{
-	CallPluginsAfter(HookedCall::FLHook__LoadCharacterSettings, client);
-}
 
 /**************************************************************************************************************
 install the callback hooks
 **************************************************************************************************************/
 
-bool InitHookExports()
+void InitHookExports()
 {
-	// init critial sections
-	InitializeCriticalSection(&csIPResolve);
-	hThreadResolver = CreateThread(nullptr, 0, ThreadResolver, nullptr, 0, nullptr);
-
-	GetShipInspect = reinterpret_cast<_GetShipInspect>(SRV_ADDR(ADDR_SRV_GETINSPECT));
-
 	// install IServerImpl callbacks in remoteclient.dll
 	auto* pServer = reinterpret_cast<char*>(&Server);
 	memcpy(&pServer, pServer, 4);
@@ -313,41 +203,8 @@ bool InitHookExports()
 
 	IEngineHook::g_OldLoadReputationFromCharacterFile = reinterpret_cast<FARPROC>(SRV_ADDR(0x78B40));
 
-	// crc anti-cheat
-	CRCAntiCheat = reinterpret_cast<_CRCAntiCheat>(SRV_ADDR(ADDR_CRCANTICHEAT));
-
-	// get CDPServer
-	pAddress = DALIB_ADDR(ADDR_CDPSERVER);
-	ReadProcMem(pAddress, &cdpSrv, 4);
-
-	// read g_FLServerDataPtr(used for serverload calc)
-	pAddress = FLSERVER_ADDR(ADDR_DATAPTR);
-	ReadProcMem(pAddress, &g_FLServerDataPtr, 4);
-
 	// some setting relate hooks
 	HookRehashed();
-
-	// get client proxy array, used to retrieve player pings/ips
-	pAddress = ModuleAddress(hModRemoteClient, ADDR_CPLIST);
-	char* szTemp = nullptr;
-	ReadProcMem(pAddress, &szTemp, 4);
-	szTemp += 0x10;
-	memcpy(&clientProxyArray, &szTemp, 4);
-
-	// init variables
-	char szDataPath[MAX_PATH];
-	GetUserDataPath(szDataPath);
-	CoreGlobals::i()->accPath = std::string(szDataPath) + "\\Accts\\MultiPlayer\\";
-
-	// Load DLLs for strings
-	Hk::Message::LoadStringDLLs();
-
-	// clear ClientInfo
-	for (uint i = 0; i < ClientInfo.size(); i++)
-	{
-		ClientInfo[i].iConnects = 0; // only set to 0 on start
-		ClearClientInfo(i);
-	}
 
 	// Fix Refire bug
 	std::array<byte, 22> refireBytes = {0x75, 0x0B, 0xC7, 0x84, 0x8C, 0x9C, 00, 00, 00, 00, 00, 00, 00, 0x41, 0x83, 0xC2, 0x04, 0x39, 0xC1, 0x7C, 0xE9, 0xEB };
@@ -356,8 +213,6 @@ bool InitHookExports()
 	// Enable undocking announcer regardless of distance
 	std::array<byte, 1> undockAnnouncerBytes = {0xEB};
 	WriteProcMem(SRV_ADDR(0x173da), undockAnnouncerBytes.data(), 1);
-
-	return true;
 }
 
 void PatchClientImpl()
