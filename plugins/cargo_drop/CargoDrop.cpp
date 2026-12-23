@@ -55,6 +55,7 @@ namespace Plugins::CargoDrop
 			global->noLootItemsIds.push_back(CreateID(noLootItem.c_str()));
 		}
 
+		global->cargoDropContainerId = CreateID(config.cargoDropContainer.c_str());
 		global->config = std::make_unique<Config>(config);
 	}
 
