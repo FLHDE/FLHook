@@ -749,7 +749,7 @@ namespace Plugins::Rename
 		std::wstring dir = Hk::Client::GetAccountDirName(acc.value());
 
 		// Get the account path.
-		std::string path = CoreGlobals::c()->accPath + "\\*.fl";
+		std::string path = CoreGlobals::c()->accPath + wstos(dir) + "\\*.fl";
 
 		// Open the directory iterator.
 		WIN32_FIND_DATA FindFileData;
