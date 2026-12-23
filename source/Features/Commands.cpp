@@ -262,7 +262,18 @@ std::wstring RunCommand(const Command& command, const std::wstring& arguments, u
 	else if (input.words.size() > command.maximum)
 		input.Reject(L"That is too much.");
 	else
-		command.run(input);
+	{
+		try
+		{
+			command.run(input);
+		}
+		catch (const cpp::bad_result_access<Error>& missing)
+		{
+			// The command needs something that is not there, for example the ship of a player who is on a base
+			AddLog(LogType::Normal, LogLevel::Info, std::format("{}: {}", wstos(command.names.front()), wstos(Hk::Err::ErrGetText(missing.error()))));
+			return Hk::Err::ErrGetText(missing.error());
+		}
+	}
 
 	return input.mistake.empty() ? L"" : std::format(L"{} Usage: {}", input.mistake, command.Syntax());
 }

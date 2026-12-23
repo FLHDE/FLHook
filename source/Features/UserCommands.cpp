@@ -696,6 +696,7 @@ bool UserCmd_Process(ClientId client, const std::wstring& text)
 	catch (std::exception const& ex)
 	{
 		AddLog(LogType::UserLogCmds, LogLevel::Err, std::format("exception {}", ex.what()));
+		PrintUserCmdText(client, L"Error: This command did not work. Please tell an admin.");
 	}
 
 	return true;

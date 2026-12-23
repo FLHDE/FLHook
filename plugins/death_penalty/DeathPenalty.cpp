@@ -253,7 +253,7 @@ namespace Plugins::DeathPenalty
 		// If there is no death penalty, no point in having death penalty commands
 		if (std::abs(global->config->DeathPenaltyFraction) < 0.0001f)
 		{
-			Console::ConWarn("DP Plugin active, but no/too low death penalty fraction is set.");
+			PrintUserCmdText(client, L"There is no death penalty on this server.");
 			return;
 		}
 
