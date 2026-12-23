@@ -462,6 +462,10 @@ namespace Plugins::ConData
 		}
 		else if (command == L"kick")
 		{
+			// The default behaviour tells the admin that they do not have permission.
+			if (!(classptr->rights & RIGHT_KICKBAN))
+				return false;
+
 			// Find by charname. If this fails, fall through to default behaviour.
 			const auto acc = Hk::Client::GetAccountByCharName(classptr->ArgCharname(1));
 			if (acc.has_error())
