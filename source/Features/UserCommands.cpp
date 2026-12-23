@@ -684,6 +684,30 @@ void UserCmdGiveCash(ClientId& client, const std::wstring& param)
 		return;
 	}
 
+	if (Hk::Client::IsInCharSelectMenu(targetPlayer.value()))
+	{
+		PrintUserCmdText(client, Hk::Err::ErrGetText(Error::CharacterNotSelected));
+		return;
+	}
+
+	if (ClientInfo[client].iTradePartner || ClientInfo[targetPlayer.value()].iTradePartner)
+	{
+		PrintUserCmdText(client, L"Err: You cannot give cash while one of you is trading.");
+		return;
+	}
+
+	// When the server saves a docked player, it runs the same checks. If they fail, it kicks the player without saving, so a sender
+	// who isn't checked before would get the cash back that the target has already received.
+	for (const uint player : {static_cast<uint>(client), targetPlayer.value()})
+	{
+		if (Hk::Player::AntiCheat(player).has_error())
+		{
+			PrintUserCmdText(client, L"Err: Transfer failed.");
+			AddCheaterLog(player, std::format("Failed the check before a transfer of {} credits", cash));
+			return;
+		}
+	}
+
 	const auto removal = Hk::Player::RemoveCash(client, cash);
 
 	if (removal.has_error())
