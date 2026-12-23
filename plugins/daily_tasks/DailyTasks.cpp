@@ -213,7 +213,7 @@ namespace Plugins::DailyTasks
 	 * @brief Generates random rewards for users who complete daily tasks, based on parameters set in daily_tasks.json.
 	 */
 
-	void GenerateReward(ClientId& client, float holdSize = 0.f)
+	void GenerateReward(ClientId client, float holdSize)
 	{
 		auto creditReward = Hk::Math::RandomInt(global->config->minCreditsReward, global->config->maxCreditsReward);
 		auto itemReward = RandomIdKey(global->itemRewardPool);
@@ -242,69 +242,68 @@ namespace Plugins::DailyTasks
 		        Hk::Message::GetWStringFromIdS(Archetype::GetEquipment(itemReward)->iIdsName)));
 	}
 
+	static float GetRemainingHoldSize(ClientId client)
+	{
+		float remainingHoldSize = 0;
+		pub::Player::GetRemainingHoldSize(client, remainingHoldSize);
+		return remainingHoldSize;
+	}
+
+	static void CompleteTask(ClientId client, Task& task, float remainingHoldSize)
+	{
+		task.isCompleted = true;
+		SaveTaskStatusToJson(Hk::Client::GetAccountByClientID(client));
+		PrintUserCmdText(client, std::format(L"You have completed {}", stows(task.taskDescription)));
+		Hk::Client::PlaySoundEffect(client, CreateID("ui_gain_level"));
+		GenerateReward(client, remainingHoldSize);
+	}
+
+	/// The faction is 0 if a player was killed.
+	static void CountKill(ClientId killer, TaskType taskType, uint npcFaction)
+	{
+		for (auto& task : global->accountTasks[Hk::Client::GetAccountByClientID(killer)].tasks)
+		{
+			if (task.isCompleted || task.taskType != taskType || task.npcFactionTarget != npcFaction)
+				continue;
+
+			task.quantityCompleted++;
+			if (task.quantityCompleted >= task.quantity)
+				CompleteTask(killer, task, GetRemainingHoldSize(killer));
+		}
+	}
+
 	/** @ingroup DailyTasks
 	 * @brief Hook on ShipDestroyed to see if a task needs to be updated.
 	 */
-
-	void ShipDestroyed([[maybe_unused]] DamageList** damage, const DWORD** ecx, const uint& kill)
+	void ShipDestroyed(DamageList** damage, const DWORD** ecx, const uint& kill)
 	{
-		if (kill == 1)
-		{
-			const CShip* ship = Hk::Player::CShipFromShipDestroyed(ecx);
-			if (ClientId client = ship->GetOwnerPlayer())
-			{
-				const DamageList* dmg = *damage;
-				const auto killerId = Hk::Client::GetClientIdByShip(
-				    dmg->get_cause() == DamageCause::Unknown ? ClientInfo[client].dmgLast.get_inflictor_id() : dmg->get_inflictor_id());
-				const auto victimId = Hk::Client::GetClientIdByShip(ship->get_id());
-				for (auto& task : global->accountTasks[Hk::Client::GetAccountByClientID(killerId.value())].tasks)
-				{
-					if (task.taskType == TaskType::KillPlayer && !task.isCompleted && victimId.has_value())
-					{
-						task.quantityCompleted++;
-					}
-					if (task.quantityCompleted == task.quantity && task.taskType == TaskType::KillPlayer && !task.isCompleted)
-					{
-						auto remainingHoldSize = 0.f;
-						pub::Player::GetRemainingHoldSize(killerId.value(), remainingHoldSize);
-						task.isCompleted = true;
-						SaveTaskStatusToJson(Hk::Client::GetAccountByClientID(killerId.value()));
-						PrintUserCmdText(killerId.value(), std::format(L"You have completed {}", stows(task.taskDescription)));
-						Hk::Client::PlaySoundEffect(killerId.value(), CreateID("ui_gain_level"));
-						GenerateReward(killerId.value(), remainingHoldSize);
-					}
-				}
-			}
-			else
-			{
-				const DamageList* dmg = *damage;
-				const auto killerId = Hk::Client::GetClientIdByShip(
-				    dmg->get_cause() == DamageCause::Unknown ? ClientInfo[client].dmgLast.get_inflictor_id() : dmg->get_inflictor_id());
-				int reputation = 0;
-				pub::SpaceObj::GetRep(ship->get_id(), reputation);
-				uint affiliation = 0;
-				pub::Reputation::GetAffiliation(reputation, affiliation);
+		if (kill != 1)
+			return;
 
-				for (auto& task : global->accountTasks[Hk::Client::GetAccountByClientID(killerId.value())].tasks)
-				{
-					if (task.taskType == TaskType::KillNpc && !task.isCompleted && task.npcFactionTarget == affiliation)
-					{
-						task.quantityCompleted++;
-					}
-					if (task.quantityCompleted == task.quantity && task.taskType == TaskType::KillNpc && !task.isCompleted &&
-					    task.npcFactionTarget == affiliation)
-					{
-						auto remainingHoldSize = 0.f;
-						pub::Player::GetRemainingHoldSize(killerId.value(), remainingHoldSize);
-						task.isCompleted = true;
-						SaveTaskStatusToJson(Hk::Client::GetAccountByClientID(killerId.value()));
-						PrintUserCmdText(killerId.value(), std::format(L"You have completed {}", stows(task.taskDescription)));
-						Hk::Client::PlaySoundEffect(killerId.value(), CreateID("ui_gain_level"));
-						GenerateReward(killerId.value(), remainingHoldSize);
-					}
-				}
-			}
+		const CShip* ship = Hk::Player::CShipFromShipDestroyed(ecx);
+		const ClientId victim = ship->GetOwnerPlayer();
+
+		// The last damage is only known for players
+		const DamageList* dmg = *damage;
+		const bool useLastDamage = victim && dmg->get_cause() == DamageCause::Unknown;
+		const ShipId killerShip = useLastDamage ? ClientInfo[victim].dmgLast.get_inflictor_id() : dmg->get_inflictor_id();
+
+		// Ships are also destroyed by NPCs, by the sun or by their own mines
+		const ClientId killer = killerShip ? Hk::Client::GetClientIdByShip(killerShip).value_or(0) : 0;
+		if (!killer || killer == victim)
+			return;
+
+		if (victim)
+		{
+			CountKill(killer, TaskType::KillPlayer, 0);
+			return;
 		}
+
+		int reputation = 0;
+		pub::SpaceObj::GetRep(ship->get_id(), reputation);
+		uint affiliation = 0;
+		pub::Reputation::GetAffiliation(reputation, affiliation);
+		CountKill(killer, TaskType::KillNpc, affiliation);
 	}
 
 	/** @ingroup DailyTasks
@@ -314,8 +313,7 @@ namespace Plugins::DailyTasks
 	{
 		auto base = Hk::Player::GetCurrentBase(client);
 		auto account = Hk::Client::GetAccountByClientID(client);
-		auto remainingHoldSize = 0.f;
-		pub::Player::GetRemainingHoldSize(client, remainingHoldSize);
+		const float remainingHoldSize = GetRemainingHoldSize(client);
 		for (auto& task : global->accountTasks[account].tasks)
 		{
 			if (task.isCompleted)
@@ -327,13 +325,7 @@ namespace Plugins::DailyTasks
 			{
 				task.quantityCompleted += gsi.iCount;
 				if (task.quantityCompleted >= task.quantity)
-				{
-					task.isCompleted = true;
-					SaveTaskStatusToJson(account);
-					PrintUserCmdText(client, std::format(L"You have completed {}", stows(task.taskDescription)));
-					Hk::Client::PlaySoundEffect(client, CreateID("ui_gain_level"));
-					GenerateReward(client, remainingHoldSize);
-				}
+					CompleteTask(client, task, remainingHoldSize);
 			}
 			else if (task.taskType == TaskType::GetItem && task.itemTarget == gsi.iArchId)
 			{
@@ -349,8 +341,7 @@ namespace Plugins::DailyTasks
 	{
 		auto base = Hk::Player::GetCurrentBase(client);
 		auto account = Hk::Client::GetAccountByClientID(client);
-		auto remainingHoldSize = 0.f;
-		pub::Player::GetRemainingHoldSize(client, remainingHoldSize);
+		const float remainingHoldSize = GetRemainingHoldSize(client);
 		for (auto& task : global->accountTasks[account].tasks)
 		{
 			if (task.isCompleted)
@@ -362,14 +353,7 @@ namespace Plugins::DailyTasks
 			{
 				task.quantityCompleted += gbi.iCount;
 				if (task.quantityCompleted >= task.quantity)
-				{
-					task.isCompleted = true;
-					SaveTaskStatusToJson(account);
-					PrintUserCmdText(client, std::format(L"You have completed {}", stows(task.taskDescription)));
-					Hk::Client::PlaySoundEffect(client, CreateID("ui_gain_level"));
-					auto purchasedCargoAmount = static_cast<float>(gbi.iCount);
-					GenerateReward(client, remainingHoldSize - purchasedCargoAmount);
-				}
+					CompleteTask(client, task, remainingHoldSize - static_cast<float>(gbi.iCount));
 			}
 			else if (task.taskType == TaskType::SellItem && task.baseTarget == base.value() && task.itemTarget == gbi.iGoodId)
 			{
