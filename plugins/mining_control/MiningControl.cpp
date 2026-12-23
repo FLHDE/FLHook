@@ -11,7 +11,7 @@
  *
  * @paragraph adminCmds Admin Commands
  * All commands are prefixed with '.' unless explicitly specified.
- * - printminezones - Prints all the configured mining zones.
+ * - printminezones - Lists all zones of the game with something to mine in the console of the server.
  *
  * @paragraph configuration Configuration
  * @code
@@ -535,6 +535,19 @@ namespace Plugins::MiningControl
 		global->returnCode = ReturnCode::SkipAll;
 		global->Clients[client].PendingMineAsteroidEvents += 4;
 	}
+
+	/** @ingroup MiningControl
+	 * @brief Is called when an admin types ".printminezones".
+	 */
+	void AdminCmd_PrintMineZones(CCmds* cmds)
+	{
+		Hk::ZoneUtilities::PrintZones();
+		cmds->Print("OK, see the console of the server");
+	}
+
+	const std::vector adminCommands = {
+	    AdminCommand(RIGHT_SUPERADMIN, L"printminezones", L"", AdminCmd_PrintMineZones),
+	};
 } // namespace Plugins::MiningControl
 
 using namespace Plugins::MiningControl;
@@ -553,6 +566,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->shortName("mining_control");
 	pi->mayUnload(true);
 	pi->timers(&timers);
+	pi->adminCommands(&adminCommands);
 	pi->returnCode(&global->returnCode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);
 	pi->versionMinor(PluginMinorVersion::VERSION_00);
