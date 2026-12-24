@@ -123,7 +123,7 @@ namespace Plugins::DailyTasks
 			PrintUserCmdText(client,
 			    std::format(L"{} | Expires in {} hours | {}/{} remaining.",
 			        description,
-			        (GetDuration() - age) / 3600,
+			        (GetDuration() - age + 3599) / 3600, // rounded up
 			        task.quantity - task.quantityCompleted,
 			        task.quantity));
 		}
