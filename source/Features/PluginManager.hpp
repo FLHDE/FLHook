@@ -144,7 +144,7 @@ class PluginManager : public Singleton<PluginManager>
 	template<typename ReturnType, typename... Args>
 	ReturnType callPlugins(HookedCall target, HookStep step, bool& skipFunctionCall, Args&&... args) const
 	{
-		using PluginCallType = ReturnType(Args...);
+		using PluginCallType = ReturnType(Args & ...); // plugins get references to all arguments, also to temporary ones
 		constexpr bool ReturnTypeIsVoid = std::is_same_v<ReturnType, void>;
 		using NoVoidReturnType = std::conditional_t<ReturnTypeIsVoid, int, ReturnType>;
 
