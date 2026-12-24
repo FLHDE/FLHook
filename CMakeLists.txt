@@ -204,6 +204,7 @@ set(plugins
 	daily_tasks
 	death_penalty
 	depot
+	docking_rules
 	dynamic_missions
 	event_missions
 	ip_ban
