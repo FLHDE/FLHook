@@ -65,6 +65,9 @@ namespace Window
 		virtual std::optional<LRESULT> OnMessage(UINT /*message*/, WPARAM /*wParam*/, LPARAM /*lParam*/) { return std::nullopt; }
 	};
 
+	//! Passes a message on to the control that it is for.
+	void HandleMessage(Panel& main, MSG& message);
+
 	struct Column
 	{
 		const wchar_t* title = nullptr;

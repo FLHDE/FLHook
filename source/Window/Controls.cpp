@@ -200,6 +200,16 @@ namespace Window
 		notifyHandlers_[control] = std::move(handler);
 	}
 
+	void HandleMessage(Panel& main, MSG& message)
+	{
+		if (message.message == WM_KEYDOWN && main.OnKey(message.hwnd, message.wParam))
+			return;
+		if (IsDialogMessageW(main.Handle(), &message)) // the Tab key goes to the next control
+			return;
+		TranslateMessage(&message);
+		DispatchMessageW(&message);
+	}
+
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	// List
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////

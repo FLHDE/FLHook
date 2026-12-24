@@ -137,6 +137,7 @@ void FLHookInit()
 
 		// Load DLLs for strings
 		Hk::Message::LoadStringDLLs();
+		Window::ReadGameLists();
 
 		for (uint client = 0; client < ClientInfo.size(); client++)
 		{

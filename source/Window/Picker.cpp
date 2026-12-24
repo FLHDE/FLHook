@@ -1,0 +1,127 @@
+#include "Window/Picker.hpp"
+#include "Window/Pages.hpp"
+
+namespace Window
+{
+	class Picker final : public Panel
+	{
+		GameList type_;
+		HWND search_ = nullptr;
+		List list_;
+		HWND choose_ = nullptr;
+		HWND cancel_ = nullptr;
+		bool isOpen_ = true;
+		std::optional<std::wstring> result_;
+
+		//! All words have to be in the nickname or in the name.
+		void ShowMatches()
+		{
+			std::vector<std::wstring> words;
+			std::wstringstream text(ToLower(GetText(search_)));
+			for (std::wstring word; text >> word;)
+				words.push_back(word);
+
+			std::vector<Row> rows;
+			for (const auto& item : GetSnapshot().GetList(type_))
+			{
+				const auto nickname = stows(item.nickname);
+				const auto all = ToLower(nickname + L" " + item.name);
+				if (std::ranges::all_of(words, [&all](const auto& word) { return all.find(word) != std::wstring::npos; }))
+					rows.push_back({nickname, {item.name, nickname}});
+			}
+			list_.SetRows(std::move(rows));
+		}
+
+		void Choose()
+		{
+			if (const auto* row = list_.GetSelected())
+			{
+				result_ = row->key;
+				isOpen_ = false;
+			}
+		}
+
+		void OnCreate() override
+		{
+			search_ = AddTextField();
+			OnCommand(search_, [this](UINT event) {
+				if (event == EN_CHANGE)
+					ShowMatches();
+			});
+			list_.Create(*this, {{L"Name", 280}, {L"Nickname", 280}});
+			list_.OnSelect([this] { EnableWindow(choose_, list_.GetSelected() != nullptr); });
+			list_.OnDoubleClick([this] { Choose(); });
+			choose_ = AddButton(L"Choose", [this] { Choose(); });
+			cancel_ = AddButton(L"Cancel", [this] { isOpen_ = false; });
+			EnableWindow(choose_, FALSE);
+			ShowMatches();
+		}
+
+		void OnSize(int width, int height) override
+		{
+			const int gap = Scale(GAP);
+			const int row = Scale(ROW);
+			const int button = Scale(100);
+			MoveWindow(search_, gap, gap, width - 2 * gap, row, TRUE);
+			MoveWindow(list_.Handle(), gap, row + 2 * gap, width - 2 * gap, height - 2 * row - 4 * gap, TRUE);
+			MoveWindow(choose_, width - 2 * (button + gap), height - row - gap, button, row, TRUE);
+			MoveWindow(cancel_, width - button - gap, height - row - gap, button, row, TRUE);
+		}
+
+		std::optional<LRESULT> OnMessage(UINT message, WPARAM /*wParam*/, LPARAM /*lParam*/) override
+		{
+			if (message == WM_SETFOCUS)
+				SetFocus(search_);
+			else if (message == WM_CLOSE)
+				isOpen_ = false;
+			else
+				return std::nullopt;
+			return 0;
+		}
+
+		bool OnKey(HWND /*control*/, WPARAM key) override
+		{
+			if (key == VK_RETURN)
+				Choose();
+			else if (key == VK_ESCAPE)
+				isOpen_ = false;
+			else
+				return false;
+			return true;
+		}
+
+	  public:
+		explicit Picker(GameList type) : type_(type) {}
+
+		//! Shows it until something was chosen. The main window goes on, but can't be used meanwhile.
+		std::optional<std::wstring> Run(HWND main)
+		{
+			Create(main, L"Search", WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_CLIPCHILDREN, WS_EX_CONTROLPARENT, {Scale(620), Scale(500)});
+			RECT area {};
+			GetWindowRect(main, &area);
+			SetWindowPos(Handle(), nullptr, area.left + Scale(100), area.top + Scale(80), 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW);
+			EnableWindow(main, FALSE);
+
+			MSG message {};
+			while (isOpen_ && Handle())
+			{
+				if (GetMessageW(&message, nullptr, 0, 0) <= 0)
+				{
+					PostQuitMessage(0); // the main window closes, so its loop has to end too
+					return std::nullopt;
+				}
+				HandleMessage(*this, message);
+			}
+
+			// The main window has to be usable before this one disappears, otherwise Windows activates that of another program
+			EnableWindow(main, TRUE);
+			DestroyWindow(Handle());
+			return result_;
+		}
+	};
+
+	std::optional<std::wstring> PickFromList(HWND parent, GameList list)
+	{
+		return Picker(list).Run(GetAncestor(parent, GA_ROOT));
+	}
+} // namespace Window

@@ -46,7 +46,7 @@ namespace Hk::Message
 
 	std::wstring GetWStringFromIdS(uint iIdS)
 	{
-		if (wchar_t wszBuf[1024]; LoadStringW(vDLLs[iIdS >> 16], iIdS & 0xFFFF, wszBuf, 1024))
+		if (wchar_t wszBuf[1024]; iIdS >> 16 < vDLLs.size() && LoadStringW(vDLLs[iIdS >> 16], iIdS & 0xFFFF, wszBuf, 1024))
 			return wszBuf;
 		return L"";
 	}

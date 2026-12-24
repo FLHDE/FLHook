@@ -12,10 +12,10 @@ namespace Window
 		return command == catalog->commands.end() ? nullptr : &*command;
 	}
 
-	const std::vector<NicknameView>& Snapshot::GetList(GameList /*list*/) const
+	const std::vector<GameListItem>& Snapshot::GetList(GameList list) const
 	{
-		static const std::vector<NicknameView> empty;
-		return empty;
+		static const std::vector<GameListItem> empty;
+		return gameLists ? gameLists->Get(list) : empty;
 	}
 
 	std::wstring Snapshot::GetName(GameList list, const std::wstring& nickname) const
@@ -95,6 +95,13 @@ namespace Window
 		return plugins;
 	}
 
+	static std::shared_ptr<const GameLists> gameLists;
+
+	void ReadGameLists()
+	{
+		gameLists = GameLists::Read();
+	}
+
 	std::shared_ptr<const Snapshot> TakeSnapshot()
 	{
 		// It is only taken again if plugins were loaded or unloaded since the last time
@@ -116,6 +123,7 @@ namespace Window
 		snapshot->uptimeInSeconds = Hk::Time::GetUptimeInSeconds();
 		snapshot->secondsUntilShutdown = ShutdownTimer::GetSecondsLeft();
 		snapshot->catalog = catalog;
+		snapshot->gameLists = gameLists;
 		snapshot->plugins = GetPlugins();
 		for (const auto& player : Hk::Admin::GetPlayers())
 		{

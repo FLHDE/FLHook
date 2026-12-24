@@ -1,0 +1,74 @@
+#include "Window/CommandForm.hpp"
+#include "Window/Pages.hpp"
+
+namespace Window
+{
+	class CommandsPage final : public Page
+	{
+		HWND searchLabel_ = nullptr;
+		HWND search_ = nullptr;
+		List list_;
+		CommandForm form_;
+
+		void ShowMatches()
+		{
+			const auto& catalog = GetSnapshot().catalog;
+			if (!catalog)
+				return;
+
+			const auto text = ToLower(Trim(GetText(search_)));
+			std::vector<Row> rows;
+			for (const auto& command : catalog->commands)
+			{
+				if (text.empty() || ToLower(command.name + L" " + command.description).find(text) != std::wstring::npos)
+					rows.push_back({command.name, {command.name, command.description, stows(command.owner)}});
+			}
+			list_.SetRows(std::move(rows));
+		}
+
+		void ShowForm()
+		{
+			const auto* row = list_.GetSelected();
+			const auto* command = row ? GetSnapshot().FindCommand(row->key) : nullptr;
+			if (command)
+				form_.Show(*command);
+			else
+				form_.Clear();
+		}
+
+		void OnCreate() override
+		{
+			searchLabel_ = AddLabel(L"Search");
+			search_ = AddTextField();
+			OnCommand(search_, [this](UINT event) {
+				if (event == EN_CHANGE)
+					ShowMatches();
+			});
+			list_.Create(*this, {{L"Command", 170}, {L"What it does", 700}, {L"From", 170}});
+			list_.OnSelect([this] { ShowForm(); });
+			form_.Create(Handle());
+			ShowWindow(form_.Handle(), SW_SHOW);
+		}
+
+		void OnSize(int width, int height) override
+		{
+			const int gap = Scale(GAP);
+			const int row = Scale(ROW);
+			const int label = Scale(50);
+			const int form = Scale(125);
+			MoveWindow(searchLabel_, 0, Scale(4), label, row, TRUE);
+			MoveWindow(search_, label, 0, Scale(300), row, TRUE);
+			MoveWindow(list_.Handle(), 0, row + gap, width, std::max(height - row - form - 2 * gap, 0), TRUE);
+			MoveWindow(form_.Handle(), 0, height - form, width, form, TRUE);
+		}
+
+	  public:
+		const wchar_t* GetTitle() const override { return L"Commands"; }
+		void Refresh() override { ShowMatches(); }
+	};
+
+	std::unique_ptr<Page> CreateCommandsPage()
+	{
+		return std::make_unique<CommandsPage>();
+	}
+} // namespace Window

@@ -1,5 +1,6 @@
 #pragma once
 #include "Global.hpp"
+#include "Data/GameLists.hpp"
 #include "Window/Window.hpp"
 
 namespace Window
@@ -39,12 +40,6 @@ namespace Window
 		bool needsConfirmation = false;
 	};
 
-	struct NicknameView
-	{
-		std::string nickname;
-		std::wstring name; // what players see, if it has a name
-	};
-
 	//! What only changes if plugins are loaded or unloaded
 	struct Catalog
 	{
@@ -63,10 +58,11 @@ namespace Window
 		std::vector<PlayerView> players;
 		std::vector<PluginView> plugins; // all in the folder, also those that are not loaded
 		std::shared_ptr<const Catalog> catalog;
+		std::shared_ptr<const GameLists> gameLists;
 
 		//! Returns nothing if there is no such command.
 		const CommandView* FindCommand(const std::wstring& name) const;
-		const std::vector<NicknameView>& GetList(GameList list) const;
+		const std::vector<GameListItem>& GetList(GameList list) const;
 		//! Returns the name with the nickname, or only the nickname if it has no name.
 		std::wstring GetName(GameList list, const std::wstring& nickname) const;
 	};

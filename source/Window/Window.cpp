@@ -150,6 +150,7 @@ namespace Window
 			pages_.push_back(CreatePlayersPage());
 			pages_.push_back(CreateChatPage());
 			pages_.push_back(CreatePluginsPage());
+			pages_.push_back(CreateCommandsPage());
 			pages_.push_back(CreateServerPage());
 			for (size_t i = 0; i < pages_.size(); i++)
 			{
@@ -302,14 +303,7 @@ namespace Window
 	{
 		MSG message {};
 		while (GetMessageW(&message, nullptr, 0, 0) > 0)
-		{
-			if (message.message == WM_KEYDOWN && main.OnKey(message.hwnd, message.wParam))
-				continue;
-			if (IsDialogMessageW(main.Handle(), &message)) // the Tab key goes to the next control
-				continue;
-			TranslateMessage(&message);
-			DispatchMessageW(&message);
-		}
+			HandleMessage(main, message);
 	}
 
 	static DWORD WINAPI Run(LPVOID opened)

@@ -30,6 +30,7 @@ namespace Window
 		FieldInfo info_;
 		HWND label_ = nullptr;
 		HWND control_ = nullptr;
+		HWND search_ = nullptr; // only for long lists
 
 		void FillList() const;
 

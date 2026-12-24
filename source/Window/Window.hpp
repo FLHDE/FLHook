@@ -28,6 +28,8 @@ namespace Window
 	//! Returns false if there can't be a window, for example because nobody is logged in.
 	bool Open();
 	void Close();
+	//! Reads the names of everything in the game that can be chosen in the window. Has to be called once, when the texts of the game are loaded.
+	void ReadGameLists();
 	//! Shows a line in the console of the window. Can be called from any thread.
 	void Print(COLORREF color, const std::wstring& text);
 	void ShowChat(ChatMessage message);

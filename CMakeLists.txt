@@ -73,6 +73,7 @@ add_library(FLHook SHARED
 	source/Admin/CCmds.cpp
 	source/Admin/CInGame.cpp
 	source/Data/Bases.cpp
+	source/Data/GameLists.cpp
 	source/Data/Lights.cpp
 	source/Data/PilotPersonalities.cpp
 	source/Data/Strings.cpp
@@ -144,8 +145,10 @@ add_library(FLHook SHARED
 	source/Settings.cpp
 	source/Window/ChatPage.cpp
 	source/Window/CommandForm.cpp
+	source/Window/CommandsPage.cpp
 	source/Window/Controls.cpp
 	source/Window/Field.cpp
+	source/Window/Picker.cpp
 	source/Window/PlayersPage.cpp
 	source/Window/PluginsPage.cpp
 	source/Window/ServerPage.cpp

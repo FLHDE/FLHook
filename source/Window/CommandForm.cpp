@@ -14,6 +14,8 @@ namespace Window
 		field.isOptional = argument.info.isOptional;
 		field.isOneWord = argument.info.kind != Kind::Text;
 		field.isCharacter = argument.info.kind == Kind::Character || argument.info.kind == Kind::OnlinePlayer;
+		if (field.isCharacter)
+			field.name = L"Character";
 		field.list = argument.info.list;
 		field.choices = argument.info.choices;
 		if (argument.info.kind == Kind::Number || argument.info.kind == Kind::OnlinePlayerId)

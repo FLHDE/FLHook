@@ -1,10 +1,13 @@
 #include "Window/Field.hpp"
 #include "Window/Pages.hpp"
+#include "Window/Picker.hpp"
 
 namespace Window
 {
 	// Things of the game are shown as "li01 - New York". What is before this is the value.
 	constexpr auto NAME_SEPARATOR = L" - ";
+
+	constexpr size_t LONG_LIST = 60;
 
 	Field::Field(Panel& panel, FieldInfo info) : panel_(panel), info_(std::move(info))
 	{
@@ -35,6 +38,13 @@ namespace Window
 					if (event == CBN_DROPDOWN)
 						FillList();
 				});
+				if (GetSnapshot().GetList(info_.list).size() > LONG_LIST)
+				{
+					search_ = panel.AddButton(L"...", [this] {
+						if (const auto nickname = PickFromList(panel_.Handle(), info_.list))
+							SetText(control_, *nickname);
+					});
+				}
 		}
 	}
 
@@ -42,6 +52,8 @@ namespace Window
 	{
 		panel_.Remove(label_);
 		panel_.Remove(control_);
+		if (search_)
+			panel_.Remove(search_);
 	}
 
 	void Field::FillList() const
@@ -85,8 +97,11 @@ namespace Window
 		const int label = Scale(HEIGHT - ROW);
 		const bool hasList = info_.kind == FieldInfo::Kind::Choice || info_.isCharacter || info_.list != GameList::None;
 		MoveWindow(label_, x, y, width, label, TRUE);
+		const int search = search_ ? Scale(30) : 0;
 		// The height of a control with a list includes the open list
-		MoveWindow(control_, x, y + label, width, Scale(hasList ? ROW * 14 : ROW), TRUE);
+		MoveWindow(control_, x, y + label, width - search, Scale(hasList ? ROW * 14 : ROW), TRUE);
+		if (search_)
+			MoveWindow(search_, x + width - search + Scale(2), y + label, search - Scale(2), Scale(ROW), TRUE);
 	}
 
 	std::wstring Field::GetValue() const
