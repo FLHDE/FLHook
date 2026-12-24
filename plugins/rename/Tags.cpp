@@ -7,11 +7,18 @@ namespace Plugins::Rename
 		global->tagList = Serializer::JsonToObject<TagList>();
 	}
 
+	/** @brief Writes the tags to their file. */
 	static void SaveTags()
 	{
 		Serializer::SaveToJson(global->tagList);
 	}
 
+	/**
+	 * @brief Adds a tag.
+	 * @param tag The tag.
+	 * @param password The master password.
+	 * @param description What the tag is for.
+	 */
 	static void CreateTag(const std::wstring& tag, const std::wstring& password, const std::wstring& description)
 	{
 		TagData data;
@@ -37,14 +44,13 @@ namespace Plugins::Rename
 			return;
 		}
 
-		// If this tag is in use then reject the request.
 		if (global->tagList.FindConflictingTag(tag) != global->tagList.tags.end())
 		{
 			PrintUserCmdText(client, L"There already is a tag that starts in the same way.");
 			return;
 		}
 
-		// Save character and exit if kicked on save.
+		// If the server finds something wrong with a player when it saves the character, it kicks them
 		const auto charName = Hk::Client::GetCharacterNameByID(client);
 		Hk::Player::SaveChar(charName.value());
 		if (Hk::Client::GetClientIdFromCharName(charName.value()) == UINT_MAX)
@@ -66,7 +72,6 @@ namespace Plugins::Rename
 	{
 		std::wstring charname = ToWChar(Players.GetActiveCharacterName(client));
 
-		// If this tag is in use then reject the request.
 		if (const auto data = global->tagList.FindTag(tag); data != global->tagList.tags.end() && pass == data->masterPassword)
 		{
 			global->tagList.tags.erase(data);
@@ -80,7 +85,6 @@ namespace Plugins::Rename
 		PrintUserCmdText(client, L"The tag or the master password is wrong.");
 	}
 
-	// Make tag password
 	void UserCmd_SetTagPass(ClientId client, const std::wstring& tag, const std::wstring& masterPassword, const std::wstring& renamePassword)
 	{
 		if (const auto& data = global->tagList.FindTag(tag); data != global->tagList.tags.end() && masterPassword == data->masterPassword)
@@ -93,7 +97,6 @@ namespace Plugins::Rename
 		PrintUserCmdText(client, L"The tag or the master password is wrong.");
 	}
 
-	/// List all tags, with their passwords
 	void AdminCmd_ShowTags(CCmds* cmds)
 	{
 		const auto curr_time = Hk::Time::GetUnixSeconds();
@@ -124,7 +127,6 @@ namespace Plugins::Rename
 			return;
 		}
 
-		// If this tag is in use then reject the request.
 		if (global->tagList.FindConflictingTag(tag) != global->tagList.tags.end())
 		{
 			cmds->Fail("There already is a tag that starts in the same way.");

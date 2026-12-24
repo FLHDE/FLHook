@@ -1,32 +1,42 @@
-/**
- * @date Feb, 2010
- * @defgroup CrashCatcher Crash Catcher
- */
-
 #include "CrashCatcher.h"
 
 namespace Plugins::CrashCatcher
 {
 	static ReturnCode returnCode = ReturnCode::Default;
 
-	//! When the characters are saved who have moved cargo, so that nobody has it twice after a crash
+	// When the characters are saved who have moved cargo, so that nobody has it twice after a crash
 	static std::map<uint, mstime> saveTimes;
 
+	/**
+	 * @brief Remembers to save a character in one minute.
+	 * @param client The player.
+	 */
 	static void SaveSoon(ClientId client)
 	{
 		saveTimes.try_emplace(client, Hk::Time::GetUnixMiliseconds() + 60000);
 	}
 
+	/**
+	 * @brief Called when a player picks up something in space.
+	 * @param client The player.
+	 * @param objects What it is.
+	 */
 	void TractorObjects(ClientId& client, [[maybe_unused]] const XTractorObjects& objects)
 	{
 		SaveSoon(client);
 	}
 
+	/**
+	 * @brief Called when a player drops cargo.
+	 * @param client The player.
+	 * @param cargo The cargo.
+	 */
 	void JettisonCargo(ClientId& client, [[maybe_unused]] const XJettisonCargo& cargo)
 	{
 		SaveSoon(client);
 	}
 
+	/** @brief Saves the characters whose time has come. Is called regularly. */
 	static void SaveCharacters()
 	{
 		std::erase_if(saveTimes, [now = Hk::Time::GetUnixMiliseconds()](const auto& save) {
@@ -42,15 +52,12 @@ namespace Plugins::CrashCatcher
 
 	const std::vector<Timer> timers = {{SaveCharacters, 1}};
 
+	/** @brief Reads the settings. */
 	void LoadSettings()
 	{
 		InstallPatches(Serializer::JsonToObject<Config>());
 	}
 } // namespace Plugins::CrashCatcher
-
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// FLHOOK STUFF
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 using namespace Plugins::CrashCatcher;
 
@@ -60,6 +67,10 @@ REFL_AUTO(type(Config), field(npcVisibilityDistance, AttrHelp("From how far away
 
 DefaultDllMainSettings(LoadSettings);
 
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Crash Catcher");

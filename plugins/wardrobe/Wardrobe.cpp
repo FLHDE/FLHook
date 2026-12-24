@@ -1,21 +1,21 @@
-/**
- * @date Jan, 2023
- * @defgroup Wardrobe Wardrobe
- */
-
 #include "Wardrobe.h"
 
 namespace Plugins::Wardrobe
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
+	/** @brief What can be changed. */
 	enum class Part
 	{
 		Head,
 		Body,
 	};
 
-	//! Tells the player if they are not in a base.
+	/**
+	 * @brief Checks whether a player is docked at a base, and tells them if not.
+	 * @param client The player.
+	 * @return True if that is the case.
+	 */
 	bool IsInBase(ClientId client)
 	{
 		if (Hk::Player::GetCurrentBase(client).has_value())
@@ -25,6 +25,12 @@ namespace Plugins::Wardrobe
 		return false;
 	}
 
+	/**
+	 * @brief The command /wardrobe: without a name it lists what players can choose.
+	 * @param client The player.
+	 * @param part Whether it is about the head or the body.
+	 * @param name The name of the costume in the settings.
+	 */
 	void UserCmdWardrobe(ClientId client, Part part, const std::optional<std::wstring>& name)
 	{
 		if (!IsInBase(client))
@@ -51,8 +57,7 @@ namespace Plugins::Wardrobe
 			return;
 		}
 
-		// Saving the characters forces an anti-cheat checks and fixes
-		// up a multitude of other problems.
+		// If the server finds something wrong with a player when it saves the character, it kicks them
 		Hk::Player::SaveChar(client);
 		if (!Hk::Client::IsValidClientID(client))
 			return;
@@ -70,6 +75,7 @@ namespace Plugins::Wardrobe
 
 	const std::vector<Timer> timers = {{[] { global->offlineChanges.Process(); }, 1}};
 
+	/** @brief Reads the settings. */
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
@@ -79,7 +85,6 @@ namespace Plugins::Wardrobe
 	// USER COMMAND PROCESSING
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	// Define usable chat commands here
 	const std::vector commands = {
 	    PlayerCommand(L"/wardrobe", L"<head/body> [name]", UserCmdWardrobe, L"Changes your head or body. Without a name, it lists what you can choose."),
 	};
@@ -96,7 +101,10 @@ REFL_AUTO(type(Config),
 
 DefaultDllMainSettings(LoadSettings);
 
-// Functions to hook
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Wardrobe");

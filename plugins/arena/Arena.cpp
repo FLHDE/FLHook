@@ -1,21 +1,18 @@
-﻿/**
- * @date August, 2022
- * @defgroup Arena Arena
- */
-
-#include "Arena.h"
+﻿#include "Arena.h"
 
 namespace Plugins::Arena
 {
 	const auto global = std::make_unique<Global>();
 
-	/// Clear client info when a client connects.
+	/**
+	 * @brief Forgets a player who leaves.
+	 * @param client The player.
+	 */
 	void ClearClientInfo(ClientId& client)
 	{
 		global->transferFlags[client] = ClientState::None;
 	}
 
-	// Client command processing
 	void UserCmd_Conn(ClientId client);
 	void UserCmd_Return(ClientId client);
 	std::vector commands = {
@@ -23,7 +20,7 @@ namespace Plugins::Arena
 	    PlayerCommand(L"/return", L"", UserCmd_Return, L"Takes you back to the base you came from when you undock. Only works in the arena."),
 	};
 
-	/// Load the configuration
+	/** @brief Reads the settings. */
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
@@ -34,17 +31,20 @@ namespace Plugins::Arena
 		commands[0].names = {L"/" + ToLower(stows(global->config.command))};
 	}
 
-	/** @ingroup Arena
-	 * @brief Returns true if the client is docked, returns false otherwise.
+	/**
+	 * @brief Checks whether a player is docked at a base.
+	 * @param client The player.
+	 * @return True if that is the case.
 	 */
 	bool IsDockedClient(unsigned int client)
 	{
 		return Hk::Player::GetCurrentBase(client).has_value();
 	}
 
-	/** @ingroup Arena
-	 * @brief Returns true if the client doesn't hold any commodities, returns false otherwise. This is to prevent people using the arena system as a trade
-	 * shortcut.
+	/**
+	 * @brief Checks whether the cargo hold is empty, so that nobody uses the arena to trade without danger.
+	 * @param client The player.
+	 * @return True if it is empty.
 	 */
 	bool ValidateCargo(ClientId client)
 	{
@@ -67,7 +67,6 @@ namespace Plugins::Arena
 			bool flag = false;
 			pub::IsCommodity(item.iArchId, flag);
 
-			// Some commodity present.
 			if (flag)
 				return false;
 		}
@@ -75,12 +74,12 @@ namespace Plugins::Arena
 		return true;
 	}
 
-	/** @ingroup Arena
-	 * @brief Stores the return point for the client in their save file (this should be changed).
+	/**
+	 * @brief Saves in the character file where the player has to return to.
+	 * @param client The player.
 	 */
 	void StoreReturnPointForClient(unsigned int client)
 	{
-		// It's not docked at a custom base, check for a regular base
 		auto base = Hk::Player::GetCurrentBase(client);
 		if (base.has_error())
 			return;
@@ -88,24 +87,31 @@ namespace Plugins::Arena
 		Hk::Ini::SetCharacterIni(client, L"conn.retbase", std::to_wstring(base.value()));
 	}
 
-	/** @ingroup Arena
-	 * @brief This returns the return base id that is stored in the client's save file.
+	/**
+	 * @brief Finds out where the player has to return to.
+	 * @param client The player.
+	 * @return The base, or 0 if they did not come here with the command.
 	 */
 	unsigned int ReadReturnPointForClient(unsigned int client)
 	{
 		return Hk::Ini::GetCharacterIniUint(client, L"conn.retbase");
 	}
 
-	/** @ingroup Arena
-	 * @brief Move the specified client to the specified base.
+	/**
+	 * @brief Moves a player to a base.
+	 * @param client The player.
+	 * @param targetBase The base.
 	 */
 	void MoveClient(unsigned int client, unsigned int targetBase)
 	{
 		Hk::Player::Beam(client, targetBase);
 	}
 
-	/** @ingroup Arena
-	 * @brief Checks the client is in the specified base. Returns true is so, returns false otherwise.
+	/**
+	 * @brief Checks whether a player is docked at a certain base.
+	 * @param client The player.
+	 * @param target The base.
+	 * @return True if that is the case.
 	 */
 	bool CheckReturnDock(unsigned int client, unsigned int target)
 	{
@@ -115,16 +121,20 @@ namespace Plugins::Arena
 		return false;
 	}
 
-	/** @ingroup Arena
-	 * @brief Hook on CharacterSelect. Sets their transfer flag to "None".
+	/**
+	 * @brief A player who has just selected a character does not go anywhere.
+	 * @param charFilename The character file.
+	 * @param client The player.
 	 */
 	void CharacterSelect([[maybe_unused]] const std::string& charFilename, ClientId& client)
 	{
 		global->transferFlags[client] = ClientState::None;
 	}
 
-	/** @ingroup Arena
-	 * @brief Hook on PlayerLaunch. If their transfer flags are set appropriately, redirect the undock to either the arena base or the return point
+	/**
+	 * @brief Moves a player who undocks to the arena or back, if they have typed one of the commands.
+	 * @param ship The ship.
+	 * @param client The player.
 	 */
 	void PlayerLaunch_AFTER([[maybe_unused]] const uint& ship, ClientId& client)
 	{
@@ -161,12 +171,9 @@ namespace Plugins::Arena
 		}
 	}
 
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-	// USER COMMANDS
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-	/** @ingroup Arena
-	 * @brief Used to switch to the arena system
+	/**
+	 * @brief The command that brings the player to the arena when they undock. Its name is in the settings.
+	 * @param client The player.
 	 */
 	void UserCmd_Conn(ClientId client)
 	{
@@ -203,8 +210,9 @@ namespace Plugins::Arena
 		global->transferFlags[client] = ClientState::Transfer;
 	}
 
-	/** @ingroup Arena
-	 * @brief Used to return from the arena system.
+	/**
+	 * @brief The command /return: brings the player back when they undock.
+	 * @param client The player.
 	 */
 	void UserCmd_Return(ClientId client)
 	{
@@ -245,7 +253,10 @@ REFL_AUTO(type(Config), field(command, AttrHelp("The command that brings players
 
 DefaultDllMainSettings(LoadSettings);
 
-// Functions to hook
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Arena");

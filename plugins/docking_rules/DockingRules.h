@@ -4,7 +4,7 @@
 
 namespace Plugins::DockingRules
 {
-	//! What a player has to do with the item of a rule
+	/** @brief What a player has to do with the item of a rule. */
 	enum class ItemUse
 	{
 		Mount,
@@ -12,7 +12,7 @@ namespace Plugins::DockingRules
 		Pay,
 	};
 
-	//! Who can use some bases, gates and holes
+	/** @brief Who can use some bases, gates and holes. */
 	struct Rule final : Reflectable
 	{
 		std::vector<std::string> bases;
@@ -24,7 +24,7 @@ namespace Plugins::DockingRules
 		std::wstring message = L"You are not allowed to dock here.";
 	};
 
-	//! Configurable fields for this plugin
+	/** @brief The settings of the plugin. */
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/docking_rules.json"; }
@@ -48,7 +48,7 @@ namespace Plugins::DockingRules
 		std::vector<Rule> rules;
 	};
 
-	//! What a player has paid for docking that has not begun yet
+	/** @brief What a player has paid for docking that has not begun yet. */
 	struct Toll final
 	{
 		uint target = 0; // 0 if nothing was paid
@@ -56,7 +56,7 @@ namespace Plugins::DockingRules
 		int amount = 0;
 	};
 
-	//! Global data for this plugin
+	/** @brief What the plugin keeps while it runs. */
 	struct Global final
 	{
 		Config config;

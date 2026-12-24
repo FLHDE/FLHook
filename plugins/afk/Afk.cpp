@@ -1,17 +1,12 @@
-﻿/**
- * @date August, 2022
- * @defgroup AwayFromKeyboard Away from Keyboard
- */
-
-#include "Afk.h"
+﻿#include "Afk.h"
 
 namespace Plugins::Afk
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
-	/** @ingroup AwayFromKeyboard
-	 * @brief This command is called when a player types /afk. It prints a message in red text to nearby players saying they are afk. It will also let anyone
-	 * who messages them know too.
+	/**
+	 * @brief The command /afk: tells the players nearby that this player is away.
+	 * @param client The player.
 	 */
 	void UserCmdAfk(ClientId client)
 	{
@@ -34,9 +29,9 @@ namespace Plugins::Afk
 		PrintUserCmdText(client, L"Use the /back command to stop sending automatic replies to PMs.");
 	}
 
-	/** @ingroup AwayFromKeyboard
-	 * @brief This command is called when a player types /back. It removes the afk status and welcomes the player back.
-	 * who messages them know too.
+	/**
+	 * @brief The command /back: tells the players nearby that this player is here again.
+	 * @param client The player.
 	 */
 	void UserCmdBack(ClientId client)
 	{
@@ -60,22 +55,35 @@ namespace Plugins::Afk
 		Hk::Message::FMsgS(systemId.value(), message);
 	}
 
-	// Clean up when a client disconnects
+	/**
+	 * @brief Forgets a player who leaves.
+	 * @param client The player.
+	 */
 	void ClearClientInfo(ClientId& client)
 	{
 		auto [first, last] = std::ranges::remove(global->awayClients, client);
 		global->awayClients.erase(first, last);
 	}
 
-	// Hook on chat being sent (This gets called twice with the client and to
-	// swapped
+	/**
+	 * @brief Tells a player who writes to somebody that they are away.
+	 * @param client The player who has written the message.
+	 * @param to The player who receives it.
+	 * @param size The size of the message.
+	 * @param rdl The message.
+	 */
 	void Cb_SendChat(ClientId& client, ClientId& to, [[maybe_unused]] const uint& size, [[maybe_unused]] void** rdl)
 	{
 		if (std::ranges::find(global->awayClients, to) != global->awayClients.end())
 			PrintUserCmdText(client, L"This user is away from keyboard.");
 	}
 
-	// Hooks on chat being submitted
+	/**
+	 * @brief Players who write something are no longer away.
+	 * @param client The player.
+	 * @param rdlReader The message.
+	 * @param to Who it is for.
+	 */
 	void SubmitChat(ClientId& client, [[maybe_unused]] const unsigned long& lP1, [[maybe_unused]] void const** rdlReader, [[maybe_unused]] ClientId& to,
 	    [[maybe_unused]] const int& iP2)
 	{
@@ -84,21 +92,20 @@ namespace Plugins::Afk
 			UserCmdBack(client);
 	}
 
-	// Client command processing
 	const std::vector commands = {
 	    PlayerCommand(L"/afk", L"", UserCmdAfk, L"Sets your status to \"Away from Keyboard\". Other players will be notified if they try to speak to you."),
 	    PlayerCommand(L"/back", L"", UserCmdBack, L"Removes the AFK status."),
 	};
 } // namespace Plugins::Afk
 
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// FLHOOK STUFF
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
 using namespace Plugins::Afk;
 
 DefaultDllMain();
-// Functions to hook
+
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("AFK");

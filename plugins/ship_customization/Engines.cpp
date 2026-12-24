@@ -9,14 +9,19 @@ namespace Plugins::ShipCustomization
 			global->engineGroups.push_back(CreateIDs(nicknames));
 	}
 
+	/** @brief The engine of a ship, and what it can be changed to. */
 	struct EngineOfShip
 	{
 		EquipDesc item;
-		//! The others of the same group
+		// The others of the same group
 		std::vector<uint> options;
 	};
 
-	/// Finds the engine of the ship. Tells the player if there is nothing to change it to.
+	/**
+	 * @brief Finds the engine of the ship. Tells the player if there is nothing to change it to.
+	 * @param client The player.
+	 * @return The engine and what it can be changed to, or nothing.
+	 */
 	static std::optional<EngineOfShip> GetEngine(ClientId client)
 	{
 		for (const auto& item : Players[client].equipDescList.equip)

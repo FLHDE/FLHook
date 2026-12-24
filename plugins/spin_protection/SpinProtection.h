@@ -4,16 +4,16 @@
 
 namespace Plugins::SpinProtection
 {
+	/** @brief The settings of the plugin. */
 	struct Config : Reflectable
 	{
-		//! File location of the json config file
 		std::string File() override { return "config/spin_protection.json"; }
 
 		float minimumMass = 180.0f;
 		float strength = 1.0f;
 	};
 
-	//! Global data for this plugin
+	/** @brief What the plugin keeps while it runs. */
 	struct Global final
 	{
 		Config config;

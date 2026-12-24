@@ -1,14 +1,10 @@
-﻿/**
- * @date Jan, 2023
- * @defgroup Depot Depot
- */
-
-#include "Depot.h"
+﻿#include "Depot.h"
 
 namespace Plugins::Depot
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
+	/** @brief Reads the settings, and creates the tables if there are none yet. */
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
@@ -17,8 +13,10 @@ namespace Plugins::Depot
 		CreateSqlTables();
 	}
 
-	/** @ingroup Depot
-	 * @brief The items that a player can store. Their order gives them the numbers that /depot store shows and expects.
+	/**
+	 * @brief Lists the items that a player can store. Their order gives them the numbers that /depot store shows and expects.
+	 * @param client The player.
+	 * @return The items.
 	 */
 	std::vector<CARGO_INFO> GetStorableItems(uint client)
 	{
@@ -37,8 +35,10 @@ namespace Plugins::Depot
 		return items;
 	}
 
-	/** @ingroup Depot
-	 * @brief Returns the base that the player is docked at. If they cannot use the depot there, tells them why and returns 0.
+	/**
+	 * @brief Finds the base that the player is docked at. If they cannot use the depot there, tells them why.
+	 * @param client The player.
+	 * @return The base, or 0.
 	 */
 	uint GetDepotBase(ClientId client)
 	{
@@ -70,6 +70,13 @@ namespace Plugins::Depot
 		return base.value();
 	}
 
+	/**
+	 * @brief Stores an item in the depot.
+	 * @param client The player.
+	 * @param base The base.
+	 * @param itemId The number of the item in the list.
+	 * @param itemCount How many.
+	 */
 	static void StoreItem(ClientId client, uint base, uint itemId, uint itemCount)
 	{
 		const auto items = GetStorableItems(client);
@@ -107,6 +114,10 @@ namespace Plugins::Depot
 		Hk::Player::SaveChar(client);
 	}
 
+	/**
+	 * @brief Lists what a player can store.
+	 * @param client The player.
+	 */
 	static void ShowStorableItems(ClientId client)
 	{
 		int index = 0;
@@ -120,6 +131,12 @@ namespace Plugins::Depot
 		PrintUserCmdText(client, index ? L"Type /depot store and a number to store something." : L"You have nothing that you could store.");
 	}
 
+	/**
+	 * @brief The command /depot store: without a number it lists what the player can store.
+	 * @param client The player.
+	 * @param number The number of the item in the list.
+	 * @param count How many.
+	 */
 	void UserCmdStoreItem(ClientId client, std::optional<uint> number, std::optional<uint> count)
 	{
 		const uint base = GetDepotBase(client);
@@ -132,11 +149,17 @@ namespace Plugins::Depot
 			ShowStorableItems(client);
 	}
 
+	/** @brief What the command can list. */
 	enum class StoredWhere
 	{
 		All,
 	};
 
+	/**
+	 * @brief The command /depot: lists what is in the depot.
+	 * @param client The player.
+	 * @param where Whether the player wants to see what is on this base, or on all bases.
+	 */
 	void UserCmdGetDepotItems(ClientId client, std::optional<StoredWhere> where)
 	{
 		const uint baseId = GetDepotBase(client);
@@ -193,6 +216,12 @@ namespace Plugins::Depot
 		PrintUserCmdText(client, L"Type /depot withdraw and a number to get something.");
 	}
 
+	/**
+	 * @brief The command /depot withdraw: moves something from the depot to the ship.
+	 * @param client The player.
+	 * @param itemId The number of the item in the list.
+	 * @param count How many.
+	 */
 	void UserCmdWithdrawItem(ClientId client, uint itemId, std::optional<uint> count)
 	{
 		const uint base = GetDepotBase(client);
@@ -280,10 +309,6 @@ namespace Plugins::Depot
 
 } // namespace Plugins::Depot
 
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// FLHOOK STUFF
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
 using namespace Plugins::Depot;
 
 REFL_AUTO(type(Config), field(blockedBases, AttrPick(GameList::Bases), AttrHelp("The depot can't be used on these bases.")),
@@ -291,13 +316,19 @@ REFL_AUTO(type(Config), field(blockedBases, AttrPick(GameList::Bases), AttrHelp(
     field(depositCost, AttrMin {0u}, AttrMax {100000u}, AttrHelp("What it costs to put one kind of item into the depot, in credits.")),
     field(withdrawCost, AttrMin {0u}, AttrMax {100000u}, AttrHelp("What it costs to take one kind of item out of the depot, in credits.")));
 
-// Do things when the dll is loaded
+/**
+ * @brief Called by Windows when the plugin is loaded.
+ * @return True, so that it is loaded.
+ */
 BOOL WINAPI DllMain([[maybe_unused]] const HINSTANCE& hinstDLL, [[maybe_unused]] const DWORD fdwReason, [[maybe_unused]] const LPVOID& lpvReserved)
 {
 	return true;
 }
 
-// Functions to hook
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Depot");

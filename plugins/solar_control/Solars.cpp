@@ -2,8 +2,10 @@
 
 namespace Plugins::SolarControl
 {
-	/** @ingroup SolarControl
-	 * @brief Sends a custom Solar Packet for the spaceId using the solarInfo struct. A modified packet is needed because vanilla misses the loadout
+	/**
+	 * @brief Tells the players about a solar. The packet has to be changed, because the one of the game does not have the loadout.
+	 * @param spaceId The solar.
+	 * @param solarInfo The description of the solar.
 	 */
 	static void SendSolarPacket(uint& spaceId, pub::SpaceObj::SolarInfo& solarInfo)
 	{
@@ -20,16 +22,16 @@ namespace Plugins::SolarControl
 			using FillPacket = void(__cdecl*)(void*, const CSolar*);
 			reinterpret_cast<FillPacket>(SRV_ADDR(0x27950))(packet.data(), solar);
 
-			// Send packet to every client in the system
 			for (const ClientId client : Hk::Client::GetClientsInSystem(solarInfo.systemId))
 				GetClientInterface()->Send_FLPACKET_SERVER_CREATESOLAR(client, reinterpret_cast<FLPACKET_CREATESOLAR&>(packet));
 		}
 	}
 
-	/** @ingroup SolarControl
-	 * @brief Creates a solar from a solarInfo struct. This also stands in for pub::SpaceObj::CreateSolar in content.dll (see HookMissionSolarCreation), so it
-	 * must keep that function's calling convention and return its result: content.dll treats anything but 0 as a failure and then skips giving the mission
-	 * solar its pilot
+	/**
+	 * @brief Creates a solar, and tells the players about it. The game also calls this instead of pub::SpaceObj::CreateSolar, see HookMissionSolarCreation.
+	 * @param spaceId Receives the ID of the solar.
+	 * @param solarInfo The description of the solar.
+	 * @return What pub::SpaceObj::CreateSolar returns.
 	 */
 	static int __cdecl CreateSolar(uint& spaceId, pub::SpaceObj::SolarInfo& solarInfo)
 	{
@@ -42,19 +44,12 @@ namespace Plugins::SolarControl
 		return result;
 	}
 
-	/** @ingroup SolarControl
-	 * @brief Hooks solar creation in content.dll to fix fl-bug in MP where loadout is not sent. content.dll is not loaded yet when LoadSettings runs at
-	 * startup, so this has to be called later
-	 */
 	void HookMissionSolarCreation()
 	{
 		static PatchList patches;
 		patches.ReplacePointer(CONTENT_ADDR(0x1134D4), CreateSolar);
 	}
 
-	/** @ingroup SolarControl
-	 * @brief Checks to ensure a solar is valid before attempting to spawn it, because the game would crash otherwise. Everything but the archetype is optional.
-	 */
 	bool CheckSolar(const std::wstring& name)
 	{
 		const auto found = global->config.solars.find(name);
@@ -86,7 +81,11 @@ namespace Plugins::SolarControl
 		return isValid;
 	}
 
-	/// The name and the faction of a solar
+	/**
+	 * @brief Creates the name and the faction of a solar.
+	 * @param arch The solar from the settings.
+	 * @return The ID of the reputation.
+	 */
 	static int CreateReputation(const Solar& arch)
 	{
 		FmtStr name(arch.nameId, nullptr);
@@ -104,9 +103,6 @@ namespace Plugins::SolarControl
 		return reputation;
 	}
 
-	/** @ingroup SolarControl
-	 * @brief Creates a solar defined in the solar json file
-	 */
 	uint CreateUserDefinedSolar(const std::wstring& name, Vector position, const Matrix& rotation, SystemId system, bool varyPosition, bool mission)
 	{
 		if (!CheckSolar(name))
@@ -118,7 +114,6 @@ namespace Plugins::SolarControl
 		pub::SpaceObj::SolarInfo si {};
 		si.iFlag = 4;
 
-		// Prepare the settings for the space object
 		si.iArchId = CreateID(arch.archetype.c_str());
 		if (!arch.loadout.empty())
 			si.iLoadoutId = CreateID(arch.loadout.c_str());
@@ -131,10 +126,8 @@ namespace Plugins::SolarControl
 		std::string npcId = wstos(name) + std::to_string(global->spawnedSolars.size());
 		strncpy_s(si.cNickName, sizeof(si.cNickName), npcId.c_str(), name.size() + global->spawnedSolars.size());
 
-		// Do we need to vary the starting position slightly? Useful when spawning multiple objects
 		si.vPos = varyPosition ? Hk::Math::RandomPlaceNear(position) : position;
 
-		// Which base this links to
 		if (!arch.base.empty())
 			si.baseId = CreateID(arch.base.c_str());
 
@@ -148,14 +141,12 @@ namespace Plugins::SolarControl
 		// server.dll while it is being created. This does nothing when the system is already loaded
 		pub::System::LoadSystem(si.systemId);
 
-		// Spawn the solar object
 		uint spaceId = 0;
 		CreateSolar(spaceId, si);
 
 		if (!arch.pilot.empty())
 			Hk::Personalities::SetPilot(spaceId, arch.pilot, "NOTHING");
 
-		// Set the visible health for the Space Object
 		pub::SpaceObj::SetRelativeHealth(spaceId, 1);
 
 		global->spawnedSolars[spaceId] = si;
@@ -163,9 +154,6 @@ namespace Plugins::SolarControl
 		return spaceId;
 	}
 
-	/** @ingroup SolarControl
-	 * @brief Creates a premade group of solars defined in the solar json file
-	 */
 	std::vector<uint> CreateUserDefinedSolarFormation(const std::wstring& formation, const Vector& position, uint system)
 	{
 		const auto parts = global->config.formations.find(formation);

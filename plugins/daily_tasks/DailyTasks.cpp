@@ -1,21 +1,14 @@
-/**
- * @date 2024
- * @defgroup DailyTasks Daily Tasks
- */
-
-// Includes
 #include "DailyTasks.hpp"
 
 namespace Plugins::DailyTasks
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
+	/** @brief Reads the settings. */
 	void LoadSettings()
 	{
-		// Load JSON config
 		global->config = Serializer::JsonToObject<Config>();
 
-		// Convert the config inputs into something we can work with.
 		const auto toIds = [](const std::map<std::string, Range>& amounts, auto toId) {
 			std::map<uint, Range> ids;
 			for (const auto& [nickname, amount] : amounts)
@@ -40,7 +33,6 @@ namespace Plugins::DailyTasks
 		if (!global->goodsToSell.empty() && !global->basesToSellAt.empty())
 			global->taskTypePool.emplace_back(TaskType::SellItem);
 
-		// Check if taskTypePool is empty after these checks and if so throw an error in the console.
 		if (global->taskTypePool.empty())
 		{
 			AddLog(LogType::Normal, LogLevel::Err, "No tasks have been defined in daily_tasks.json. No daily tasks will be generated.");
@@ -52,14 +44,16 @@ namespace Plugins::DailyTasks
 		    std::format("{} possible random daily tasks have been loaded into the pool.", static_cast<int>(global->taskTypePool.size())));
 	}
 
+	/**
+	 * @brief Finds the file with the tasks of an account.
+	 * @param account The account.
+	 * @return The path.
+	 */
 	static std::string GetTaskFile(const CAccount* account)
 	{
 		return Hk::Client::GetAccountFolder(account) + "daily_tasks.json";
 	}
 
-	/** @ingroup DailyTasks
-	 * @brief Returns the tasks of an account. The first time, they are read from its file.
-	 */
 	std::vector<Task>& GetTasks(CAccount* account)
 	{
 		const auto [entry, isNew] = global->accountTasks.try_emplace(account);
@@ -75,20 +69,25 @@ namespace Plugins::DailyTasks
 		Serializer::SaveToJson(tasks, GetTaskFile(account));
 	}
 
-	/** @ingroup DailyTasks
-	 * @brief Hook OnBaseEnter to save any task updates to the user's config.json file.
+	/**
+	 * @brief Saves the tasks when a player docks.
+	 * @param baseId The base.
+	 * @param client The player.
 	 */
 	void BaseEnter([[maybe_unused]] BaseId& baseId, ClientId& client)
 	{
 		SaveTasks(Hk::Client::GetAccountByClientID(client));
 	}
 
-	//! How long players have to complete their tasks, in seconds
 	uint GetDuration()
 	{
 		return global->config.hoursToComplete * 3600;
 	}
 
+	/**
+	 * @brief Shows a player their tasks.
+	 * @param client The player.
+	 */
 	static void PrintTasks(ClientId client)
 	{
 		PrintUserCmdText(client, L"Your daily tasks:");
@@ -112,8 +111,10 @@ namespace Plugins::DailyTasks
 		}
 	}
 
-	/** @ingroup DailyTasks
-	 * @brief Hook on PlayerLaunch to display the task list when the player undocks.
+	/**
+	 * @brief Shows the tasks when a player selects a character.
+	 * @param charFilename The character file.
+	 * @param client The player.
 	 */
 	void DisplayTasksOnLaunch([[maybe_unused]] const std::string_view& charFilename, ClientId& client)
 	{
@@ -124,9 +125,7 @@ namespace Plugins::DailyTasks
 		}
 	}
 
-	/** @ingroup DailyTasks
-	 * @brief Once an hour: lets players reset their tasks again if a new day has started, and replaces the tasks that are too old.
-	 */
+	/** @brief Lets players reset their tasks again if a new day has started, and replaces the tasks that are too old. Is called once per hour. */
 	void OnTimer()
 	{
 		const uint day = (Hk::Time::GetUnixSeconds() - global->config.resetHour * 3600) / (24 * 3600);
@@ -142,16 +141,18 @@ namespace Plugins::DailyTasks
 
 	const std::vector<Timer> timers = {{OnTimer, 3600}};
 
-	/** @ingroup DailyTasks
-	 * @brief A user command to show the tasks a player currently has and their status.
+	/**
+	 * @brief The command /tasks: lists the tasks of today.
+	 * @param client The player.
 	 */
 	void UserCmdShowDailyTasks(ClientId client)
 	{
 		PrintTasks(client);
 	}
 
-	/** @ingroup DailyTasks
-	 * @brief A user command to reset the user's tasks and reroll them if they have not already started to complete them.
+	/**
+	 * @brief The command /tasks reset: gives the player other tasks if they have not completed one yet.
+	 * @param client The player.
 	 */
 	void UserCmdResetDailyTasks(ClientId client)
 	{
@@ -172,8 +173,10 @@ namespace Plugins::DailyTasks
 		PrintTasks(client);
 	}
 
-	/** @ingroup DailyTasks
-	 * @brief Hook on Login to load a player's tasks, and to give them new ones if they don't have any or if the time for the old ones is over.
+	/**
+	 * @brief Gives a player new tasks when they log in, if they have none or if the time for the old ones is over.
+	 * @param login The account and the password of the player.
+	 * @param client The player.
 	 */
 	void OnLogin([[maybe_unused]] struct SLoginInfo const& login, ClientId& client)
 	{
@@ -208,6 +211,10 @@ REFL_AUTO(type(Task), field(taskType), field(quantity), field(itemTarget), field
 
 DefaultDllMainSettings(LoadSettings);
 
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Daily Tasks");

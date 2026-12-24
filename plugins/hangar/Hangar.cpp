@@ -1,14 +1,10 @@
-/**
- * @date Dec, 2026
- * @defgroup Hangar Hangar
- */
-
 #include "Hangar.h"
 
 namespace Plugins::Hangar
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
+	/** @brief Reads the settings, and creates the table for the ships if there is none yet. */
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
@@ -16,13 +12,22 @@ namespace Plugins::Hangar
 		CreateSqlTable();
 	}
 
+	/**
+	 * @brief Finds the name of a ship.
+	 * @param archetype The type of the ship.
+	 * @return The name.
+	 */
 	static std::wstring GetShipName(uint archetype)
 	{
 		const auto* ship = Archetype::GetShip(archetype);
 		return ship ? Hk::Message::GetWStringFromIdS(ship->iIdsName) : L"unknown ship";
 	}
 
-	/// Tells the player if they can't use a hangar here, and returns 0 then.
+	/**
+	 * @brief Finds the base that the player is docked at. If they can't use a hangar there, tells them why.
+	 * @param client The player.
+	 * @return The base, or 0.
+	 */
 	static uint GetHangarBase(ClientId client)
 	{
 		if (SqlHelpers::IsTemporary(global->sql))
@@ -47,6 +52,10 @@ namespace Plugins::Hangar
 		return base.value();
 	}
 
+	/**
+	 * @brief Finds the ship that players get when they store their own.
+	 * @return The ship, or nothing if the settings have a mistake.
+	 */
 	static std::optional<Ship> GetReplacement()
 	{
 		Ship ship;
@@ -62,7 +71,12 @@ namespace Plugins::Hangar
 		return std::nullopt;
 	}
 
-	/// Whether the player only has the ship that they got when they stored their own. They can have used up or sold something of it.
+	/**
+	 * @brief Checks whether the player only has the ship that they got when they stored their own. They can have used up or sold something of it.
+	 * @param client The player.
+	 * @param replacement The ship that players get.
+	 * @return True if that is the case.
+	 */
 	static bool HasReplacement(ClientId client, const Ship& replacement)
 	{
 		if (Players[client].shipArchetype != replacement.archetype)
@@ -79,7 +93,12 @@ namespace Plugins::Hangar
 		return true;
 	}
 
-	/// The ship of the player, if it can be stored. Tells the player if not.
+	/**
+	 * @brief Finds the ship of the player, if it can be stored. Tells the player if not.
+	 * @param client The player.
+	 * @param base The base.
+	 * @return The ship, or nothing if it can't be stored.
+	 */
 	static std::optional<Ship> GetShipToStore(ClientId client, uint base)
 	{
 		const auto& data = Players[client];
@@ -103,7 +122,15 @@ namespace Plugins::Hangar
 		return Ship {0, base, data.shipArchetype, EquipDescVector(data.equipDescList), data.weaponGroup.value.c_str()};
 	}
 
-	/// Gives the player another ship. The one that they have is stored, unless it is only the replacement for one. Tells the player if this is not possible.
+	/**
+	 * @brief Gives the player another ship. The one that they have is stored, unless it is only the replacement for one. Tells the player if this is not
+	 * possible.
+	 * @param client The player.
+	 * @param base The base.
+	 * @param newShip The other ship.
+	 * @param isFromHangar Whether the other ship is one of those that the player has stored.
+	 * @return False if it is not possible.
+	 */
 	static bool ChangeShip(ClientId client, uint base, const Ship& newShip, bool isFromHangar)
 	{
 		if (ClientInfo[client].iTradePartner)
@@ -136,11 +163,16 @@ namespace Plugins::Hangar
 		return true;
 	}
 
+	/** @brief What the command can list. */
 	enum class Where
 	{
 		All,
 	};
 
+	/**
+	 * @brief Lists the ships of a player at all bases.
+	 * @param client The player.
+	 */
 	static void ShowAllShips(ClientId client)
 	{
 		const auto ships = GetShips(client);
@@ -155,7 +187,12 @@ namespace Plugins::Hangar
 		}
 	}
 
-	/// The ships at the base. Their order gives them the numbers that /hangar shows and expects.
+	/**
+	 * @brief Finds the ships of a player at a base. Their order gives them the numbers that /hangar shows and expects.
+	 * @param client The player.
+	 * @param base The base.
+	 * @return The ships.
+	 */
 	static std::vector<Ship> GetShipsAt(ClientId client, uint base)
 	{
 		auto ships = GetShips(client);
@@ -163,6 +200,11 @@ namespace Plugins::Hangar
 		return ships;
 	}
 
+	/**
+	 * @brief The command /hangar: lists the ships of the player.
+	 * @param client The player.
+	 * @param where Whether the player wants to see all bases, and not only this one.
+	 */
 	void UserCmdShowShips(ClientId client, std::optional<Where> where)
 	{
 		if (where)
@@ -188,6 +230,10 @@ namespace Plugins::Hangar
 		PrintUserCmdText(client, L"Type /hangar take and a number to get a ship. Yours stays here then.");
 	}
 
+	/**
+	 * @brief The command /hangar store: leaves the ship at the base, and gives the player a simple one.
+	 * @param client The player.
+	 */
 	void UserCmdStoreShip(ClientId client)
 	{
 		const uint base = GetHangarBase(client);
@@ -218,6 +264,11 @@ namespace Plugins::Hangar
 			PrintUserCmdText(client, std::format(L"You have a {} until you get another ship, here or from a dealer.", replacementName));
 	}
 
+	/**
+	 * @brief The command /hangar take: gets a ship back, and leaves the one that the player has.
+	 * @param client The player.
+	 * @param number The number of the ship in the list.
+	 */
 	void UserCmdTakeShip(ClientId client, uint number)
 	{
 		const uint base = GetHangarBase(client);
@@ -267,6 +318,10 @@ REFL_AUTO(type(Config),
 
 DefaultDllMainSettings(LoadSettings);
 
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Hangar");

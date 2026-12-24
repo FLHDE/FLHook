@@ -4,7 +4,7 @@
 
 namespace Plugins::JumpDrive
 {
-	//! What a jump drive can do
+	/** @brief What a jump drive can do. */
 	struct Drive final : Reflectable
 	{
 		std::string fuel = "commodity_h_fuel";
@@ -15,7 +15,7 @@ namespace Plugins::JumpDrive
 		bool usesGates = true;
 	};
 
-	//! Configurable fields for this plugin
+	/** @brief The settings of the plugin. */
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/jump_drive.json"; }
@@ -26,7 +26,7 @@ namespace Plugins::JumpDrive
 		std::wstring chargingMessage = L"%player is charging a jump drive.";
 	};
 
-	//! A jump that a player has started
+	/** @brief A jump that a player has started. */
 	struct Jump final
 	{
 		uint ship = 0; // 0 if there is none
@@ -36,7 +36,7 @@ namespace Plugins::JumpDrive
 		mstime time = 0; // when the drive is charged
 	};
 
-	//! Global data for this plugin
+	/** @brief What the plugin keeps while it runs. */
 	struct Global final
 	{
 		Config config;

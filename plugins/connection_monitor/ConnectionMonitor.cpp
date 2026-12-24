@@ -1,32 +1,36 @@
-﻿/**
- * @date August, 2022
- * @defgroup ConnectionMonitor Connection Monitor
- */
-
-#include "ConnectionMonitor.h"
+﻿#include "ConnectionMonitor.h"
 
 namespace Plugins::ConnectionMonitor
 {
 	constexpr int KickTimer = 10;
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
-	/** @ingroup ConnectionMonitor
-	 * @brief Clears our connection data for the specified client.
+	/**
+	 * @brief Forgets what was measured for a player.
+	 * @param client The player.
 	 */
 	void ClearConData(ClientId client)
 	{
 		global->connections[client] = {};
 	}
 
-	/** @ingroup ConnectionMonitor
-	 * @brief ClearClientInfo hook. Calls ClearConData().
+	/**
+	 * @brief Forgets a player who leaves.
+	 * @param client The player.
 	 */
 	void ClearClientInfo(ClientId& client)
 	{
 		ClearConData(client);
 	}
 
-	/// A limit of 0 turns the check off.
+	/**
+	 * @brief Bans a player for an hour if a value is too high.
+	 * @param client The player.
+	 * @param limit The highest value that is allowed, or 0 for no limit.
+	 * @param value The value.
+	 * @param measurements The measurements of the player, which are deleted if they are banned.
+	 * @param reason The reason.
+	 */
 	static void KickIfAbove(ClientId client, uint limit, uint value, std::list<uint>& measurements, const std::string& reason)
 	{
 		if (!limit || value <= limit)
@@ -37,9 +41,7 @@ namespace Plugins::ConnectionMonitor
 		TempBanManager::i()->AddTempBan(client, 60, stows(reason));
 	}
 
-	/** @ingroup ConnectionMonitor
-	 * @brief Hook on TimerCheckKick. Checks clients's connections against a threshold and kicks them if they are above it.
-	 */
+	/** @brief Kicks players with a bad connection, but only if the server is busy. Is called regularly. */
 	void TimerCheckKick()
 	{
 		if (CoreGlobals::c()->serverLoadInMs > global->config.minimumServerLoad)
@@ -55,9 +57,7 @@ namespace Plugins::ConnectionMonitor
 			}
 		}
 
-		// Are there accounts connected with client Ids greater than max player
-		// count? If so, kick them as FLServer is buggy and will use high client Ids
-		// but will not allow character selection on them.
+		// The server can give out IDs above the number of players that can join. With one of these, a player can't select a character.
 		for (uint client = Players.GetMaxPlayerCount() + 1; client <= MaxClientId; client++)
 		{
 			if (Players[client].iOnlineId)
@@ -71,9 +71,7 @@ namespace Plugins::ConnectionMonitor
 		}
 	}
 
-	/** @ingroup ConnectionMonitor
-	 * @brief Update average ping data.
-	 */
+	/** @brief Measures the ping of all players. Is called regularly. */
 	void TimerUpdatePingData()
 	{
 		for (const ClientId client : Hk::Client::GetClients())
@@ -84,11 +82,8 @@ namespace Plugins::ConnectionMonitor
 
 			auto& con = global->connections[client];
 
-			///////////////////////////////////////////////////////////////
-			// update ping data
 			if (con.pingList.size() >= global->config.pingTime)
 			{
-				// calculate average ping and ping fluctuation
 				unsigned int lastPing = 0;
 				con.averagePing = 0;
 				con.pingFluctuation = 0;
@@ -106,7 +101,6 @@ namespace Plugins::ConnectionMonitor
 				con.averagePing /= con.pingList.size();
 			}
 
-			// remove old pingdata
 			while (con.pingList.size() >= global->config.pingTime)
 				con.pingList.pop_back();
 
@@ -114,12 +108,9 @@ namespace Plugins::ConnectionMonitor
 		}
 	}
 
-	/** @ingroup ConnectionMonitor
-	 * @brief Update average loss data.
-	 */
+	/** @brief Measures the loss of all players. Is called regularly. */
 	void TimerUpdateLossData()
 	{
-		// for all players
 		float lossPercentage = 0;
 		for (const ClientId client : Hk::Client::GetClients())
 		{
@@ -133,11 +124,8 @@ namespace Plugins::ConnectionMonitor
 
 			auto& con = global->connections[client];
 
-			///////////////////////////////////////////////////////////////
-			// update loss data
 			if (con.lossList.size() >= (global->config.lossTime / LossInterval))
 			{
-				// calculate average loss
 				con.averageLoss = 0;
 				for (const auto& loss : con.lossList)
 					con.averageLoss += loss;
@@ -145,46 +133,43 @@ namespace Plugins::ConnectionMonitor
 				con.averageLoss /= con.lossList.size();
 			}
 
-			// remove old lossdata
 			while (con.lossList.size() >= (global->config.lossTime / LossInterval))
 				con.lossList.pop_back();
 
-			// sum of Drops = Drops guaranteed + drops non-guaranteed
 			const uint newDrops = (connInfo.dwPacketsRetried + connInfo.dwPacketsDropped) - con.lastPacketsDropped;
 
-			// % of Packets Lost = Drops / (sent+received) * 100
-			if (const uint newSent = (connInfo.dwPacketsSentGuaranteed + connInfo.dwPacketsSentNonGuaranteed) - con.lastPacketsSent;
-			    newSent > 0) // division by zero check
+			if (const uint newSent = (connInfo.dwPacketsSentGuaranteed + connInfo.dwPacketsSentNonGuaranteed) - con.lastPacketsSent; newSent > 0)
 				lossPercentage = static_cast<float>(newDrops) / static_cast<float>(newSent) * 100.0f;
 			else
 				lossPercentage = 0.0;
 
 			lossPercentage = std::min<float>(lossPercentage, 100);
 
-			// add last loss to List lossList and put current value into lastLoss
 			con.lossList.push_front(con.lastLoss);
 			con.lastLoss = static_cast<uint>(lossPercentage);
 
-			// Fill new ClientInfo-variables with current values
 			con.lastPacketsSent = connInfo.dwPacketsSentGuaranteed + connInfo.dwPacketsSentNonGuaranteed;
 			con.lastPacketsDropped = connInfo.dwPacketsRetried + connInfo.dwPacketsDropped;
 		}
 	}
 
-	/** @ingroup ConnectionMonitor
-	 * @brief Hook on PlayerLaunch. Sets lastObjUpdate to 0.
+	/**
+	 * @brief A player who undocks has not sent a position for a while, which is no lag.
+	 * @param ship The ship.
+	 * @param client The player.
 	 */
 	void PlayerLaunch([[maybe_unused]] ShipId& ship, ClientId& client)
 	{
 		global->connections[client].lastObjUpdate = 0;
 	}
 
-	/** @ingroup ConnectionMonitor
-	 * @brief Hook on SPObjUpdate. Updates timestamps for lag detection.
+	/**
+	 * @brief Finds out from the positions that a client sends whether it lags.
+	 * @param ui The position and the speed of the ship.
+	 * @param client The player.
 	 */
 	void SPObjUpdate(struct SSPObjUpdateInfo const& ui, ClientId& client)
 	{
-		// lag detection
 		if (Hk::Client::GetInspect(client).has_error())
 			return;
 
@@ -221,7 +206,15 @@ namespace Plugins::ConnectionMonitor
 		con.lastObjTimestamp = timestamp;
 	}
 
-	/// For example "Loss: 3% (Max: 10%)". Without enough measurements there is no value yet, and with a limit of 0 there is none.
+	/**
+	 * @brief Describes a value, for example "Loss: 3% (Max: 10%)".
+	 * @param name What was measured.
+	 * @param value The value.
+	 * @param limit The highest value that is allowed, or 0 for no limit.
+	 * @param unit The unit.
+	 * @param isMeasured False if there are not enough measurements yet.
+	 * @return The text.
+	 */
 	static std::wstring DescribeValue(const std::wstring& name, uint value, uint limit, const std::wstring& unit, bool isMeasured)
 	{
 		if (!isMeasured)
@@ -229,8 +222,9 @@ namespace Plugins::ConnectionMonitor
 		return std::format(L"{}: {}{}", name, value, unit) + (limit ? std::format(L" (Max: {}{})", limit, unit) : L"");
 	}
 
-	/** @ingroup ConnectionMonitor
-	 * @brief Gets called when the player types /ping
+	/**
+	 * @brief The command /ping: shows the connection of the target, or that of the player if there is no target.
+	 * @param client The player.
 	 */
 	void UserCmdPing(ClientId client)
 	{
@@ -252,8 +246,9 @@ namespace Plugins::ConnectionMonitor
 	    PlayerCommand(L"/ping", L"", UserCmdPing, L"Shows the ping, the loss and the lag of the player that you have targeted, or your own."),
 	};
 
-	/** @ingroup ConnectionMonitor
-	 * @brief Receive Connection data from inter-plugin communication.
+	/**
+	 * @brief Tells another plugin about the connection of a player.
+	 * @param cd The player, and what receives the values.
 	 */
 	void ReceiveConnectionData(ConnectionData& cd)
 	{
@@ -263,8 +258,9 @@ namespace Plugins::ConnectionMonitor
 		cd.pingFluctuation = global->connections[cd.client].pingFluctuation;
 	}
 
-	/** @ingroup ConnectionMonitor
-	 * @brief Admin command to get the connection stats of all players
+	/**
+	 * @brief The admin command "getstats": shows the connections of all players.
+	 * @param admin Who has typed the command.
 	 */
 	void AdminCmdGetStats(CCmds* admin)
 	{
@@ -302,8 +298,11 @@ namespace Plugins::ConnectionMonitor
 		admin->Ok();
 	}
 
-	/** @ingroup ConnectionMonitor
-	 * @brief Replaces the kick command of FLHook, to also log out players whose connection hangs.
+	/**
+	 * @brief The admin command "kick": replaces the one of FLHook, to also log out players whose connection hangs.
+	 * @param admin Who has typed the command.
+	 * @param player The name of the character.
+	 * @param reason The reason.
 	 */
 	void AdminCmdKick(CCmds* admin, const CharacterName& player, const std::optional<Text>& reason)
 	{
@@ -318,7 +317,6 @@ namespace Plugins::ConnectionMonitor
 		account.value()->ForceLogout();
 		admin->Ok();
 
-		// If the client is still active then force the disconnect.
 		if (const auto client = Hk::Client::GetClientIdFromAccount(account.value()); client.has_value())
 		{
 			admin->Print(std::format("Forcing logout on client={}", client.value()), "The player did not answer, so the connection was closed.");
@@ -331,19 +329,16 @@ namespace Plugins::ConnectionMonitor
 	    AdminCommand(RIGHT_KICKBAN, L"kick", L"<player> [reason]", AdminCmdKick, L"Disconnects a player from the server."),
 	};
 
-	/** @ingroup ConnectionMonitor
-	 * @brief Exposes functions for inter-plugin communication.
-	 */
 	ConnectionMonitorCommunicator::ConnectionMonitorCommunicator(const std::string& plug) : PluginCommunicator(plug)
 	{
 		this->ReceiveData = ReceiveConnectionData;
 	}
 
+	/** @brief Reads the settings, and starts to measure again. */
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
 
-		// check for logged in players and reset their connection data
 		for (const ClientId client : Hk::Client::GetClients())
 			ClearConData(client);
 	}
@@ -359,6 +354,10 @@ using namespace Plugins::ConnectionMonitor;
 
 DefaultDllMainSettings(LoadSettings);
 
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name(ConnectionMonitorCommunicator::pluginName);
@@ -375,7 +374,6 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->emplaceHook(HookedCall::IServerImpl__SPObjUpdate, &SPObjUpdate);
 	pi->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
 
-	// Register plugin for IPC
 	global->communicator = new ConnectionMonitorCommunicator(ConnectionMonitorCommunicator::pluginName);
 	PluginCommunicator::ExportPluginCommunicator(global->communicator);
 }

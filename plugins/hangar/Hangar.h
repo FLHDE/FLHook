@@ -4,13 +4,14 @@
 
 namespace Plugins::Hangar
 {
-	//! Who can take a ship that is in a hangar
+	/** @brief Who can take a ship that is in a hangar. */
 	enum class Owner
 	{
 		Account,   // all characters of the player
 		Character, // only the one who has stored it
 	};
 
+	/** @brief The settings of the plugin. */
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/hangar.json"; }
@@ -22,7 +23,7 @@ namespace Plugins::Hangar
 		std::string replacementLoadout = "MP_ge_fighter";
 	};
 
-	//! A ship that is in a hangar, or that a player gets instead of it
+	/** @brief A ship that is in a hangar, or that a player gets instead of it. */
 	struct Ship
 	{
 		int64 id = 0;
@@ -32,7 +33,7 @@ namespace Plugins::Hangar
 		std::string weaponGroups;
 	};
 
-	//! Global data for this plugin
+	/** @brief What the plugin keeps while it runs. */
 	struct Global final
 	{
 		ReturnCode returnCode = ReturnCode::Default;
@@ -43,11 +44,31 @@ namespace Plugins::Hangar
 	extern const std::unique_ptr<Global> global;
 
 	// Sql.cpp
+
+	/** @brief Creates the table for the ships if there is none yet. */
 	void CreateSqlTable();
-	//! All ships that this player can take, at all bases
+
+	/**
+	 * @brief Finds all ships that a player can take, at all bases.
+	 * @param client The player.
+	 * @return The ships.
+	 */
 	std::vector<Ship> GetShips(ClientId client);
-	//! Puts one ship into the hangar and removes another one, or does nothing if this fails. Both are optional.
+
+	/**
+	 * @brief Puts one ship into the hangar and removes another one, or does nothing if this fails.
+	 * @param client The player.
+	 * @param stored The ship that is stored, or null.
+	 * @param taken The ship that is taken, or null.
+	 */
 	void ChangeShips(ClientId client, const Ship* stored, const Ship* taken);
-	//! The ships of a character stay in its hangar if it is renamed or moved to another account.
+
+	/**
+	 * @brief Called when a character is renamed or moved to another account. Its ships stay in its hangar.
+	 * @param oldAccount The account that the character was on.
+	 * @param oldName The name that the character had.
+	 * @param newAccount The account that the character is on now.
+	 * @param newName The name that the character has now.
+	 */
 	void MoveCharacter(CAccount* const& oldAccount, const std::wstring& oldName, CAccount* const& newAccount, const std::wstring& newName);
 } // namespace Plugins::Hangar

@@ -1,17 +1,10 @@
-/**
- * @date Dec, 2026
- * @defgroup RepairGuns Repair Guns
- */
-
 #include "RepairGuns.h"
 
 namespace Plugins::RepairGuns
 {
 	const auto global = std::make_unique<Global>();
 
-	/** @ingroup RepairGuns
-	 * @brief Loads the settings. The guns are only known after the server has started.
-	 */
+	/** @brief Reads the settings. The guns are only known after the server has started. */
 	void LoadSettingsAfterStartup()
 	{
 		const auto config = Serializer::JsonToObject<Config>();
@@ -29,9 +22,10 @@ namespace Plugins::RepairGuns
 		}
 	}
 
-	/** @ingroup RepairGuns
-	 * @brief Hook on SPMunitionCollision, when a shot of a player hits something. The server never gets to know about hits of repair guns, so they do no
-	 * damage, and nobody gets angry about them.
+	/**
+	 * @brief Called when a shot of a player hits something. The server never gets to know about hits of repair guns.
+	 * @param hit What was hit, and with which ammo.
+	 * @param client The player.
 	 */
 	void SPMunitionCollision(const SSPMunitionCollisionInfo& hit, [[maybe_unused]] ClientId& client)
 	{
@@ -51,10 +45,6 @@ namespace Plugins::RepairGuns
 	}
 } // namespace Plugins::RepairGuns
 
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// FLHOOK STUFF
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
 using namespace Plugins::RepairGuns;
 
 REFL_AUTO(type(Config),
@@ -64,6 +54,10 @@ REFL_AUTO(type(Config),
 
 DefaultDllMainSettings(LoadSettingsAfterStartup);
 
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Repair Guns");

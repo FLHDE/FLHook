@@ -2,9 +2,6 @@
 
 namespace Plugins::DailyTasks
 {
-	/** @ingroup DailyTasks
-	 * @brief Fetches the value of goods defined in itemRewards for later use.
-	 */
 	void GetGoodBaseValues()
 	{
 		for (auto& good : *GoodList_get()->get_list())
@@ -21,6 +18,11 @@ namespace Plugins::DailyTasks
 		AddLog(LogType::Normal, LogLevel::Debug, std::format("Loaded {} goods into the reward pool", global->goodList.size()));
 	}
 
+	/**
+	 * @brief Gives a player the reward for a task. What does not fit into the cargo hold is paid in credits.
+	 * @param client The player.
+	 * @param holdSize The space in the cargo hold.
+	 */
 	static void GenerateReward(ClientId client, float holdSize)
 	{
 		auto creditReward = global->config.creditsReward.GetRandom();
@@ -57,6 +59,11 @@ namespace Plugins::DailyTasks
 		        Hk::Message::GetWStringFromIdS(Archetype::GetEquipment(itemReward)->iIdsName)));
 	}
 
+	/**
+	 * @brief Finds how much space there is in the cargo hold.
+	 * @param client The player.
+	 * @return The space.
+	 */
 	static float GetRemainingHoldSize(ClientId client)
 	{
 		float remainingHoldSize = 0;
@@ -64,6 +71,12 @@ namespace Plugins::DailyTasks
 		return remainingHoldSize;
 	}
 
+	/**
+	 * @brief Completes a task, and gives the player the reward.
+	 * @param client The player.
+	 * @param task The task.
+	 * @param remainingHoldSize The space in the cargo hold.
+	 */
 	static void CompleteTask(ClientId client, Task& task, float remainingHoldSize)
 	{
 		task.isCompleted = true;
@@ -73,7 +86,12 @@ namespace Plugins::DailyTasks
 		GenerateReward(client, remainingHoldSize);
 	}
 
-	/// The faction is 0 if a player was killed.
+	/**
+	 * @brief Counts a kill for the tasks of a player.
+	 * @param killer The player.
+	 * @param taskType Which tasks it is for.
+	 * @param npcFaction The faction of the ship, or 0 if a player was killed.
+	 */
 	static void CountKill(ClientId killer, TaskType taskType, uint npcFaction)
 	{
 		for (auto& task : GetTasks(Hk::Client::GetAccountByClientID(killer)))
@@ -87,9 +105,6 @@ namespace Plugins::DailyTasks
 		}
 	}
 
-	/** @ingroup DailyTasks
-	 * @brief Hook on ShipDestroyed to see if a task needs to be updated.
-	 */
 	void ShipDestroyed(DamageList** damage, const DWORD** ecx, const uint& kill)
 	{
 		if (kill != 1)
@@ -113,9 +128,6 @@ namespace Plugins::DailyTasks
 		CountKill(killer, TaskType::KillNpc, affiliation);
 	}
 
-	/** @ingroup DailyTasks
-	 * @brief Hook on GFGoodSell to see if a task needs to be updated.
-	 */
 	void ItemSold(const struct SGFGoodSellInfo& gsi, ClientId& client)
 	{
 		auto base = Hk::Player::GetCurrentBase(client);
@@ -142,9 +154,6 @@ namespace Plugins::DailyTasks
 		}
 	}
 
-	/** @ingroup DailyTasks
-	 * @brief Hook on GFGoodBuy to see if a task needs to be updated.
-	 */
 	void ItemPurchased(SGFGoodBuyInfo const& gbi, ClientId& client)
 	{
 		auto base = Hk::Player::GetCurrentBase(client);

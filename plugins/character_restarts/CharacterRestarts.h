@@ -4,10 +4,9 @@
 
 namespace Plugins::CharacterRestarts
 {
-	//! Config data for this plugin
+	/** @brief The settings of the plugin. */
 	struct Config final : Reflectable
 	{
-		//! File path of the json config file
 		std::string File() override { return "config/character_restarts.json"; }
 
 		uint maximumCash = 1'000'000;
@@ -15,13 +14,13 @@ namespace Plugins::CharacterRestarts
 		std::map<std::wstring, uint> restarts = {{L"example", 100'000}};
 	};
 
-	//! Global data for this plugin
+	/** @brief What the plugin keeps while it runs. */
 	struct Global final
 	{
 		Config config;
 		ReturnCode returnCode = ReturnCode::Default;
 
-		//! The restarts of players who have not left the server yet
+		// The restarts of players who have not left the server yet
 		OfflineChanges offlineChanges;
 	};
 } // namespace Plugins::CharacterRestarts

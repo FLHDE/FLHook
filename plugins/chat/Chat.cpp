@@ -1,16 +1,12 @@
-/**
- * @date Feb, 2010
- * @defgroup Chat Chat
- */
-
 #include "Chat.h"
 
 namespace Plugins::Chat
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
-	/** @ingroup Chat
-	 * @brief Show the greeting banner to the specified player.
+	/**
+	 * @brief Shows a player the greeting.
+	 * @param client The player.
 	 */
 	static void ShowGreetingBanner(int client)
 	{
@@ -18,8 +14,10 @@ namespace Plugins::Chat
 			line.Send(client);
 	}
 
-	/** @ingroup Chat
-	 * @brief Load the custom message templates and show the greeting banner to the specified player.
+	/**
+	 * @brief Called when a player selects a character. Reads their saved messages, and shows the greeting.
+	 * @param charFilename The character file.
+	 * @param client The player.
 	 */
 	static void PlayerLogin([[maybe_unused]] const std::string_view& charFilename, ClientId& client)
 	{
@@ -27,46 +25,54 @@ namespace Plugins::Chat
 		ShowGreetingBanner(client);
 	}
 
+	/**
+	 * @brief Forgets a player who leaves.
+	 * @param client The player.
+	 */
 	void ClearClientInfo(ClientId& client)
 	{
 		ForgetPlayer(client);
 		global->info.erase(client);
 	}
 
+	/**
+	 * @brief Called when a player leaves the server.
+	 * @param client The player.
+	 */
 	void DisConnect(ClientId& client, const enum EFLConnection&)
 	{
 		ClearClientInfo(client);
 	}
 
-	/** @ingroup Chat
+	/**
 	 * @brief The player goes to the list of characters, and is somebody else after that.
+	 * @param client The player.
 	 */
 	void CharacterInfoReq(ClientId& client, const bool&)
 	{
 		ForgetPlayer(client);
 	}
 
-	/** @ingroup Chat
-	 * @brief This function is called when the admin command rehash is called and when the module is loaded.
-	 */
+	/** @brief Reads the settings, and the saved messages of the players who are online. */
 	void LoadSettings()
 	{
-		// For every active player load their msg settings.
 		for (const auto& p : Hk::Admin::GetPlayers())
 			LoadMsgs(p.client);
 
 		global->config = Serializer::JsonToObject<Config>();
 	}
 
+	/**
+	 * @brief Sends a line to all players.
+	 * @param line The line.
+	 */
 	static void SendToAll(const MessageLine& line)
 	{
 		for (const ClientId client : Hk::Client::GetClients())
 			line.Send(client);
 	}
 
-	/** @ingroup Chat
-	 * @brief On this timer display banners
-	 */
+	/** @brief Shows the announcement and the tips when it is time for them. Is called once per second. */
 	void OneSecondTimer()
 	{
 		const auto& config = global->config;
@@ -85,12 +91,16 @@ namespace Plugins::Chat
 
 	const std::vector<Timer> timers = {{OneSecondTimer, 1}};
 
-	/** @ingroup Chat
-	 * @brief Hook on SubmitChat. Suppresses swearing. Records the last user to PM.
+	/**
+	 * @brief Called when a player writes something. Stops messages with swearing, and remembers who has written to whom.
+	 * @param client The player who has written the message.
+	 * @param msgSize The size of the message.
+	 * @param rdlReader The message.
+	 * @param cIdTo Who it is for.
 	 */
 	void SubmitChat(const ClientId& client, const unsigned long& msgSize, const void** rdlReader, const uint& cIdTo, const int&)
 	{
-		// Ignore group join/leave commands
+		// Somebody joins or leaves a group
 		if (cIdTo == 0x10004)
 			return;
 
@@ -110,23 +120,23 @@ namespace Plugins::Chat
 		}
 	}
 
-	/** @ingroup Chat
-	 * @brief When a chat message is sent to a client and this client has showchattime on insert the time on the line immediately before the chat message
+	/**
+	 * @brief Shows the time above a message if the player wants that.
+	 * @param client The player who receives the message.
+	 * @param msgTarget Who it is for.
 	 */
 	void SendChat(ClientId& client, const uint& msgTarget, const uint& /*msgSize*/, void** /*rdlReader*/)
 	{
-		// Return immediately if the chat line is the time.
 		if (global->sendingTime)
 			return;
 
-		// Ignore group messages (I don't know if they ever get here
+		// Somebody joins or leaves a group
 		if (msgTarget == 0x10004)
 			return;
 
 		if (global->info[client].showChatTime)
 		{
-			// Send time with gray color (BEBEBE) in small text (90) above the chat
-			// line.
+			// Small and gray
 			global->sendingTime = true;
 			Hk::Message::FMsg(
 			    client, L"<TRA data=\"0xBEBEBE90\" mask=\"-1\"/><TEXT>" + XMLText(GetTimeString(FLHookConfig::i()->general.localTime)) + L"</TEXT>");
@@ -134,8 +144,10 @@ namespace Plugins::Chat
 		}
 	}
 
-	/** @ingroup Chat
-	 * @brief Prints RedText in the style of New Player messages.
+	/**
+	 * @brief Sends a message to a system in the style that the game uses for new players.
+	 * @param XMLMsg The message with its format.
+	 * @param systemId The system.
 	 */
 	void RedText(const std::wstring& XMLMsg, uint systemId)
 	{
@@ -144,52 +156,54 @@ namespace Plugins::Chat
 		if (const auto err = Hk::Message::FMsgEncodeXML(XMLMsg, szBuf, sizeof(szBuf), iRet); err.has_error())
 			return;
 
-		// Send to all players in system
 		for (const ClientId client : Hk::Client::GetClientsInSystem(systemId))
 			Hk::Message::FMsgSendChat(client, szBuf, iRet);
 	}
 
-	/** @ingroup Chat
-	 * @brief User command for enabling the chat timestamps.
+	/**
+	 * @brief The command /set chattime: decides whether the time is shown above each message.
+	 * @param client The player.
+	 * @param bShowChatTime Whether the player wants to see the time.
 	 */
 	void UserCmd_SetChatTime(ClientId client, bool bShowChatTime)
 	{
 		Hk::Ini::SetCharacterIni(client, L"msg.chat_time", bShowChatTime ? L"true" : L"false");
 
-		// Update the client cache.
 		if (const auto iter = global->info.find(client); iter != global->info.end())
 			iter->second.showChatTime = bShowChatTime;
 
 		PrintUserCmdText(client, bShowChatTime ? L"You see the time above each message now." : L"You no longer see the time above the messages.");
 	}
 
-	/** @ingroup Chat
-	 * @brief Prints the current server time.
+	/**
+	 * @brief The command /time: shows the time of the server.
+	 * @param client The player.
 	 */
 	void UserCmd_Time(ClientId client)
 	{
-		// Send time with gray color (BEBEBE) in small text (90) above the chat line.
 		PrintUserCmdText(client, GetTimeString(FLHookConfig::i()->general.localTime));
 	}
 
-	/** @ingroup Chat
-	 * @brief Do command allow players to type "/do Nomad fighters detected" which would print: "Nomad fighters detected" in the standard red text
+	/**
+	 * @brief The command /do, for example "/do Nomad fighters detected": everybody in the system reads "Nomad fighters detected".
+	 * @param client The player.
+	 * @param text The text.
 	 */
 	void UserCmd_Do(ClientId client, const Text& text)
 	{
-		// Encode message using the death message style (red text).
 		RedText(FLHookConfig::i()->messages.styles.deaths.Apply(text), Hk::Player::GetSystem(client).value());
 	}
 
-	/** @ingroup Chat
-	 * @brief Me command allow players to type "/me powers his engines" which would print: "Trent powers his engines"
+	/**
+	 * @brief The command /me, for example "/me powers his engines": everybody in the system reads "Trent powers his engines".
+	 * @param client The player.
+	 * @param text The text.
 	 */
 	void UserCmd_Me(ClientId client, const Text& text)
 	{
 		UserCmd_Do(client, Text {ToWChar(Players.GetActiveCharacterName(client)) + (L" " + text)});
 	}
 
-	// Client command processing
 	const std::vector commands = {
 	    PlayerCommand(L"/setmsg", L"[0-9] [message]", UserCmd_SetMsg,
 	        L"Saves a message under a number. Under 5, /5 sends it, /s5 sends it to the system, /l5 to players nearby, /g5 to your group, "
@@ -230,7 +244,10 @@ REFL_AUTO(type(Config), field(greeting, AttrHelp("What players see when they log
 
 DefaultDllMainSettings(LoadSettings);
 
-// Functions to hook
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Chat");

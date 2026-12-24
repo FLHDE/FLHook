@@ -3,7 +3,7 @@
 
 namespace Plugins::MiningControl
 {
-	//! More ore for some players
+	/** @brief More ore for some players. */
 	struct PlayerBonus : Reflectable
 	{
 		std::string loot = "commodity_gold";
@@ -21,7 +21,7 @@ namespace Plugins::MiningControl
 		std::vector<uint> ammoIds;
 	};
 
-	//! More ore in some zones
+	/** @brief More ore in some zones. */
 	struct ZoneBonus : Reflectable
 	{
 		std::string zone = "Zone_Li01_Pittsburgh_debris_001";
@@ -36,24 +36,24 @@ namespace Plugins::MiningControl
 		float mined = 0;
 	};
 
-	//! A struct to represent each client
+	/** @brief What is known about a player. */
 	struct ClientData
 	{
 		ClientData() = default;
 
 		bool Setup = false;
 
-		//! The bonuses that the player can get with their reputation, ship and equipment
+		// The bonuses that the player can get with their reputation, ship and equipment
 		std::vector<PlayerBonus> Bonuses;
 		int Debug = 0;
 
-		//! The number of hits that still give something, because the player has destroyed rocks that can be mined
+		// The number of hits that still give something, because the player has destroyed rocks that can be mined
 		int PendingMineAsteroidEvents = 0;
 		int MineAsteroidEvents = 0;
 		time_t MineAsteroidSampleStart = 0;
 	};
 
-	//! A struct to hold the current status of a zone so their progress persists across restarts
+	/** @brief How much is left in a zone. */
 	struct ZoneStats : Reflectable
 	{
 		std::string Zone;
@@ -61,7 +61,7 @@ namespace Plugins::MiningControl
 		float Mined = 0.0f;
 	};
 
-	//! A struct to load in the stats config file across restarts
+	/** @brief How much is left in all zones, as it is in the file. */
 	struct MiningStats : Reflectable
 	{
 		std::string File() override
@@ -74,10 +74,9 @@ namespace Plugins::MiningControl
 		std::vector<ZoneStats> Stats;
 	};
 
-	//! Config data for this plugin
+	/** @brief The settings of the plugin. */
 	struct Config : Reflectable
 	{
-		//! The json file we load out of
 		std::string File() override { return "config/mining_control.json"; }
 
 		float multiplier = 1.0f;
@@ -86,7 +85,7 @@ namespace Plugins::MiningControl
 		int debugLevel = 0;
 	};
 
-	//! Global data for this plugin
+	/** @brief What the plugin keeps while it runs. */
 	struct Global final
 	{
 		ReturnCode returnCode = ReturnCode::Default;
@@ -98,10 +97,33 @@ namespace Plugins::MiningControl
 	extern const std::unique_ptr<Global> global;
 
 	// Bonuses.cpp
+
+	/**
+	 * @brief Finds the IDs for the names in a bonus for players.
+	 * @param bonus The bonus.
+	 * @return False if it can't be used.
+	 */
 	bool ReadPlayerBonus(PlayerBonus& bonus);
+
+	/**
+	 * @brief Checks a bonus for a zone, and replaces values that make no sense.
+	 * @param bonus The bonus.
+	 * @return False if it can't be used.
+	 */
 	bool ReadZoneBonus(ZoneBonus& bonus);
 
 	// Mining.cpp
+
+	/**
+	 * @brief Called when a gun hits something.
+	 * @param ci What was hit, and with which ammo.
+	 * @param client The player.
+	 */
 	void SPMunitionCollision(struct SSPMunitionCollisionInfo const& ci, ClientId& client);
+
+	/**
+	 * @brief Called when an asteroid is mined. Nothing that the client sends here is used, but the next hits of the player give something.
+	 * @param client The player.
+	 */
 	void MineAsteroid(SystemId& clientSystemId, const class Vector& vPos, const uint& crateId, const uint& lootId, const uint& count, ClientId& client);
 } // namespace Plugins::MiningControl

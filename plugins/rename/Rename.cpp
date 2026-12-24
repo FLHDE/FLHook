@@ -1,30 +1,34 @@
-/**
- * @date Feb 2010
- * @defgroup Rename Rename
- */
-
 #include "Rename.h"
 
 namespace Plugins::Rename
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
+	/** @brief Reads the settings and the tags. */
 	void LoadSettings()
 	{
 		LoadTags();
 		global->config = Serializer::JsonToObject<Config>();
 	}
 
-	//! Stops the character from being created, and sends the list of characters again so that the client does not wait for the new one.
+	/**
+	 * @brief Stops a character from being created, and sends the list of characters again so that the client does not wait for the new one.
+	 * @param client The player.
+	 */
 	static void RefuseNewCharacter(ClientId client)
 	{
 		global->returnCode = ReturnCode::SkipAll;
 		Server.CharacterInfoReq(client, true);
 	}
 
+	/**
+	 * @brief Called when a player creates a character. Refuses names with a tag that has a password, because these need /rename.
+	 * @param si What the player has chosen.
+	 * @param client The player.
+	 */
 	void CreateNewCharacter(SCreateCharacterInfo const& si, ClientId& client)
 	{
-		// If this ship name starts with a restricted tag then the ship may only be created using rename and the faction password
+		// Only members can use the tag of a group. They rename a character, because /rename asks for the password.
 		const std::wstring charName(si.wszCharname);
 		const auto tag = global->tagList.FindTagOfCharacter(charName);
 		const bool isProtected = tag != global->tagList.tags.end() && !tag->renamePassword.empty();
@@ -33,6 +37,11 @@ namespace Plugins::Rename
 			RefuseNewCharacter(client);
 	}
 
+	/**
+	 * @brief Called when a player deletes a character. Forgets when it was renamed.
+	 * @param charFilename The character file.
+	 * @param client The player.
+	 */
 	void DeleteCharacter(const std::string& charFilename, ClientId& client)
 	{
 		const std::string folder = Hk::Client::GetAccountFolder(Hk::Client::GetAccountByClientID(client));
@@ -40,7 +49,11 @@ namespace Plugins::Rename
 			IniDelete(folder + "rename.ini", "General", wstos(IniGetWS(folder + charFilename, "Player", "Name", L"")));
 	}
 
-	// Remember when a tag was last used
+	/**
+	 * @brief Called when a player selects a character. Remembers when their tag was last used.
+	 * @param charFilename The character file.
+	 * @param client The player.
+	 */
 	void CharacterSelect_AFTER([[maybe_unused]] const std::string& charFilename, ClientId& client)
 	{
 		const auto charName = Hk::Client::GetCharacterNameByID(client);
@@ -56,16 +69,24 @@ namespace Plugins::Rename
 			throw std::runtime_error(wstos(Hk::Err::ErrGetText(result.error())));
 	}
 
-	/// Renames a character that is offline.
+	/**
+	 * @brief Renames a character that is offline.
+	 * @param charName The name of the character.
+	 * @param newCharName The new name.
+	 */
 	void RenameCharacter(const std::wstring& charName, const std::wstring& newCharName)
 	{
 		ThrowIfFailed(Hk::Player::Rename(charName, newCharName, false));
 
-		// Update any mail references this character had before
 		MailManager::i()->UpdateCharacterName(wstos(charName), wstos(newCharName));
 	}
 
-	/// Returns an empty text if a character can get the name.
+	/**
+	 * @brief Finds out why a character can't get a name.
+	 * @param name The name.
+	 * @param password The password for the tag, if there is one in the name.
+	 * @return The reason, or an empty text if they can.
+	 */
 	static std::wstring GetProblemWithName(const std::wstring& name, const std::optional<std::wstring>& password)
 	{
 		if (Hk::Client::GetAccountByCharName(name).has_value())
@@ -91,6 +112,12 @@ namespace Plugins::Rename
 		return L"";
 	}
 
+	/**
+	 * @brief The command /rename: gives the character another name.
+	 * @param client The player.
+	 * @param newCharName The new name.
+	 * @param password The password for the tag, if there is one in the name.
+	 */
 	void UserCmd_Rename(ClientId client, const std::wstring& newCharName, const std::optional<std::wstring>& password)
 	{
 		if (auto base = Hk::Player::GetCurrentBase(client); base.has_error())
@@ -105,11 +132,9 @@ namespace Plugins::Rename
 			return;
 		}
 
-		// Get the character name for this connection.
 		std::wstring charname = ToWChar(Players.GetActiveCharacterName(client));
 
-		// Saving the characters forces an anti-cheat checks and fixes
-		// up a multitude of other problems.
+		// If the server finds something wrong with a player when it saves the character, it kicks them
 		Hk::Player::SaveChar(charname);
 		if (!Hk::Client::IsValidClientID(client))
 			return;
@@ -117,12 +142,9 @@ namespace Plugins::Rename
 		if (!Hk::Player::CanPay(client, global->config.renameCost))
 			return;
 
-		// Read the last time a rename was done on this character
 		const std::string renameFile = Hk::Client::GetAccountFolder(Hk::Client::GetAccountByClientID(client)) + "rename.ini";
 
-		// If a rename was done recently by this player then reject the request.
-		// I know that time() returns time_t...shouldn't matter for a few years
-		// yet.
+		// In the first five minutes, the player can still change the name again
 		if (uint lastRenameTime = IniGetI(renameFile, "General", wstos(charname), 0);
 		    (lastRenameTime + 300) < Hk::Time::GetUnixSeconds() && (lastRenameTime + global->config.renameWaitTime) > Hk::Time::GetUnixSeconds())
 		{
@@ -141,7 +163,6 @@ namespace Plugins::Rename
 
 	const std::vector<Timer> timers = {{[] { global->offlineChanges.Process(); }, 5}};
 
-	// Client command processing
 	const std::vector commands = {
 	    PlayerCommand(L"/tag create", L"<tag> <master password> <description>", UserCmd_MakeTag,
 	        L"Makes a tag yours, for example [LN], so that others can't start their names with it. You need the master password to change it later."),
@@ -164,8 +185,6 @@ namespace Plugins::Rename
 	};
 } // namespace Plugins::Rename
 
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
 using namespace Plugins::Rename;
 REFL_AUTO(type(Config), field(renameCost, AttrHelp("What it costs to rename a character, in credits.")),
     field(renameWaitTime, AttrHelp("How long players have to wait until they can rename a character again, in seconds. For example 86400 for a day.")),
@@ -175,6 +194,10 @@ REFL_AUTO(type(Config), field(renameCost, AttrHelp("What it costs to rename a ch
 
 DefaultDllMainSettings(LoadSettings);
 
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Rename");

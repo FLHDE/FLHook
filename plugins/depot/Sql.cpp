@@ -57,6 +57,11 @@ namespace Plugins::Depot
 		return global->sql.getLastInsertRowid();
 	}
 
+	/**
+	 * @brief Changes how many of an item are stored.
+	 * @param itemId The number of the item in the database.
+	 * @param count The new number.
+	 */
 	void AdjustItemCount(int64 itemId, int64 count)
 	{
 		SQLite::Statement query(global->sql, "UPDATE items SET quantity = ? WHERE id = ?");

@@ -4,7 +4,7 @@
 
 namespace Plugins::DynamicMissions
 {
-	//! The missions of the story, under the names that content.dll has for them.
+	/** @brief The missions of the story, under the names that content.dll has for them. */
 	enum class StoryMission
 	{
 		Mission_01a,
@@ -23,33 +23,39 @@ namespace Plugins::DynamicMissions
 		Mission_13
 	};
 
+	/** @brief What happens in a mission. */
 	enum class MissionEvent
 	{
 		Accepted = 1,
 		Completed = 3
 	};
 
-	//! A mission tells this object how it is going. content.dll calls the first virtual function, so there must not be another one before it.
+	/** @brief A mission tells this object how it is going. content.dll calls the first virtual function, so there must not be another one before it. */
 	class MissionListener
 	{
 	  public:
+		/**
+		 * @brief Called by the game when something happens in a mission.
+		 * @param event What has happened.
+		 * @param controllerId The mission.
+		 */
 		virtual void OnMissionEvent(MissionEvent event, int mission, uint controllerId);
 	};
 
-	//! What content.dll needs to create a mission of the story.
+	/** @brief What content.dll needs to create a mission of the story. */
 	struct StoryParams : pub::Controller::CreateParms
 	{
 		MissionListener* listener;
 	};
 
-	//! The start of a mission in content.dll.
+	/** @brief The start of a mission in content.dll. */
 	struct Mission
 	{
 		void* vtable;
 		uint controllerId;
 	};
 
-	//! The action Act_DebugMsg in content.dll.
+	/** @brief The action Act_DebugMsg in content.dll. */
 	struct DebugMessageAction
 	{
 		void* vtable;
@@ -59,19 +65,20 @@ namespace Plugins::DynamicMissions
 		char text[128];
 	};
 
+	/** @brief The settings of the plugin. */
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/dynamic_missions.json"; }
 		bool showTriggers = false;
 	};
 
-	//! Global data for this plugin
+	/** @brief What the plugin keeps while it runs. */
 	struct Global final
 	{
 		ReturnCode returnCode = ReturnCode::Default;
 		Config config;
 
-		//! The controller of the mission that is running, or 0. The other fields are about that mission.
+		// The controller of the mission that is running, or 0. The other fields are about that mission.
 		uint controllerId = 0;
 		uint client = 0;
 		std::wstring characterName;

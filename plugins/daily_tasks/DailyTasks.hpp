@@ -4,7 +4,7 @@
 
 namespace Plugins::DailyTasks
 {
-	// Loadable json configuration
+	/** @brief The settings of the plugin. */
 	struct Config : Reflectable
 	{
 		std::string File() override { return "config/daily_tasks.json"; }
@@ -25,6 +25,7 @@ namespace Plugins::DailyTasks
 		Range playersToKill = {1, 3};
 	};
 
+	/** @brief What has to be done for a task. */
 	enum class TaskType
 	{
 		GetItem,
@@ -33,6 +34,7 @@ namespace Plugins::DailyTasks
 		SellItem
 	};
 
+	/** @brief A task of a player. */
 	struct Task : Reflectable
 	{
 		TaskType taskType = TaskType::GetItem;
@@ -46,11 +48,13 @@ namespace Plugins::DailyTasks
 		uint setTime = 0;
 	};
 
+	/** @brief The tasks of an account, as they are in its file. */
 	struct Tasks : Reflectable
 	{
 		std::vector<Task> tasks;
 	};
 
+	/** @brief What the plugin keeps while it runs. */
 	struct Global
 	{
 		Config config;
@@ -62,7 +66,7 @@ namespace Plugins::DailyTasks
 		std::map<uint, Range> npcsToKill;
 		std::vector<TaskType> taskTypePool;
 		std::map<CAccount*, Tasks> accountTasks;
-		//! The accounts that have already used /tasks reset today
+		// The accounts that have already used /tasks reset today
 		std::set<CAccount*> tasksReset;
 		uint day = 0;
 		std::map<uint, float> goodList;
@@ -70,20 +74,71 @@ namespace Plugins::DailyTasks
 	extern const std::unique_ptr<Global> global;
 
 	// DailyTasks.cpp
+
+	/**
+	 * @brief Finds the tasks of an account. The first time, they are read from its file.
+	 * @param account The account.
+	 * @return The tasks.
+	 */
 	std::vector<Task>& GetTasks(CAccount* account);
+
+	/**
+	 * @brief Saves the tasks of an account.
+	 * @param account The account.
+	 */
 	void SaveTasks(CAccount* account);
-	//! How long players have to complete their tasks, in seconds
+
+	/**
+	 * @brief Finds how long players have to complete their tasks.
+	 * @return The time in seconds.
+	 */
 	uint GetDuration();
 
 	// NewTasks.cpp
-	//! Picks a random key from a map
+
+	/**
+	 * @brief Picks a random entry.
+	 * @param map The entries.
+	 * @return The key of the entry.
+	 */
 	uint RandomIdKey(const std::map<uint, Range>& map);
+
+	/**
+	 * @brief Replaces the tasks of an account with new ones, and saves them.
+	 * @param account The account.
+	 */
 	void GiveNewTasks(CAccount* account);
+
+	/**
+	 * @brief Gives an account new tasks if it has none, or if the time for the old ones is over.
+	 * @param account The account.
+	 */
 	void RenewOldTasks(CAccount* account);
 
 	// Progress.cpp
+
+	/** @brief Finds what the items cost that players can get as a reward. */
 	void GetGoodBaseValues();
+
+	/**
+	 * @brief Called when a ship was destroyed. Counts it for the tasks of the killer.
+	 * @param damage The damage that has destroyed the ship.
+	 * @param ecx The ship.
+	 * @param kill 1 if the ship was destroyed, and 0 if it disappears for another reason.
+	 */
 	void ShipDestroyed(DamageList** damage, const DWORD** ecx, const uint& kill);
+
+	/**
+	 * @brief Called when a player sells something. Counts it for their tasks.
+	 * @param gsi What is sold.
+	 * @param client The player.
+	 */
 	void ItemSold(const struct SGFGoodSellInfo& gsi, ClientId& client);
+
+	/**
+	 * @brief Called when a player buys something. Counts it for their tasks.
+	 * @param gbi What is bought.
+	 * @param client The player.
+	 */
 	void ItemPurchased(SGFGoodBuyInfo const& gbi, ClientId& client);
 } // namespace Plugins::DailyTasks

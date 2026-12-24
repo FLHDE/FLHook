@@ -4,21 +4,21 @@
 
 namespace Plugins::KillTracker
 {
-	//! What is said when a player has reached a number of kills
+	/** @brief What is said when a player has reached a number of kills. */
 	struct KillMessage final
 	{
 		uint kills = 0;
 		std::wstring message;
 	};
 
-	//! A title for players who have reached a number of kills
+	/** @brief A title for players who have reached a number of kills. */
 	struct KillTitle final
 	{
 		uint kills = 0;
 		std::wstring title;
 	};
 
-	//! Configurable fields for this plugin
+	/** @brief The settings of the plugin. */
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/kill_tracker.json"; }
@@ -34,7 +34,7 @@ namespace Plugins::KillTracker
 		TextStyle messageStyle = {MessageColor::Orange, MessageFormat::Normal};
 	};
 
-	//! Global data for this plugin
+	/** @brief What the plugin keeps while it runs. */
 	struct Global final
 	{
 		Config config;

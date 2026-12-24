@@ -6,7 +6,10 @@ namespace Plugins::CrashCatcher
 {
 	static PatchList patches;
 
-	/// Writes into a file of its own, and only does what is safe even if the crash has damaged something.
+	/**
+	 * @brief Writes into a file of its own, and only does what is safe even if the crash has damaged something.
+	 * @param format The text, as for printf.
+	 */
 	static void AddCrashLog(const char* format, ...)
 	{
 		char text[1024];
@@ -29,7 +32,11 @@ namespace Plugins::CrashCatcher
 		fclose(file);
 	}
 
-	/// For the filter of __except, because the details of a crash are only known there.
+	/**
+	 * @brief Writes a crash to the log. It has to be in the filter of __except, because the details are only known there.
+	 * @param crash The details.
+	 * @return That the crash is handled.
+	 */
 	static int LogDetails(EXCEPTION_POINTERS* crash)
 	{
 		SEHException ex(crash->ExceptionRecord->ExceptionCode, crash);
@@ -47,6 +54,10 @@ namespace Plugins::CrashCatcher
 	using FunctionEB330 = char(__fastcall*)(void* object, void* unused, int);
 	static FunctionEB330 originalEB330 = nullptr;
 
+	/**
+	 * @brief Stops a crash at 0xEB4B5 in content.dll.
+	 * @return What the function returns, or 0 after a crash.
+	 */
 	static char __fastcall CallEB330(void* object, void* unused, int argument)
 	{
 		__try
@@ -63,6 +74,7 @@ namespace Plugins::CrashCatcher
 	using FunctionD8DD0 = void(__fastcall*)(void* object, void* unused, int, int);
 	static FunctionD8DD0 originalD8DD0 = nullptr;
 
+	/** @brief Stops a crash at 0xD8E14 in content.dll. */
 	static void __fastcall CallD8DD0(void* object, void* unused, int argument1, int argument2)
 	{
 		__try
@@ -78,6 +90,7 @@ namespace Plugins::CrashCatcher
 	using FunctionC71A0 = void(__cdecl*)(int);
 	static FunctionC71A0 originalC71A0 = nullptr;
 
+	/** @brief Stops a crash at 0xC71AE in content.dll. */
 	static void __cdecl CallC71A0(int argument)
 	{
 		__try
@@ -90,10 +103,15 @@ namespace Plugins::CrashCatcher
 		}
 	}
 
-	/// Belongs to the behaviour of NPCs
+	// Belongs to the behaviour of NPCs
 	using FunctionC4800 = int(__cdecl*)(const int*, const int*, const int* zone, const double*, int, int);
 	static FunctionC4800 originalC4800 = nullptr;
 
+	/**
+	 * @brief Stops a crash at 0xC608D in content.dll.
+	 * @param zone The zone, which gets into the log.
+	 * @return What the function returns, or 0 after a crash.
+	 */
 	static int __cdecl CallC4800(const int* a1, const int* a2, const int* zone, const double* a4, int a5, int a6)
 	{
 		__try
@@ -107,6 +125,7 @@ namespace Plugins::CrashCatcher
 		}
 	}
 
+	/** @brief Ends the server because a formation is missing, with a hint in the log. It would crash otherwise. */
 	static void __stdcall StopWithoutFormation()
 	{
 		AddLog(LogType::Normal,
@@ -115,7 +134,7 @@ namespace Plugins::CrashCatcher
 		exit(-1);
 	}
 
-	/// Replaces "mov edi, eax; mov edx, [edi]; mov ecx, edi"
+	/** @brief Replaces "mov edi, eax; mov edx, [edi]; mov ecx, edi" in content.dll. Checks whether the game has found the formation. */
 	static __declspec(naked) void CheckFormation()
 	{
 		__asm {
@@ -136,13 +155,22 @@ will_crash:
 	// Models in engbase.dll that are not complete
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	/// The name that belongs to a part, or an empty text. The address is where the pointer to the part is.
+	/**
+	 * @brief Finds the name that belongs to a part.
+	 * @param address Where the pointer to the part is.
+	 * @return The name, or an empty text.
+	 */
 	static const char* GetPartName(const BYTE* address)
 	{
 		const auto* names = *reinterpret_cast<const char* const* const*>(address);
 		return names && names[1] ? names[1] : "";
 	}
 
+	/**
+	 * @brief Reads the value for Call124BD. Writes to the log if that crashes.
+	 * @param data The object that the value is in.
+	 * @return The value, or null after a crash.
+	 */
 	static const BYTE* __stdcall Read124BD(const BYTE* data)
 	{
 		// These stay from the last time, which is the best hint if this one cannot be read
@@ -162,7 +190,7 @@ will_crash:
 		}
 	}
 
-	/// Replaces "mov eax, [eax+10h]; test eax, eax"
+	/** @brief Replaces "mov eax, [eax+10h]; test eax, eax" in engbase.dll. */
 	static __declspec(naked) void Call124BD()
 	{
 		__asm {
@@ -173,6 +201,11 @@ will_crash:
 		}
 	}
 
+	/**
+	 * @brief Reads the value for Jump11A6D. Writes to the log if that crashes.
+	 * @param data The object that the value is in.
+	 * @return The value, or 0 after a crash.
+	 */
 	static DWORD __stdcall Read11A6D(const BYTE* data)
 	{
 		__try
@@ -186,7 +219,7 @@ will_crash:
 		}
 	}
 
-	/// Replaces "mov eax, [eax+28h]; ret 8"
+	/** @brief Replaces "mov eax, [eax+28h]; ret 8" in engbase.dll. */
 	static __declspec(naked) void Jump11A6D()
 	{
 		__asm {
@@ -196,7 +229,11 @@ will_crash:
 		}
 	}
 
-	/// This stops crashes at engbase.dll:0x124BD, too.
+	/**
+	 * @brief Replaces GetRoot of the game. This stops crashes at 0x124BD in engbase.dll, too.
+	 * @param child The object.
+	 * @return The root of the object, or the object itself after a crash.
+	 */
 	static CObject* __cdecl FindRoot(const CObject* child)
 	{
 		__try
@@ -215,7 +252,11 @@ will_crash:
 	// Time
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	/// The clock can be wrong if there are several processors, or in a virtual machine.
+	/**
+	 * @brief Replaces Timing::seconds of the game. The clock can be wrong if there are several processors, or in a virtual machine.
+	 * @param ticks The time that has passed. It is corrected if it makes no sense.
+	 * @return The time in seconds.
+	 */
 	static double __cdecl GetSeconds(int64& ticks)
 	{
 		double seconds = Timing::seconds(ticks);
@@ -229,8 +270,6 @@ will_crash:
 			AddLog(LogType::Normal, LogLevel::Err, std::format("Time lag detected seconds={:.2f} ticks_delta={}", seconds, ticks));
 		return seconds;
 	}
-
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	void InstallPatches(const Config& config)
 	{

@@ -1,21 +1,20 @@
-/**
- * @date Feb 2010
- * @defgroup SpinProtection Spin Protection
- */
-
-// Includes
 #include "SpinProtection.h"
 
 namespace Plugins::SpinProtection
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
-	// Load configuration file
+	/** @brief Reads the settings. */
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
 	}
 
+	/**
+	 * @brief Called when a ship collides with something. Stops the big one from spinning.
+	 * @param ci What it has collided with.
+	 * @param client The player.
+	 */
 	void SPObjCollision(struct SSPObjCollisionInfo const& ci, ClientId& client)
 	{
 		if (ci.iColliderObjectId == 0)
@@ -31,7 +30,7 @@ namespace Plugins::SpinProtection
 		if (mass.has_error() || targetMass.has_error())
 			return;
 
-		// Don't do spin protect unless the hit ship is big, and 2 times larger than the hitter
+		// Only large ships are protected, and only from ships that are much smaller
 		const float clientMass = mass.value();
 		if (targetMass.value() < global->config.minimumMass || targetMass.value() < clientMass * 2)
 			return;
@@ -43,7 +42,7 @@ namespace Plugins::SpinProtection
 			return;
 		}
 		auto [V1, V2] = motion.value();
-		// crash prevention in case of null vectors
+		// Without a direction, the server would crash
 		if (V1.x == 0.0f && V1.y == 0.0f && V1.z == 0.0f && V2.x == 0.0f && V2.y == 0.0f && V2.z == 0.0f)
 			return;
 		// Push it into the opposite direction
@@ -58,9 +57,6 @@ namespace Plugins::SpinProtection
 	}
 } // namespace Plugins::SpinProtection
 
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// FLHOOK STUFF
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 using namespace Plugins::SpinProtection;
 
 DefaultDllMainSettings(LoadSettings);
@@ -69,6 +65,10 @@ REFL_AUTO(type(Config),
     field(minimumMass, AttrHelp("Only ships with at least this mass are protected. They also need twice the mass of the ship that hits them.")),
     field(strength, AttrHelp("How much of the push is taken back. 1 is all of it, and 0.5 is half of it.")));
 
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Spin Protection");

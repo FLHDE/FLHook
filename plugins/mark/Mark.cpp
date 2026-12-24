@@ -1,9 +1,4 @@
-﻿/**
- * @date Unknown
- * @defgroup Mark Mark
- */
-
-#include "Mark.h"
+﻿#include "Mark.h"
 
 namespace Plugins::Mark
 {
@@ -14,16 +9,21 @@ namespace Plugins::Mark
 
 	std::unique_ptr<Global> global = std::make_unique<Global>();
 
-	/** @ingroup Mark
-	 * @brief Whether the object was destroyed or has left the game. ExistsAndAlive returns 0 for the ones that do exist.
+	/**
+	 * @brief Checks whether an object was destroyed or has left the game. ExistsAndAlive returns 0 for the ones that do exist.
+	 * @param object The object in space.
+	 * @return True if that is the case.
 	 */
 	static bool IsGone(uint object)
 	{
 		return pub::SpaceObj::ExistsAndAlive(object) != 0;
 	}
 
-	/** @ingroup Mark
-	 * @brief Marks an object. If it is in another system, this happens when the player gets there. Returns false if it is marked already.
+	/**
+	 * @brief Marks an object. If it is in another system, this happens when the player gets there.
+	 * @param client The player.
+	 * @param object The object in space.
+	 * @return False if it is marked already.
 	 */
 	static bool MarkObject(ClientId client, uint object)
 	{
@@ -42,8 +42,11 @@ namespace Plugins::Mark
 		return true;
 	}
 
-	/** @ingroup Mark
-	 * @brief Removes the mark of an object. Returns false if it is not marked.
+	/**
+	 * @brief Removes the mark of an object.
+	 * @param client The player.
+	 * @param object The object in space.
+	 * @return False if it is not marked.
 	 */
 	static bool UnMarkObject(ClientId client, uint object)
 	{
@@ -57,8 +60,10 @@ namespace Plugins::Mark
 		return true;
 	}
 
-	/** @ingroup Mark
-	 * @brief Hook on JumpInComplete. This marks objects in the new system (for example, a group member might have marked in when they were out of system).
+	/**
+	 * @brief Marks the objects in a system when a player gets there. For example, somebody in their group can have marked them before.
+	 * @param systemId The system.
+	 * @param ship The ship.
 	 */
 	void JumpInComplete(uint& systemId, uint& ship)
 	{
@@ -85,8 +90,10 @@ namespace Plugins::Mark
 		}
 	}
 
-	/** @ingroup Mark
-	 * @brief Hook on LaunchComplete. Sets all the objects in the system to be marked.
+	/**
+	 * @brief Marks the objects in the system when a player undocks, because the client forgets the marks.
+	 * @param baseId The base.
+	 * @param ship The ship.
 	 */
 	void LaunchComplete([[maybe_unused]] BaseId& baseId, ShipId& ship)
 	{
@@ -100,24 +107,29 @@ namespace Plugins::Mark
 			Hk::Player::MarkObj(client.value(), object, 1);
 	}
 
-	/** @ingroup Mark
-	 * @brief Hook on Disconnect. Clears everything that is known about the client.
+	/**
+	 * @brief Forgets a player who leaves the server.
+	 * @param client The player.
+	 * @param connection How the connection has ended.
 	 */
 	void DisConnect(ClientId& client, [[maybe_unused]] enum EFLConnection& connection)
 	{
 		global->marks[client] = {};
 	}
 
-	/** @ingroup Mark
-	 * @brief Hook on LoadCharacterSettings. Reads what the player has chosen with /set groupmarks.
+	/**
+	 * @brief Reads what the player has chosen with /set groupmarks.
+	 * @param client The player.
 	 */
 	void LoadUserCharSettings(ClientId& client)
 	{
 		global->marks[client].ignoreGroupMarks = Hk::Ini::GetCharacterIniBool(client, IGNORE_GROUP);
 	}
 
-	/** @ingroup Mark
-	 * @brief Returns the target of the client. Tells the client if there is none.
+	/**
+	 * @brief Finds the target of a player. Tells them if there is none.
+	 * @param client The player.
+	 * @return The target, or nothing.
 	 */
 	static std::optional<uint> GetTargetOrTell(ClientId client)
 	{
@@ -129,18 +141,30 @@ namespace Plugins::Mark
 		return std::nullopt;
 	}
 
+	/**
+	 * @brief The command /mark: marks the target.
+	 * @param client The player.
+	 */
 	void UserCmdMark(ClientId client)
 	{
 		if (const auto target = GetTargetOrTell(client))
 			PrintUserCmdText(client, MarkObject(client, *target) ? L"Marked." : L"It is already marked.");
 	}
 
+	/**
+	 * @brief The command /unmark: removes the mark from the target.
+	 * @param client The player.
+	 */
 	void UserCmdUnMark(ClientId client)
 	{
 		if (const auto target = GetTargetOrTell(client))
 			PrintUserCmdText(client, UnMarkObject(client, *target) ? L"No longer marked." : L"It is not marked.");
 	}
 
+	/**
+	 * @brief The command /unmark all: removes all marks of the player.
+	 * @param client The player.
+	 */
 	void UserCmdUnMarkAll(ClientId client)
 	{
 		auto& marks = global->marks[client];
@@ -152,6 +176,10 @@ namespace Plugins::Mark
 		PrintUserCmdText(client, L"Nothing is marked now.");
 	}
 
+	/**
+	 * @brief The command /mark group: marks the target for everyone in the group.
+	 * @param client The player.
+	 */
 	void UserCmdGroupMark(ClientId client)
 	{
 		const auto target = GetTargetOrTell(client);
@@ -178,6 +206,10 @@ namespace Plugins::Mark
 		}
 	}
 
+	/**
+	 * @brief The command /unmark group: removes the mark from the target for everyone in the group.
+	 * @param client The player.
+	 */
 	void UserCmdGroupUnMark(ClientId client)
 	{
 		const auto target = GetTargetOrTell(client);
@@ -195,6 +227,11 @@ namespace Plugins::Mark
 			UnMarkObject(member, *target);
 	}
 
+	/**
+	 * @brief The command /set groupmarks: decides whether the player gets what others mark for the group.
+	 * @param client The player.
+	 * @param isOn Whether the player wants to get the marks of their group.
+	 */
 	void UserCmdSetGroupMarks(ClientId client, bool isOn)
 	{
 		global->marks[client].ignoreGroupMarks = !isOn;
@@ -216,6 +253,10 @@ using namespace Plugins::Mark;
 
 DefaultDllMain();
 
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Mark");

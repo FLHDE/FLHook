@@ -1,15 +1,10 @@
-/**
- * @date Dec, 2026
- * @defgroup JumpDrive Jump Drive
- */
-
 #include "JumpDrive.h"
 
 namespace Plugins::JumpDrive
 {
 	const auto global = std::make_unique<Global>();
 
-	//! Load settings from json file
+	/** @brief Reads the settings. */
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
@@ -17,6 +12,11 @@ namespace Plugins::JumpDrive
 		global->blockedSystems = CreateIDs(global->config.blockedSystems);
 	}
 
+	/**
+	 * @brief Finds the jump drive of a ship.
+	 * @param client The player.
+	 * @return The drive, or null if the ship has none.
+	 */
 	static const Drive* FindDrive(ClientId client)
 	{
 		const auto& drives = global->config.drives;
@@ -24,14 +24,22 @@ namespace Plugins::JumpDrive
 		return drive == drives.end() ? nullptr : &drive->second;
 	}
 
+	/**
+	 * @brief Checks whether something is a jump gate or a jump hole.
+	 * @param object The object in space.
+	 * @return True if that is the case.
+	 */
 	static bool IsJump(uint object)
 	{
 		const auto type = Hk::Solar::GetType(object);
 		return type.has_value() && type.value() & (OBJ_JUMP_GATE | OBJ_JUMP_HOLE);
 	}
 
-	/** @ingroup JumpDrive
-	 * @brief Returns the place next to an object where a ship arrives, on the side from which it comes.
+	/**
+	 * @brief Finds the place next to an object where a ship arrives, on the side from which it comes.
+	 * @param object The object in space.
+	 * @param from Where the ship is now.
+	 * @return The place.
 	 */
 	static Vector GetArrival(uint object, const Vector& from)
 	{
@@ -47,8 +55,11 @@ namespace Plugins::JumpDrive
 		return {to.x + (from.x - to.x) * share, to.y + (from.y - to.y) * share, to.z + (from.z - to.z) * share};
 	}
 
-	/** @ingroup JumpDrive
-	 * @brief Returns why a ship can't jump now, or nothing if it can. This is checked before and after charging.
+	/**
+	 * @brief Finds out why a ship can't jump now. This is checked before and after charging.
+	 * @param client The player.
+	 * @param jump What the player wants to do.
+	 * @return The reason, or an empty text if it can.
 	 */
 	static std::wstring FindProblem(ClientId client, const Jump& jump)
 	{
@@ -80,14 +91,21 @@ namespace Plugins::JumpDrive
 		return L"";
 	}
 
+	/**
+	 * @brief Switches the drive off.
+	 * @param client The player.
+	 * @param reason What the player is told.
+	 */
 	static void Stop(ClientId client, const std::wstring& reason)
 	{
 		global->jumps[client] = {};
 		PrintUserCmdText(client, reason);
 	}
 
-	/** @ingroup JumpDrive
-	 * @brief Starts to charge the drive.
+	/**
+	 * @brief Starts to charge the drive, or tells the player why this is not possible.
+	 * @param client The player.
+	 * @param jump What the player wants to do.
 	 */
 	static void Start(ClientId client, Jump jump)
 	{
@@ -105,6 +123,13 @@ namespace Plugins::JumpDrive
 			PrintLocalUserCmdText(client, ReplaceStr(message, L"%player", Hk::Client::GetCharacterNameByID(client).value()), 15000);
 	}
 
+	/**
+	 * @brief The command /jump: without a position, the ship jumps to its target. If the drive is charging, it is switched off.
+	 * @param client The player.
+	 * @param x The first number of the position.
+	 * @param y The second number of the position.
+	 * @param z The third number of the position.
+	 */
 	void UserCmdJump(ClientId client, std::optional<float> x, std::optional<float> y, std::optional<float> z)
 	{
 		if (global->jumps[client].ship)
@@ -165,8 +190,9 @@ namespace Plugins::JumpDrive
 		Start(client, std::move(jump));
 	}
 
-	/** @ingroup JumpDrive
+	/**
 	 * @brief Does what the player has been waiting for.
+	 * @param client The player.
 	 */
 	static void Finish(ClientId client)
 	{
@@ -196,9 +222,7 @@ namespace Plugins::JumpDrive
 		global->cooldowns[client] = Hk::Time::GetUnixMiliseconds() + static_cast<mstime>(jump.drive.cooldown) * 1000;
 	}
 
-	/** @ingroup JumpDrive
-	 * @brief Timer hook, once every second.
-	 */
+	/** @brief Lets the ships jump whose drives are ready. Is called once per second. */
 	void CheckJumps()
 	{
 		const auto now = Hk::Time::GetUnixMiliseconds();
@@ -224,8 +248,12 @@ namespace Plugins::JumpDrive
 
 	const std::vector<Timer> timers = {{CheckJumps, 1}};
 
-	/** @ingroup JumpDrive
-	 * @brief Hook on GuidedHit, when a missile hits something. Cruise disruptors stop a drive that is charging.
+	/**
+	 * @brief Called when a missile hits something. Cruise disruptors stop a drive that is charging.
+	 * @param inspect What was hit.
+	 * @param missile The missile.
+	 * @param damageList The damage.
+	 * @return Always 0, which lets the server go on.
 	 */
 	int GuidedHit(char*& inspect, [[maybe_unused]] char*& missile, DamageList*& damageList)
 	{
@@ -243,6 +271,10 @@ namespace Plugins::JumpDrive
 		return 0;
 	}
 
+	/**
+	 * @brief Forgets a player who leaves.
+	 * @param client The player.
+	 */
 	void ClearClientInfo(ClientId& client)
 	{
 		global->jumps[client] = {};
@@ -254,10 +286,6 @@ namespace Plugins::JumpDrive
 	        L"Jumps to your target, or to a position in this system. If your target is a jump gate or a jump hole, you go through it."),
 	};
 } // namespace Plugins::JumpDrive
-
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// FLHOOK STUFF
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 using namespace Plugins::JumpDrive;
 
@@ -275,6 +303,10 @@ REFL_AUTO(type(Config), field(drives, AttrPick(GameList::Equipment), AttrColumns
 
 DefaultDllMainSettings(LoadSettings);
 
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Jump Drive");

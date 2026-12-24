@@ -6,15 +6,15 @@ constexpr int LossInterval = 4;
 
 namespace Plugins::ConnectionMonitor
 {
+	/** @brief What was measured for a player. */
 	struct ConnectionData
 	{
-		// connection data
 		std::list<uint> lossList;
 		uint lastLoss = 0;
 		uint averageLoss = 0;
 		std::list<uint> pingList;
 		uint averagePing = 0;
-		//! Variation in minimal and maximum ping between client and server.
+		// The difference between the highest and the lowest ping
 		uint pingFluctuation = 0;
 		uint lastPacketsSent = 0;
 		uint lastPacketsDropped = 0;
@@ -23,21 +23,22 @@ namespace Plugins::ConnectionMonitor
 		mstime lastObjUpdate = 0;
 		mstime lastObjTimestamp = 0;
 
-		// Client Id (for when receiving data)
+		// When another plugin asks: about whom
 		uint client = 0;
 	};
 
-	// Inter plugin comms
-
+	/** @brief Tells other plugins about the connections of players. */
 	class ConnectionMonitorCommunicator : public PluginCommunicator
 	{
 	  public:
 		inline static const char* pluginName = "Connection Monitor";
 		explicit ConnectionMonitorCommunicator(const std::string& plug);
 
+		/** @brief Tells another plugin about the connection of a player. */
 		void PluginCall(ReceiveData, ConnectionData&);
 	};
 
+	/** @brief The settings of the plugin. */
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/connection_monitor.json"; }
@@ -52,12 +53,11 @@ namespace Plugins::ConnectionMonitor
 		uint minimumServerLoad = 0;
 	};
 
-	//! Global data for this plugin
+	/** @brief What the plugin keeps while it runs. */
 	struct Global final
 	{
 		Config config;
 
-		// Other fields
 		ReturnCode returnCode = ReturnCode::Default;
 
 		ConnectionData connections[MaxClientId + 1];

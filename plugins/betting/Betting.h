@@ -3,7 +3,7 @@
 
 namespace Plugins::Betting
 {
-	//! A struct to hold a duel between two players. This holds the amount that both pay once it is accepted
+	/** @brief A duel between two players. */
 	struct Duel
 	{
 		uint client;
@@ -12,28 +12,32 @@ namespace Plugins::Betting
 		bool accepted;
 	};
 
-	//! A struct to hold a contestant for a Free-For-All
+	/** @brief Somebody who was invited to an FFA. */
 	struct Contestant
 	{
 		bool accepted = false;
 		bool loser = false;
 	};
 
-	//! A struct to hold a Free-For-All competition. This holds the contestants, how much it costs to enter, and how many have paid that
+	/** @brief An FFA, in which everyone fights against everyone. */
 	struct FreeForAll
 	{
 		std::map<uint, Contestant> contestants;
 		uint entryAmount = 0;
 		uint entries = 0;
 
+		/**
+		 * @brief Calculates what the winner gets.
+		 * @return The number of credits.
+		 */
 		uint64_t GetPot() const { return static_cast<uint64_t>(entryAmount) * entries; }
 	};
 
-	//! Global data for this plugin
+	/** @brief What the plugin keeps while it runs. */
 	struct Global final
 	{
 		ReturnCode returnCode = ReturnCode::Default;
 		std::list<Duel> duels;
-		std::map<uint, FreeForAll> freeForAlls; // uint is iSystemId
+		std::map<uint, FreeForAll> freeForAlls; // by the system
 	};
 } // namespace Plugins::Betting

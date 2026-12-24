@@ -1,15 +1,10 @@
-/**
- * @date Feb 2010
- * @defgroup CargoDrop Cargo Drop
- */
-
-// Includes
 #include "CargoDrop.h"
 
 namespace Plugins::CargoDrop
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
+	/** @brief Reads the settings. */
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
@@ -19,16 +14,20 @@ namespace Plugins::CargoDrop
 		global->container = CreateID(config.container.c_str());
 	}
 
-	/** @ingroup CargoDrop
-	 * @brief Return true if an item may be dropped into space.
+	/**
+	 * @brief Checks whether an item may be dropped into space.
+	 * @param item The item.
+	 * @return True if that is the case.
 	 */
 	static bool CanBeDropped(const CARGO_INFO& item)
 	{
 		return !item.bMounted && std::ranges::find(global->neverDropped, item.iArchId) == global->neverDropped.end();
 	}
 
-	/** @ingroup CargoDrop
-	 * @brief Return the position next to a ship where its cargo is dropped.
+	/**
+	 * @brief Finds the place next to a ship where its cargo is dropped.
+	 * @param ship The ship.
+	 * @return The position.
 	 */
 	static Vector GetDropPosition(ShipId ship)
 	{
@@ -37,8 +36,11 @@ namespace Plugins::CargoDrop
 		return position;
 	}
 
-	/** @ingroup CargoDrop
-	 * @brief Drain the shields of a ship and stop it. This has to be repeated until the player is gone.
+	/**
+	 * @brief Drains the shields of a ship, and stops it. This has to be repeated until the player is gone.
+	 * @param client The player.
+	 * @param ship The ship.
+	 * @param info What is known about the player.
 	 */
 	static void StopShip(ClientId client, ShipId ship, Info& info)
 	{
@@ -53,8 +55,10 @@ namespace Plugins::CargoDrop
 		Server.SPObjUpdate(updateInfo, client);
 	}
 
-	/** @ingroup CargoDrop
-	 * @brief Tell all players in range that a player disconnects.
+	/**
+	 * @brief Tells all players nearby that somebody disconnects.
+	 * @param client The player.
+	 * @param characterName The name of the character.
 	 */
 	static void ReportDisconnect(ClientId client, const std::wstring& characterName)
 	{
@@ -63,8 +67,11 @@ namespace Plugins::CargoDrop
 		PrintLocalUserCmdText(client, message, global->config.disconnecting.range);
 	}
 
-	/** @ingroup CargoDrop
-	 * @brief Drop everything that is not mounted into space.
+	/**
+	 * @brief Drops everything that is not mounted into space.
+	 * @param client The player.
+	 * @param ship The ship.
+	 * @param characterName The name of the character.
 	 */
 	static void DropCargo(ClientId client, ShipId ship, const std::wstring& characterName)
 	{
@@ -86,9 +93,7 @@ namespace Plugins::CargoDrop
 		Hk::Player::SaveChar(characterName);
 	}
 
-	/** @ingroup CargoDrop
-	 * @brief Timer that checks if a player has disconnected and punishes them if so.
-	 */
+	/** @brief Punishes the players who disconnect in space. Is called regularly. */
 	void DisconnectCheck()
 	{
 		const auto& config = global->config.disconnecting;
@@ -121,8 +126,12 @@ namespace Plugins::CargoDrop
 
 	const std::vector<Timer> timers = {{DisconnectCheck, 1}};
 
-	/** @ingroup CargoDrop
-	 * @brief Hook for ship destruction. It's easier to hook this than the PlayerDeath one. Drop a percentage of cargo + some loot representing ship bits.
+	/**
+	 * @brief Drops cargo and parts of the ship when a player dies.
+	 * @param message The message.
+	 * @param system The system.
+	 * @param clientVictim The player who has died.
+	 * @param clientKiller The player who has killed them, if there is one.
 	 */
 	void SendDeathMsg([[maybe_unused]] const std::wstring& message, const SystemId& system, ClientId& clientVictim, ClientId& clientKiller)
 	{
@@ -160,16 +169,19 @@ namespace Plugins::CargoDrop
 		}
 	}
 
-	/** @ingroup CargoDrop
-	 * @brief Clear our variables so that we can recycle clients without confusion.
+	/**
+	 * @brief Forgets a player who leaves.
+	 * @param client The player.
 	 */
 	void ClearClientInfo(ClientId& client)
 	{
 		global->info.erase(client);
 	}
 
-	/** @ingroup CargoDrop
-	 * @brief Hook on SPObjUpdate, used to get the timestamp from the player. Used to figure out if the player has disconnected in the timer.
+	/**
+	 * @brief Remembers where a player is, because their ship has to stay there if they disconnect.
+	 * @param ui The position and the speed of the ship.
+	 * @param client The player.
 	 */
 	void SPObjUpdate(struct SSPObjUpdateInfo const& ui, ClientId& client)
 	{
@@ -178,8 +190,6 @@ namespace Plugins::CargoDrop
 		global->info[client].lastDirection = ui.vDir;
 	}
 } // namespace Plugins::CargoDrop
-
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 using namespace Plugins::CargoDrop;
 REFL_AUTO(type(Disconnecting), field(report, AttrHelp("Tells everyone nearby.")),
@@ -197,6 +207,10 @@ REFL_AUTO(type(Config), field(disconnecting, AttrHelp("What happens to players w
 
 DefaultDllMainSettings(LoadSettings);
 
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Cargo Drop");

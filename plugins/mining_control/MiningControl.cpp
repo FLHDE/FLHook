@@ -1,7 +1,3 @@
-/**
- * @date Feb, 2010
- * @defgroup MiningControl Mining Control
- */
 #include "MiningControl.h"
 
 #include <FLHook/Hooks/PatchList.hpp>
@@ -10,9 +6,7 @@ namespace Plugins::MiningControl
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
-	/** @ingroup MiningControl
-	 * @brief Restore how much was left in the zones before the last restart.
-	 */
+	/** @brief Reads how much was left in the zones before the last restart. */
 	static void ReadStats()
 	{
 		const auto miningStats = Serializer::JsonToObject<MiningStats>();
@@ -27,13 +21,10 @@ namespace Plugins::MiningControl
 		}
 	}
 
-	/** @ingroup MiningControl
-	 * @brief Timer hook to update mining stats to file
-	 */
+	/** @brief Fills up the zones a little, and writes to a file how much is left in them. Is called regularly. */
 	void UpdateStatsFile()
 	{
 		MiningStats stats;
-		// Recharge the fields
 		for (auto& [_, zoneBonus] : global->zones)
 		{
 			zoneBonus.currentReserve += zoneBonus.rechargeRate;
@@ -51,9 +42,7 @@ namespace Plugins::MiningControl
 		Serializer::SaveToJson(stats);
 	}
 
-	/** @ingroup MiningControl
-	 * @brief Load the configuration
-	 */
+	/** @brief Reads the settings, after the server has started. */
 	void LoadSettingsAfterStartup()
 	{
 		global->config = Serializer::JsonToObject<Config>();
@@ -98,28 +87,31 @@ namespace Plugins::MiningControl
 		}
 		ReadStats();
 
-		// The bonuses of the players may have changed
 		global->Clients.clear();
 	}
 
-	/** @ingroup MiningControl
-	 * @brief Clear client info when a client connects.
+	/**
+	 * @brief Forgets a player who leaves.
+	 * @param client The player.
 	 */
 	void ClearClientInfo(const uint& client)
 	{
 		global->Clients[client] = {};
 	}
 
-	/** @ingroup MiningControl
-	 * @brief PlayerLaunch hook. Calls ClearClientInfo.
+	/**
+	 * @brief Forgets what a player had, because they can have changed their ship while they were docked.
+	 * @param ship The ship.
+	 * @param client The player.
 	 */
 	void PlayerLaunch([[maybe_unused]] ShipId& ship, ClientId& client)
 	{
 		ClearClientInfo(client);
 	}
 
-	/** @ingroup MiningControl
-	 * @brief Is called when an admin types ".printminezones".
+	/**
+	 * @brief The admin command "printminezones": shows all zones in which something can be mined.
+	 * @param cmds Who has typed the command.
 	 */
 	void AdminCmd_PrintMineZones(CCmds* cmds)
 	{
@@ -155,6 +147,10 @@ REFL_AUTO(type(Config), field(multiplier, AttrHelp("The amount of ore is multipl
 
 DefaultDllMainSettings(LoadSettingsAfterStartup);
 
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Mining Control");

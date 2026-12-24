@@ -4,6 +4,7 @@
 
 namespace Plugins::Bank
 {
+	/** @brief The settings of the plugin. */
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/bank.json"; }
@@ -12,7 +13,7 @@ namespace Plugins::Bank
 		uint minimumPlayTime = 0;
 	};
 
-	//! Global data for this plugin
+	/** @brief What the plugin keeps while it runs. */
 	struct Global final
 	{
 		ReturnCode returnCode = ReturnCode::Default;

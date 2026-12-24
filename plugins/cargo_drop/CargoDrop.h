@@ -4,7 +4,7 @@
 
 namespace Plugins::CargoDrop
 {
-	//! Used to store info about each client
+	/** @brief What is known about a player. */
 	class Info
 	{
 	  public:
@@ -15,7 +15,7 @@ namespace Plugins::CargoDrop
 		Quaternion lastDirection {};
 	};
 
-	//! What happens to players who disconnect in space
+	/** @brief What happens to players who disconnect in space. */
 	struct Disconnecting final : Reflectable
 	{
 		bool report = false;
@@ -25,7 +25,7 @@ namespace Plugins::CargoDrop
 		float range = 5000.0f;
 	};
 
-	//! What destroyed ships of players leave behind
+	/** @brief What destroyed ships of players leave behind. */
 	struct Death final : Reflectable
 	{
 		bool dropCargo = false;
@@ -35,7 +35,7 @@ namespace Plugins::CargoDrop
 		std::vector<std::string> shipParts = {"commodity_super_alloys", "commodity_engine_components"};
 	};
 
-	//! Config data for this plugin
+	/** @brief The settings of the plugin. */
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/cargo_drop.json"; }
@@ -46,20 +46,15 @@ namespace Plugins::CargoDrop
 		std::vector<std::string> neverDropped = {"commodity_vips", "commodity_prisoners"};
 	};
 
-	//! Global data for this plugin
+	/** @brief What the plugin keeps while it runs. */
 	struct Global final
 	{
-		//! Contains config data defined above
 		Config config;
-		//! Default return code of the plugin
 		ReturnCode returnCode = ReturnCode::Default;
-		//! Map of ClientIds and the Info Struct defined above
 		std::map<uint, Info> info;
-		//! The id of the container to drop
 		uint container = 0;
-		//! This id is for commodities to represent the ship after destruction
+		// The commodities that a destroyed ship leaves behind
 		std::vector<uint> shipParts;
-		//! Items we don't want to be looted
 		std::vector<uint> neverDropped;
 	};
 } // namespace Plugins::CargoDrop

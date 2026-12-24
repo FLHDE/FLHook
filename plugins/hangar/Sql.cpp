@@ -15,6 +15,11 @@ namespace Plugins::Hangar
 		                 "CREATE INDEX IF NOT EXISTS IDX_account ON ships(account);");
 	}
 
+	/**
+	 * @brief Converts equipment for the database.
+	 * @param equipment The equipment.
+	 * @return The text.
+	 */
 	static std::string WriteEquipment(const EquipDescVector& equipment)
 	{
 		auto items = nlohmann::json::array();
@@ -31,6 +36,11 @@ namespace Plugins::Hangar
 		return items.dump();
 	}
 
+	/**
+	 * @brief Converts equipment from the database.
+	 * @param text The text.
+	 * @return The equipment.
+	 */
 	static EquipDescVector ReadEquipment(const std::string& text)
 	{
 		EquipDescVector equipment;
@@ -55,17 +65,31 @@ namespace Plugins::Hangar
 		return equipment;
 	}
 
+	/**
+	 * @brief Finds the ID of an account.
+	 * @param account The account.
+	 * @return The ID.
+	 */
 	static std::string GetAccount(const CAccount* account)
 	{
 		return wstos(account->wszAccId);
 	}
 
-	/// The name of the character's file, because it can't have letters that the database doesn't know.
+	/**
+	 * @brief Finds the file of a character. The database has this instead of the name, because the name can have letters that it doesn't know.
+	 * @param character The name of the character.
+	 * @return The name of the file.
+	 */
 	static std::string GetFile(const std::wstring& character)
 	{
 		return wstos(Hk::Client::GetCharFileName(character, true).value());
 	}
 
+	/**
+	 * @brief Finds the file of a character.
+	 * @param client The player.
+	 * @return The name of the file.
+	 */
 	static std::string GetFile(ClientId client)
 	{
 		return GetFile(Hk::Client::GetCharacterNameByID(client).value());

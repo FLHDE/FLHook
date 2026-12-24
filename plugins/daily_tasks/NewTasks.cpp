@@ -7,11 +7,20 @@ namespace Plugins::DailyTasks
 		return std::next(map.begin(), Hk::Math::RandomInt(0, map.size() - 1))->first;
 	}
 
+	/**
+	 * @brief Finds a text of the game.
+	 * @param ids The number of the text.
+	 * @return The text.
+	 */
 	static std::string GetName(uint ids)
 	{
 		return wstos(Hk::Message::GetWStringFromIdS(ids));
 	}
 
+	/**
+	 * @brief Creates a task to buy something.
+	 * @return The task, or nothing if the item does not exist.
+	 */
 	static std::optional<Task> CreateBuyTask()
 	{
 		Task task;
@@ -27,6 +36,10 @@ namespace Plugins::DailyTasks
 		return task;
 	}
 
+	/**
+	 * @brief Creates a task to sell something at a base.
+	 * @return The task, or nothing if the item or the base does not exist.
+	 */
 	static std::optional<Task> CreateSellTask()
 	{
 		Task task;
@@ -44,6 +57,10 @@ namespace Plugins::DailyTasks
 		return task;
 	}
 
+	/**
+	 * @brief Creates a task to destroy ships of a faction.
+	 * @return The task.
+	 */
 	static std::optional<Task> CreateKillNpcTask()
 	{
 		Task task;
@@ -57,6 +74,10 @@ namespace Plugins::DailyTasks
 		return task;
 	}
 
+	/**
+	 * @brief Creates a task to destroy ships of players.
+	 * @return The task.
+	 */
 	static std::optional<Task> CreateKillPlayerTask()
 	{
 		Task task;
@@ -66,6 +87,11 @@ namespace Plugins::DailyTasks
 		return task;
 	}
 
+	/**
+	 * @brief Creates a random task.
+	 * @param type What kind of task it is.
+	 * @return The task, or nothing if something for it does not exist.
+	 */
 	static std::optional<Task> CreateTask(TaskType type)
 	{
 		switch (type)
@@ -82,9 +108,6 @@ namespace Plugins::DailyTasks
 		return std::nullopt;
 	}
 
-	/** @ingroup DailyTasks
-	 * @brief Replaces the tasks of an account with new ones, and saves them.
-	 */
 	void GiveNewTasks(CAccount* account)
 	{
 		auto& tasks = GetTasks(account);
@@ -106,9 +129,6 @@ namespace Plugins::DailyTasks
 		SaveTasks(account);
 	}
 
-	/** @ingroup DailyTasks
-	 * @brief Gives an account new tasks if it has none, or if the time for the old ones is over.
-	 */
 	void RenewOldTasks(CAccount* account)
 	{
 		// All tasks of a player are created at the same time

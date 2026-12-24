@@ -1,7 +1,3 @@
-/**
- * @date Feb, 2010
- * @defgroup ShipCustomization Ship Customization
- */
 #include "ShipCustomization.h"
 #include "refl.hpp"
 
@@ -9,6 +5,7 @@ namespace Plugins::ShipCustomization
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
+	/** @brief Reads the settings. */
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
@@ -20,6 +17,11 @@ namespace Plugins::ShipCustomization
 		LoadEngines(config.engines);
 	}
 
+	/**
+	 * @brief Checks whether players can change their ships at a base.
+	 * @param base The base.
+	 * @return True if that is the case.
+	 */
 	static bool IsAllowedAt(BaseId base)
 	{
 		return global->bases.empty() || std::ranges::find(global->bases, base) != global->bases.end();
@@ -67,8 +69,10 @@ namespace Plugins::ShipCustomization
 		return true;
 	}
 
-	/** @ingroup ShipCustomization
-	 * @brief Hook on BaseEnter. Shows availability messages if configured.
+	/**
+	 * @brief Tells a player who docks that they can change their ship here.
+	 * @param baseId The base.
+	 * @param client The player.
 	 */
 	void BaseEnter(const uint& baseId, ClientId& client)
 	{
@@ -79,7 +83,6 @@ namespace Plugins::ShipCustomization
 			PrintUserCmdText(client, line);
 	}
 
-	// Client command processing
 	const std::vector commands = {
 	    PlayerCommand(L"/lights", L"", UserCmdShowLights, L"Lists the lights of your ship."),
 	    PlayerCommand(L"/lights options", L"[page]", UserCmdListLights, L"Lists the lights that you can change to, and what a change costs."),
@@ -109,7 +112,10 @@ REFL_AUTO(type(Config),
 
 DefaultDllMainSettings(LoadSettings);
 
-// Functions to hook
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Ship Customization");

@@ -8,7 +8,7 @@
 namespace Plugins::StartupSolars
 {
 
-	//! A formation from the settings of solar_control, together with NPCs from the settings of npc_control
+	/** @brief A formation from the settings of solar_control, together with NPCs from the settings of npc_control. */
 	struct Formation final : Reflectable
 	{
 		std::wstring formation = L"example";
@@ -16,13 +16,14 @@ namespace Plugins::StartupSolars
 		int weight = 1;
 	};
 
+	/** @brief A place where a formation can be. */
 	struct Location final : Reflectable
 	{
 		std::string system = "li01";
 		Vector position = {-30000, 0, -25000};
 	};
 
-	//! Formations of which some are chosen, and the places where they can be
+	/** @brief Formations of which some are chosen, and the places where they can be. */
 	struct Family final : Reflectable
 	{
 		std::string name = "Example";
@@ -32,13 +33,14 @@ namespace Plugins::StartupSolars
 		int count = 1;
 	};
 
+	/** @brief The settings of the plugin. */
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/startup_solars.json"; }
 		std::vector<Family> families = {Family()};
 	};
 
-	//! Global data for this plugin
+	/** @brief What the plugin keeps while it runs. */
 	struct Global
 	{
 		Config config;

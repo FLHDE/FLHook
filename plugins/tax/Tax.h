@@ -1,11 +1,10 @@
 #pragma once
 
-// Included
 #include <FLHook.hpp>
 
 namespace Plugins::Tax
 {
-	//! Structs
+	/** @brief Credits that a player demands from another one. */
 	struct Tax
 	{
 		uint targetId = 0;
@@ -14,6 +13,7 @@ namespace Plugins::Tax
 		uint cash = 0;
 	};
 
+	/** @brief The settings of the plugin. */
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/tax.json"; }
@@ -27,7 +27,7 @@ namespace Plugins::Tax
 		bool killDisconnectingPlayers = true;
 	};
 
-	//! Global data for this plugin
+	/** @brief What the plugin keeps while it runs. */
 	struct Global final
 	{
 		Config config;

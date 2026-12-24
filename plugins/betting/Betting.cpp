@@ -1,26 +1,36 @@
-﻿/**
- * @date Jan, 2023
- * @defgroup Betting Betting
- */
-
-#include "Betting.h"
+﻿#include "Betting.h"
 
 namespace Plugins::Betting
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
+	/**
+	 * @brief Finds the name of a player.
+	 * @param client The player.
+	 * @return The name of the character.
+	 */
 	static std::wstring GetName(ClientId client)
 	{
 		return ToWChar(Players.GetActiveCharacterName(client));
 	}
 
-	/// Pays out what several players have paid. This is not done in one go, because all of it could be more than the server can add at once.
+	/**
+	 * @brief Pays out what several players have paid. This is not done in one go, because all of it could be more than the server can add at once.
+	 * @param client The player.
+	 * @param amount What each of them has paid.
+	 * @param times How many have paid.
+	 */
 	static void PayOut(ClientId client, uint amount, uint times)
 	{
 		for (uint i = 0; i < times; i++)
 			Hk::Player::AddCash(client, amount);
 	}
 
+	/**
+	 * @brief Pays the winner of an FFA.
+	 * @param freeForAll The FFA.
+	 * @param winner The player who is left.
+	 */
 	static void EndFreeForAll(const FreeForAll& freeForAll, ClientId winner)
 	{
 		if (!Hk::Client::IsValidClientID(winner))
@@ -30,7 +40,12 @@ namespace Plugins::Betting
 		PrintLocalUserCmdText(winner, std::format(L"{} has won the FFA and receives {} credits.", GetName(winner), ToMoneyStr(freeForAll.GetPot())), 100000);
 	}
 
-	/// Ends an FFA that nobody has joined. The player who has started it gets the entry back.
+	/**
+	 * @brief Ends an FFA that nobody has joined. The player who has started it gets the entry back.
+	 * @param system The system.
+	 * @param freeForAll The FFA.
+	 * @param starter The player who has started it.
+	 */
 	static void CancelFreeForAll(SystemId system, const FreeForAll& freeForAll, ClientId starter)
 	{
 		PayOut(starter, freeForAll.entryAmount, freeForAll.entries);
@@ -40,9 +55,10 @@ namespace Plugins::Betting
 		PrintUserCmdText(starter, std::format(L"You have your {} credits back.", ToMoneyStr(freeForAll.entryAmount)));
 	}
 
-	/** @ingroup Betting
-	 * @brief If the player who died is in an FreeForAll, mark them as a loser. Also handles payouts to winner.
-	 * @return Whether the player was in one.
+	/**
+	 * @brief Takes a player out of the FFA, because they have died or given up. Pays the winner if only one is left.
+	 * @param client The player.
+	 * @return False if they were not in one.
 	 */
 	bool processFFA(ClientId client)
 	{
@@ -70,7 +86,6 @@ namespace Plugins::Betting
 			contestant->second.loser = true;
 			PrintLocalUserCmdText(client, GetName(client) + L" has been knocked out the FFA.", 100000);
 
-			// Is the FreeForAll over?
 			if (std::ranges::count_if(contestants, isPlaying) == 1)
 			{
 				EndFreeForAll(freeForAll, std::ranges::find_if(contestants, isPlaying)->first);
@@ -82,8 +97,10 @@ namespace Plugins::Betting
 		return wasPlaying;
 	}
 
-	/** @ingroup Betting
-	 * @brief This method is called when a player types /ffa in an attempt to start a pvp event
+	/**
+	 * @brief The command /ffa: starts an FFA in this system.
+	 * @param client The player.
+	 * @param amount What each player has to pay.
 	 */
 	void UserCmdStartFreeForAll(ClientId client, Credits amount)
 	{
@@ -127,8 +144,9 @@ namespace Plugins::Betting
 		Hk::Player::RemoveCash(client, amount);
 	}
 
-	/** @ingroup Betting
-	 * @brief This method is called when a player types /ffa accept
+	/**
+	 * @brief The command /ffa accept: joins the free-for-all in the system.
+	 * @param client The player.
 	 */
 	void UserCmd_AcceptFFA(ClientId client)
 	{
@@ -163,15 +181,20 @@ namespace Plugins::Betting
 		    client, std::format(L"{} has joined the FFA. Pot is now at {} credits.", GetName(client), ToMoneyStr(freeForAll.GetPot())), 100000);
 	}
 
-	/// The duel that this player has started or was challenged to. Nobody can have two.
+	/**
+	 * @brief Finds the duel that this player has started or was challenged to. Nobody can have two.
+	 * @param client The player.
+	 * @return The duel, or the end of the list.
+	 */
 	static std::list<Duel>::iterator FindDuel(ClientId client)
 	{
 		return std::ranges::find_if(global->duels, [client](const Duel& duel) { return duel.client == client || duel.client2 == client; });
 	}
 
-	/** @ingroup Betting
-	 * @brief Removes any duels with this client and handles payouts.
-	 * @return Whether there was one.
+	/**
+	 * @brief Ends the duel of a player, because they have died or given up. The other one gets the credits.
+	 * @param client The player.
+	 * @return False if they had none.
 	 */
 	bool ProcessDuel(ClientId client)
 	{
@@ -197,8 +220,10 @@ namespace Plugins::Betting
 		return true;
 	}
 
-	/** @ingroup Betting
-	 * @brief This method is called when a player types /duel in an attempt to start a duel
+	/**
+	 * @brief The command /duel: challenges the player who is targeted.
+	 * @param client The player.
+	 * @param amount What each of them has to pay.
 	 */
 	void UserCmdDuel(ClientId client, Credits amount)
 	{
@@ -236,8 +261,9 @@ namespace Plugins::Betting
 		PrintUserCmdText(target.value(), L"Type /duel accept to accept. Then both of you pay this amount, and the winner gets it all.");
 	}
 
-	/** @ingroup Betting
-	 * @brief This method is called when a player types /duel accept to accept a duel request.
+	/**
+	 * @brief The command /duel accept: accepts a duel, and pays the amount.
+	 * @param client The player.
 	 */
 	void UserCmdAcceptDuel(ClientId client)
 	{
@@ -280,8 +306,9 @@ namespace Plugins::Betting
 		    client, std::format(L"{} has accepted the duel with {} for {} credits.", GetName(client), GetName(challenger), ToMoneyStr(duel->amount)), 10000);
 	}
 
-	/** @ingroup Betting
-	 * @brief This method is called when a player types /ffa cancel to leave a free-for-all.
+	/**
+	 * @brief The command /ffa cancel: leaves the free-for-all, without getting the credits back.
+	 * @param client The player.
 	 */
 	void UserCmdCancelFreeForAll(ClientId client)
 	{
@@ -289,18 +316,15 @@ namespace Plugins::Betting
 			PrintUserCmdText(client, L"You are not in a free-for-all.");
 	}
 
-	/** @ingroup Betting
-	 * @brief This method is called when a player types /duel cancel to cancel a duel request.
+	/**
+	 * @brief The command /duel cancel: ends a duel. Who does that after it was accepted has lost it.
+	 * @param client The player.
 	 */
 	void UserCmdCancelDuel(ClientId client)
 	{
 		if (!ProcessDuel(client))
 			PrintUserCmdText(client, L"You are not in a duel.");
 	}
-
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-	// Client command processing
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	const std::vector commands = {
 	    PlayerCommand(L"/duel", L"<amount>", UserCmdDuel,
@@ -313,12 +337,12 @@ namespace Plugins::Betting
 	    PlayerCommand(L"/ffa cancel", L"", UserCmdCancelFreeForAll, L"Leaves the free-for-all. You don't get your credits back."),
 	};
 
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-	// Hooks
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-	/** @ingroup Betting
-	 * @brief Hook on DockCall. Players who dock give up. If the base refuses it, or they cancel it, they play on.
+	/**
+	 * @brief Players who dock give up. If the base refuses it, or they cancel it, they play on.
+	 * @param ship The ship.
+	 * @param target The base.
+	 * @param dockPortIndex The docking point.
+	 * @param response What the base answers.
 	 */
 	void DockCall(const uint& ship, [[maybe_unused]] const uint& target, [[maybe_unused]] const int& dockPortIndex, const DOCK_HOST_RESPONSE& response)
 	{
@@ -330,8 +354,10 @@ namespace Plugins::Betting
 		ProcessDuel(client.value());
 	}
 
-	/** @ingroup Betting
-	 * @brief Hook for disconnect. Treats a player as if they died if they were part of a duel
+	/**
+	 * @brief Players who leave the server give up.
+	 * @param client The player.
+	 * @param state How the connection has ended.
 	 */
 	void DisConnect(ClientId& client, [[maybe_unused]] const enum EFLConnection& state)
 	{
@@ -339,8 +365,9 @@ namespace Plugins::Betting
 		ProcessDuel(client);
 	}
 
-	/** @ingroup Betting
-	 * @brief Hook for char info request (F1). Treats a player as if they died if they were part of a duel
+	/**
+	 * @brief Players who go to the character menu give up.
+	 * @param client The player.
 	 */
 	void CharacterInfoReq(ClientId& client, [[maybe_unused]] const bool& p2)
 	{
@@ -348,8 +375,12 @@ namespace Plugins::Betting
 		ProcessDuel(client);
 	}
 
-	/** @ingroup Betting
-	 * @brief Hook for death to kick player out of duel
+	/**
+	 * @brief Players who die lose.
+	 * @param message The message.
+	 * @param system The system.
+	 * @param clientVictim The player who has died.
+	 * @param clientKiller The player who has killed them, if there is one.
 	 */
 	void SendDeathMessage([[maybe_unused]] const std::wstring& message, [[maybe_unused]] const uint& system, ClientId& clientVictim,
 	    [[maybe_unused]] const ClientId& clientKiller)
@@ -363,10 +394,10 @@ using namespace Plugins::Betting;
 
 DefaultDllMain();
 
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Functions to hook
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Betting");

@@ -4,7 +4,7 @@
 
 namespace Plugins::Autobuy
 {
-	//! A struct to represent each client
+	/** @brief What a player wants to have bought when they dock. */
 	class AutobuyInfo
 	{
 	  public:
@@ -20,6 +20,7 @@ namespace Plugins::Autobuy
 		bool shells;
 	};
 
+	/** @brief Something that is missing on a ship. */
 	struct AutobuyCartItem
 	{
 		uint archId = 0;
@@ -27,7 +28,7 @@ namespace Plugins::Autobuy
 		std::wstring description;
 	};
 
-	//! Configurable fields for this plugin
+	/** @brief The settings of the plugin. */
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/autobuy.json"; }
@@ -35,6 +36,7 @@ namespace Plugins::Autobuy
 		std::string shieldBattery = "ge_s_battery_01";
 	};
 
+	/** @brief What the plugin keeps while it runs. */
 	struct Global final
 	{
 		Config config;

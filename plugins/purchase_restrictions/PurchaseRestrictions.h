@@ -4,6 +4,7 @@
 
 namespace Plugins::PurchaseRestrictions
 {
+	/** @brief The settings of the plugin. */
 	struct Config : Reflectable
 	{
 		std::string File() override { return "config/purchase_restrictions.json"; }
@@ -18,7 +19,7 @@ namespace Plugins::PurchaseRestrictions
 		std::vector<std::string> loggedItems = {"commodity_vips"};
 	};
 
-	//! Global data for this plugin
+	/** @brief What the plugin keeps while it runs. */
 	struct Global
 	{
 		Config config;

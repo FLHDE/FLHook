@@ -4,17 +4,17 @@
 
 namespace Plugins::AntiJumpDisconnect
 {
-	//! Global data for this plugin
+	/** @brief What the plugin keeps while it runs. */
 	struct Global final
 	{
 		ReturnCode returnCode = ReturnCode::Default;
 
+		/** @brief What is known about a player. */
 		struct INFO
 		{
 			bool bInWrapGate;
 		};
 
-		//! Map of client ids and whether they are in a gate or not
 		std::map<uint, INFO> mapInfo;
 	};
 } // namespace Plugins::AntiJumpDisconnect

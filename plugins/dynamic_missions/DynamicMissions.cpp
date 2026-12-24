@@ -1,8 +1,3 @@
-/**
- * @date January, 2014
- * @defgroup DynamicMissions Dynamic Missions
- */
-
 #include "DynamicMissions.h"
 
 namespace Plugins::DynamicMissions
@@ -13,6 +8,10 @@ namespace Plugins::DynamicMissions
 	// Hooks in content.dll
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+	/**
+	 * @brief Writes what the mission does to the console, and to the player.
+	 * @param text The text.
+	 */
 	void ShowTrigger(const std::string& text)
 	{
 		Console::ConInfo(text);
@@ -21,9 +20,7 @@ namespace Plugins::DynamicMissions
 
 	DWORD activateTriggerRest;
 
-	/** @ingroup DynamicMissions
-	 * @brief The start of the function in content.dll that activates a trigger, which the hook has overwritten. It goes on with the rest of the function.
-	 */
+	/** @brief The start of the function in content.dll that activates a trigger, which the hook has overwritten. It goes on with the rest of it. */
 	__declspec(naked) void ActivateTriggerOriginal()
 	{
 		__asm
@@ -36,8 +33,10 @@ namespace Plugins::DynamicMissions
 		}
 	}
 
-	/** @ingroup DynamicMissions
-	 * @brief Runs whenever a trigger of any mission is activated. The second argument is only there because the game passes the third one on the stack.
+	/**
+	 * @brief Runs whenever a trigger of any mission is activated. The second argument is only there because the game passes the first one in a register.
+	 * @param mission The mission.
+	 * @param trigger The hash of its name.
 	 */
 	void __fastcall ActivateTrigger(const Mission* mission, void* unused, const uint* trigger)
 	{
@@ -50,8 +49,10 @@ namespace Plugins::DynamicMissions
 		reinterpret_cast<decltype(&ActivateTrigger)>(ActivateTriggerOriginal)(mission, unused, trigger);
 	}
 
-	/** @ingroup DynamicMissions
+	/**
 	 * @brief Runs for the action Act_DebugMsg of a trigger. The game does nothing for it.
+	 * @param action The action with its text.
+	 * @return Always true, which lets the mission go on.
 	 */
 	bool __fastcall DebugMessage(const DebugMessageAction* action)
 	{
@@ -61,15 +62,17 @@ namespace Plugins::DynamicMissions
 		return true;
 	}
 
-	/** @ingroup DynamicMissions
-	 * @brief Returns the ship of the player for whom this mission runs, or 0.
+	/**
+	 * @brief Finds the ship of the player for whom a mission runs.
+	 * @param controllerId The mission.
+	 * @return The ship, or 0.
 	 */
 	uint GetPlayerShip(uint controllerId)
 	{
 		return controllerId == global->controllerId ? Hk::Player::GetShip(global->client).value_or(0) : 0;
 	}
 
-	/** @ingroup DynamicMissions
+	/**
 	 * @brief "Player" in the file of a mission is the ship of the player who took the mission. As long as nobody did, the game only finds the player in single
 	 * player. This replaces that check, and goes on at the end of the function. The value at esp + 0x18 is the ID of the controller of the mission.
 	 */
@@ -91,8 +94,9 @@ namespace Plugins::DynamicMissions
 	}
 	// clang-format on
 
-	/** @ingroup DynamicMissions
-	 * @brief Runs instead of pub::Controller::Destroy when content.dll removes a mission, e.g. because the player has failed it.
+	/**
+	 * @brief Runs instead of pub::Controller::Destroy when content.dll removes a mission, for example because the player has failed it.
+	 * @param controllerId The mission.
 	 */
 	void DestroyController(uint controllerId)
 	{
@@ -105,9 +109,7 @@ namespace Plugins::DynamicMissions
 		pub::Controller::Destroy(controllerId);
 	}
 
-	/** @ingroup DynamicMissions
-	 * @brief Changes content.dll. This happens when the first mission is started, so a server that does not use this plugin is not affected by it.
-	 */
+	/** @brief Changes content.dll. This happens when the first mission is started, so a server that does not use this plugin is not affected by it. */
 	void InstallHooks()
 	{
 		static bool installed = false;
@@ -132,9 +134,7 @@ namespace Plugins::DynamicMissions
 			DestroyController(controllerId);
 	}
 
-	/** @ingroup DynamicMissions
-	 * @brief The game only knows the hashes of the names of triggers, so this reads the names from the file of the mission.
-	 */
+	/** @brief Reads the names of the triggers from the file of the mission, because the game only knows their hashes. */
 	void LoadTriggerNames()
 	{
 		global->triggerNames.clear();
@@ -158,6 +158,10 @@ namespace Plugins::DynamicMissions
 		ini.close();
 	}
 
+	/**
+	 * @brief Ends the mission when its player leaves.
+	 * @param client The player.
+	 */
 	void ClearClientInfo(ClientId& client)
 	{
 		if (global->controllerId && client == global->client)
@@ -168,8 +172,11 @@ namespace Plugins::DynamicMissions
 	// Admin commands
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	/** @ingroup DynamicMissions
-	 * @brief Starts a mission in the same way as the single player story does.
+	/**
+	 * @brief The admin command "startmission": starts a mission in the same way as the single player story does.
+	 * @param cmds Who has typed the command.
+	 * @param player The character who gets the mission.
+	 * @param mission The mission.
 	 */
 	void AdminCmdStartMission(CCmds* cmds, const CharacterName& player, StoryMission mission)
 	{
@@ -210,6 +217,10 @@ namespace Plugins::DynamicMissions
 		cmds->Ok();
 	}
 
+	/**
+	 * @brief The admin command "endmission": ends the mission that is running.
+	 * @param cmds Who has typed the command.
+	 */
 	void AdminCmdEndMission(CCmds* cmds)
 	{
 		if (!global->controllerId)
@@ -228,6 +239,7 @@ namespace Plugins::DynamicMissions
 	    AdminCommand(RIGHT_SUPERADMIN, L"endmission", L"", AdminCmdEndMission, L"Ends the mission that is running."),
 	};
 
+	/** @brief Reads the settings. */
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
@@ -240,6 +252,10 @@ REFL_AUTO(type(Config), field(showTriggers, AttrHelp("Shows in the console and t
 
 DefaultDllMainSettings(LoadSettings);
 
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Dynamic Missions");

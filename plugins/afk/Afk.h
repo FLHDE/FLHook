@@ -1,14 +1,12 @@
 #pragma once
 
-// Includes
 #include <FLHook.hpp>
 
 namespace Plugins::Afk
 {
-	//! Global data for this plugin
+	/** @brief What the plugin keeps while it runs. */
 	struct Global final
 	{
-		// Other fields
 		ReturnCode returnCode = ReturnCode::Default;
 
 		std::vector<uint> awayClients;

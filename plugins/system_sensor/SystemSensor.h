@@ -5,6 +5,8 @@
 namespace Plugins::SystemSensor
 {
 	using NetworkId = uint;
+
+	/** @brief What the sensors tell a player about. */
 	enum class Mode
 	{
 		Off = 0x00,
@@ -13,6 +15,7 @@ namespace Plugins::SystemSensor
 		Both = 0x1 | 0x2
 	};
 
+	/** @brief A system with sensors, and the equipment that is needed for them. */
 	struct Sensor final
 	{
 		Sensor() = delete;
@@ -26,7 +29,7 @@ namespace Plugins::SystemSensor
 		const NetworkId networkId;
 	};
 
-	//! Map of equipment and systems that have sensor networks
+	/** @brief What a player gets from the sensors, and what the sensors have seen of them. */
 	struct ActiveNetwork
 	{
 		std::list<CARGO_INFO> lastScanList;
@@ -36,6 +39,7 @@ namespace Plugins::SystemSensor
 		Mode mode = Mode::Off;
 	};
 
+	/** @brief Sensors in a system, as they are in the settings. */
 	struct SensorSetting final : Reflectable
 	{
 		std::string system = "fp7_system";
@@ -43,6 +47,7 @@ namespace Plugins::SystemSensor
 		uint network = 1;
 	};
 
+	/** @brief The settings of the plugin. */
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/system_sensor.json"; }
@@ -50,6 +55,7 @@ namespace Plugins::SystemSensor
 		std::vector<SensorSetting> sensors = {SensorSetting()};
 	};
 
+	/** @brief What the plugin keeps while it runs. */
 	struct Global
 	{
 		ReturnCode returnCode = ReturnCode::Default;

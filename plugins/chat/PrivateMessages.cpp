@@ -2,9 +2,6 @@
 
 namespace Plugins::Chat
 {
-	/** @ingroup Chat
-	 * @brief /reply and /target must not reach a player who has left, or whoever gets the same client ID after that.
-	 */
 	void ForgetPlayer(ClientId client)
 	{
 		for (auto& [_, info] : global->info)
@@ -16,9 +13,6 @@ namespace Plugins::Chat
 		}
 	}
 
-	/** @ingroup Chat
-	 * @brief When a char selects a target and the target is a player ship then record the target's client.
-	 */
 	void SetTarget(const ClientId& client, struct XSetTarget const& target)
 	{
 		const auto targetClient = Hk::Client::GetClientIdByShip(target.iSpaceId);
@@ -26,9 +20,6 @@ namespace Plugins::Chat
 			info->second.targetClientId = targetClient.value();
 	}
 
-	/** @ingroup Chat
-	 * @brief Send an message to the last person that PM'd this client.
-	 */
 	void UserCmd_ReplyToLastPMSender(ClientId client, const std::optional<Text>& msg)
 	{
 		const uint sender = global->info[client].lastPmClientId;
@@ -48,9 +39,6 @@ namespace Plugins::Chat
 		Hk::Message::SendPrivateChat(client, sender, *msg);
 	}
 
-	/** @ingroup Chat
-	 * @brief Send a message to the last/current target.
-	 */
 	void UserCmd_SendToLastTarget(ClientId client, const Text& msg)
 	{
 		const uint target = global->info[client].targetClientId;
@@ -64,9 +52,6 @@ namespace Plugins::Chat
 		Hk::Message::SendPrivateChat(client, target, msg);
 	}
 
-	/** @ingroup Chat
-	 * @brief Send a private message to the specified charname. If the player is offline the message will be delivery when they next login.
-	 */
 	void UserCmd_PrivateMsg(ClientId client, const CharacterName& targetCharname, const Text& msg)
 	{
 		const std::wstring charname = ToWChar(Players.GetActiveCharacterName(client));
@@ -95,9 +80,6 @@ namespace Plugins::Chat
 		}
 	}
 
-	/** @ingroup Chat
-	 * @brief Send a message to all players with a particular prefix.
-	 */
 	void UserCmd_FactionMsg(ClientId client, const std::wstring& charnamePrefix, const Text& msg)
 	{
 		if (charnamePrefix.size() < 3)

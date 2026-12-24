@@ -1,27 +1,29 @@
-/**
- * @date Feb 2010
- * @defgroup CharacterRestarts Character Restarts
- */
-
 #include "CharacterRestarts.h"
 
 namespace Plugins::CharacterRestarts
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
+	/** @brief Reads the settings. */
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
 	}
 
-	/// The character file that a restart uses
+	/**
+	 * @brief Finds the character file that a restart uses.
+	 * @param name The name of the restart.
+	 * @return The path.
+	 */
 	static std::string GetRestartFile(const std::wstring& name)
 	{
 		return std::format("config\\restarts\\{}.fl", wstos(name));
 	}
 
-	/* User Commands */
-
+	/**
+	 * @brief Lists the restarts.
+	 * @param client The player.
+	 */
 	static void ShowRestarts(ClientId client)
 	{
 		std::vector<std::wstring> lines;
@@ -43,7 +45,12 @@ namespace Plugins::CharacterRestarts
 		PrintUserCmdText(client, L"Type /restart and a name. You lose everything that this character has.");
 	}
 
-	/// Whether the player may use a restart that costs this much. Tells them if not.
+	/**
+	 * @brief Checks whether the player may use a restart, and tells them if not.
+	 * @param client The player.
+	 * @param cost The price in credits.
+	 * @return True if that is the case.
+	 */
 	static bool MayRestart(ClientId client, uint cost)
 	{
 		if (Hk::Player::GetCurrentBase(client).has_error())
@@ -68,7 +75,13 @@ namespace Plugins::CharacterRestarts
 		return Hk::Player::CanPay(client, cost);
 	}
 
-	/// Overwrites a character with the one of the restart. The name and the description stay.
+	/**
+	 * @brief Overwrites a character with the one of the restart. The name and the description stay.
+	 * @param file The character file.
+	 * @param restartFile The file of the restart.
+	 * @param name The name of the character.
+	 * @param cash The number of credits.
+	 */
 	static void ReplaceCharacter(const std::string& file, const std::string& restartFile, const std::wstring& name, uint cash)
 	{
 		const std::string description = IniGetS(file, "Player", "description", "");
@@ -83,6 +96,11 @@ namespace Plugins::CharacterRestarts
 		IniWrite(file, "Player", "money", std::to_string(cash));
 	}
 
+	/**
+	 * @brief The command /restart: without a name it lists the restarts.
+	 * @param client The player.
+	 * @param name The name of the restart.
+	 */
 	void UserCmd_Restart(ClientId client, const std::optional<std::wstring>& name)
 	{
 		if (!name)
@@ -107,8 +125,7 @@ namespace Plugins::CharacterRestarts
 			return;
 		}
 
-		// Saving the characters forces an anti-cheat checks and fixes
-		// up a multitude of other problems.
+		// If the server finds something wrong with a player when it saves the character, it kicks them
 		Hk::Player::SaveChar(client);
 		if (!Hk::Client::IsValidClientID(client))
 			return;
@@ -127,16 +144,13 @@ namespace Plugins::CharacterRestarts
 		    });
 	}
 
-	/* Hooks */
 	const std::vector<Timer> timers = {{[] { global->offlineChanges.Process(); }, 1}};
 
-	// Client command processing
 	const std::vector commands = {
 	    PlayerCommand(L"/restart", L"[name]", UserCmd_Restart,
 	        L"Lets this character start over, for example with another ship. You lose everything that it has! Without a name, it lists what you can choose."),
 	};
 } // namespace Plugins::CharacterRestarts
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 using namespace Plugins::CharacterRestarts;
 
@@ -148,6 +162,10 @@ REFL_AUTO(type(Config), field(maximumCash, AttrHelp("Characters with more credit
 
 DefaultDllMainSettings(LoadSettings);
 
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Character Restarts");

@@ -2,6 +2,7 @@
 
 #include <FLHook.hpp>
 
+/** @brief The settings of the plugin. */
 struct Config final : Reflectable
 {
 	std::string File() override { return "config/ip_ban.json"; }
@@ -11,7 +12,7 @@ struct Config final : Reflectable
 	std::vector<std::wstring> allowedAccounts;
 };
 
-//! The last login of a player from one of their IPs
+/** @brief The last login of a player from one of their IPs. */
 struct Login
 {
 	std::string ip;
@@ -19,6 +20,7 @@ struct Login
 	std::string secondId;
 };
 
+/** @brief What the plugin keeps while it runs. */
 struct Global final
 {
 	ReturnCode returnCode = ReturnCode::Default;

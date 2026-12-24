@@ -6,13 +6,14 @@
 
 namespace Plugins::ServerStatus
 {
+	/** @brief The settings of the plugin. */
 	struct Config : Reflectable
 	{
 		std::string File() override { return "config/server_status.json"; }
 		std::string file = "EXPORTS/stats.json";
 	};
 
-	//! Global data for this plugin
+	/** @brief What the plugin keeps while it runs. */
 	struct Global final
 	{
 		ReturnCode returnCode = ReturnCode::Default;

@@ -1,8 +1,3 @@
-/**
- * @date August, 2023
- * @defgroup SolarControl Solar Control
- */
-
 #include "SolarControl.h"
 
 #include <ranges>
@@ -11,8 +6,11 @@ namespace Plugins::SolarControl
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
-	/** @ingroup SolarControl
-	 * @brief Admin command to create a user defined solar
+	/**
+	 * @brief The admin command "solarcreate": creates solars at the ship of the admin.
+	 * @param commands Who has typed the command.
+	 * @param amount How many.
+	 * @param solarType The name of the solar in the settings.
 	 */
 	void AdminCommandSolarCreate(CCmds* commands, uint amount, const std::wstring& solarType)
 	{
@@ -44,6 +42,11 @@ namespace Plugins::SolarControl
 		commands->Ok();
 	}
 
+	/**
+	 * @brief The admin command "solarformationcreate": creates a formation of solars at the ship of the admin.
+	 * @param commands Who has typed the command.
+	 * @param formationName The name of the formation in the settings.
+	 */
 	void AdminCommandSolarFormationCreate(CCmds* commands, const std::wstring& formationName)
 	{
 		if (!global->config.formations.contains(formationName))
@@ -66,8 +69,9 @@ namespace Plugins::SolarControl
 		commands->Ok();
 	}
 
-	/** @ingroup SolarControl
-	 * @brief Admin command to delete all spawned solars
+	/**
+	 * @brief The admin command "solardestroy": destroys all solars that this plugin has created.
+	 * @param commands Who has typed the command.
 	 */
 	void AdminCommandSolarKill(CCmds* commands)
 	{
@@ -87,9 +91,7 @@ namespace Plugins::SolarControl
 	    CannotBeUndone(AdminCommand(RIGHT_SUPERADMIN, L"solardestroy", L"", AdminCommandSolarKill, L"Destroys all solars that were created.")),
 	};
 
-	/** @ingroup SolarControl
-	 * @brief Load settings hook
-	 */
+	/** @brief Reads the settings. */
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
@@ -99,8 +101,10 @@ namespace Plugins::SolarControl
 			global->baseRedirects[CreateID(from.c_str())] = CreateID(to.c_str());
 	}
 
-	/** @ingroup SolarControl
-	 * @brief We have to spawn and hook content.dll here since the Startup/LoadSettings hooks are too early
+	/**
+	 * @brief Creates the solars that are there from the start. The server and its content.dll are only ready for that when the first player logs in.
+	 * @param loginInfo The account and the password of the player.
+	 * @param client The player.
 	 */
 	void Login([[maybe_unused]] struct SLoginInfo const& loginInfo, [[maybe_unused]] const uint& client)
 	{
@@ -122,10 +126,8 @@ namespace Plugins::SolarControl
 		}
 	}
 
-	// Timers
 	const std::vector<Timer> timers = {{RelativeHealthTimer, 5}, {ClearDockingRequestsTimer, 5}};
 
-	// IPC
 	SolarCommunicator::SolarCommunicator(const std::string& plug) : PluginCommunicator(plug)
 	{
 		this->CreateSolar = CreateUserDefinedSolar;
@@ -158,6 +160,10 @@ REFL_AUTO(type(Config), field(solars, AttrColumns("Solar"), AttrHelp("The solars
         AttrHelp("Players who have docked at the first base get to the second one when they leave.")),
     field(airlockDockRange, AttrHelp("How close players must be to an airlock to dock at it, in metres.")));
 
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pluginInfo What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pluginInfo)
 {
 	pluginInfo->name(SolarCommunicator::pluginName);
@@ -177,7 +183,6 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pluginInfo)
 	pluginInfo->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch, After);
 	pluginInfo->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, After);
 
-	// Register IPC
 	global->communicator = new SolarCommunicator(SolarCommunicator::pluginName);
 	PluginCommunicator::ExportPluginCommunicator(global->communicator);
 }

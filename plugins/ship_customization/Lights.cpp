@@ -4,7 +4,11 @@
 
 namespace Plugins::ShipCustomization
 {
-	/// Makes the nickname of a light easier to read by adding a space before each capital letter, other than in the first two characters.
+	/**
+	 * @brief Makes the nickname of a light easier to read by adding a space before each capital letter, other than in the first two characters.
+	 * @param light The nickname.
+	 * @return The readable name.
+	 */
 	static std::wstring GetDisplayName(const std::wstring& light)
 	{
 		std::wstring name;
@@ -31,7 +35,11 @@ namespace Plugins::ShipCustomization
 			global->lights.push_back(CreateID(wstos(light).c_str()));
 	}
 
-	/// The lights of the ship that can be changed. Their light points are their positions in this list, starting with 1.
+	/**
+	 * @brief Finds the lights of the ship that can be changed. Their light points are their positions in this list, starting with 1.
+	 * @param client The player.
+	 * @return The lights.
+	 */
 	static std::vector<EquipDesc> GetLights(ClientId client)
 	{
 		std::vector<EquipDesc> lights;

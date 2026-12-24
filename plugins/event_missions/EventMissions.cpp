@@ -1,14 +1,10 @@
-﻿/**
- * @date June, 2022
- * @defgroup EventMissions Event Missions
- */
-
-#include "EventMissions.h"
+﻿#include "EventMissions.h"
 
 namespace Plugins::EventMissions
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
+	/** @brief Reads the settings, and how far the missions are. */
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
@@ -33,8 +29,11 @@ namespace Plugins::EventMissions
 		Console::ConInfo(std::format("NpcMissionSettings loaded [{}]", global->config.npcMissions.size()));
 	}
 
-	/** @ingroup EventMissions
-	 * @brief Hook on ShipDestroyed to see if an NPC mission needs to be updated.
+	/**
+	 * @brief Called when a ship was destroyed. Counts it for the missions.
+	 * @param damage The damage that has destroyed the ship.
+	 * @param ecx The ship.
+	 * @param kill 1 if the ship was destroyed, and 0 if it disappears for another reason.
 	 */
 	void ShipDestroyed(DamageList** damage, const DWORD** ecx, const uint& kill)
 	{
@@ -62,9 +61,11 @@ namespace Plugins::EventMissions
 		}
 	}
 
-	/** @ingroup EventMissions
-	 * @brief Updates the cargo missions for this item at the base of the player. The count is negative if the player has bought the item. A mission that is
-	 * completed stays completed.
+	/**
+	 * @brief Updates the cargo missions for an item at the base of the player.
+	 * @param client The player.
+	 * @param itemId The item.
+	 * @param count How many the player has sold. It is negative if they have bought it.
 	 */
 	void UpdateCargoMissions(ClientId client, uint itemId, int count)
 	{
@@ -88,17 +89,20 @@ namespace Plugins::EventMissions
 		}
 	}
 
-	/** @ingroup EventMissions
-	 * @brief Hook on GFGoodBuy to see if a cargo mission needs to be updated.
+	/**
+	 * @brief Called when a player buys something.
+	 * @param gbi What is bought.
+	 * @param client The player.
 	 */
 	void GFGoodBuy(struct SGFGoodBuyInfo const& gbi, ClientId& client)
 	{
 		UpdateCargoMissions(client, gbi.iGoodId, -gbi.iCount);
 	}
 
-	/** @ingroup EventMissions
-	 * @brief Hook on GFGoodSell to see if a cargo mission needs to be updated. It runs after the sale, because FLHook refuses to sell items that the player
-	 * does not have.
+	/**
+	 * @brief Called when a player sells something. It runs after the sale, because FLHook refuses to sell what the player does not have.
+	 * @param gsi What is sold.
+	 * @param client The player.
 	 */
 	void GFGoodSell(const struct SGFGoodSellInfo& gsi, ClientId& client)
 	{
@@ -120,7 +124,10 @@ REFL_AUTO(type(Progress), field(cargoMissions), field(npcMissions))
 
 DefaultDllMainSettings(LoadSettings);
 
-/** Functions to hook */
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Event Missions");

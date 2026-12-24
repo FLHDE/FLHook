@@ -1,14 +1,13 @@
-/**
- * @date July, 2022
- * @defgroup Tax Tax
- */
-
 #include "Tax.h"
 
 namespace Plugins::Tax
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
-	// Functions
+
+	/**
+	 * @brief Removes a tax from the list.
+	 * @param toRemove The tax.
+	 */
 	void RemoveTax(const Tax& toRemove)
 	{
 		auto taxToRemove = std::ranges::find_if(
@@ -16,10 +15,14 @@ namespace Plugins::Tax
 		global->lsttax.erase(taxToRemove);
 	}
 
+	/**
+	 * @brief The command /tax: demands credits from the player who is targeted.
+	 * @param client The player.
+	 * @param amount The number of credits.
+	 */
 	void UserCmdTax(ClientId client, Credits amount)
 	{
 		const auto& noPvpSystems = FLHookConfig::c()->general.noPVPSystemsHashed;
-		// no-pvp check
 		if (SystemId system = Hk::Player::GetSystem(client).value(); std::ranges::find(noPvpSystems, system) != noPvpSystems.end())
 		{
 			PrintUserCmdText(client, L"You can't demand a tax in this system, because players can't fight here.");
@@ -71,13 +74,16 @@ namespace Plugins::Tax
 		message = ReplaceStr(message, L"%amount", std::to_wstring(taxValue));
 		Hk::Message::FMsg(clientTarget, config.messageStyle.Apply(message));
 
-		// send confirmation msg
 		if (taxValue > 0)
 			PrintUserCmdText(client, std::format(L"You demand a tax of {} credits from {}.", ToMoneyStr(taxValue), targetCharacterName.value()));
 		else
 			PrintUserCmdText(client, ReplaceStr(config.huntingConfirmation, L"%player", targetCharacterName.value()));
 	}
 
+	/**
+	 * @brief The command /pay: pays what somebody has demanded.
+	 * @param client The player.
+	 */
 	void UserCmdPay(ClientId client)
 	{
 		for (auto& it : global->lsttax)
@@ -110,8 +116,9 @@ namespace Plugins::Tax
 		PrintUserCmdText(client, L"Nobody demands a tax from you.");
 	}
 
-	/** @ingroup Tax
+	/**
 	 * @brief Ends the tax of a player who leaves without having paid, and kills them if they are in space.
+	 * @param client The player.
 	 */
 	void AbortTax(ClientId client)
 	{
@@ -128,11 +135,7 @@ namespace Plugins::Tax
 		global->lsttax.erase(tax);
 	}
 
-	// Hooks
-
-	/** @ingroup Tax
-	 * @brief Hook on TimerNPCAndF1Check. Once their F1 time is over, FLHook lets players leave right after this.
-	 */
+	/** @brief Ends the taxes of those who go to the character menu. Once their time for that is over, FLHook lets them leave right after this. */
 	void F1Check()
 	{
 		const auto now = Hk::Time::GetUnixMiliseconds();
@@ -144,6 +147,11 @@ namespace Plugins::Tax
 		}
 	}
 
+	/**
+	 * @brief Called when a player leaves the server.
+	 * @param client The player.
+	 * @param state How the connection has ended.
+	 */
 	void DisConnect(ClientId& client, [[maybe_unused]] const enum EFLConnection& state)
 	{
 		AbortTax(client);
@@ -152,13 +160,12 @@ namespace Plugins::Tax
 		global->lsttax.remove_if([&client](const Tax& tax) { return tax.initiatorId == client; });
 	}
 
-	// Load Settings
+	/** @brief Reads the settings. */
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
 	}
 
-	// Client command processing
 	const std::vector commands = {
 	    PlayerCommand(L"/tax", L"<amount>", UserCmdTax, L"Demand listed amount from your current target. An amount of 0 declares hostilities."),
 	    PlayerCommand(L"/pay", L"", UserCmdPay, L"Pays a tax request that has been issued to you."),
@@ -166,9 +173,6 @@ namespace Plugins::Tax
 
 } // namespace Plugins::Tax
 
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// FLHOOK STUFF
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 using namespace Plugins::Tax;
 
 REFL_AUTO(type(Config), field(maximumTax, AttrHelp("The most that a player can demand, in credits.")),
@@ -182,6 +186,10 @@ REFL_AUTO(type(Config), field(maximumTax, AttrHelp("The most that a player can d
 
 DefaultDllMainSettings(LoadSettings);
 
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Tax");

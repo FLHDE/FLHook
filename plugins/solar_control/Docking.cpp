@@ -2,10 +2,6 @@
 
 namespace Plugins::SolarControl
 {
-	/** @ingroup SolarControl
-	 * @brief Set target hook. Used to send a docking request if an airlock is selected since vanilla doesn't make this dockable by default. The player has to
-	 * be within the configured airlockDockRange of it. From further away they are told why nothing happens
-	 */
 	void SetTarget(const ClientId& client, struct XSetTarget const& target)
 	{
 		uint type = 0;
@@ -40,9 +36,6 @@ namespace Plugins::SolarControl
 		pub::SpaceObj::DockRequest(ship.value(), target.iSpaceId);
 	}
 
-	/** @ingroup SolarControl
-	 * @brief Timer to set the relative health of spawned solars. This fixes the glitch where spawned solars are not dockable
-	 */
 	void RelativeHealthTimer()
 	{
 		for (const auto& [spaceId, solar] : global->spawnedSolars)
@@ -52,9 +45,6 @@ namespace Plugins::SolarControl
 		}
 	}
 
-	/** @ingroup SolarControl
-	 * @brief Timer to clear the docking requests vector. This vector exists to stop the server from spamming docking requests when using SetTarget
-	 */
 	void ClearDockingRequestsTimer()
 	{
 		global->pendingDockingRequests.clear();
@@ -83,7 +73,6 @@ namespace Plugins::SolarControl
 		}
 	}
 
-	//! Base Enter hook
 	void BaseEnter(const uint& baseId, ClientId& client)
 	{
 		// An entry at this point means the player has just been beamed here by a redirect. Clear it, so that their next launch from this base is a normal one

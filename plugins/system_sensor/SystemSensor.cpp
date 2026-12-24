@@ -1,13 +1,10 @@
-/**
- * @date Feb, 2010
- * @defgroup SystemSensor System Sensor
- */
-
 #include "SystemSensor.h"
 
 namespace Plugins::SystemSensor
 {
 	const auto global = std::make_unique<Global>();
+
+	/** @brief Reads the settings. */
 	void LoadSettings()
 	{
 		auto config = Serializer::JsonToObject<Config>();
@@ -21,6 +18,7 @@ namespace Plugins::SystemSensor
 		}
 	}
 
+	/** @brief What the player wants to see. */
 	enum class Traffic
 	{
 		All,
@@ -28,6 +26,11 @@ namespace Plugins::SystemSensor
 		Off,
 	};
 
+	/**
+	 * @brief The command /net: chooses what the player gets to know from the sensors.
+	 * @param client The player.
+	 * @param traffic What the player wants to see.
+	 */
 	void UserCmd_Net(ClientId client, Traffic traffic)
 	{
 		auto& network = global->networks[client];
@@ -55,6 +58,11 @@ namespace Plugins::SystemSensor
 		}
 	}
 
+	/**
+	 * @brief The command /showscan: shows the equipment of a player that the sensors have seen.
+	 * @param client The player.
+	 * @param player The other player.
+	 */
 	void UserCmd_ShowScan(ClientId client, const OnlinePlayer& player)
 	{
 		const uint networkId = global->networks[client].availableNetworkId;
@@ -97,22 +105,27 @@ namespace Plugins::SystemSensor
 		PrintUserCmdText(client, eqList.empty() ? L"The scan shows no weapons and no cargo." : eqList);
 	}
 
+	/**
+	 * @brief Forgets a player who leaves.
+	 * @param client The player.
+	 */
 	void ClearClientInfo(ClientId& client)
 	{
 		global->networks.erase(client);
 	}
 
+	/**
+	 * @brief Finds out which network of sensors a player can use with their ship in this system.
+	 * @param client The player.
+	 */
 	static void EnableSensorAccess(ClientId client)
 	{
-		// Retrieve the location and cargo list.
 		int holdSize = 0;
 		const auto cargo = Hk::Player::EnumCargo(client, holdSize);
 		const auto systemId = Hk::Player::GetSystem(client);
 		if (cargo.has_error() || systemId.has_error())
 			return;
 
-		// If this is ship has the right equipment and is in the right system then
-		// enable access.
 		uint availableNetworkId = 0;
 		for (auto& ci : cargo.value())
 		{
@@ -142,11 +155,22 @@ namespace Plugins::SystemSensor
 		}
 	}
 
+	/**
+	 * @brief Called when a player has undocked.
+	 * @param ship The ship.
+	 * @param client The player.
+	 */
 	void PlayerLaunch([[maybe_unused]] const uint& ship, ClientId& client)
 	{
 		EnableSensorAccess(client);
 	}
 
+	/**
+	 * @brief Tells everyone in the network that the sensors have seen a player, and remembers their equipment.
+	 * @param client The player.
+	 * @param type What the player has done, for the message.
+	 * @param mode Which sensors have seen it.
+	 */
 	static void DumpSensorAccess(ClientId client, const std::wstring& type, Mode mode)
 	{
 		int holdSize = 0;
@@ -157,17 +181,13 @@ namespace Plugins::SystemSensor
 			return;
 		const uint systemId = playerSystem.value();
 
-		// Find the sensor network for this system.
 		auto siter = global->sensorSystem.lower_bound(systemId);
 		if (auto send = global->sensorSystem.upper_bound(systemId); siter == send)
 			return;
 
-		// Record the ship's cargo.
 		global->networks[client].lastScanList = cargo.value();
 		global->networks[client].lastScanNetworkId = siter->second.networkId;
 
-		// Notify any players connected to the the sensor network that this ship is
-		// in
 		for (const auto& [playerId, sensor] : global->networks)
 		{
 			if (sensor.availableNetworkId == siter->second.networkId)
@@ -184,7 +204,14 @@ namespace Plugins::SystemSensor
 		}
 	}
 
-	// Record jump type.
+	/**
+	 * @brief Called when a ship gets permission to dock. Remembers whether it is at a jump gate.
+	 * @param ship The ship.
+	 * @param dockTarget What the ship docks at.
+	 * @param cancel The docking point, or -1 if the ship can't dock.
+	 * @param response What the base answers.
+	 * @return Always 0, which lets the server go on.
+	 */
 	int Dock_Call(unsigned int const& ship, unsigned int const& dockTarget, const int& cancel, const enum DOCK_HOST_RESPONSE& response)
 	{
 		if (const auto client = Hk::Client::GetClientIdByShip(ship); client.has_value() && (response == PROCEED_DOCK || response == DOCK) && cancel >= 0)
@@ -202,6 +229,11 @@ namespace Plugins::SystemSensor
 		return 0;
 	}
 
+	/**
+	 * @brief Called when a player has arrived in another system.
+	 * @param system The system.
+	 * @param ship The ship.
+	 */
 	void JumpInComplete([[maybe_unused]] SystemId& system, [[maybe_unused]] ShipId& ship)
 	{
 		const auto found = Hk::Client::GetClientIdByShip(ship);
@@ -217,26 +249,30 @@ namespace Plugins::SystemSensor
 		}
 	}
 
+	/**
+	 * @brief Called when a player enters a trade lane.
+	 * @param client The player.
+	 * @param xgt The trade lane.
+	 */
 	void GoTradelane(ClientId& client, [[maybe_unused]] struct XGoTradelane const& xgt)
 	{
 		DumpSensorAccess(client, L"has entered a trade lane", Mode::TradeLane);
 	}
 
+	/**
+	 * @brief Called when a player leaves a trade lane.
+	 * @param client The player.
+	 */
 	void StopTradelane(ClientId& client, [[maybe_unused]] const uint& p1, [[maybe_unused]] const uint& p2, [[maybe_unused]] const uint& p3)
 	{
 		DumpSensorAccess(client, L"has left a trade lane", Mode::TradeLane);
 	}
-	// Client command processing
 	const std::vector commands = {
 	    PlayerCommand(L"/showscan", L"<player>", UserCmd_ShowScan, L"Shows the weapons and the cargo that a player had when the sensors saw them."),
 	    PlayerCommand(L"/net", L"<all/jumponly/off>", UserCmd_Net,
 	        L"Shows who uses trade lanes and jump gates, or only jump gates. Your ship needs a sensor for the system."),
 	};
 } // namespace Plugins::SystemSensor
-
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// FLHOOK STUFF
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 using namespace Plugins::SystemSensor;
 
@@ -247,6 +283,10 @@ REFL_AUTO(type(Config), field(sensors, AttrHelp("The sensors that show players w
 
 DefaultDllMainSettings(LoadSettings);
 
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("System Sensor");

@@ -1,9 +1,4 @@
-﻿/**
- * @date Unknown
- * @defgroup KillTracker Kill Tracker
- */
-
-#include "KillTracker.h"
+﻿#include "KillTracker.h"
 
 IMPORT uint g_DmgTo;
 
@@ -11,8 +6,11 @@ namespace Plugins::KillTracker
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
-	/** @ingroup KillTracker
-	 * @brief Prints number of NPC kills for each arch
+	/**
+	 * @brief Lists which ships of NPCs a character has destroyed.
+	 * @param client The player who reads it.
+	 * @param charFile The name of the character.
+	 * @param numKills Receives how many they are.
 	 */
 	void PrintNPCKills(uint client, std::wstring& charFile, int& numKills)
 	{
@@ -32,8 +30,10 @@ namespace Plugins::KillTracker
 		PrintUserCmdText(client, std::format(L"Total kills: {}", numKills));
 	}
 
-	/** @ingroup KillTracker
-	 * @brief Returns the title with the most kills that the player has reached, or nothing if they have not reached any.
+	/**
+	 * @brief Finds the title with the most kills that the player has reached.
+	 * @param kills The kills of the player.
+	 * @return The title, or an empty text if they have not reached any.
 	 */
 	static std::wstring GetTitle(uint kills)
 	{
@@ -46,8 +46,10 @@ namespace Plugins::KillTracker
 		return best ? best->title : L"";
 	}
 
-	/** @ingroup KillTracker
-	 * @brief Called when a player types "/kills".
+	/**
+	 * @brief The command /kills: shows how many players somebody has killed.
+	 * @param client The player.
+	 * @param player The player that it is about. Without one, it is the player who has typed it.
 	 */
 	void UserCmd_Kills(ClientId client, const std::optional<OnlinePlayer>& player)
 	{
@@ -66,8 +68,11 @@ namespace Plugins::KillTracker
 		PrintUserCmdText(client, std::format(L"Level: {}", rank));
 	}
 
-	/** @ingroup KillTracker
-	 * @brief Hook on ShipDestroyed. Increments the number of kills of a player if there is one.
+	/**
+	 * @brief Called when a ship was destroyed. Counts the kill for the player.
+	 * @param damage The damage that has destroyed the ship.
+	 * @param ecx The ship.
+	 * @param kill 1 if the ship was destroyed, and 0 if it disappears for another reason.
 	 */
 	void ShipDestroyed(DamageList** damage, const DWORD** ecx, const uint& kill)
 	{
@@ -84,8 +89,11 @@ namespace Plugins::KillTracker
 		}
 	}
 
-	/** @ingroup KillTracker
-	 * @brief Hook on damage entry
+	/**
+	 * @brief Called when something is damaged. Counts the damage for the player who did it.
+	 * @param damageList The damage.
+	 * @param subObjId The part that was hit.
+	 * @param newHitPoints What is left of it.
 	 */
 	void AddDamageEntry(
 	    const DamageList** damageList, const ushort& subObjId, const float& newHitPoints, [[maybe_unused]] const enum DamageEntry::SubObjFate& fate)
@@ -101,8 +109,9 @@ namespace Plugins::KillTracker
 		}
 	}
 
-	/** @ingroup KillTracker
-	 * @brief Clears the damage taken for a given ClientId
+	/**
+	 * @brief Forgets the damage that a player has taken.
+	 * @param victim The player.
 	 */
 	void clearDamageTaken(ClientId& victim)
 	{
@@ -110,15 +119,23 @@ namespace Plugins::KillTracker
 			damageDealt[victim] = 0.0f;
 	}
 
-	/** @ingroup KillTracker
-	 * @brief Clears the damage done for a given ClientId
+	/**
+	 * @brief Forgets the damage that a player has done.
+	 * @param inflictor The player.
 	 */
 	void clearDamageDone(ClientId& inflictor)
 	{
 		global->damageArray[inflictor].fill(0.0f);
 	}
 
-	//! Tells everyone in the system if a player has reached a number of kills for which there is a message.
+	/**
+	 * @brief Tells everyone in the system if a player has reached a number of kills for which there is a message.
+	 * @param system The system.
+	 * @param messages The messages from the settings.
+	 * @param kills The kills of the player.
+	 * @param killer The player who has killed the other one.
+	 * @param victim The player who has died.
+	 */
 	static void SendKillMessage(SystemId system, const std::vector<KillMessage>& messages, uint kills, const std::wstring& killer, const std::wstring& victim)
 	{
 		const auto message = std::ranges::find(messages, kills, &KillMessage::kills);
@@ -131,8 +148,12 @@ namespace Plugins::KillTracker
 		Hk::Message::FMsgS(system, global->config.messageStyle.Apply(text));
 	}
 
-	/** @ingroup KillTracker
-	 * @brief Hook on SendDeathMessage, prints out the various messages this plugin is responsible for sending
+	/**
+	 * @brief Called when a player has died. Tells the others who has done the most damage, and whether the killer has reached something.
+	 * @param message The message.
+	 * @param system The system.
+	 * @param clientVictim The player who has died.
+	 * @param clientKiller The player who has killed them, if there is one.
 	 */
 	void SendDeathMessage([[maybe_unused]] const std::wstring& message, const SystemId& system, ClientId& clientVictim, ClientId& clientKiller)
 	{
@@ -178,8 +199,10 @@ namespace Plugins::KillTracker
 			SendKillMessage(system, global->config.milestoneMessages, kills.value(), killer.value(), victimName);
 	}
 
-	/** @ingroup KillTracker
-	 * @brief Disconnect hook. Clears all the info we are tracking
+	/**
+	 * @brief Forgets a player who leaves the server.
+	 * @param client The player.
+	 * @param conn How the connection has ended.
 	 */
 	void Disconnect(ClientId& client, [[maybe_unused]] const EFLConnection& conn)
 	{
@@ -191,8 +214,10 @@ namespace Plugins::KillTracker
 		global->killStreaks.erase(client);
 	}
 
-	/** @ingroup KillTracker
-	 * @brief PlayerLaunch hook. Clears damage tracking
+	/**
+	 * @brief Forgets the damage from before, when a player has undocked.
+	 * @param shipId The ship.
+	 * @param client The player.
 	 */
 	void PlayerLaunch([[maybe_unused]] ShipId& shipId, ClientId& client)
 	{
@@ -205,8 +230,10 @@ namespace Plugins::KillTracker
 		}
 	}
 
-	/** @ingroup KillTracker
-	 * @brief CharacterSelect hook. Clears damage tracking
+	/**
+	 * @brief Forgets the damage from before, when a player selects a character.
+	 * @param cid The character file.
+	 * @param client The player.
 	 */
 	void CharacterSelect([[maybe_unused]] CHARACTER_ID const& cid, ClientId& client)
 	{
@@ -221,9 +248,7 @@ namespace Plugins::KillTracker
 	    PlayerCommand(L"/kills", L"[player]", UserCmd_Kills, L"Shows how many pvp kills you (or the player you named) have, and the title for them."),
 	};
 
-	/** @ingroup KillTracker
-	 * @brief LoadSettings hook. Loads/generates config file and sets up global variables
-	 */
+	/** @brief Reads the settings. */
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
@@ -247,6 +272,10 @@ REFL_AUTO(type(Config), field(showNpcKills, AttrHelp("With /kills, players also 
 
 DefaultDllMainSettings(LoadSettings);
 
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Kill Tracker");

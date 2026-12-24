@@ -1,9 +1,3 @@
-/**
- * @date Feb 2010
- * @defgroup AntiJumpDisconnect Anti Jump Disconnect
- */
-
-// Includes
 #include "AntiJumpDisconnect.h"
 
 constexpr auto TempBanDurationMinutes = 5;
@@ -12,13 +6,18 @@ namespace Plugins::AntiJumpDisconnect
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
+	/**
+	 * @brief Forgets a player who leaves.
+	 * @param client The player.
+	 */
 	void ClearClientInfo(ClientId& client)
 	{
 		global->mapInfo[client].bInWrapGate = false;
 	}
 
-	/** @ingroup AntiJumpDisconnect
-	 * @brief Kills the player, and bans them for some minutes if the settings of FLHook allow that.
+	/**
+	 * @brief Punishes a player who leaves while they jump to another system: kills them, and bans them for some minutes if the settings of FLHook allow that.
+	 * @param client The player.
 	 */
 	void KillBan(ClientId& client)
 	{
@@ -30,29 +29,33 @@ namespace Plugins::AntiJumpDisconnect
 				return;
 			}
 
-			// tempban for 5 minutes
 			TempBanManager::i()->AddTempBan(client, TempBanDurationMinutes);
 		}
 	}
 
-	/** @ingroup AntiJumpDisconnect
-	 * @brief Hook on Disconnect. Calls KillBan.
+	/**
+	 * @brief Called when a player leaves the server.
+	 * @param client The player.
+	 * @param state How the connection has ended.
 	 */
 	void DisConnect(ClientId& client, [[maybe_unused]] const enum EFLConnection& state)
 	{
 		KillBan(client);
 	}
 
-	/** @ingroup AntiJumpDisconnect
-	 * @brief Hook on CharacterInfoReq (Character Select screen). Calls KillBan.
+	/**
+	 * @brief Called when a player goes to the character menu.
+	 * @param client The player.
 	 */
 	void CharacterInfoReq(ClientId& client, [[maybe_unused]] const bool& p2)
 	{
 		KillBan(client);
 	}
 
-	/** @ingroup AntiJumpDisconnect
-	 * @brief Hook on JumpInComplete. Sets the "In Gate" variable to false.
+	/**
+	 * @brief Called when a player has arrived in another system.
+	 * @param system The system.
+	 * @param ship The ship.
 	 */
 	void JumpInComplete([[maybe_unused]] const SystemId& system, [[maybe_unused]] const ShipId& ship)
 	{
@@ -60,8 +63,10 @@ namespace Plugins::AntiJumpDisconnect
 			global->mapInfo[client.value()].bInWrapGate = false;
 	}
 
-	/** @ingroup AntiJumpDisconnect
-	 * @brief Hook on SystemSwitchOutComplete. Sets the "In Gate" variable to true.
+	/**
+	 * @brief Called when a player begins to jump to another system.
+	 * @param ship The ship.
+	 * @param client The player.
 	 */
 	void SystemSwitchOutComplete([[maybe_unused]] const ShipId& ship, ClientId& client)
 	{
@@ -69,12 +74,14 @@ namespace Plugins::AntiJumpDisconnect
 	}
 } // namespace Plugins::AntiJumpDisconnect
 
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
 using namespace Plugins::AntiJumpDisconnect;
 
 DefaultDllMain();
 
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Anti Jump Disconnect");

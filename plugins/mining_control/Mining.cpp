@@ -2,16 +2,24 @@
 
 namespace Plugins::MiningControl
 {
-	/** @ingroup MiningControl
-	 * @brief Return true if the cargo list contains the specified good.
+	/**
+	 * @brief Checks whether an item is mounted.
+	 * @param cargoList The cargo and the equipment.
+	 * @param archId The item.
+	 * @return True if that is the case.
 	 */
 	static bool ContainsEquipment(const std::list<CARGO_INFO>& cargoList, uint archId)
 	{
 		return std::ranges::any_of(cargoList, [archId](const CARGO_INFO& c) { return c.bMounted && c.iArchId == archId; });
 	}
 
-	/** @ingroup MiningControl
-	 * @brief Return true if the player has the reputation, the ship and the equipment that a bonus needs.
+	/**
+	 * @brief Checks whether the player has the reputation, the ship and the equipment that a bonus needs.
+	 * @param bonus The bonus.
+	 * @param reputation The faction that the player belongs to.
+	 * @param shipId The type of the ship.
+	 * @param cargoList The cargo and the equipment.
+	 * @return True if that is the case.
 	 */
 	static bool CanGetBonus(const PlayerBonus& bonus, uint reputation, uint shipId, const std::list<CARGO_INFO>& cargoList)
 	{
@@ -20,8 +28,9 @@ namespace Plugins::MiningControl
 		    std::ranges::all_of(bonus.equipmentIds, [&cargoList](uint item) { return ContainsEquipment(cargoList, item); });
 	}
 
-	/** @ingroup MiningControl
-	 * @brief Find out which bonuses a player can get, if this has not been done since they left the base.
+	/**
+	 * @brief Finds out which bonuses a player can get, if this has not been done since they left the base.
+	 * @param client The player.
 	 */
 	static void CheckClientSetup(ClientId client)
 	{
@@ -61,8 +70,10 @@ namespace Plugins::MiningControl
 			data.Debug = global->config.debugLevel;
 	}
 
-	/** @ingroup MiningControl
-	 * @brief Return the state of a field. Fields without configuration get the default values. They have no name, so they are not saved.
+	/**
+	 * @brief Finds the state of a field. Fields without settings get the default values. They have no name, so they are not saved.
+	 * @param zoneId The zone.
+	 * @return The state.
 	 */
 	static ZoneBonus& GetField(uint zoneId)
 	{
@@ -72,8 +83,11 @@ namespace Plugins::MiningControl
 		return field->second;
 	}
 
-	/** @ingroup MiningControl
-	 * @brief Return the zone with the asteroids around a position, or nullptr if there is nothing to mine.
+	/**
+	 * @brief Finds the zone with the asteroids around a position.
+	 * @param system The system.
+	 * @param position The position.
+	 * @return The zone, or null if there is nothing to mine.
 	 */
 	static const Universe::IZone* GetMineableZone(SystemId system, const Vector& position)
 	{
@@ -90,8 +104,12 @@ namespace Plugins::MiningControl
 		return nullptr;
 	}
 
-	/** @ingroup MiningControl
-	 * @brief Return the bonus of a player for a commodity and the ammo of the gun they use, or nullptr if they get none.
+	/**
+	 * @brief Finds the bonus of a player.
+	 * @param client The player.
+	 * @param lootId What they mine.
+	 * @param ammoId The ammo of the gun that they use.
+	 * @return The bonus, or null if they get none.
 	 */
 	static const PlayerBonus* GetPlayerBonus(ClientId client, uint lootId, uint ammoId)
 	{
@@ -112,8 +130,11 @@ namespace Plugins::MiningControl
 		return nullptr;
 	}
 
-	/** @ingroup MiningControl
-	 * @brief Return who gets the ore: the player that the miner has targeted if they are near, otherwise the miner.
+	/**
+	 * @brief Finds out who gets the ore: the player that the miner has targeted if they are near, otherwise the miner.
+	 * @param client The miner.
+	 * @param ship The ship of the miner.
+	 * @return The player who gets it.
 	 */
 	static ClientId GetReceiver(ClientId client, ShipId ship)
 	{
@@ -125,8 +146,11 @@ namespace Plugins::MiningControl
 		return distance.has_value() && distance.value() < 1000.0f ? target.value() : client;
 	}
 
-	/** @ingroup MiningControl
-	 * @brief Write to the log if a player mines faster than it should be possible.
+	/**
+	 * @brief Writes to the log if a player mines faster than it should be possible.
+	 * @param client The player.
+	 * @param position The position.
+	 * @param zone Where they mine.
 	 */
 	static void CheckMiningRate(ClientId client, const Vector& position, const Universe::IZone& zone)
 	{
@@ -156,8 +180,12 @@ namespace Plugins::MiningControl
 		data.MineAsteroidEvents = 0;
 	}
 
-	/** @ingroup MiningControl
-	 * @brief Put the ore into the hold of the receiver, as far as there is space.
+	/**
+	 * @brief Puts the ore into the cargo hold, as far as there is space.
+	 * @param client The miner.
+	 * @param receiver The player who gets it.
+	 * @param lootId The ore.
+	 * @param count How much it is.
 	 */
 	static void GiveLoot(ClientId client, ClientId receiver, uint lootId, int count)
 	{
@@ -170,8 +198,13 @@ namespace Plugins::MiningControl
 			pub::Player::SendNNMessage(client, CreateID("insufficient_cargo_space"));
 	}
 
-	/** @ingroup MiningControl
-	 * @brief Work out how much a player gets for a hit, and take it out of the zone.
+	/**
+	 * @brief Calculates how much a player gets for a hit, and takes it out of the zone.
+	 * @param client The player.
+	 * @param ship The ship.
+	 * @param position The position.
+	 * @param zone Where they mine.
+	 * @param ammoId The ammo of the gun that they use.
 	 */
 	static void Mine(ClientId client, ShipId ship, const Vector& position, const Universe::IZone& zone, uint ammoId)
 	{
@@ -221,12 +254,8 @@ namespace Plugins::MiningControl
 			GiveLoot(client, bonus ? GetReceiver(client, ship) : client, lootId, lootCount);
 	}
 
-	/** @ingroup MiningControl
-	 * @brief Called when a gun hits something.
-	 */
 	void SPMunitionCollision(struct SSPMunitionCollisionInfo const& ci, ClientId& client)
 	{
-		// If this is not a lootable rock, do no other processing.
 		if (ci.dwTargetShip != 0)
 			return;
 
@@ -244,9 +273,6 @@ namespace Plugins::MiningControl
 			Mine(client, ship.value(), position, *zone, ci.iProjectileArchId);
 	}
 
-	/** @ingroup MiningControl
-	 * @brief Called when an asteroid is mined. We ignore all of the parameters from the client, but the next hits of the player give something.
-	 */
 	void MineAsteroid([[maybe_unused]] SystemId& clientSystemId, [[maybe_unused]] const class Vector& vPos, [[maybe_unused]] const uint& crateId,
 	    [[maybe_unused]] const uint& lootId, [[maybe_unused]] const uint& count, ClientId& client)
 	{

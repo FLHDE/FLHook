@@ -4,7 +4,7 @@
 
 namespace Plugins::ShipCustomization
 {
-	//! The lights that players can choose
+	/** @brief The lights that players can choose. */
 	struct Lights final : Reflectable
 	{
 		std::vector<std::wstring> options;
@@ -12,7 +12,7 @@ namespace Plugins::ShipCustomization
 		uint perPage = 24;
 	};
 
-	//! The engines that players can choose. The defaults all fly the same, they only look and sound different.
+	/** @brief The engines that players can choose. The defaults all fly the same, they only look and sound different. */
 	struct Engines final : Reflectable
 	{
 		std::map<std::string, std::vector<std::string>> groups = {
@@ -49,6 +49,7 @@ namespace Plugins::ShipCustomization
 		uint cost = 0;
 	};
 
+	/** @brief The settings of the plugin. */
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/ship_customization.json"; }
@@ -61,7 +62,7 @@ namespace Plugins::ShipCustomization
 		    L"You can change the lights and the engine of your ship here.", L"Type /lights options or /engine in the chat to see what you can choose."};
 	};
 
-	//! Global data for this plugin
+	/** @brief What the plugin keeps while it runs. */
 	struct Global final
 	{
 		Config config;
@@ -75,19 +76,70 @@ namespace Plugins::ShipCustomization
 
 	// ShipCustomization.cpp
 
-	//! Tells the player if they are not docked, or at a base where this is not possible.
+	/**
+	 * @brief Checks whether a player can change their ship here, and tells them if not.
+	 * @param client The player.
+	 * @return True if that is the case.
+	 */
 	bool CanChangeShip(ClientId client);
-	//! Replaces mounted items by others of the same kind, for example lights. The player pays for each of them, or is told why it is not possible.
+
+	/**
+	 * @brief Replaces mounted items by others of the same kind, for example lights. The player pays for each of them, or is told why it is not possible.
+	 * @param client The player.
+	 * @param items The IDs of the items on the ship.
+	 * @param newItem What they are replaced by.
+	 * @param costOfEach The price of each in credits.
+	 * @return False if it is not possible.
+	 */
 	bool ReplaceItems(ClientId client, const std::vector<ushort>& items, EquipId newItem, uint costOfEach);
 
 	// Lights.cpp
+
+	/**
+	 * @brief Prepares the settings of the lights. Without a list, players can choose all lights of the game.
+	 * @param lights The settings.
+	 */
 	void LoadLights(Lights& lights);
+
+	/**
+	 * @brief The command /lights: lists the lights of the ship.
+	 * @param client The player.
+	 */
 	void UserCmdShowLights(ClientId client);
+
+	/**
+	 * @brief The command /lights options: lists what players can choose.
+	 * @param client The player.
+	 * @param page The page of the list.
+	 */
 	void UserCmdListLights(ClientId client, std::optional<uint> page);
+
+	/**
+	 * @brief The command /lights change: changes lights of the ship.
+	 * @param client The player.
+	 * @param lightPoints Which lights: one number, several like "1-2-3", or "all".
+	 * @param light The new light.
+	 */
 	void UserCmdChangeLights(ClientId client, const std::wstring& lightPoints, const Text& light);
 
 	// Engines.cpp
+
+	/**
+	 * @brief Prepares the settings of the engines.
+	 * @param engines The settings.
+	 */
 	void LoadEngines(const Engines& engines);
+
+	/**
+	 * @brief The command /engine: shows the engine of the ship, and what it can be changed to.
+	 * @param client The player.
+	 */
 	void UserCmdShowEngines(ClientId client);
+
+	/**
+	 * @brief The command /engine change: changes the engine of the ship.
+	 * @param client The player.
+	 * @param number The number of the engine in the list.
+	 */
 	void UserCmdChangeEngine(ClientId client, uint number);
 } // namespace Plugins::ShipCustomization

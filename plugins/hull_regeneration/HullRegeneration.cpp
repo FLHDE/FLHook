@@ -1,8 +1,3 @@
-/**
- * @date Dec, 2026
- * @defgroup HullRegeneration Hull Regeneration
- */
-
 #include "HullRegeneration.h"
 
 IMPORT uint g_DmgTo;
@@ -12,8 +7,11 @@ namespace Plugins::HullRegeneration
 {
 	const auto global = std::make_unique<Global>();
 
-	/** @ingroup HullRegeneration
-	 * @brief Returns the speed for the ship that the player flies. The classes have these numbers in shiparch.ini.
+	/**
+	 * @brief Finds the speed for the ship that the player flies. The classes have these numbers in shiparch.ini.
+	 * @param speed The speeds for all classes.
+	 * @param client The player.
+	 * @return The speed.
 	 */
 	static float GetSpeed(const RepairSpeed& speed, ClientId client)
 	{
@@ -33,8 +31,9 @@ namespace Plugins::HullRegeneration
 		}
 	}
 
-	/** @ingroup HullRegeneration
+	/**
 	 * @brief Finds out how fast the ship of a player repairs itself. This can't change in space.
+	 * @param client The player.
 	 */
 	static void UpdatePlayer(ClientId client)
 	{
@@ -51,7 +50,7 @@ namespace Plugins::HullRegeneration
 			global->players.erase(client);
 	}
 
-	//! Load settings from json file
+	/** @brief Reads the settings. */
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
@@ -72,8 +71,11 @@ namespace Plugins::HullRegeneration
 		}
 	}
 
-	/** @ingroup HullRegeneration
-	 * @brief Repairs some of the hull. Returns false if there is nothing more to repair, or nothing left.
+	/**
+	 * @brief Repairs some of the hull.
+	 * @param object The ship or the station.
+	 * @param percent How much of the hull is repaired.
+	 * @return False if there is nothing more to repair, or nothing left.
 	 */
 	static bool Repair(uint object, float percent)
 	{
@@ -86,9 +88,7 @@ namespace Plugins::HullRegeneration
 		return true;
 	}
 
-	/** @ingroup HullRegeneration
-	 * @brief Timer hook, once every second.
-	 */
+	/** @brief Repairs all ships and stations a little. Is called once per second. */
 	void RepairAll()
 	{
 		for (const auto& [client, speed] : global->players)
@@ -102,8 +102,11 @@ namespace Plugins::HullRegeneration
 
 	const std::vector<Timer> timers = {{RepairAll, 1}};
 
-	/** @ingroup HullRegeneration
-	 * @brief Hook on AddDamageEntry. Remembers the NPCs and stations that have to be repaired, so that the timer does not have to look at all of them.
+	/**
+	 * @brief Called when something is damaged. Remembers the NPCs and stations that have to be repaired, so that the timer does not have to look for them.
+	 * @param damageList The damage.
+	 * @param subObjId The part that was hit.
+	 * @param newHitPoints What is left of it.
 	 */
 	void AddDamageEntry([[maybe_unused]] const DamageList* const& damageList, const ushort& subObjId, const float& newHitPoints,
 	    [[maybe_unused]] const DamageEntry::SubObjFate& fate)
@@ -119,20 +122,25 @@ namespace Plugins::HullRegeneration
 			global->damagedObjects[g_DmgToSpaceId] = speed->second;
 	}
 
+	/**
+	 * @brief Called when a player has undocked.
+	 * @param ship The ship.
+	 * @param client The player.
+	 */
 	void PlayerLaunch([[maybe_unused]] const uint& ship, ClientId& client)
 	{
 		UpdatePlayer(client);
 	}
 
+	/**
+	 * @brief Forgets a player who leaves.
+	 * @param client The player.
+	 */
 	void ClearClientInfo(ClientId& client)
 	{
 		global->players.erase(client);
 	}
 } // namespace Plugins::HullRegeneration
-
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// FLHOOK STUFF
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 using namespace Plugins::HullRegeneration;
 
@@ -149,6 +157,10 @@ REFL_AUTO(type(Config),
 
 DefaultDllMainSettings(LoadSettings);
 
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Hull Regeneration");

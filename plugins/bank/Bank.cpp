@@ -1,8 +1,3 @@
-/**
- * @date July 2022
- * @defgroup Bank Bank
- */
-
 #include "Bank.h"
 #include "refl.hpp"
 
@@ -12,6 +7,7 @@ namespace Plugins::Bank
 
 	constexpr uint MaximumShipValue = 2'000'000'000;
 
+	/** @brief Reads the settings, and creates the table for the accounts if there is none yet. */
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
@@ -22,6 +18,11 @@ namespace Plugins::Bank
 		                 "(id TEXT PRIMARY KEY NOT NULL, bankPassword TEXT NOT NULL, cash INTEGER NOT NULL DEFAULT 0);");
 	}
 
+	/**
+	 * @brief Finds how many credits the bank has for an account.
+	 * @param accountId The ID of the account.
+	 * @return The number of credits.
+	 */
 	int64 GetBalance(const std::string& accountId)
 	{
 		SQLite::Statement query(global->sql, "SELECT cash FROM banks WHERE id = ?;");
@@ -29,6 +30,11 @@ namespace Plugins::Bank
 		return query.executeStep() ? query.getColumn(0).getInt64() : 0;
 	}
 
+	/**
+	 * @brief Adds credits to the bank account.
+	 * @param accountId The ID of the account.
+	 * @param amount The number of credits.
+	 */
 	void AddToBalance(const std::string& accountId, int64 amount)
 	{
 		SQLite::Statement query(
@@ -38,7 +44,12 @@ namespace Plugins::Bank
 		query.exec();
 	}
 
-	//! Returns false, and takes nothing, if the bank does not hold enough credits.
+	/**
+	 * @brief Takes credits from the bank account.
+	 * @param accountId The ID of the account.
+	 * @param amount The number of credits.
+	 * @return False if there are not enough. Then nothing is taken.
+	 */
 	bool TakeFromBalance(const std::string& accountId, int64 amount)
 	{
 		SQLite::Statement query(global->sql, "UPDATE banks SET cash = cash - ? WHERE id = ? AND cash >= ?;");
@@ -48,7 +59,11 @@ namespace Plugins::Bank
 		return query.exec() == 1;
 	}
 
-	//! Returns the ID of the account that the player is on. If there is no bank, tells the player and returns nothing.
+	/**
+	 * @brief Finds the account that the player is on. Tells the player if there is no bank.
+	 * @param client The player.
+	 * @return The ID, or nothing if there is no bank.
+	 */
 	std::optional<std::string> GetAccountId(ClientId client)
 	{
 		if (SqlHelpers::IsTemporary(global->sql))
@@ -60,7 +75,12 @@ namespace Plugins::Bank
 		return wstos(Players.FindAccountFromClientID(client)->wszAccId);
 	}
 
-	//! Tells the player why if they cannot currently deposit or withdraw this amount.
+	/**
+	 * @brief Checks whether a player can deposit or withdraw now, and tells them why if not.
+	 * @param client The player.
+	 * @param amount The number of credits.
+	 * @return True if that is the case.
+	 */
 	bool CanUseBank(ClientId client, int64 amount)
 	{
 		if (amount == 0)
@@ -107,15 +127,24 @@ namespace Plugins::Bank
 		return true;
 	}
 
+	/**
+	 * @brief The command /bank balance: shows how many credits the account has in the bank.
+	 * @param client The player.
+	 */
 	void UserCmdBalance(ClientId client)
 	{
 		if (const auto accountId = GetAccountId(client))
 			PrintUserCmdText(client, std::format(L"Your bank has {} credits.", ToMoneyStr(GetBalance(*accountId))));
 	}
 
-	// UserCmdDeposit and UserCmdWithdraw both take the credits from one side before adding them to the other, and put them
+	// The next two commands both take the credits from one side before adding them to the other, and put them
 	// back if adding them fails. That way an error can never create credits.
 
+	/**
+	 * @brief The command /bank deposit: moves credits from the character to the bank.
+	 * @param client The player.
+	 * @param credits The number of credits.
+	 */
 	void UserCmdDeposit(ClientId client, Credits credits)
 	{
 		const int64 amount = credits;
@@ -159,6 +188,11 @@ namespace Plugins::Bank
 		Hk::Player::SaveChar(client);
 	}
 
+	/**
+	 * @brief The command /bank withdraw: moves credits from the bank to the character.
+	 * @param client The player.
+	 * @param credits The number of credits.
+	 */
 	void UserCmdWithdraw(ClientId client, Credits credits)
 	{
 		const int64 amount = credits;
@@ -206,7 +240,6 @@ namespace Plugins::Bank
 
 using namespace Plugins::Bank;
 
-// REFL_AUTO must be global namespace
 REFL_AUTO(type(Config),
     field(maximumCharacterValue,
         AttrHelp("Withdrawals are refused if they would bring the total value of a character (credits, ship and cargo) above this. Characters are corrupted at "
@@ -218,6 +251,10 @@ REFL_AUTO(type(Config),
 
 DefaultDllMainSettings(LoadSettings);
 
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Bank");

@@ -2,8 +2,10 @@
 
 namespace Plugins::MiningControl
 {
-	/** @ingroup MiningControl
-	 * @brief Return the ID of the ammo of a gun, or 0 if it is not a gun.
+	/**
+	 * @brief Finds the ammo of a gun.
+	 * @param nickname The gun.
+	 * @return The ID of the ammo, or 0 if it is not a gun.
 	 */
 	static uint GetAmmoId(const std::string& nickname)
 	{
@@ -16,8 +18,10 @@ namespace Plugins::MiningControl
 		return ammo == 0xBAADF00D || ammo == 0x3E07E70 ? 0 : ammo;
 	}
 
-	/** @ingroup MiningControl
-	 * @brief Return true if this is something that can be on a ship but is not a gun.
+	/**
+	 * @brief Checks whether this is something that can be on a ship but is not a gun.
+	 * @param id The ID of the item.
+	 * @return True if that is the case.
 	 */
 	static bool IsItem(uint id)
 	{
@@ -26,9 +30,6 @@ namespace Plugins::MiningControl
 		return Archetype::GetSimple(id) != nullptr;
 	}
 
-	/** @ingroup MiningControl
-	 * @brief Look up the IDs for the names in a bonus for players. Return false if the bonus cannot be used.
-	 */
 	bool ReadPlayerBonus(PlayerBonus& bonus)
 	{
 		bonus.lootId = CreateID(bonus.loot.c_str());
@@ -80,9 +81,6 @@ namespace Plugins::MiningControl
 		return true;
 	}
 
-	/** @ingroup MiningControl
-	 * @brief Check a bonus for a zone and replace values that make no sense. Return false if the bonus cannot be used.
-	 */
 	bool ReadZoneBonus(ZoneBonus& bonus)
 	{
 		if (bonus.zone.empty())

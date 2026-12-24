@@ -1,18 +1,14 @@
-﻿/**
- * @date 23/07/2023
- * @defgroup LootTables Loot Tables
- */
-
-// Includes
-#include "LootTables.hpp"
+﻿#include "LootTables.hpp"
 
 namespace Plugins::LootTables
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
-	/** @ingroup LootTables
-	 * @brief Checks if a certain item is on board a ship. (Potentially replaced in future)
-	 * For now this also only works for commodities!
+	/**
+	 * @brief Checks whether an item is on board of a ship. For now, this only works for cargo and for equipment that is not mounted.
+	 * @param ship The ship.
+	 * @param triggerItemHashed The item.
+	 * @return True if that is the case.
 	 */
 	bool CheckForItem(CShip* ship, const uint triggerItemHashed)
 	{
@@ -33,12 +29,14 @@ namespace Plugins::LootTables
 		return false;
 	}
 
-	/** @ingroup LootTables
-	 * @brief Hook on ShipDestroyed. Applies loot table if possible, drops one of the items from the table at random.
+	/**
+	 * @brief Called when a ship was destroyed. Drops one of the items from each table that fits.
+	 * @param dmgList The damage that has destroyed the ship.
+	 * @param ecx The ship.
+	 * @param kill 1 if the ship was destroyed, and 0 if it disappears for another reason.
 	 */
 	void ShipDestroyed([[maybe_unused]] DamageList** dmgList, const DWORD** ecx, [[maybe_unused]] const uint& kill)
 	{
-		// Get cShip from NPC?
 		CShip* ship = Hk::Player::CShipFromShipDestroyed(ecx);
 		for (const auto& table : global->config.tables)
 		{
@@ -57,16 +55,12 @@ namespace Plugins::LootTables
 		}
 	}
 
-	/** @ingroup KillTracker
-	 * @brief LoadSettings hook. Loads/generates config file
-	 */
+	/** @brief Reads the settings. */
 	void LoadSettings()
 	{
-		// Load JSON config
 		global->config = Serializer::JsonToObject<Config>();
 		auto& config = global->config;
 
-		// Hash nicknames
 		global->container = CreateID(config.container.c_str());
 		for (auto& table : config.tables)
 		{
@@ -90,6 +84,10 @@ REFL_AUTO(type(Config), field(container, AttrPick(GameList::Equipment), AttrHelp
 
 DefaultDllMainSettings(LoadSettings);
 
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Loot Tables");

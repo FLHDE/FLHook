@@ -4,7 +4,7 @@
 
 namespace Plugins::ReputationRules
 {
-	//! What is done with a reputation that does not fit
+	/** @brief What is done with a reputation that does not fit. */
 	enum class Limit
 	{
 		Exactly,
@@ -12,7 +12,7 @@ namespace Plugins::ReputationRules
 		AtMost,
 	};
 
-	//! What a faction has to think of a player
+	/** @brief What a faction has to think of a player. */
 	struct Rule final : Reflectable
 	{
 		Rule() = default;
@@ -23,7 +23,7 @@ namespace Plugins::ReputationRules
 		float value = 0.7f;
 	};
 
-	//! Configurable fields for this plugin
+	/** @brief The settings of the plugin. */
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/reputation_rules.json"; }
@@ -32,7 +32,7 @@ namespace Plugins::ReputationRules
 		bool logChanges = false;
 	};
 
-	//! Global data for this plugin
+	/** @brief What the plugin keeps while it runs. */
 	struct Global final
 	{
 		Config config;

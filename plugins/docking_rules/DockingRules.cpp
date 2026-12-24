@@ -1,15 +1,10 @@
-/**
- * @date Dec, 2026
- * @defgroup DockingRules Docking Rules
- */
-
 #include "DockingRules.h"
 
 namespace Plugins::DockingRules
 {
 	const auto global = std::make_unique<Global>();
 
-	//! Load settings from json file
+	/** @brief Reads the settings. */
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
@@ -29,8 +24,10 @@ namespace Plugins::DockingRules
 		}
 	}
 
-	/** @ingroup DockingRules
-	 * @brief Returns the rule for something that players can dock at, or nullptr if there is none. A base can have several docking rings and moors.
+	/**
+	 * @brief Finds the rule for something that players can dock at. A base can have several docking rings and planets, so its rule is also used for these.
+	 * @param target What they want to dock at.
+	 * @return The rule, or null if there is none.
 	 */
 	static const Rule* FindRule(uint target)
 	{
@@ -46,8 +43,9 @@ namespace Plugins::DockingRules
 		return rule == global->rules.end() ? nullptr : rule->second;
 	}
 
-	/** @ingroup DockingRules
+	/**
 	 * @brief Gives a player back what they have paid, if they have not docked yet.
+	 * @param client The player.
 	 */
 	static void ReturnToll(ClientId client)
 	{
@@ -59,8 +57,12 @@ namespace Plugins::DockingRules
 		PrintUserCmdText(client, std::format(L"You got your {} {} back.", toll.amount, Hk::Message::GetItemName(toll.item)));
 	}
 
-	/** @ingroup DockingRules
-	 * @brief Returns true if the player has what the rule asks for. If that is a toll, it is taken.
+	/**
+	 * @brief Checks whether the player has what the rule asks for. If that is a toll, it is taken.
+	 * @param client The player.
+	 * @param rule The rule.
+	 * @param target What they want to dock at.
+	 * @return True if that is the case.
 	 */
 	static bool MeetsRule(ClientId client, const Rule& rule, uint target)
 	{
@@ -83,8 +85,11 @@ namespace Plugins::DockingRules
 		return true;
 	}
 
-	/** @ingroup DockingRules
-	 * @brief Returns true if a player can dock. If not, they are told why.
+	/**
+	 * @brief Checks whether a player can dock, and tells them why if not.
+	 * @param client The player.
+	 * @param target What they want to dock at.
+	 * @return True if that is the case.
 	 */
 	static bool MayDock(ClientId client, uint target)
 	{
@@ -102,11 +107,15 @@ namespace Plugins::DockingRules
 		return false;
 	}
 
-	//! The type of these events is 0 for docking, and 1 for formations.
+	// The type of these events is 0 for docking, and 1 for formations.
 	constexpr int DOCKING = 0;
 
-	/** @ingroup DockingRules
-	 * @brief Hook on RequestEvent, when a player wants to dock.
+	/**
+	 * @brief Called when a player wants to dock.
+	 * @param eventType What the player wants.
+	 * @param ship The ship.
+	 * @param target What they want to dock at.
+	 * @param client The player.
 	 */
 	void RequestEvent(const int& eventType, [[maybe_unused]] const uint& ship, const uint& target, [[maybe_unused]] const uint& unknown1,
 	    [[maybe_unused]] const ulong& unknown2, ClientId& client)
@@ -115,8 +124,12 @@ namespace Plugins::DockingRules
 			global->returnCode = ReturnCode::SkipAll;
 	}
 
-	/** @ingroup DockingRules
-	 * @brief Hook on RequestCancel, when a player does not want to dock after all.
+	/**
+	 * @brief Called when a player does not want to dock after all.
+	 * @param eventType What the player has wanted.
+	 * @param ship The ship.
+	 * @param target What they have wanted to dock at.
+	 * @param client The player.
 	 */
 	void RequestCancel(
 	    const int& eventType, [[maybe_unused]] const uint& ship, [[maybe_unused]] const uint& target, [[maybe_unused]] const ulong& unknown, ClientId& client)
@@ -125,8 +138,13 @@ namespace Plugins::DockingRules
 			ReturnToll(client);
 	}
 
-	/** @ingroup DockingRules
-	 * @brief Hook on DockCall. This is where ships dock that did not ask for it, for example those who follow the leader of a formation.
+	/**
+	 * @brief Called when a ship gets permission to dock. This is where ships dock that did not ask for it, for example those who follow the leader of a
+	 * formation.
+	 * @param ship The ship.
+	 * @param target What the ship docks at.
+	 * @param dockPortIndex The docking point.
+	 * @param response What the base answers.
 	 */
 	void DockCall(const uint& ship, const uint& target, [[maybe_unused]] const int& dockPortIndex, const DOCK_HOST_RESPONSE& response)
 	{
@@ -138,38 +156,54 @@ namespace Plugins::DockingRules
 			global->returnCode = ReturnCode::SkipAll;
 	}
 
-	/** @ingroup DockingRules
-	 * @brief After this, a player has docked, has died or has left, so that they don't get the toll back.
+	/**
+	 * @brief Forgets that a player has paid. After this they have docked, have died or have left, so they don't get the toll back.
+	 * @param client The player.
 	 */
 	static void ForgetToll(ClientId client)
 	{
 		global->tolls[client] = {};
 	}
 
+	/**
+	 * @brief Forgets a player who leaves.
+	 * @param client The player.
+	 */
 	void ClearClientInfo(ClientId& client)
 	{
 		ForgetToll(client);
 	}
 
+	/**
+	 * @brief Called when a player has docked.
+	 * @param base The base.
+	 * @param client The player.
+	 */
 	void BaseEnter([[maybe_unused]] const uint& base, ClientId& client)
 	{
 		ForgetToll(client);
 	}
 
+	/**
+	 * @brief Called when a player has undocked.
+	 * @param ship The ship.
+	 * @param client The player.
+	 */
 	void PlayerLaunch([[maybe_unused]] const uint& ship, ClientId& client)
 	{
 		ForgetToll(client);
 	}
 
+	/**
+	 * @brief Called when a player begins to jump to another system.
+	 * @param ship The ship.
+	 * @param client The player.
+	 */
 	void SystemSwitchOutComplete([[maybe_unused]] const uint& ship, ClientId& client)
 	{
 		ForgetToll(client);
 	}
 } // namespace Plugins::DockingRules
-
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// FLHOOK STUFF
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 using namespace Plugins::DockingRules;
 
@@ -184,6 +218,10 @@ REFL_AUTO(type(Config), field(rules, AttrHelp("Who can use which bases, gates an
 
 DefaultDllMainSettings(LoadSettings);
 
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Docking Rules");

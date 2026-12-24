@@ -1,24 +1,21 @@
-/**
- * @date Dec, 2026
- * @defgroup Crafting Crafting
- */
-
 #include "Crafting.h"
 
 namespace Plugins::Crafting
 {
 	const auto global = std::make_unique<Global>();
 
-	//! Returns true if the item exists in the game and can be in a cargo hold
+	/**
+	 * @brief Checks whether an item exists in the game, and can be in a cargo hold.
+	 * @param item The nickname of the item.
+	 * @return True if that is the case.
+	 */
 	static bool IsGood(const std::string& item)
 	{
 		const uint id = CreateID(item.c_str());
 		return Archetype::GetEquipment(id) && GoodList::find_by_id(id);
 	}
 
-	/** @ingroup Crafting
-	 * @brief Loads the settings. The items are only known after the server has started.
-	 */
+	/** @brief Reads the settings. The items are only known after the server has started. */
 	void LoadSettingsAfterStartup()
 	{
 		const auto config = Serializer::JsonToObject<Config>();
@@ -46,8 +43,11 @@ namespace Plugins::Crafting
 		}
 	}
 
-	/** @ingroup Crafting
-	 * @brief How many times a player can make something with what they have in their cargo hold.
+	/**
+	 * @brief Counts how many times a player can make something with what they have in their cargo hold.
+	 * @param client The player.
+	 * @param product What they want to make.
+	 * @return The number.
 	 */
 	static int CountPossible(ClientId client, const Product& product)
 	{
@@ -57,6 +57,10 @@ namespace Plugins::Crafting
 		return possible;
 	}
 
+	/**
+	 * @brief Lists what players can make.
+	 * @param client The player.
+	 */
 	static void ListProducts(ClientId client)
 	{
 		if (global->products.empty())
@@ -80,8 +84,12 @@ namespace Plugins::Crafting
 		}
 	}
 
-	/** @ingroup Crafting
-	 * @brief Returns true if there is enough space on the ship for what is made, after its parts are gone. If not, the player is told why.
+	/**
+	 * @brief Checks whether there is enough space on the ship for what is made, after its parts are gone. If not, the player is told.
+	 * @param client The player.
+	 * @param product What they want to make.
+	 * @param count How many times.
+	 * @return True if that is the case.
 	 */
 	static bool HasSpace(ClientId client, const Product& product, int64 count)
 	{
@@ -106,6 +114,12 @@ namespace Plugins::Crafting
 		return true;
 	}
 
+	/**
+	 * @brief The command /craft: without arguments it lists what players can make.
+	 * @param client The player.
+	 * @param number The number in the list.
+	 * @param count How many times.
+	 */
 	void UserCmdCraft(ClientId client, std::optional<uint> number, std::optional<uint> count)
 	{
 		if (!number)
@@ -160,10 +174,6 @@ namespace Plugins::Crafting
 	};
 } // namespace Plugins::Crafting
 
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// FLHOOK STUFF
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
 using namespace Plugins::Crafting;
 
 REFL_AUTO(type(Recipe), field(parts, AttrPick(GameList::Goods), AttrColumns("Part", "Amount"), AttrHelp("What is taken from the cargo hold of the player.")),
@@ -172,6 +182,10 @@ REFL_AUTO(type(Config), field(recipes, AttrPick(GameList::Goods), AttrColumns("I
 
 DefaultDllMainSettings(LoadSettingsAfterStartup);
 
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Crafting");

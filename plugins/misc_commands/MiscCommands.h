@@ -4,13 +4,14 @@
 
 namespace Plugins::MiscCommands
 {
-	//! The struct that holds client info for this plugin
+	/** @brief What is known about a player. */
 	struct MiscClientInfo
 	{
 		bool lightsOn = false;
 		bool shieldsDown = false;
 	};
 
+	/** @brief The settings of the plugin. */
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/misc_commands.json"; }
@@ -21,18 +22,15 @@ namespace Plugins::MiscCommands
 		std::string smiteMusic = "music_danger";
 	};
 
-	//! Global data for this plugin
+	/** @brief What the plugin keeps while it runs. */
 	struct Global final
 	{
 		Config config;
 
-		// Other fields
 		ReturnCode returnCode = ReturnCode::Default;
 
-		//! The hash smite music.
 		uint smiteMusicHash = 0;
 
-		//! A map of client id to client data
 		std::map<uint, MiscClientInfo> mapInfo;
 	};
 } // namespace Plugins::MiscCommands

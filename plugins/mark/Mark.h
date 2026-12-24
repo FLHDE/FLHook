@@ -4,18 +4,18 @@
 
 namespace Plugins::Mark
 {
-	//! The marks and settings of a player
+	/** @brief The marks and settings of a player. */
 	struct Marks
 	{
-		//! Marked objects in the system of the player
+		// Marked objects in the system of the player
 		std::vector<uint> objects;
-		//! Objects in other systems, which get marked when the player comes there
+		// Objects in other systems, which get marked when the player comes there
 		std::vector<uint> objectsElsewhere;
 
 		bool ignoreGroupMarks = false;
 	};
 
-	//! Global data for this plugin
+	/** @brief What the plugin keeps while it runs. */
 	struct Global final
 	{
 		ReturnCode returnCode = ReturnCode::Default;

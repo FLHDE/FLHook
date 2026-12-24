@@ -2,7 +2,11 @@
 
 namespace Plugins::Rename
 {
-	/// Moves a character to the account of another one. Both are offline.
+	/**
+	 * @brief Moves a character to the account of another one. Both are offline.
+	 * @param destinationCharName A character on the account.
+	 * @param movingCharName The character that is moved.
+	 */
 	void MoveCharacter(const std::wstring& destinationCharName, const std::wstring& movingCharName)
 	{
 		CAccount* acc = Hk::Client::GetAccountByCharName(destinationCharName).value();
@@ -18,7 +22,6 @@ namespace Plugins::Rename
 		}
 	}
 
-	/** Process a set the move char code command */
 	void UserCmd_SetMoveCharCode(ClientId client, const std::wstring& code)
 	{
 		std::wstring charname = ToWChar(Players.GetActiveCharacterName(client));
@@ -41,15 +44,17 @@ namespace Plugins::Rename
 		}
 	}
 
+	/**
+	 * @brief Checks whether the account of a character is banned.
+	 * @param charname The name of the character.
+	 * @return True if that is the case.
+	 */
 	static bool IsBanned(const std::wstring& charname)
 	{
 		std::error_code error;
 		return std::filesystem::exists(Hk::Client::GetAccountFolder(Hk::Client::GetAccountByCharName(charname).value()) + "banned", error);
 	}
 
-	/**
-	 Move a character from a remote account into this one.
-	*/
 	void UserCmd_MoveChar(ClientId client, const std::wstring& movingCharName, const std::wstring& code)
 	{
 		if (auto base = Hk::Player::GetCurrentBase(client); base.has_error())
@@ -58,7 +63,6 @@ namespace Plugins::Rename
 			return;
 		}
 
-		// Get the target account directory.
 		std::string scFile = GetUserFilePath(movingCharName, "-movechar.ini");
 		if (scFile.empty())
 		{
@@ -66,14 +70,13 @@ namespace Plugins::Rename
 			return;
 		}
 
-		// Check the move char code. Without one, the owner has not allowed anyone to move the character.
+		// Without a code, the owner has not allowed anyone to move the character
 		if (std::wstring targetCode = IniGetWS(scFile, "Settings", "Code", L""); targetCode.empty() || targetCode != code)
 		{
 			PrintUserCmdText(client, L"The code is wrong, or this character has none. /movecode sets it.");
 			return;
 		}
 
-		// Prevent ships from banned accounts from being moved.
 		if (IsBanned(movingCharName))
 		{
 			PrintUserCmdText(client, L"The account of this character is banned.");
@@ -82,15 +85,13 @@ namespace Plugins::Rename
 
 		std::wstring charname = ToWChar(Players.GetActiveCharacterName(client));
 
-		// Saving the characters forces an anti-cheat checks and fixes
-		// up a multitude of other problems.
+		// If the server finds something wrong with a player when it saves the character, it kicks them
 		Hk::Player::SaveChar(charname);
 		Hk::Player::SaveChar(movingCharName);
 
 		if (!Hk::Player::CanPay(client, global->config.moveCost))
 			return;
 
-		// Check there is room in this account.
 		CAccount const* acc = Players.FindAccountFromClientID(client);
 		if (acc && acc->iNumberOfCharacters >= 5)
 		{
@@ -103,7 +104,6 @@ namespace Plugins::Rename
 		Hk::Player::RemoveCash(charname, global->config.moveCost);
 		Hk::Player::SaveChar(charname);
 
-		// Delete the move code
 		::DeleteFileA(scFile.c_str());
 
 		global->offlineChanges.Add(wstos(std::format(L"Move of character {} from {} to {}",
@@ -115,7 +115,6 @@ namespace Plugins::Rename
 		    [charname, movingCharName] { MoveCharacter(charname, movingCharName); });
 	}
 
-	/// Set the move char code for all characters in the account
 	void AdminCmd_SetAccMoveCode(CCmds* cmds, const CharacterName& charname, const std::wstring& code)
 	{
 		const auto acc = Hk::Client::GetAccountByCharName(charname);

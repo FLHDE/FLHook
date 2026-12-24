@@ -1,16 +1,12 @@
-﻿/**
- * @date Dec, 2015
- * @defgroup NPCControl NPC Control
- */
-
-#include "NPCControl.h"
+﻿#include "NPCControl.h"
 
 namespace Plugins::NPCControl
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
-	/** @ingroup NPCControl
-	 * @brief Return random infocard Id from list that was loaded in
+	/**
+	 * @brief Picks one of the names from the settings.
+	 * @return The number of the text, or 0 if there are none.
 	 */
 	uint RandomInfocardID()
 	{
@@ -18,18 +14,18 @@ namespace Plugins::NPCControl
 		return names.empty() ? 0 : names[Hk::Math::RandomInt(0, names.size() - 1)];
 	}
 
-	/** @ingroup NPCControl
-	 * @brief Checks if a ship is one of our spawned NPCs and if so, removes it from our data
+	/**
+	 * @brief Checks whether a ship is one of our NPCs, and forgets it if so.
+	 * @param ship The ship.
+	 * @return True if that is the case.
 	 */
 	bool IsHookNPC(CShip* ship)
 	{
-		// If it's a player do nothing
 		if (ship->is_player())
 		{
 			return false;
 		}
 
-		// Is it a FLHook NPC?
 		auto iter = global->spawnedNpcs.begin();
 		while (iter != global->spawnedNpcs.end())
 		{
@@ -44,8 +40,10 @@ namespace Plugins::NPCControl
 		return false;
 	}
 
-	/** @ingroup NPCControl
-	 * @brief Hook on ship destroyed to remove from our data
+	/**
+	 * @brief Called when a ship was destroyed.
+	 * @param ecx The ship.
+	 * @param kill 1 if the ship was destroyed, and 0 if it disappears for another reason.
 	 */
 	void ShipDestroyed([[maybe_unused]] DamageList** _dmg, [[maybe_unused]] const DWORD** ecx, const uint& kill)
 	{
@@ -56,8 +54,10 @@ namespace Plugins::NPCControl
 		}
 	}
 
-	/** @ingroup NPCControl
-	 * @brief Checks to ensure an NPC is valid before attempting to spawn it, because the game would crash otherwise. Loadout and faction are optional.
+	/**
+	 * @brief Checks whether everything about an NPC exists in the game, because the game would crash otherwise. The loadout and the faction are optional.
+	 * @param name The name of the NPC in the settings.
+	 * @return True if that is the case.
 	 */
 	bool CheckNpc(const std::wstring& name)
 	{
@@ -89,20 +89,20 @@ namespace Plugins::NPCControl
 		return isValid;
 	}
 
-	/// The names and the faction of an NPC
+	/**
+	 * @brief Creates the names and the faction of an NPC.
+	 * @param arch The NPC from the settings.
+	 * @return The ID of the reputation.
+	 */
 	static int CreateReputation(const Npc& arch)
 	{
-		// Define the string used for the scanner name. Because the
-		// following entry is empty, the pilot_name is used. This
-		// can be overriden to display the ship type instead.
+		// If this is empty, the scanner shows the name of the pilot
 		FmtStr scanner_name(0, nullptr);
 		scanner_name.begin_mad_lib(0);
 		scanner_name.end_mad_lib();
 
-		// Define the string used for the pilot name. The example
-		// below shows the use of multiple part names.
 		FmtStr pilot_name(0, nullptr);
-		pilot_name.begin_mad_lib(16163); // ids of "%s0 %s1"
+		pilot_name.begin_mad_lib(16163); // the text "%s0 %s1"
 		if (arch.nameId != 0)
 		{
 			pilot_name.append_string(arch.nameId);
@@ -113,8 +113,8 @@ namespace Plugins::NPCControl
 		}
 		else
 		{
-			pilot_name.append_string(RandomInfocardID()); // ids that replaces %s0
-			pilot_name.append_string(RandomInfocardID()); // ids that replaces %s1
+			pilot_name.append_string(RandomInfocardID()); // the first name
+			pilot_name.append_string(RandomInfocardID()); // the last name
 		}
 		pilot_name.end_mad_lib();
 
@@ -126,8 +126,14 @@ namespace Plugins::NPCControl
 		return reputation;
 	}
 
-	/** @ingroup NPCControl
-	 * @brief Function to spawn an NPC
+	/**
+	 * @brief Creates an NPC.
+	 * @param name The name of the NPC in the settings.
+	 * @param position The position.
+	 * @param rotation The orientation.
+	 * @param systemId The system.
+	 * @param varyPosition Whether it can be a bit away from the position, so that several NPCs don't collide.
+	 * @return The ID of its ship, or 0 if it is not possible.
 	 */
 	uint CreateNPC(const std::wstring& name, Vector position, const Matrix& rotation, SystemId systemId, bool varyPosition)
 	{
@@ -165,9 +171,7 @@ namespace Plugins::NPCControl
 		return spaceObj;
 	}
 
-	/** @ingroup NPCControl
-	 * @brief Load plugin settings into memory
-	 */
+	/** @brief Reads the settings, and opens the log of the NPCs. */
 	void LoadSettings()
 	{
 		try
@@ -184,14 +188,11 @@ namespace Plugins::NPCControl
 		global->config = Serializer::JsonToObject<Config>();
 	}
 
-	/** @ingroup NPCControl
-	 * @brief Main Load Settings function, calls the one above. Had to use this hook instead of LoadSettings otherwise NPCs wouldnt appear on server startup
-	 */
+	/** @brief Creates the NPCs that are there from the start. LoadSettings is too early for that, so this is called after the server has started. */
 	void AfterStartup()
 	{
 		LoadSettings();
 
-		// Check validity of NPCs on server startup and print any problems to the console
 		for (const auto& [name, npc] : global->config.npcs)
 			CheckNpc(name);
 
@@ -206,8 +207,11 @@ namespace Plugins::NPCControl
 		Console::ConInfo(std::format("{} NPCs loaded on startup", spawned));
 	}
 
-	/** @ingroup NPCControl
-	 * @brief Admin command to make NPCs
+	/**
+	 * @brief The admin command "aicreate": creates NPCs at the ship of the admin.
+	 * @param cmds Who has typed the command.
+	 * @param amount How many.
+	 * @param NpcType The name of the NPC in the settings.
 	 */
 	void AdminCmdAIMake(CCmds* cmds, uint amount, const std::wstring& NpcType)
 	{
@@ -228,7 +232,6 @@ namespace Plugins::NPCControl
 
 		auto [position, rotation] = Hk::Solar::GetLocation(ship.value(), IdType::Ship).value();
 
-		// Creation counter
 		for (uint i = 0; i < amount; i++)
 		{
 			CreateNPC(NpcType, position, rotation, system, true);
@@ -236,8 +239,10 @@ namespace Plugins::NPCControl
 		cmds->Ok();
 	}
 
-	/** @ingroup NPCControl
-	 * @brief The NPCs that an order is for: the one that this player targets, or all of them if the target is something else.
+	/**
+	 * @brief Finds the NPCs that an order is for: the one that a player targets, or all of them if the target is something else.
+	 * @param characterName The name of the character.
+	 * @return The ships of the NPCs.
 	 */
 	std::vector<uint> GetNpcsToOrder(const std::wstring& characterName)
 	{
@@ -248,8 +253,9 @@ namespace Plugins::NPCControl
 		return global->spawnedNpcs;
 	}
 
-	/** @ingroup NPCControl
-	 * @brief Admin command to destroy the AI
+	/**
+	 * @brief The admin command "aidestroy": destroys the targeted NPC, or all that were created.
+	 * @param commands Who has typed the command.
 	 */
 	void AdminCmdAIKill(CCmds* commands)
 	{
@@ -260,8 +266,9 @@ namespace Plugins::NPCControl
 		commands->Ok();
 	}
 
-	/** @ingroup NPCControl
-	 * @brief Admin command to make AI come to your position
+	/**
+	 * @brief The admin command "aicome": lets the NPCs come to the ship of the admin.
+	 * @param commands Who has typed the command.
 	 */
 	void AdminCmdAICome(CCmds* commands)
 	{
@@ -289,6 +296,11 @@ namespace Plugins::NPCControl
 		commands->Ok();
 	}
 
+	/**
+	 * @brief Lets an NPC follow a ship.
+	 * @param ship The ship.
+	 * @param npc The ship of the NPC.
+	 */
 	void AiFollow(uint ship, uint npc)
 	{
 		pub::AI::DirectiveCancelOp cancelOP;
@@ -299,12 +311,13 @@ namespace Plugins::NPCControl
 		pub::AI::SubmitDirective(npc, &testOP);
 	}
 
-	/** @ingroup NPCControl
-	 * @brief Admin command to make AI follow target (or admin) until death
+	/**
+	 * @brief The admin command "aifollow": lets the NPCs follow a player.
+	 * @param commands Who has typed the command.
+	 * @param player The player that the NPCs follow. Without one, it is the admin.
 	 */
 	void AdminCmdAIFollow(CCmds* commands, const std::optional<CharacterName>& player)
 	{
-		// If no player specified follow the admin
 		const std::wstring characterName = player.value_or(CharacterName {commands->GetAdminName()});
 		const auto ship = Hk::Player::GetShip(characterName);
 		if (commands->HasFailed(ship))
@@ -316,8 +329,9 @@ namespace Plugins::NPCControl
 		commands->Print(std::format("Following {}", wstos(characterName)));
 	}
 
-	/** @ingroup NPCControl
-	 * @brief Admin command to cancel the current operation
+	/**
+	 * @brief The admin command "aicancel": lets the NPCs forget their orders.
+	 * @param commands Who has typed the command.
 	 */
 	void AdminCmdAICancel(CCmds* commands)
 	{
@@ -330,8 +344,9 @@ namespace Plugins::NPCControl
 		commands->Ok();
 	}
 
-	/** @ingroup NPCControl
-	 * @brief Admin command to list NPCs
+	/**
+	 * @brief The admin command "npclist": lists the NPCs that can be created.
+	 * @param commands Who has typed the command.
 	 */
 	void AdminCmdListNPCs(CCmds* commands)
 	{
@@ -341,8 +356,9 @@ namespace Plugins::NPCControl
 			commands->Print(std::format("|{}", wstos(name)));
 	}
 
-	/** @ingroup NPCControl
-	 * @brief Admin command to list NPC fleets
+	/**
+	 * @brief The admin command "fleetlist": lists the fleets that can be created.
+	 * @param cmds Who has typed the command.
 	 */
 	void AdminCmdListNPCFleets(CCmds* cmds)
 	{
@@ -352,8 +368,10 @@ namespace Plugins::NPCControl
 			cmds->Print(std::format("|{}", wstos(name)));
 	}
 
-	/** @ingroup NPCControl
-	 * @brief Admin command to spawn a Fleet
+	/**
+	 * @brief The admin command "aifleet": creates all NPCs of a fleet.
+	 * @param commands Who has typed the command.
+	 * @param fleetName The name of the fleet in the settings.
 	 */
 	void AdminCmdAIFleet(CCmds* commands, const std::wstring& fleetName)
 	{
@@ -411,6 +429,10 @@ REFL_AUTO(type(Config), field(npcs, AttrColumns("NPC"), AttrHelp("The NPCs that 
     field(startupNpcs, AttrHelp("The NPCs that appear when the server starts.")),
     field(randomNameIds, AttrPick(GameList::Texts), AttrHelp("The names for NPCs that have none. Two of these are chosen for each.")));
 
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name(NpcCommunicator::pluginName);
@@ -422,7 +444,6 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->emplaceHook(HookedCall::IServerImpl__Startup, &AfterStartup, HookStep::After);
 	pi->emplaceHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
 
-	// Register IPC
 	global->communicator = new NpcCommunicator(NpcCommunicator::pluginName);
 	PluginCommunicator::ExportPluginCommunicator(global->communicator);
 }

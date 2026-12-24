@@ -1,15 +1,10 @@
-﻿/**
- * @date Unknown
- * @defgroup Autobuy Autobuy
- */
-
-// Includes
-#include "Autobuy.h"
+﻿#include "Autobuy.h"
 
 namespace Plugins::Autobuy
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
+	/** @brief What the command can switch on or off. */
 	enum class Item
 	{
 		Missiles,
@@ -23,13 +18,17 @@ namespace Plugins::Autobuy
 		All,
 	};
 
+	/** @brief Something that a player can have bought. */
 	struct Setting
 	{
 		Item item;
 		std::wstring label;
 		bool AutobuyInfo::* isOn;
 
-		//! The name in the character file, e.g. "autobuy.missiles".
+		/**
+		 * @brief The name in the character file.
+		 * @return For example "autobuy.missiles".
+		 */
 		std::wstring GetIniName() const { return L"autobuy." + ToLower(stows(std::string(magic_enum::enum_name(item)))); }
 	};
 
@@ -44,6 +43,7 @@ namespace Plugins::Autobuy
 	    {Item::Repairs, L"Repairs", &AutobuyInfo::repairs},
 	};
 
+	/** @brief Ammo that a player can have bought. */
 	struct AmmoType
 	{
 		EquipmentType launcher;
@@ -60,6 +60,10 @@ namespace Plugins::Autobuy
 	    {ET_GUN, L"Shells", &AutobuyInfo::shells},
 	};
 
+	/**
+	 * @brief Reads from the character file what a player wants to buy.
+	 * @param client The player.
+	 */
 	void LoadPlayerAutobuy(ClientId& client)
 	{
 		AutobuyInfo playerAutobuyInfo {};
@@ -68,11 +72,21 @@ namespace Plugins::Autobuy
 		global->autobuyInfo[client] = playerAutobuyInfo;
 	}
 
+	/**
+	 * @brief Forgets a player who leaves.
+	 * @param client The player.
+	 */
 	void ClearClientInfo(ClientId& client)
 	{
 		global->autobuyInfo.erase(client);
 	}
 
+	/**
+	 * @brief Counts how many of an item are in the cargo hold.
+	 * @param cargoList The cargo.
+	 * @param itemArchId The item.
+	 * @return The number.
+	 */
 	int PlayerGetAmmoCount(const std::list<CARGO_INFO>& cargoList, uint itemArchId)
 	{
 		if (auto foundCargo = std::ranges::find_if(cargoList, [itemArchId](const CARGO_INFO& cargo) { return cargo.iArchId == itemArchId; });
@@ -84,6 +98,11 @@ namespace Plugins::Autobuy
 		return 0;
 	}
 
+	/**
+	 * @brief Calculates what it costs to repair the hull.
+	 * @param client The player.
+	 * @return The price in credits.
+	 */
 	static uint GetHullRepairCost(ClientId client)
 	{
 		// If there is no error with finding the base the correct repair cost can be calculated
@@ -94,6 +113,11 @@ namespace Plugins::Autobuy
 		return static_cast<uint>((1 - Players[client].fRelativeHealth) * Archetype::GetShip(Players[client].shipArchetype)->fHitPoints * baseCost);
 	}
 
+	/**
+	 * @brief Calculates what it costs to repair the equipment.
+	 * @param client The player.
+	 * @return The price in credits.
+	 */
 	static uint GetEquipmentRepairCost(ClientId client)
 	{
 		uint cost = 0;
@@ -108,6 +132,10 @@ namespace Plugins::Autobuy
 		return cost;
 	}
 
+	/**
+	 * @brief Repairs the equipment.
+	 * @param client The player.
+	 */
 	static void RepairEquipment(ClientId client)
 	{
 		auto& equip = Players[client].equipDescList.equip;
@@ -133,6 +161,10 @@ namespace Plugins::Autobuy
 		HookClient->Send_FLPACKET_SERVER_SETEQUIPMENT(client, eqVector);
 	}
 
+	/**
+	 * @brief Repairs the parts of the ship, for example its wings.
+	 * @param client The player.
+	 */
 	static void RepairCollisionGroups(ClientId client)
 	{
 		auto& playerCollision = Players[client].collisionGroupDesc.data;
@@ -148,6 +180,10 @@ namespace Plugins::Autobuy
 		HookClient->Send_FLPACKET_SERVER_SETCOLLISIONGROUPS(client, componentList);
 	}
 
+	/**
+	 * @brief Repairs the ship if the player can pay for it.
+	 * @param client The player.
+	 */
 	void handleRepairs(ClientId& client)
 	{
 		const uint repairCost = GetHullRepairCost(client) + GetEquipmentRepairCost(client);
@@ -174,6 +210,11 @@ namespace Plugins::Autobuy
 		}
 	}
 
+	/**
+	 * @brief Finds what a player wants to buy, and reads it from the character file if necessary.
+	 * @param client The player.
+	 * @return The choices of the player.
+	 */
 	AutobuyInfo& LoadAutobuyInfo(ClientId client)
 	{
 		if (!global->autobuyInfo.contains(client))
@@ -184,13 +225,27 @@ namespace Plugins::Autobuy
 		return global->autobuyInfo[client];
 	}
 
+	/**
+	 * @brief Adds what is missing of an item to the shopping list.
+	 * @param cart The shopping list.
+	 * @param cargo The cargo of the player.
+	 * @param archId The item.
+	 * @param limit How many the player should have.
+	 * @param description What the player is told about it.
+	 */
 	static void AddToCart(std::list<AutobuyCartItem>& cart, const std::list<CARGO_INFO>& cargo, uint archId, int limit, const std::wstring& description)
 	{
 		if (const int missing = limit - PlayerGetAmmoCount(cargo, archId); missing > 0)
 			cart.push_back({archId, static_cast<uint>(missing), description});
 	}
 
-	/// What the player wants to have refilled, whether the base sells it or not
+	/**
+	 * @brief Lists what the player wants to have refilled, whether the base sells it or not.
+	 * @param client The player.
+	 * @param clientInfo The choices of the player.
+	 * @param cargo The cargo of the player.
+	 * @return The shopping list.
+	 */
 	static std::list<AutobuyCartItem> FillCart(ClientId client, const AutobuyInfo& clientInfo, const std::list<CARGO_INFO>& cargo)
 	{
 		std::list<AutobuyCartItem> cart;
@@ -229,7 +284,13 @@ namespace Plugins::Autobuy
 		return cart;
 	}
 
-	/// Whether the base has the item, and the player has the reputation to buy it
+	/**
+	 * @brief Checks whether the base sells an item, and the player has the reputation to buy it.
+	 * @param client The player.
+	 * @param base The base.
+	 * @param archId The item.
+	 * @return True if that is the case.
+	 */
 	static bool CanBuy(ClientId client, const BaseInfo& base, uint archId)
 	{
 		const auto available = std::ranges::find_if(base.lstMarketMisc, [archId](const auto& good) { return good.iArchId == archId; });
@@ -244,7 +305,14 @@ namespace Plugins::Autobuy
 		return reputation.has_value() && reputation.value() >= available->fRep;
 	}
 
-	/// Buys the item, or as much of it as there is room for.
+	/**
+	 * @brief Buys an item, or as much of it as there is room for.
+	 * @param client The player.
+	 * @param base The base.
+	 * @param item The item.
+	 * @param cash The credits of the player. What it costs is subtracted.
+	 * @param remHoldSize The space in the cargo hold. What it needs is subtracted.
+	 */
 	static void Buy(ClientId client, const BaseInfo& base, AutobuyCartItem& item, uint& cash, int& remHoldSize)
 	{
 		if (!item.count || !Arch2Good(item.archId) || !CanBuy(client, base, item.archId))
@@ -276,13 +344,16 @@ namespace Plugins::Autobuy
 		cash -= cost;
 		remHoldSize -= static_cast<int>(std::ceil(volume * static_cast<float>(item.count)));
 
-		// add the item, dont use addcargo for performance/bug reasons
-		// assume we only mount multicount goods (missiles, ammo, bots
 		Hk::Player::AddCargo(client, item.archId, item.count, false);
 
 		PrintUserCmdText(client, std::format(L"Autobuy: bought {} {} for {} credits.", item.count, item.description, ToMoneyStr(cost)));
 	}
 
+	/**
+	 * @brief Buys everything when a player docks.
+	 * @param baseId The base.
+	 * @param client The player.
+	 */
 	void OnBaseEnter(BaseId& baseId, ClientId& client)
 	{
 		const AutobuyInfo& clientInfo = LoadAutobuyInfo(client);
@@ -313,6 +384,10 @@ namespace Plugins::Autobuy
 		Hk::Player::SaveChar(client);
 	}
 
+	/**
+	 * @brief Tells a player what is bought.
+	 * @param client The player.
+	 */
 	static void ShowSettings(ClientId client)
 	{
 		const AutobuyInfo& autobuyInfo = LoadAutobuyInfo(client);
@@ -320,6 +395,12 @@ namespace Plugins::Autobuy
 			PrintUserCmdText(client, std::format(L"{}: {}", setting.label, autobuyInfo.*setting.isOn ? L"On" : L"Off"));
 	}
 
+	/**
+	 * @brief The command /autobuy: without arguments it shows what is on.
+	 * @param client The player.
+	 * @param item What should be bought.
+	 * @param enable Whether it should be bought.
+	 */
 	void UserCmdAutobuy(ClientId client, std::optional<Item> item, std::optional<bool> enable)
 	{
 		if (!item)
@@ -347,14 +428,16 @@ namespace Plugins::Autobuy
 		ShowSettings(client);
 	}
 
-	// Define usable chat commands here
 	const std::vector commands = {
 	    PlayerCommand(L"/autobuy", L"[missiles/torps/mines/shells/cd/cm/bb/repairs/all] [on/off]", UserCmdAutobuy,
 	        L"Sets what is bought automatically when you dock: missiles, torpedos, mines, shells and other ammo, cruise disruptors (cd), countermeasures (cm), "
 	        L"nanobots and shield batteries (bb), repairs, or all of these. /autobuy alone shows what is on."),
 	};
 
-	//! The files that say how much ammo a ship can carry
+	/**
+	 * @brief Finds the files that say how much ammo a ship can carry.
+	 * @return The paths.
+	 */
 	static std::vector<std::string> GetEquipmentFiles()
 	{
 		INI_Reader ini;
@@ -381,6 +464,10 @@ namespace Plugins::Autobuy
 		return files;
 	}
 
+	/**
+	 * @brief Reads from a file how much ammo a ship can carry.
+	 * @param path The path of the file.
+	 */
 	static void ReadAmmoLimits(const std::string& path)
 	{
 		INI_Reader ini;
@@ -410,7 +497,7 @@ namespace Plugins::Autobuy
 		ini.close();
 	}
 
-	// Load Settings
+	/** @brief Reads the settings, and how much ammo ships can carry. */
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
@@ -428,6 +515,10 @@ REFL_AUTO(type(Config), field(nanobot, AttrPick(GameList::Goods), AttrHelp("What
 
 DefaultDllMainSettings(LoadSettings);
 
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Autobuy");

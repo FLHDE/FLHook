@@ -3,7 +3,7 @@
 
 namespace Plugins::Wardrobe
 {
-	//! Config data for this plugin
+	/** @brief The settings of the plugin. */
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/wardrobe.json"; }
@@ -11,13 +11,13 @@ namespace Plugins::Wardrobe
 		std::map<std::string, std::string> bodies = {{"edo", "ku_edo_body"}, {"journeyman", "pl_male1_journeyman_body"}};
 	};
 
-	//! Global data for this plugin
+	/** @brief What the plugin keeps while it runs. */
 	struct Global final
 	{
 		ReturnCode returnCode = ReturnCode::Default;
 		Config config;
 
-		//! The changes of players who have not left the server yet
+		// The changes of players who have not left the server yet
 		OfflineChanges offlineChanges;
 	};
 } // namespace Plugins::Wardrobe

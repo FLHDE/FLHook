@@ -1,16 +1,14 @@
-/**
- * @date Unknown
- * @defgroup BountyHunt Bounty Hunt
- */
-
 #include "BountyHunt.h"
 
 namespace Plugins::BountyHunt
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
-	/** @ingroup BountyHunt
+	/**
 	 * @brief Pays the credits of a bounty to a character. If this fails, the bounty has to stay, so that the credits aren't lost.
+	 * @param bounty The bounty.
+	 * @param character The name of the character.
+	 * @return False if it did not work.
 	 */
 	bool PayBounty(const BountyHunt& bounty, const std::wstring& character)
 	{
@@ -24,8 +22,9 @@ namespace Plugins::BountyHunt
 		return true;
 	}
 
-	/** @ingroup BountyHunt
-	 * @brief User Command for /bounty. Print all the active bounty hunts to the player
+	/**
+	 * @brief The command /bounty: shows all bounties.
+	 * @param client The player.
 	 */
 	void UserCmdBounties(ClientId client)
 	{
@@ -37,8 +36,12 @@ namespace Plugins::BountyHunt
 		}
 	}
 
-	/** @ingroup BountyHunt
-	 * @brief User Command for /bounty place. Creates a bounty against a specified player.
+	/**
+	 * @brief The command /bounty place: promises credits to whoever kills a player in time.
+	 * @param client The player.
+	 * @param target The player who should be killed.
+	 * @param prize The number of credits.
+	 * @param minutes How long there is time for it.
 	 */
 	void UserCmdBountyHunt(ClientId client, const OnlinePlayer& target, Credits prize, std::optional<uint> minutes)
 	{
@@ -86,9 +89,7 @@ namespace Plugins::BountyHunt
 		    bh.initiator + L" offers " + std::to_wstring(bh.cash) + L" credits for killing " + bh.target + L" in " + std::to_wstring(time) + L" minutes.");
 	}
 
-	/** @ingroup BountyHunt
-	 * @brief Checks for expired bounties.
-	 */
+	/** @brief Ends the bounties whose time is over. The credits go to the player who should have been killed. */
 	void BhTimeOutCheck()
 	{
 		std::erase_if(global->bountyHunt, [now = Hk::Time::GetUnixMiliseconds()](const BountyHunt& bounty) {
@@ -100,8 +101,10 @@ namespace Plugins::BountyHunt
 		});
 	}
 
-	/** @ingroup BountyHunt
-	 * @brief Processes a ship death to see if it was part of a bounty.
+	/**
+	 * @brief Pays the bounty for a player who has died.
+	 * @param client The player who has died.
+	 * @param killer The player who has killed them, or 0.
 	 */
 	void BillCheck(ClientId client, ClientId killer)
 	{
@@ -127,17 +130,24 @@ namespace Plugins::BountyHunt
 		});
 	}
 
-	// Timer Hook
 	const std::vector<Timer> timers = {{BhTimeOutCheck, 60}};
 
-	/** @ingroup BountyHunt
-	 * @brief Hook for SendDeathMsg to call BillCheck
+	/**
+	 * @brief Called when a player has died.
+	 * @param msg The message.
+	 * @param system The system.
+	 * @param clientVictim The player who has died.
+	 * @param clientKiller The player who has killed them, if there is one.
 	 */
 	void SendDeathMsg([[maybe_unused]] const std::wstring& msg, [[maybe_unused]] const SystemId& system, ClientId& clientVictim, ClientId& clientKiller)
 	{
 		BillCheck(clientVictim, clientKiller);
 	}
 
+	/**
+	 * @brief Ends the bounties for a player who leaves. The credits go back to the player who has paid them.
+	 * @param client The player.
+	 */
 	void checkIfPlayerFled(ClientId client)
 	{
 		std::erase_if(global->bountyHunt, [client](const BountyHunt& bounty) {
@@ -149,39 +159,39 @@ namespace Plugins::BountyHunt
 		});
 	}
 
-	/** @ingroup BountyHunt
-	 * @brief Hook for Disconnect to see if the player had a bounty on them
+	/**
+	 * @brief Called when a player leaves the server.
+	 * @param client The player.
+	 * @param state How the connection has ended.
 	 */
 	void DisConnect(ClientId& client, [[maybe_unused]] const enum EFLConnection& state)
 	{
 		checkIfPlayerFled(client);
 	}
 
-	/** @ingroup BountyHunt
-	 * @brief Hook for CharacterSelect to see if the player had a bounty on them
+	/**
+	 * @brief Called when a player selects a character.
+	 * @param charFilename The character file.
+	 * @param client The player.
 	 */
 	void CharacterSelect([[maybe_unused]] const std::string& charFilename, ClientId& client)
 	{
 		checkIfPlayerFled(client);
 	}
 
-	// Client command processing
 	const std::vector commands = {
 	    PlayerCommand(L"/bounty", L"", UserCmdBounties, L"Lists the bounties that you can earn."),
 	    CannotBeUndone(PlayerCommand(L"/bounty place", L"<player> <credits> [minutes]", UserCmdBountyHunt,
 	        L"Places a bounty on a player. Whoever kills them in this time gets the credits.")),
 	};
 
-	// Load Settings
+	/** @brief Reads the settings. */
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
 	}
 } // namespace Plugins::BountyHunt
 
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// FLHOOK STUFF
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 using namespace Plugins::BountyHunt;
 
 REFL_AUTO(type(Config), field(minimumLevel, AttrHelp("Players below this level can't be hunted. 0 switches it off.")),
@@ -190,6 +200,10 @@ REFL_AUTO(type(Config), field(minimumLevel, AttrHelp("Players below this level c
 
 DefaultDllMainSettings(LoadSettings);
 
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Bounty Hunt");

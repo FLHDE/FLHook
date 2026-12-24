@@ -1,20 +1,21 @@
-/**
- * @date Dec, 2026
- * @defgroup ReputationRules Reputation Rules
- */
-
 #include "ReputationRules.h"
 
 namespace Plugins::ReputationRules
 {
 	const auto global = std::make_unique<Global>();
 
-	//! Load settings from json file
+	/** @brief Reads the settings. */
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
 	}
 
+	/**
+	 * @brief Checks whether a reputation is what a rule asks for.
+	 * @param rule The rule.
+	 * @param reputation The reputation.
+	 * @return True if that is the case.
+	 */
 	static bool Fits(const Rule& rule, float reputation)
 	{
 		switch (rule.limit)
@@ -28,6 +29,12 @@ namespace Plugins::ReputationRules
 		}
 	}
 
+	/**
+	 * @brief Changes the reputations of a player that don't fit to some rules.
+	 * @param client The player.
+	 * @param name The name of the character, for the log.
+	 * @param rules The rules.
+	 */
 	static void Apply(ClientId client, const std::wstring& name, const std::vector<Rule>& rules)
 	{
 		for (const auto& rule : rules)
@@ -47,8 +54,9 @@ namespace Plugins::ReputationRules
 		}
 	}
 
-	/** @ingroup ReputationRules
-	 * @brief Changes the reputations of a player that do not fit.
+	/**
+	 * @brief Changes the reputations of a player that don't fit to any of the rules.
+	 * @param client The player.
 	 */
 	static void CheckPlayer(ClientId client)
 	{
@@ -70,20 +78,26 @@ namespace Plugins::ReputationRules
 		}
 	}
 
+	/**
+	 * @brief Called when a player has undocked.
+	 * @param ship The ship.
+	 * @param client The player.
+	 */
 	void PlayerLaunch([[maybe_unused]] const uint& ship, ClientId& client)
 	{
 		CheckPlayer(client);
 	}
 
+	/**
+	 * @brief Called when a player has docked.
+	 * @param base The base.
+	 * @param client The player.
+	 */
 	void BaseEnter([[maybe_unused]] const uint& base, ClientId& client)
 	{
 		CheckPlayer(client);
 	}
 } // namespace Plugins::ReputationRules
-
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// FLHOOK STUFF
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 using namespace Plugins::ReputationRules;
 
@@ -98,6 +112,10 @@ REFL_AUTO(type(Config),
 
 DefaultDllMainSettings(LoadSettings);
 
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Reputation Rules");

@@ -2,23 +2,22 @@
 
 namespace Plugins::Chat
 {
-	/** @ingroup Chat
-	 * @brief Load the msgs for specified client Id into memory.
-	 */
 	void LoadMsgs(ClientId client)
 	{
-		// Load from disk the messages.
 		for (int msgSlot = 0; msgSlot < NumberOfSlots; msgSlot++)
 		{
 			global->info[client].slots[msgSlot] = Hk::Ini::GetCharacterIniString(client, L"msg." + std::to_wstring(msgSlot));
 		}
 
-		// Chat time settings.
 		global->info[client].showChatTime = Hk::Ini::GetCharacterIniBool(client, L"msg.chat_time");
 	}
 
-	/** @ingroup Chat
-	 * @brief Replace #t and #c tags with current target name and current ship location. Return false if tags cannot be replaced.
+	/**
+	 * @brief Replaces #t with the name of the target, and #c with the position of the ship.
+	 * @param client The player.
+	 * @param clientData What is known about the player.
+	 * @param msg The message.
+	 * @return False if one of them is not known.
 	 */
 	static bool ReplaceMessageTags(ClientId client, const ClientInfo& clientData, std::wstring& msg)
 	{
@@ -50,8 +49,11 @@ namespace Plugins::Chat
 		return true;
 	}
 
-	/** @ingroup Chat
-	 * @brief Returns the saved message in this slot. If there is none, tells the player why and returns an empty string.
+	/**
+	 * @brief Finds a saved message. If there is none, tells the player why.
+	 * @param client The player.
+	 * @param slot The number of the message.
+	 * @return The message, or an empty text.
 	 */
 	static std::wstring GetPresetMessage(ClientId client, uint slot)
 	{
@@ -68,7 +70,6 @@ namespace Plugins::Chat
 			return L"";
 		}
 
-		// Replace the tag #t with name of the targeted player.
 		std::wstring msg = iter->second.slots[slot];
 		if (!ReplaceMessageTags(client, iter->second, msg))
 			return L"";
@@ -76,8 +77,9 @@ namespace Plugins::Chat
 		return msg;
 	}
 
-	/** @ingroup Chat
-	 * @brief Lists the saved messages
+	/**
+	 * @brief The command /setmsg without arguments: lists the saved messages.
+	 * @param client The player.
 	 */
 	static void ShowSavedMessages(ClientId client)
 	{
@@ -98,9 +100,6 @@ namespace Plugins::Chat
 			PrintUserCmdText(client, L"You have no saved messages. Type for example /setmsg 5 Hello, and then /5 to send it.");
 	}
 
-	/** @ingroup Chat
-	 * @brief Saves a message, or lists the saved ones.
-	 */
 	void UserCmd_SetMsg(ClientId client, std::optional<uint> slot, const std::optional<Text>& msg)
 	{
 		if (!slot)
@@ -117,16 +116,12 @@ namespace Plugins::Chat
 
 		Hk::Ini::SetCharacterIni(client, L"msg." + std::to_wstring(*slot), *msg);
 
-		// Update the character cache
 		global->info[client].slots[*slot] = *msg;
 		PrintUserCmdText(client, std::format(L"Saved. Type /{} to send it.", *slot));
 		PrintUserCmdText(
 		    client, std::format(L"/s{0} sends it to the system, /l{0} to players nearby, /g{0} to your group, /t{0} to your target, /r{0} as a reply.", *slot));
 	}
 
-	/** @ingroup Chat
-	 * @brief Commands that send a saved message, e.g. /5, /s5 and /l5
-	 */
 	void UserCmd_SMsg(ClientId client, uint slot)
 	{
 		if (const auto msg = GetPresetMessage(client, slot); !msg.empty())

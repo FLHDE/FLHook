@@ -1,11 +1,10 @@
 #pragma once
 
-// Included
 #include <FLHook.hpp>
 
 namespace Plugins::BountyHunt
 {
-	//! Structs
+	/** @brief A bounty on a player. */
 	struct BountyHunt
 	{
 		uint targetId = 0;
@@ -15,7 +14,7 @@ namespace Plugins::BountyHunt
 		mstime end = 0;
 	};
 
-	//! Configurable fields for this plugin
+	/** @brief The settings of the plugin. */
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/bounty_hunt.json"; }
@@ -24,7 +23,7 @@ namespace Plugins::BountyHunt
 		int defaultHuntTime = 30;
 	};
 
-	//! Global data for this plugin
+	/** @brief What the plugin keeps while it runs. */
 	struct Global final
 	{
 		Config config;

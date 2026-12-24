@@ -1,15 +1,10 @@
-/**
- * @date Feb, 2010
- * @defgroup MiscCommands Misc Commands
- */
-
 #include "MiscCommands.h"
 
 namespace Plugins::MiscCommands
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
-	// Load the configuration
+	/** @brief Reads the settings. */
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
@@ -17,13 +12,16 @@ namespace Plugins::MiscCommands
 		global->smiteMusicHash = CreateID(config.smiteMusic.c_str());
 	}
 
-	/** Clean up when a client disconnects */
+	/**
+	 * @brief Forgets a player who leaves.
+	 * @param client The player.
+	 */
 	void ClearClientInfo(ClientId& client)
 	{
 		global->mapInfo.erase(client);
 	}
 
-	/** One second timer */
+	/** @brief Keeps the shields down of those who have switched them off. Is called once per second. */
 	void OneSecondTimer()
 	{
 		// Drop player shields and keep them down.
@@ -41,6 +39,11 @@ namespace Plugins::MiscCommands
 
 	const std::vector<Timer> timers = {{OneSecondTimer, 1}};
 
+	/**
+	 * @brief Switches the docking lights on or off.
+	 * @param client The player.
+	 * @param lightsStatus Whether they should be on.
+	 */
 	static void SetLights(ClientId client, bool lightsStatus)
 	{
 		auto ship = Hk::Player::GetShip(client);
@@ -71,8 +74,9 @@ namespace Plugins::MiscCommands
 			PrintUserCmdText(client, L"Your ship has no such lights.");
 	}
 
-	/** @ingroup MiscCommands
-	 * @brief Print the current location of your ship
+	/**
+	 * @brief The command /pos: shows the position of the ship.
+	 * @param client The player.
 	 */
 	void UserCmdPos(ClientId client)
 	{
@@ -90,8 +94,9 @@ namespace Plugins::MiscCommands
 		PrintUserCmdText(client, std::format(L"Position {:.0f} {:.0f} {:.0f}, orientation {:.0f} {:.0f} {:.0f}", pos.x, pos.y, pos.z, erot.x, erot.y, erot.z));
 	}
 
-	/** @ingroup MiscCommands
-	 * @brief Nudge your ship 15 meters on all axis to try and dislodge a stuck ship.
+	/**
+	 * @brief The command /stuck: moves the ship by 15 meters.
+	 * @param client The player.
 	 */
 	void UserCmdStuck(ClientId client)
 	{
@@ -129,8 +134,9 @@ namespace Plugins::MiscCommands
 		PrintLocalUserCmdText(client, wscMsg, 6000.0f);
 	}
 
-	/** @ingroup MiscCommands
-	 * @brief Command to remove your current affiliation if applicable.
+	/**
+	 * @brief The command /droprep: ends the affiliation with a faction.
+	 * @param client The player.
 	 */
 	void UserCmdDropRep(ClientId client)
 	{
@@ -155,8 +161,10 @@ namespace Plugins::MiscCommands
 		Hk::Player::RemoveCash(client, global->config.dropRepCost);
 	}
 
-	/** @ingroup MiscCommands
-	 * @brief Roll a dice with the specified number of sides, or 6 is not specified.
+	/**
+	 * @brief The command /dice: rolls a dice, and shows everyone nearby the result.
+	 * @param client The player.
+	 * @param sides How many sides the dice has. Without it, there are 6.
 	 */
 	void UserCmdDice(ClientId client, std::optional<uint> sides)
 	{
@@ -171,8 +179,9 @@ namespace Plugins::MiscCommands
 		PrintLocalUserCmdText(client, msg, 6000.0f);
 	}
 
-	/** @ingroup MiscCommands
-	 * @brief Throw the dice and tell all players within 6 km
+	/**
+	 * @brief The command /coin: tells all players within 6 km whether it is heads or tails.
+	 * @param client The player.
 	 */
 	void UserCmdCoin(ClientId client)
 	{
@@ -184,6 +193,10 @@ namespace Plugins::MiscCommands
 		PrintLocalUserCmdText(client, msg, 6000.0f);
 	}
 
+	/**
+	 * @brief The command /value: shows how much the ship is worth with everything in it.
+	 * @param client The player.
+	 */
 	void UserCmdValue(ClientId client)
 	{
 		auto shipValue = Hk::Player::GetShipValue(client);
@@ -197,8 +210,9 @@ namespace Plugins::MiscCommands
 		}
 	}
 
-	/** @ingroup MiscCommands
-	 * @brief Activate or deactivate docking lights on your ship.
+	/**
+	 * @brief The command /lights toggle: switches the docking lights on or off.
+	 * @param client The player.
 	 */
 	void UserCmdLights(ClientId client)
 	{
@@ -206,8 +220,9 @@ namespace Plugins::MiscCommands
 		SetLights(client, global->mapInfo[client].lightsOn);
 	}
 
-	/** @ingroup MiscCommands
-	 * @brief Disable/Enable your shields at will.
+	/**
+	 * @brief The command /shields: switches the shields on or off.
+	 * @param client The player.
 	 */
 	void UserCmdShields(ClientId client)
 	{
@@ -215,7 +230,6 @@ namespace Plugins::MiscCommands
 		PrintUserCmdText(client, std::format(L"Your shields are {}.", global->mapInfo[client].shieldsDown ? L"off" : L"on"));
 	}
 
-	// Client command processing
 	const std::vector commands = {
 	    PlayerCommand(L"/lights toggle", L"", UserCmdLights, L"Switches the lights of your ship on or off, if it has some at its docking point."),
 	    PlayerCommand(L"/shields", L"", UserCmdShields, L"Switches your shields on or off."),
@@ -227,14 +241,17 @@ namespace Plugins::MiscCommands
 	    PlayerCommand(L"/value", L"", UserCmdValue, L"Shows how much your ship is worth, with its equipment and cargo."),
 	};
 
-	/** @} */ // End of user commands
-
+	/** @brief What the admin wants to have destroyed. Without it, only the shields go down. */
 	enum class SmiteMode
 	{
 		Die,
 	};
 
-	//! Smite all players in radar range
+	/**
+	 * @brief The admin command "smiteall": destroys the ships of all players in the range of the scanner, or only their shields.
+	 * @param cmds Who has typed the command.
+	 * @param mode What is done with the ships.
+	 */
 	void AdminCmdSmiteAll(CCmds* cmds, std::optional<SmiteMode> mode)
 	{
 		const auto playerInfo = Hk::Admin::GetPlayerInfo(cmds->GetAdminName(), false);
@@ -253,7 +270,6 @@ namespace Plugins::MiscCommands
 		music.iMusicId = global->smiteMusicHash;
 		pub::Audio::SetMusic(playerInfo.value().client, music);
 
-		// For all players in system...
 		for (const ClientId client : Hk::Client::GetClientsInSystem(playerInfo.value().iSystem))
 		{
 			if (client == playerInfo.value().client)
@@ -264,7 +280,7 @@ namespace Plugins::MiscCommands
 				continue;
 
 			const Vector playerPosition = Hk::Solar::GetLocation(ship.value(), IdType::Ship).value().first;
-			// Is player within scanner range (15K) of the sending char.
+			// Farther than the scanner reaches
 			if (Hk::Math::Distance3D(playerPosition, fromShipPos) > 14999)
 				continue;
 
@@ -290,13 +306,8 @@ namespace Plugins::MiscCommands
 	};
 } // namespace Plugins::MiscCommands
 
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// FLHOOK STUFF
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
 using namespace Plugins::MiscCommands;
 
-// REFL_AUTO must be global namespace
 REFL_AUTO(type(Config), field(dropRepCost, AttrHelp("What this costs, in credits.")),
     field(stuckMessage, AttrHelp("What players nearby are told when someone uses /stuck. %player is replaced with the name.")),
     field(diceMessage, AttrHelp("What players nearby are told when someone uses /dice. %player, %number and %max are replaced.")),
@@ -305,7 +316,10 @@ REFL_AUTO(type(Config), field(dropRepCost, AttrHelp("What this costs, in credits
 
 DefaultDllMainSettings(LoadSettings);
 
-// Functions to hook
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Misc Commands");

@@ -1,15 +1,15 @@
-/**
- * @date Feb, 2010
- * @defgroup PurchaseRestrictions Purchase Restrictions
- */
-
 #include "PurchaseRestrictions.h"
 
 namespace Plugins::PurchaseRestrictions
 {
 	const auto global = std::make_unique<Global>();
 
-	//! Log items of interest so we can see what cargo cheats people are using.
+	/**
+	 * @brief Writes to the log if a player has something that only cheaters would have.
+	 * @param client The player.
+	 * @param iGoodId The item.
+	 * @param details Where it was seen.
+	 */
 	static void LogItemsOfInterest(ClientId& client, uint iGoodId, const std::string& details)
 	{
 		const auto iter = global->loggedItems.find(iGoodId);
@@ -20,7 +20,7 @@ namespace Plugins::PurchaseRestrictions
 		}
 	}
 
-	//! Load settings from json file
+	/** @brief Reads the settings. */
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
@@ -42,7 +42,13 @@ namespace Plugins::PurchaseRestrictions
 			global->shipRequirements[CreateID(ship.c_str())] = CreateIDs(requirements);
 	}
 
-	//! Check that this client is allowed to buy/mount this piece of equipment or ship Return true if the equipment is mounted to allow this good.
+	/**
+	 * @brief Checks whether a player has mounted what they need to buy something.
+	 * @param client The player.
+	 * @param iGoodId The item or the ship.
+	 * @param isShip Whether it is a ship.
+	 * @return True if that is the case.
+	 */
 	bool CheckIdEquipRestrictions(ClientId client, uint iGoodId, bool isShip)
 	{
 		const auto& list = isShip ? global->shipRequirements : global->itemRequirements;
@@ -57,24 +63,40 @@ namespace Plugins::PurchaseRestrictions
 		    [validItem](const CARGO_INFO& cargo) { return cargo.bMounted && std::ranges::find(validItem->second, cargo.iArchId) != validItem->second.end(); });
 	}
 
-	//! Clear Client Info hook
+	/**
+	 * @brief Forgets a player who leaves.
+	 * @param client The player.
+	 */
 	void ClearClientInfo(ClientId& client)
 	{
 		global->clientSuppressBuy[client] = false;
 	}
 
-	//! PlayerLaunch hook
+	/**
+	 * @brief Forgets that a purchase was refused, when a player has undocked.
+	 * @param ship The ship.
+	 * @param client The player.
+	 */
 	void PlayerLaunch([[maybe_unused]] const uint& ship, ClientId& client)
 	{
 		global->clientSuppressBuy[client] = false;
 	}
 
-	//! Base Enter hook
+	/**
+	 * @brief Forgets that a purchase was refused, when a player has docked.
+	 * @param baseId The base.
+	 * @param client The player.
+	 */
 	void BaseEnter([[maybe_unused]] const uint& baseId, ClientId& client)
 	{
 		global->clientSuppressBuy[client] = false;
 	}
 
+	/**
+	 * @brief Refuses a purchase. The client then still asks for the item and wants to pay, which has to be refused as well.
+	 * @param client The player.
+	 * @param message What the player is told.
+	 */
 	static void DenyPurchase(ClientId client, const std::wstring& message)
 	{
 		global->clientSuppressBuy[client] = true;
@@ -83,7 +105,12 @@ namespace Plugins::PurchaseRestrictions
 		PrintUserCmdText(client, message);
 	}
 
-	//! Check restrictions for the Id that a player has.
+	/**
+	 * @brief Refuses a purchase if the player does not have what they need for it.
+	 * @param client The player.
+	 * @param id The item or the ship.
+	 * @param isShip Whether it is a ship.
+	 */
 	static void CheckRestrictions(ClientId client, uint id, bool isShip)
 	{
 		if (CheckIdEquipRestrictions(client, id, isShip))
@@ -95,7 +122,11 @@ namespace Plugins::PurchaseRestrictions
 			DenyPurchase(client, isShip ? global->config.shipMessage : global->config.itemMessage);
 	}
 
-	//! The ship that belongs to a good, or 0 if it is something else.
+	/**
+	 * @brief Finds the ship that belongs to a good.
+	 * @param goodId The ID of the good.
+	 * @return The ship, or 0 if it is something else.
+	 */
 	static uint GetShipOfGood(uint goodId)
 	{
 		const GoodInfo* packageInfo = GoodList::find_by_id(goodId);
@@ -106,12 +137,21 @@ namespace Plugins::PurchaseRestrictions
 		return hullInfo && hullInfo->iType == 2 ? hullInfo->shipGoodId : 0;
 	}
 
+	/**
+	 * @brief Checks whether an item is bound to its owner.
+	 * @param item The item.
+	 * @return True if that is the case.
+	 */
 	static bool IsBound(uint item)
 	{
 		return std::ranges::find(global->boundItems, item) != global->boundItems.end();
 	}
 
-	//! Ends a trade if a player offers something that is bound to them.
+	/**
+	 * @brief Called when a player offers something in a trade. Ends the trade if it is bound to them.
+	 * @param client The player.
+	 * @param item The item.
+	 */
 	void AddTradeEquip(ClientId& client, const EquipDesc& item)
 	{
 		if (!IsBound(item.iArchId))
@@ -122,7 +162,11 @@ namespace Plugins::PurchaseRestrictions
 		PrintUserCmdText(client, global->config.boundMessage);
 	}
 
-	//! Keeps items that are bound to the player on board.
+	/**
+	 * @brief Called when a player drops cargo. Keeps what is bound to them on board.
+	 * @param client The player.
+	 * @param jettison The cargo.
+	 */
 	void JettisonCargo(ClientId& client, const XJettisonCargo& jettison)
 	{
 		if (global->boundItems.empty())
@@ -141,7 +185,11 @@ namespace Plugins::PurchaseRestrictions
 		PrintUserCmdText(client, global->config.boundMessage);
 	}
 
-	//! Suppress the buying of goods.
+	/**
+	 * @brief Called when a player wants to buy something.
+	 * @param gbi What is bought.
+	 * @param client The player.
+	 */
 	void GFGoodBuy(struct SGFGoodBuyInfo const& gbi, ClientId& client)
 	{
 		global->clientSuppressBuy[client] = false;
@@ -159,7 +207,15 @@ namespace Plugins::PurchaseRestrictions
 			CheckRestrictions(client, ship, true);
 	}
 
-	//!  Suppress the buying of goods.
+	/**
+	 * @brief Called when a client asks for an item. Refuses it if the purchase was refused.
+	 * @param goodId The ID of the good.
+	 * @param hardpoint Where it is mounted.
+	 * @param count How many.
+	 * @param status The condition of the item.
+	 * @param mounted Whether it is mounted.
+	 * @param client The player.
+	 */
 	void ReqAddItem(const uint& goodId, [[maybe_unused]] char const* hardpoint, [[maybe_unused]] const int& count, [[maybe_unused]] const float& status,
 	    [[maybe_unused]] const bool& mounted, ClientId& client)
 	{
@@ -170,7 +226,11 @@ namespace Plugins::PurchaseRestrictions
 		}
 	}
 
-	//!  Suppress the buying of goods.
+	/**
+	 * @brief Called when a client wants to pay. Refuses it if the purchase was refused.
+	 * @param moneyDiff The number of credits.
+	 * @param client The player.
+	 */
 	void ReqChangeCash([[maybe_unused]] const int& moneyDiff, ClientId& client)
 	{
 		if (global->clientSuppressBuy[client])
@@ -180,7 +240,11 @@ namespace Plugins::PurchaseRestrictions
 		}
 	}
 
-	//!  Suppress ship purchases
+	/**
+	 * @brief Called when a client tells how many credits the player has. Refuses it if the purchase was refused.
+	 * @param money The number of credits.
+	 * @param client The player.
+	 */
 	void ReqSetCash([[maybe_unused]] const int& money, ClientId& client)
 	{
 		if (global->clientSuppressBuy[client])
@@ -189,7 +253,11 @@ namespace Plugins::PurchaseRestrictions
 		}
 	}
 
-	//!  Suppress ship purchases
+	/**
+	 * @brief Called when a client asks for the equipment of a new ship. Refuses it if the purchase was refused.
+	 * @param eqDesc The equipment.
+	 * @param client The player.
+	 */
 	void ReqEquipment([[maybe_unused]] class EquipDescList const& eqDesc, ClientId& client)
 	{
 		if (global->clientSuppressBuy[client])
@@ -198,7 +266,11 @@ namespace Plugins::PurchaseRestrictions
 		}
 	}
 
-	//!  Suppress ship purchases
+	/**
+	 * @brief Called when a client asks for a new ship. Refuses it if the purchase was refused.
+	 * @param archId The type of the ship.
+	 * @param client The player.
+	 */
 	void ReqShipArch([[maybe_unused]] const uint& archId, ClientId& client)
 	{
 		if (global->clientSuppressBuy[client])
@@ -207,7 +279,11 @@ namespace Plugins::PurchaseRestrictions
 		}
 	}
 
-	//!  Suppress ship purchases
+	/**
+	 * @brief Called when a client tells the condition of a new ship. Refuses it if the purchase was refused.
+	 * @param status The condition.
+	 * @param client The player.
+	 */
 	void ReqHullStatus([[maybe_unused]] const float& status, ClientId& client)
 	{
 		if (global->clientSuppressBuy[client])
@@ -217,10 +293,6 @@ namespace Plugins::PurchaseRestrictions
 		}
 	}
 } // namespace Plugins::PurchaseRestrictions
-
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// FLHOOK STUFF
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 using namespace Plugins::PurchaseRestrictions;
 REFL_AUTO(type(Config), field(unbuyableItems, AttrPick(GameList::Goods), AttrHelp("Nobody can buy these items.")),
@@ -237,7 +309,10 @@ REFL_AUTO(type(Config), field(unbuyableItems, AttrPick(GameList::Goods), AttrHel
 
 DefaultDllMainSettings(LoadSettings);
 
-// Functions to hook
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Purchase Restrictions");

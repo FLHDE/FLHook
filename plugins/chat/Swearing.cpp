@@ -2,6 +2,11 @@
 
 namespace Plugins::Chat
 {
+	/**
+	 * @brief Bans a player for swearing.
+	 * @param client The player.
+	 * @param message The message.
+	 */
 	static void BanForSwearing(ClientId client, const std::wstring& message)
 	{
 		const auto& settings = global->config.swearing;
@@ -20,9 +25,6 @@ namespace Plugins::Chat
 		}
 	}
 
-	/** @ingroup Chat
-	 * @brief Warns players who swear, and bans them the third time. Returns whether the message must not be sent. The message is in small letters.
-	 */
 	bool CheckSwearing(ClientId client, const std::wstring& message)
 	{
 		const auto isInMessage = [&message](const std::wstring& word) {

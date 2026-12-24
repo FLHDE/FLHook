@@ -4,7 +4,7 @@
 
 namespace Plugins::CrashCatcher
 {
-	//! Config data for this plugin
+	/** @brief The settings of the plugin. */
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/crash_catcher.json"; }
@@ -13,6 +13,9 @@ namespace Plugins::CrashCatcher
 		float npcSpawnDistance = 6500.f;
 	};
 
-	//! Changes the code of the game until the plugin is unloaded. This can be called again with other settings.
+	/**
+	 * @brief Changes the code of the game until the plugin is unloaded. This can be called again with other settings.
+	 * @param config The settings.
+	 */
 	void InstallPatches(const Config& config);
 } // namespace Plugins::CrashCatcher

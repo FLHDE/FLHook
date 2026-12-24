@@ -1,18 +1,10 @@
-﻿/**
- * @date Jan 2023
- * @defgroup ServerStatus Server Status
- */
-
-// Includes
-#include "ServerStatus.h"
+﻿#include "ServerStatus.h"
 
 namespace Plugins::ServerStatus
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
-	/** @ingroup ServerStatus
-	 * @brief Load configuration file
-	 */
+	/** @brief Reads the settings, and creates the folder for the file. */
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
@@ -29,9 +21,7 @@ namespace Plugins::ServerStatus
 		}
 	}
 
-	/** @ingroup ServerStatus
-	 * @brief Function to export load and player data to a json file
-	 */
+	/** @brief Writes the load of the server and the players to the file. */
 	void ExportJSON()
 	{
 		nlohmann::json players = nlohmann::json::array();
@@ -64,24 +54,30 @@ namespace Plugins::ServerStatus
 		file << nlohmann::json {{"serverload", CoreGlobals::c()->serverLoadInMs}, {"players", players}};
 	}
 
-	/** @ingroup ServerStatus
-	 * @brief Hook for updating stats
+	/**
+	 * @brief Called when a player has left the server.
+	 * @param client The player.
+	 * @param state How the connection has ended.
 	 */
 	void DisConnect_AFTER([[maybe_unused]] ClientId& client, [[maybe_unused]] const enum EFLConnection& state)
 	{
 		ExportJSON();
 	}
 
-	/** @ingroup ServerStatus
-	 * @brief Hook for updating stats
+	/**
+	 * @brief Called when a player has undocked.
+	 * @param ship The ship.
+	 * @param client The player.
 	 */
 	void PlayerLaunch_AFTER([[maybe_unused]] const uint& ship, [[maybe_unused]] ClientId& client)
 	{
 		ExportJSON();
 	}
 
-	/** @ingroup ServerStatus
-	 * @brief Hook for updating stats
+	/**
+	 * @brief Called when a player has selected a character.
+	 * @param charFilename The character file.
+	 * @param client The player.
 	 */
 	void CharacterSelect_AFTER([[maybe_unused]] const std::string& charFilename, [[maybe_unused]] ClientId& client)
 	{
@@ -96,7 +92,10 @@ REFL_AUTO(type(Config),
 
 DefaultDllMainSettings(LoadSettings);
 
-// Functions to hook
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Server Status");

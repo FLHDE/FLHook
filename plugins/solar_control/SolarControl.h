@@ -3,7 +3,7 @@
 
 namespace Plugins::SolarControl
 {
-	//! A solar that can be created
+	/** @brief A solar that can be created. */
 	struct Solar final : Reflectable
 	{
 		std::string archetype = "largestation1";
@@ -14,7 +14,7 @@ namespace Plugins::SolarControl
 		std::string pilot;
 	};
 
-	//! A solar that is created when the server starts
+	/** @brief A solar that is created when the server starts. */
 	struct StartupSolar final : Reflectable
 	{
 		std::wstring solar = L"example";
@@ -24,7 +24,7 @@ namespace Plugins::SolarControl
 		float chance = 0;
 	};
 
-	//! One of the solars in a formation
+	/** @brief One of the solars in a formation. */
 	struct FormationPart final : Reflectable
 	{
 		std::wstring solar = L"example";
@@ -32,6 +32,11 @@ namespace Plugins::SolarControl
 		Vector rotation = {0, 0, 0};
 	};
 
+	/**
+	 * @brief Creates a part of a formation, for the example in the settings.
+	 * @param position Where it is in the formation.
+	 * @return The part.
+	 */
 	inline FormationPart CreateFormationPart(const Vector& position)
 	{
 		FormationPart part;
@@ -39,9 +44,9 @@ namespace Plugins::SolarControl
 		return part;
 	}
 
+	/** @brief The settings of the plugin. */
 	struct Config final : Reflectable
 	{
-		//! The config file we load out of
 		std::string File() override { return "config/solar_control.json"; }
 
 		std::map<std::wstring, Solar> solars = {{L"example", Solar()}};
@@ -51,18 +56,36 @@ namespace Plugins::SolarControl
 		float airlockDockRange = 1000.0f;
 	};
 
-	//! Communicator class for this plugin. This is used by other plugins
+	/** @brief Lets other plugins create solars. */
 	class SolarCommunicator : public PluginCommunicator
 	{
 	  public:
 		inline static const char* pluginName = "Solar Control";
 		explicit SolarCommunicator(const std::string& plug);
 
+		/**
+		 * @brief Creates a solar. See CreateUserDefinedSolar.
+		 * @param name The name of the solar in the settings.
+		 * @param position The position.
+		 * @param rotation The orientation.
+		 * @param system The system.
+		 * @param varyPosition Whether it can be a bit away from the position.
+		 * @param mission Whether it belongs to a mission.
+		 * @return The ID of the solar, or 0 if it is not possible.
+		 */
 		uint PluginCall(CreateSolar, const std::wstring& name, Vector position, const Matrix& rotation, SystemId system, bool varyPosition, bool mission);
+
+		/**
+		 * @brief Creates a formation of solars. See CreateUserDefinedSolarFormation.
+		 * @param formation The name of the formation in the settings.
+		 * @param position The position.
+		 * @param system The system.
+		 * @return The IDs of the solars.
+		 */
 		std::vector<uint> PluginCall(CreateSolarFormation, const std::wstring& formation, const Vector& position, uint system);
 	};
 
-	//! Global data for this plugin
+	/** @brief What the plugin keeps while it runs. */
 	struct Global final
 	{
 		std::vector<uint> pendingDockingRequests;
@@ -77,16 +100,73 @@ namespace Plugins::SolarControl
 	extern const std::unique_ptr<Global> global;
 
 	// Solars.cpp
+
+	/**
+	 * @brief Fixes a mistake of the game, which does not tell the players about the loadout of solars in missions. content.dll is not loaded yet when
+	 * LoadSettings is called.
+	 */
 	void HookMissionSolarCreation();
+
+	/**
+	 * @brief Checks whether everything about a solar exists in the game, because the game would crash otherwise. Everything but the archetype is optional.
+	 * @param name The name of the solar in the settings.
+	 * @return True if that is the case.
+	 */
 	bool CheckSolar(const std::wstring& name);
+
+	/**
+	 * @brief Creates a solar.
+	 * @param name The name of the solar in the settings.
+	 * @param position The position.
+	 * @param rotation The orientation.
+	 * @param system The system.
+	 * @param varyPosition Whether it can be a bit away from the position, so that several solars don't collide.
+	 * @param mission Whether it belongs to a mission.
+	 * @return The ID of the solar, or 0 if it is not possible.
+	 */
 	uint CreateUserDefinedSolar(const std::wstring& name, Vector position, const Matrix& rotation, SystemId system, bool varyPosition, bool mission);
+
+	/**
+	 * @brief Creates a formation of solars.
+	 * @param formation The name of the formation in the settings.
+	 * @param position The position.
+	 * @param system The system.
+	 * @return The IDs of the solars.
+	 */
 	std::vector<uint> CreateUserDefinedSolarFormation(const std::wstring& formation, const Vector& position, uint system);
 
 	// Docking.cpp
+
+	/**
+	 * @brief Called when a player selects a target. Asks for permission to dock if it is an airlock, because the client does not offer that.
+	 * @param client The player.
+	 * @param target The target.
+	 */
 	void SetTarget(const ClientId& client, struct XSetTarget const& target);
+
+	/**
+	 * @brief Called when a player has undocked. Moves them to another base if there is a redirect.
+	 * @param shipId The ship.
+	 * @param client The player.
+	 */
 	void PlayerLaunch(ShipId& shipId, ClientId& client);
+
+	/**
+	 * @brief Called when a player has docked. Remembers if there is a redirect for this base.
+	 * @param baseId The base.
+	 * @param client The player.
+	 */
 	void BaseEnter(const uint& baseId, ClientId& client);
+
+	/**
+	 * @brief Forgets a player who leaves.
+	 * @param client The player.
+	 */
 	void ClearClientInfo(ClientId& client);
+
+	/** @brief Repairs the solars that players can dock at, because docking at them does not work otherwise. Is called regularly. */
 	void RelativeHealthTimer();
+
+	/** @brief Lets players ask again for permission to dock. Until then, their requests are ignored so that they are not sent all the time. */
 	void ClearDockingRequestsTimer();
 } // namespace Plugins::SolarControl

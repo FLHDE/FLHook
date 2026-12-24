@@ -1,7 +1,3 @@
-/**
- * @date Feb, 2010
- * @defgroup IPBan IP Ban
- */
 #include "IPBan.h"
 #include <Wildcard.hpp>
 
@@ -9,8 +5,10 @@ namespace Plugins::IPBan
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
-	/** @ingroup IPBan
-	 * @brief Read a file with the last login of a player. It has one line with the time, the login ID, the IP and sometimes a second login ID.
+	/**
+	 * @brief Reads a file with the last login of a player. It has one line with the time, the login ID, the IP and sometimes a second login ID.
+	 * @param path The path of the file.
+	 * @return The login, or nothing if the file has none.
 	 */
 	static std::optional<Login> ReadLogin(const std::filesystem::path& path)
 	{
@@ -31,9 +29,11 @@ namespace Plugins::IPBan
 		return Login {Trim(ip.substr(3)), Trim(id.substr(3)), secondId.length() > 4 ? Trim(secondId.substr(4)) : ""};
 	}
 
-	/** @ingroup IPBan
-	 * @brief Return true if the login ID of this client is banned. The game does not tell us the login ID, so we look for it in the files that DSAM writes
-	 * into the folder of the account. The right one has the same IP as the client.
+	/**
+	 * @brief Checks whether the login ID of a player is banned. The game does not tell us the login ID, so we look for it in the files of the account.
+	 * @param client The player.
+	 * @param ip The IP address of the player.
+	 * @return True if that is the case.
 	 */
 	static bool IsLoginIdBanned(ClientId client, const std::string& ip)
 	{
@@ -66,8 +66,10 @@ namespace Plugins::IPBan
 		return false;
 	}
 
-	/** @ingroup IPBan
-	 * @brief Return true if this client is on a banned IP range or has a banned login ID.
+	/**
+	 * @brief Checks whether a player has a banned IP address or a banned login ID.
+	 * @param client The player.
+	 * @return True if that is the case.
 	 */
 	static bool IsBanned(ClientId client)
 	{
@@ -76,9 +78,10 @@ namespace Plugins::IPBan
 		    IsLoginIdBanned(client, ip);
 	}
 
-	/** @ingroup IPBan
-	 * @brief Return true if this client is on an allowed account, which can connect even if they are otherwise on a
-	 * restricted IP range.
+	/**
+	 * @brief Checks whether the account of a player can always connect, even with a banned address.
+	 * @param client The player.
+	 * @return True if that is the case.
 	 */
 	static bool IsAuthenticated(ClientId client)
 	{
@@ -92,6 +95,7 @@ namespace Plugins::IPBan
 		return std::ranges::find(global->config.allowedAccounts, directory) != global->config.allowedAccounts.end();
 	}
 
+	/** @brief Reads the settings. */
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
@@ -102,8 +106,10 @@ namespace Plugins::IPBan
 		    config.allowedAccounts.size()));
 	}
 
-	/** @ingroup IPBan
-	 * @brief Check once per connection if a player is banned, and kick them after a delay in milliseconds if so.
+	/**
+	 * @brief Checks once per connection whether a player is banned, and kicks them if so.
+	 * @param client The player.
+	 * @param delay How long they can read the message, in milliseconds.
 	 */
 	static void KickIfBanned(ClientId client, uint delay)
 	{
@@ -118,36 +124,38 @@ namespace Plugins::IPBan
 		}
 	}
 
-	/** @ingroup IPBan
-	 * @brief Hook on PlayerLaunch. Checks if player is banned and kicks if so.
+	/**
+	 * @brief Called when a player has undocked.
+	 * @param ship The ship.
+	 * @param client The player.
 	 */
 	void PlayerLaunch([[maybe_unused]] const uint& ship, ClientId& client)
 	{
 		KickIfBanned(client, 15000);
 	}
 
-	/** @ingroup IPBan
-	 * @brief Hook on BaseEnter. Checks if player is banned and kicks if so.
+	/**
+	 * @brief Called when a player has docked.
+	 * @param baseId The base.
+	 * @param client The player.
 	 */
 	void BaseEnter([[maybe_unused]] const uint& baseId, ClientId& client)
 	{
 		KickIfBanned(client, 7000);
 	}
 
-	/** @ingroup IPBan
-	 * @brief Hook on ClearClientInfo. Resets the checked variable for the client Id.
+	/**
+	 * @brief Forgets that a player was checked.
+	 * @param client The player.
 	 */
 	void ClearClientInfo(ClientId& client)
 	{
 		global->IPChecked[client] = false;
 	}
 
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-	// ADMIN COMMANDS
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-	/** @ingroup IPBan
-	 * @brief Is called when an admin types ".reloadbans".
+	/**
+	 * @brief The admin command "reloadbans": reads the lists of banned addresses and login IDs again.
+	 * @param cmds Who has typed the command.
 	 */
 	void AdminCmd_ReloadBans(CCmds* cmds)
 	{
@@ -155,8 +163,10 @@ namespace Plugins::IPBan
 		cmds->Ok();
 	}
 
-	/** @ingroup IPBan
-	 * @brief Is called when an admin types ".authchar".
+	/**
+	 * @brief The admin command "authchar": always lets an account connect.
+	 * @param cmds Who has typed the command.
+	 * @param characterName A character on the account.
 	 */
 	void AdminCmd_AuthenticateChar(CCmds* cmds, const CharacterName& characterName)
 	{
@@ -180,10 +190,6 @@ namespace Plugins::IPBan
 	};
 } // namespace Plugins::IPBan
 
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// FLHOOK STUFF
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
 using namespace Plugins::IPBan;
 REFL_AUTO(type(Config), field(banMessage, AttrHelp("What banned players see before they are kicked.")),
     field(bannedIps, AttrHelp("Players with one of these IP addresses are kicked. * stands for anything, for example 10.0.*, and ? for one character.")),
@@ -194,7 +200,10 @@ REFL_AUTO(type(Config), field(banMessage, AttrHelp("What banned players see befo
 
 DefaultDllMainSettings(LoadSettings);
 
-// Functions to hook
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("IP Ban");

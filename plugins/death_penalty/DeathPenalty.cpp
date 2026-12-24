@@ -1,8 +1,3 @@
-/**
- * @date August, 2022
- * @defgroup DeathPenalty Death Penalty
- */
-
 #include "DeathPenalty.h"
 
 namespace Plugins::DeathPenalty
@@ -11,7 +6,7 @@ namespace Plugins::DeathPenalty
 
 	const std::wstring HIDE_NOTICE = L"death_penalty.hide_notice"; // in the file of the character
 
-	// Load configuration file
+	/** @brief Reads the settings. */
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
@@ -23,30 +18,39 @@ namespace Plugins::DeathPenalty
 			global->shipPenalties[CreateID(ship.c_str())] = penalty;
 	}
 
-	//! Whether players lose anything at all, at least with some ships
+	/**
+	 * @brief Checks whether players lose anything at all, at least with some ships.
+	 * @return True if that is the case.
+	 */
 	static bool HasPenalty()
 	{
 		return global->config.penalty > 0.0f || std::ranges::any_of(global->shipPenalties, [](const auto& ship) { return ship.second > 0.0f; });
 	}
 
+	/**
+	 * @brief Forgets a player who leaves.
+	 * @param client The player.
+	 */
 	void ClearClientInfo(ClientId& client)
 	{
 		global->MapClients.erase(client);
 	}
 
-	/** @ingroup DeathPenalty
-	 * @brief Is the player is a system that is excluded from death penalty?
+	/**
+	 * @brief Checks whether a player is in a system without a death penalty.
+	 * @param client The player.
+	 * @return True if that is the case.
 	 */
 	bool IsInExcludedSystem(ClientId client)
 	{
-		// Get System Id
 		SystemId iSystemId = Hk::Player::GetSystem(client).value();
-		// Search list for system
 		return std::ranges::find(global->excludedSystems, iSystemId) != global->excludedSystems.end();
 	}
 
-	/** @ingroup DeathPenalty
-	 * @brief How much of its value a player loses with their ship, from 0 to 1
+	/**
+	 * @brief Finds how much of its value a player loses with their ship.
+	 * @param client The player.
+	 * @return A number from 0 to 1.
 	 */
 	float GetPenalty(ClientId client)
 	{
@@ -54,19 +58,17 @@ namespace Plugins::DeathPenalty
 		return (ship == global->shipPenalties.end() ? global->config.penalty : ship->second) / 100.0f;
 	}
 
-	/** @ingroup DeathPenalty
-	 * @brief Hook on Player Launch. Used to work out the death penalty and display a message to the player warning them of such
+	/**
+	 * @brief Tells a player who undocks how much they would lose.
+	 * @param ship The ship.
+	 * @param client The player.
 	 */
 	void PlayerLaunch([[maybe_unused]] const uint& ship, ClientId& client)
 	{
-		// No point in processing anything if there is no death penalty
 		if (HasPenalty())
 		{
-			// Check to see if the player is in a system that doesn't have death
-			// penalty
 			if (!IsInExcludedSystem(client))
 			{
-				// Get the players net worth
 				auto shipValue = Hk::Player::GetShipValue(client);
 				if (shipValue.has_error())
 				{
@@ -85,10 +87,8 @@ namespace Plugins::DeathPenalty
 				if (cash < dpCredits)
 					dpCredits = cash.value();
 
-				// Calculate what the death penalty would be upon death
 				global->MapClients[client].DeathPenaltyCredits = dpCredits;
 
-				// Should we print a death penalty notice?
 				if (global->MapClients[client].bDisplayDPOnLaunch)
 					PrintUserCmdText(client,
 					    std::format(L"Notice: the death penalty for your ship will be {} credits. Type /dp for more information.",
@@ -99,26 +99,27 @@ namespace Plugins::DeathPenalty
 		}
 	}
 
-	/** @ingroup DeathPenalty
-	 * @brief Reads what the player has chosen with /dp on or off
+	/**
+	 * @brief Reads what the player has chosen with /dp on or off.
+	 * @param client The player.
 	 */
 	void LoadUserCharSettings(ClientId& client)
 	{
 		global->MapClients[client] = {!Hk::Ini::GetCharacterIniBool(client, HIDE_NOTICE)};
 	}
 
-	/** @ingroup DeathPenalty
-	 * @brief Apply the death penalty on a player death
+	/**
+	 * @brief Takes the credits from a player who has died.
+	 * @param client The player.
+	 * @param iKillerId The player who has killed them, who can get a part of it.
 	 */
 	void PenalizeDeath(ClientId client, uint iKillerId)
 	{
 		if (!HasPenalty())
 			return;
 
-		// Valid client and the ShipArch or System isnt in the excluded list?
 		if (client != UINT_MAX && !IsInExcludedSystem(client))
 		{
-			// Get the players cash
 			const auto cash = Hk::Player::GetCash(client);
 			if (cash.has_error())
 			{
@@ -126,20 +127,16 @@ namespace Plugins::DeathPenalty
 				return;
 			}
 
-			// Get how much the player owes
 			uint cashOwed = global->MapClients[client].DeathPenaltyCredits;
 
-			// If the amount the player owes is more than they have, set the
-			// amount to their total cash
+			// Nobody can lose more than they have
 			cashOwed = std::min(cashOwed, cash.value());
 
-			// If another player has killed the player
 			if (iKillerId && global->config.killerShare > 0.0f)
 			{
 				auto killerReward = static_cast<uint>(static_cast<float>(cashOwed) * global->config.killerShare / 100.0f);
 				if (killerReward)
 				{
-					// Reward the killer, print message to them
 					Hk::Player::AddCash(iKillerId, killerReward);
 					PrintUserCmdText(iKillerId,
 					    std::format(L"Death penalty: given {} credits from {}'s death penalty.",
@@ -150,15 +147,17 @@ namespace Plugins::DeathPenalty
 
 			if (cashOwed)
 			{
-				// Print message to the player and remove cash
 				PrintUserCmdText(client, L"Death penalty: charged " + ToMoneyStr(cashOwed) + L" credits.");
 				Hk::Player::RemoveCash(client, cashOwed);
 			}
 		}
 	}
 
-	/** @ingroup DeathPenalty
-	 * @brief Hook on ShipDestroyed to kick off PenalizeDeath
+	/**
+	 * @brief Called when a ship was destroyed.
+	 * @param damage The damage that has destroyed the ship.
+	 * @param ecx The ship.
+	 * @param kill 1 if the ship was destroyed, and 0 if it disappears for another reason.
 	 */
 	void ShipDestroyed(DamageList** damage, const DWORD** ecx, const uint& kill)
 	{
@@ -167,12 +166,13 @@ namespace Plugins::DeathPenalty
 			PenalizeDeath(victim, Hk::Player::GetKiller(*damage, ship));
 	}
 
-	/** @ingroup DeathPenalty
-	 * @brief /dp command. Shows information about death penalty
+	/**
+	 * @brief The command /dp: without an argument it tells how much the player would lose.
+	 * @param client The player.
+	 * @param showNotices Whether they want to be told each time they undock.
 	 */
 	void UserCmd_DP(ClientId client, std::optional<bool> showNotices)
 	{
-		// If there is no death penalty, no point in having death penalty commands
 		if (!HasPenalty())
 		{
 			PrintUserCmdText(client, L"There is no death penalty on this server.");
@@ -208,7 +208,6 @@ namespace Plugins::DeathPenalty
 		PrintUserCmdText(client, L"If you would like to turn off the death penalty notices, run this command with the argument \"off\".");
 	}
 
-	// Define usable chat commands here
 	const std::vector commands = {
 	    PlayerCommand(L"/dp", L"[on/off]", UserCmd_DP, L"Shows the credits you would be charged if you died, or turns the notices about them on or off."),
 	};
@@ -226,7 +225,10 @@ REFL_AUTO(type(Config),
 
 DefaultDllMainSettings(LoadSettings);
 
-// Functions to hook
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Death Penalty");

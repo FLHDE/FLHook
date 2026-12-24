@@ -4,7 +4,7 @@
 
 namespace Plugins::Rename
 {
-	//! Struct to hold a clan/group tag. This contains the passwords used to manage and rename a character to use this tag
+	/** @brief A tag, with its passwords. */
 	struct TagData : Reflectable
 	{
 		std::wstring tag;
@@ -14,7 +14,7 @@ namespace Plugins::Rename
 		std::wstring description;
 	};
 
-	//! A struct to hold all the tags
+	/** @brief All tags, as they are in the file. */
 	struct TagList : Reflectable
 	{
 		std::string File() override
@@ -25,17 +25,32 @@ namespace Plugins::Rename
 		}
 
 		std::vector<TagData> tags;
+
+		/**
+		 * @brief Finds a tag.
+		 * @param tag The tag.
+		 * @return The tag, or the end of the list.
+		 */
 		std::vector<TagData>::iterator FindTag(const std::wstring& tag);
-		//! Finds the tag that this character name starts with.
+
+		/**
+		 * @brief Finds the tag that the name of a character starts with.
+		 * @param charName The name of the character.
+		 * @return The tag, or the end of the list.
+		 */
 		std::vector<TagData>::iterator FindTagOfCharacter(const std::wstring& charName);
-		//! Finds a tag that this one cannot exist alongside, because one of them starts with the other.
+
+		/**
+		 * @brief Finds a tag that this one can't exist alongside, because one of them starts with the other.
+		 * @param tag The tag.
+		 * @return The tag, or the end of the list.
+		 */
 		std::vector<TagData>::iterator FindConflictingTag(const std::wstring& tag);
 	};
 
-	//! Config data for this plugin
+	/** @brief The settings of the plugin. */
 	struct Config : Reflectable
 	{
-		//! Json file the config is stored at
 		std::string File() override { return "config/rename.json"; }
 		uint renameCost = 0;
 		int renameWaitTime = 0;
@@ -44,35 +59,103 @@ namespace Plugins::Rename
 		bool asciiNamesOnly = false;
 	};
 
-	//! Minimum character name length constant
 	constexpr int MinCharacterNameLength = 3;
 
-	//! Global data for this plugin
+	/** @brief What the plugin keeps while it runs. */
 	struct Global
 	{
 		ReturnCode returnCode = ReturnCode::Default;
 
 		Config config;
-		//! The renames and moves of characters that have not left the server yet
+		// The renames and moves of characters that have not left the server yet
 		OfflineChanges offlineChanges;
 		TagList tagList;
 	};
 	extern const std::unique_ptr<Global> global;
 
 	// Rename.cpp
+
+	/**
+	 * @brief Throws an exception if something did not work, because moving and renaming characters takes several steps.
+	 * @param result What a function has returned.
+	 */
 	void ThrowIfFailed(const cpp::result<void, Error>& result);
 
 	// Tags.cpp
+
+	/** @brief Reads the tags from their file. */
 	void LoadTags();
+
+	/**
+	 * @brief The command /tag create: protects a tag, so that others can't start their names with it.
+	 * @param client The player.
+	 * @param tag The tag.
+	 * @param pass The master password, which is needed to change the tag.
+	 * @param description What the tag is for.
+	 */
 	void UserCmd_MakeTag(ClientId client, const std::wstring& tag, const std::wstring& pass, const Text& description);
+
+	/**
+	 * @brief The command /tag delete: gives a tag free again.
+	 * @param client The player.
+	 * @param tag The tag.
+	 * @param pass The master password.
+	 */
 	void UserCmd_DropTag(ClientId client, const std::wstring& tag, const std::wstring& pass);
+
+	/**
+	 * @brief The command /tag password: sets the password that players need for a name with the tag.
+	 * @param client The player.
+	 * @param tag The tag.
+	 * @param masterPassword The master password.
+	 * @param renamePassword The new password.
+	 */
 	void UserCmd_SetTagPass(ClientId client, const std::wstring& tag, const std::wstring& masterPassword, const std::wstring& renamePassword);
+
+	/**
+	 * @brief The admin command "showtags": lists all tags with their passwords.
+	 * @param cmds Who has typed the command.
+	 */
 	void AdminCmd_ShowTags(CCmds* cmds);
+
+	/**
+	 * @brief The admin command "addtag": reserves a tag for a clan.
+	 * @param cmds Who has typed the command.
+	 * @param tag The tag.
+	 * @param password The master password.
+	 * @param description What the tag is for.
+	 */
 	void AdminCmd_AddTag(CCmds* cmds, const std::wstring& tag, const std::wstring& password, const Text& description);
+
+	/**
+	 * @brief The admin command "droptag": gives a reserved tag free again.
+	 * @param cmds Who has typed the command.
+	 * @param tag The tag.
+	 */
 	void AdminCmd_DropTag(CCmds* cmds, const std::wstring& tag);
 
 	// MoveCharacters.cpp
+
+	/**
+	 * @brief The command /movecode: sets the code that is needed to move this character to another account.
+	 * @param client The player.
+	 * @param code The code, or "none" if nobody can do that.
+	 */
 	void UserCmd_SetMoveCharCode(ClientId client, const std::wstring& code);
+
+	/**
+	 * @brief The command /movechar: moves a character from another account to this one.
+	 * @param client The player.
+	 * @param movingCharName The character.
+	 * @param code Its code.
+	 */
 	void UserCmd_MoveChar(ClientId client, const std::wstring& movingCharName, const std::wstring& code);
+
+	/**
+	 * @brief The admin command "setaccmovecode": sets the code for all characters on an account.
+	 * @param cmds Who has typed the command.
+	 * @param charname A character on the account.
+	 * @param code The code, or "none" if nobody can move them.
+	 */
 	void AdminCmd_SetAccMoveCode(CCmds* cmds, const CharacterName& charname, const std::wstring& code);
 } // namespace Plugins::Rename

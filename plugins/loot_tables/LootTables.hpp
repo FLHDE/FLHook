@@ -4,7 +4,7 @@
 
 namespace Plugins::LootTables
 {
-	//! Something that can be dropped
+	/** @brief Something that can be dropped. */
 	struct Drop final : Reflectable
 	{
 		std::string item = "missile01_mark02_ammo";
@@ -15,6 +15,7 @@ namespace Plugins::LootTables
 		uint itemId = 0;
 	};
 
+	/** @brief Which ships drop something, and what it can be. */
 	struct LootTable final : Reflectable
 	{
 		std::string triggerItem = "missile01_mark02";
@@ -27,15 +28,15 @@ namespace Plugins::LootTables
 		uint triggerItemId = 0;
 	};
 
-	// Loadable json configuration
+	/** @brief The settings of the plugin. */
 	struct Config final : Reflectable
 	{
-		// What json file to use / write to
 		std::string File() override { return "config/loot_tables.json"; }
 		std::string container = "lootcrate_ast_loot_metal";
 		std::vector<LootTable> tables = {LootTable()};
 	};
 
+	/** @brief What the plugin keeps while it runs. */
 	struct Global final
 	{
 		Config config;

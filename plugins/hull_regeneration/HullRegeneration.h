@@ -4,7 +4,7 @@
 
 namespace Plugins::HullRegeneration
 {
-	//! How much of the hull is repaired each second, in percent, by the class of the ship
+	/** @brief How much of the hull is repaired each second, in percent, by the class of the ship. */
 	struct RepairSpeed final : Reflectable
 	{
 		float lightFighters = 1.0f;
@@ -14,7 +14,7 @@ namespace Plugins::HullRegeneration
 		float otherShips = 0.1f;
 	};
 
-	//! Configurable fields for this plugin
+	/** @brief The settings of the plugin. */
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/hull_regeneration.json"; }
@@ -23,7 +23,7 @@ namespace Plugins::HullRegeneration
 		std::map<std::string, float> stations = {{"wplatform", 0.5f}};
 	};
 
-	//! Global data for this plugin
+	/** @brief What the plugin keeps while it runs. */
 	struct Global final
 	{
 		Config config;

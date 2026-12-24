@@ -1,19 +1,14 @@
-﻿/**
- * @date April, 2024
- * @defgroup StartupSolars Startup Solars
- */
-
-// This is free software; you can redistribute it and/or modify it as
-// you wish without restriction. If you do then I would appreciate
-// being notified and/or mentioned somewhere.
-
-// Includes
-#include "StartupSolars.hpp"
+﻿#include "StartupSolars.hpp"
 
 namespace Plugins::StartupSolars
 {
 	const auto global = std::make_unique<Global>();
 
+	/**
+	 * @brief Picks one of the formations by their weights.
+	 * @param family The formations.
+	 * @return The formation.
+	 */
 	static const Formation& ChooseFormation(const Family& family)
 	{
 		std::vector<int> weights;
@@ -21,20 +16,17 @@ namespace Plugins::StartupSolars
 		return family.formations[Hk::Math::RandomIndex(weights)];
 	}
 
-	// Put things that are performed on plugin load here!
+	/** @brief Reads the settings, and finds the plugins that create NPCs and solars. */
 	void LoadSettings()
 	{
-		// Load JSON config
 		global->config = Serializer::JsonToObject<Config>();
 
-		// Set the npcCommunicator and solarCommunicator interfaces and check if they are availlable
 		global->npcCommunicator =
 		    static_cast<Plugins::NPCControl::NpcCommunicator*>(PluginCommunicator::ImportPluginCommunicator(Plugins::NPCControl::NpcCommunicator::pluginName));
 
 		global->solarCommunicator = static_cast<Plugins::SolarControl::SolarCommunicator*>(
 		    PluginCommunicator::ImportPluginCommunicator(Plugins::SolarControl::SolarCommunicator::pluginName));
 
-		// Prevent the plugin from progressing further and disable all functions if either interface is not found.
 		if (!global->npcCommunicator)
 		{
 			Console::ConErr(std::format("npc_control.dll not found. The plugin is required for this module to function."));
@@ -56,7 +48,11 @@ namespace Plugins::StartupSolars
 		Console::ConDebug(std::format("Loaded {} families of formations", global->config.families.size()));
 	}
 
-	// We have to spawn here since the Startup/LoadSettings hooks are too early
+	/**
+	 * @brief Creates the solars and their NPCs. The server is only ready for that when the first player logs in.
+	 * @param loginInfo The account and the password of the player.
+	 * @param client The player.
+	 */
 	void Login([[maybe_unused]] struct SLoginInfo const& loginInfo, [[maybe_unused]] const uint& client)
 	{
 		if (!global->pluginActive || !global->firstRun)
@@ -109,6 +105,10 @@ REFL_AUTO(type(Config),
 
 DefaultDllMainSettings(LoadSettings);
 
+/**
+ * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @param pi What FLHook gets to know about the plugin.
+ */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Startup Solars");

@@ -3,12 +3,12 @@
 
 namespace Plugins::EventMissions
 {
-	//! Configurable fields for this plugin
+	/** @brief The settings of the plugin. */
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/event_missions.json"; }
 
-		//! A base needs to be sold a certain amount of a commodity.
+		/** @brief A base has to get some amount of a good. */
 		struct CargoMission : Reflectable
 		{
 			std::string base = "li01_01_base";
@@ -20,7 +20,7 @@ namespace Plugins::EventMissions
 			uint itemId = 0;
 		};
 
-		//! A certain number of ships of a faction needs to be destroyed. Without a sector, the ships of the whole system count.
+		/** @brief Some ships of a faction have to be destroyed. Without a sector, the ships of the whole system count. */
 		struct NpcMission : Reflectable
 		{
 			std::string system = "li01";
@@ -36,7 +36,7 @@ namespace Plugins::EventMissions
 		std::map<std::string, NpcMission> npcMissions = {{"Example", {}}};
 	};
 
-	//! How much of each mission has been done. It has its own file, so that the settings can be edited while the server is running.
+	/** @brief How much of each mission has been done. It has its own file, so that the settings can be edited while the server is running. */
 	struct Progress final : Reflectable
 	{
 		std::string File() override
@@ -50,10 +50,9 @@ namespace Plugins::EventMissions
 		std::map<std::string, int> npcMissions;
 	};
 
+	/** @brief What the plugin keeps while it runs. */
 	struct Global final
 	{
-		// A return code to indicate to FLHook if we want the hook processing to
-		// continue.
 		ReturnCode returnCode = ReturnCode::Default;
 
 		Config config;

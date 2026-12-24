@@ -4,7 +4,7 @@
 
 namespace Plugins::Crafting
 {
-	//! What is needed to make something
+	/** @brief What is needed to make something. */
 	struct Recipe final : Reflectable
 	{
 		Recipe() = default;
@@ -14,7 +14,7 @@ namespace Plugins::Crafting
 		int amount = 1;
 	};
 
-	//! Configurable fields for this plugin
+	/** @brief The settings of the plugin. */
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/crafting.json"; }
@@ -24,7 +24,7 @@ namespace Plugins::Crafting
 		};
 	};
 
-	//! A recipe with the IDs of the items instead of their nicknames
+	/** @brief A recipe with the IDs of the items instead of their nicknames. */
 	struct Product final
 	{
 		uint item = 0;
@@ -32,7 +32,7 @@ namespace Plugins::Crafting
 		std::vector<std::pair<uint, int>> parts;
 	};
 
-	//! Global data for this plugin
+	/** @brief What the plugin keeps while it runs. */
 	struct Global final
 	{
 		std::vector<Product> products; // their order gives them the numbers that /craft shows
