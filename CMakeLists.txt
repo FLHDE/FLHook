@@ -210,6 +210,7 @@ set(plugins
 	event_missions
 	hull_regeneration
 	ip_ban
+	jump_drive
 	kill_tracker
 	login_sound
 	loot_tables
