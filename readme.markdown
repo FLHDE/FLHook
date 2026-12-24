@@ -80,6 +80,7 @@ To work in Visual Studio, run the first command and then open the solution that 
 - `source\Helpers`: the functions of the namespace `Hk`, which plugins use as well.
 - `source\Data`: what FLHook reads from the files of the game.
 - `source\Diagnostics`: logs, crash dumps and measuring.
+- `tests`: see [Running the Tests](#running-the-tests).
 
 ### Checking the Code
 
@@ -96,6 +97,23 @@ To check that each header for plugins works on its own, which it has to, use thi
 ```
 cmake --build build --config Release --target FLHook_verify_interface_header_sets
 ```
+
+### Running the Tests
+
+The tests start the real server of the game inside a program, together with FLHook and all plugins. Then they do what players and admins do, and check the answers. You don't need the game for this, and nobody else can connect to that server. These commands build and run them:
+
+```
+cmake --build --preset tests
+ctest --preset tests
+```
+
+To run only some of them, start the program yourself, for example `build\tests\ReleaseWithDebug\EXE\tests.exe -tc=Rename*`.
+
+- `tests\*.cpp`: the tests. `Rename.cpp` is a good example, and `Test.hpp` lists what a test can do. New files are found by themselves.
+- `tests\world`: a tiny world with three systems. If a test needs something that is not in there, add it.
+- `tests\game`: the DLLs of the game that the server consists of.
+
+`AllCommands.cpp` runs every command of FLHook and of all plugins, including new ones, and finds those that fail or don't answer.
 
 ### Adding a Plugin
 

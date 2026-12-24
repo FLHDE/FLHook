@@ -1,0 +1,11 @@
+[Player]
+name = %%NAME%%
+rank = 0
+money = %%MONEY%%
+costume = %%BASE_COSTUME%%
+com_costume = %%COMM_COSTUME%%
+system = %%HOME_SYSTEM%%
+base = %%HOME_BASE%%
+house = 0, li_n_grp
+house = -0.3, fc_x_grp
+%%PACKAGE%%

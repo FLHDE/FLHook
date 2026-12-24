@@ -1,0 +1,140 @@
+#define DOCTEST_CONFIG_IMPLEMENT
+#include "Test.hpp"
+#include "GameCode.hpp"
+
+#include "Admin/AdminConsole.hpp"
+#include "Hooks/Install.hpp"
+#include <FLHook/Hooks/PatchList.hpp>
+
+#include <iostream>
+
+static PatchList fakes;
+static std::vector<std::string> console;
+static std::string consoleOfTest;
+
+std::vector<std::string> TakeConsole()
+{
+	return std::exchange(console, {});
+}
+
+//! The console of FLHook is a list here
+static void Write([[maybe_unused]] AdminConsole::Color color, const std::string& text)
+{
+	console.push_back(text);
+	consoleOfTest += text + "\n";
+}
+
+//! Shows what FLHook has written to its console if a test fails
+struct ConsoleOfFailedTests final : doctest::IReporter
+{
+	explicit ConsoleOfFailedTests(const doctest::ContextOptions&) {}
+
+	void test_case_start(const doctest::TestCaseData&) override { consoleOfTest.clear(); }
+	void test_case_end(const doctest::CurrentTestCaseStats& result) override
+	{
+		if (result.failure_flags)
+			std::cout << "The console of FLHook:\n" << consoleOfTest << "\n";
+	}
+
+	void report_query(const doctest::QueryData&) override {}
+	void test_run_start() override {}
+	void test_run_end(const doctest::TestRunStats&) override {}
+	void test_case_reenter(const doctest::TestCaseData&) override {}
+	void test_case_exception(const doctest::TestCaseException&) override {}
+	void subcase_start(const doctest::SubcaseSignature&) override {}
+	void subcase_end() override {}
+	void log_assert(const doctest::AssertData&) override {}
+	void log_message(const doctest::MessageData&) override {}
+	void test_case_skipped(const doctest::TestCaseData&) override {}
+};
+DOCTEST_REGISTER_LISTENER("console", 1, ConsoleOfFailedTests);
+
+static mstime waited = 0;
+
+static mstime GetTime()
+{
+	using namespace std::chrono;
+	return duration_cast<milliseconds>(system_clock::now().time_since_epoch()).count() + waited;
+}
+
+void Wait(uint seconds)
+{
+	for (uint i = 0; i < seconds; i++)
+	{
+		waited += 1000;
+		IServerImplHook::Update();
+	}
+}
+
+//! What FLHook reads from FLServer.exe: the load of the server, the number of players and the window, which does not exist here
+static void FakeFLServer()
+{
+	static std::array<char, 0x210> statistics {};
+	static std::array<char*, 17> server {};
+	server[0x40 / sizeof(char*)] = statistics.data();
+	fakes.WriteValue(FLSERVER_ADDR(0x277EC), server.data());
+
+	static std::array<char*, 17> window {};
+	fakes.WriteValue(FLSERVER_ADDR(0x26C78), window.data());
+}
+
+static void WriteSettings()
+{
+	std::filesystem::remove_all("config");
+	std::ofstream("FLHook.json") << R"({"plugins": {"loadAllPlugins": false}})";
+}
+
+static void Check(bool isOk, const char* what)
+{
+	if (isOk)
+		return;
+	std::cerr << what << " failed\n";
+	std::exit(1);
+}
+
+//! Does what FLServer.exe does when it starts. FLHook starts like it always does, because the server calls it.
+static void StartServer()
+{
+	std::filesystem::remove_all("save");
+	WriteSettings();
+	fakes.Jump(&AdminConsole::Open, +[] {});
+	fakes.Jump(&AdminConsole::Write, Write);
+	fakes.Jump(&Hk::Time::GetUnixMiliseconds, GetTime);
+	fakes.Jump(&Hk::Time::GetUnixSeconds, +[] { return static_cast<uint>(GetTime() / 1000); });
+	FakeNetwork::Install();
+
+	hProcFL = LoadLibraryExA("FLServer.exe", nullptr, DONT_RESOLVE_DLL_REFERENCES);
+	Check(hProcFL, "Loading FLServer.exe");
+	FakeFLServer();
+	InstallHooksWhenLoaded();
+
+	(void)CoInitialize(nullptr); // the game uses the XML parser of Windows for the chat
+
+	Check(DALib::Startup(nullptr, "DACOMsrv.ini"), "DALib::Startup");
+	DALib::OpenData("..\\DATA");
+	SetIsMPServer(true);
+	LoadLibraryA("dpnet.dll");
+
+	static SStartupInfo info {};
+	strcpy_s(info.szNetworkLibrary, "remoteclient.dll");
+	strcpy_s(info.szSettingsFile, "freelancer.ini");
+	info.iMaxPlayers = 10;
+	info.bAllowNewAccounts = true;
+	Check(IServerImplHook::Startup(info), "Starting the server");
+	IServerImplHook::Update();
+}
+
+int main(int argc, char** argv)
+{
+	std::filesystem::current_path(std::filesystem::path(argv[0]).parent_path());
+	StartServer();
+	const int result = doctest::Context(argc, argv).run();
+
+	RemoveHooks();
+	if (!IsGameCodeUnchanged())
+	{
+		std::cout << "FLHook has not undone all of its changes to the code of the game\n";
+		return 1;
+	}
+	return result;
+}

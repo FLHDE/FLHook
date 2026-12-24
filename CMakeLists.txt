@@ -257,3 +257,46 @@ foreach(plugin IN LISTS plugins)
 		PDB_OUTPUT_DIRECTORY "${dist}/plugins")
 	copy_to_server(${plugin} plugins)
 endforeach()
+
+# Tests. This is FLHook as a program, which uses the real DLLs of the game in tests/game. See "Running the Tests" in the readme.
+
+find_package(doctest CONFIG REQUIRED)
+set(tests_folder "${PROJECT_BINARY_DIR}/tests/$<CONFIG>") # like the folder of the game, with EXE and DATA
+enable_testing()
+
+file(GLOB tests CONFIGURE_DEPENDS tests/*.cpp tests/*.hpp)
+add_executable(tests EXCLUDE_FROM_ALL ${tests} $<TARGET_OBJECTS:FLHook>)
+target_include_directories(tests PRIVATE source)
+target_compile_definitions(tests PRIVATE FLHOOK)
+target_compile_options(tests PRIVATE /EHa)
+target_link_directories(tests PUBLIC lib)
+target_link_libraries(tests PUBLIC FLCoreCommon FLCoreDACom FLCoreDALib FLCoreFLServerEXE FLCoreRemoteClient FLCoreServer spdlog::spdlog SQLiteCpp
+	PRIVATE $<COMPILE_ONLY:FLHook> doctest::doctest ws2_32 user32 gdi32 delayimp)
+# The DLLs of the game and FLServer.exe can only be loaded at their own addresses, so this program has to be somewhere else.
+target_link_options(tests PRIVATE /DELAYLOAD:flserver.exe /BASE:0x20000000 /FIXED /DYNAMICBASE:NO /NXCOMPAT:NO)
+set_target_properties(tests PROPERTIES FOLDER Tests ENABLE_EXPORTS ON RUNTIME_OUTPUT_DIRECTORY "${tests_folder}/EXE")
+add_test(NAME tests COMMAND tests)
+
+# The plugins are linked again, because they have to use the functions of the program instead of those in FLHook.dll.
+foreach(plugin IN LISTS plugins)
+	add_library(tested_${plugin} MODULE EXCLUDE_FROM_ALL $<TARGET_OBJECTS:${plugin}>)
+	target_link_libraries(tested_${plugin} PRIVATE tests)
+	if(NOT CMAKE_DISABLE_PRECOMPILE_HEADERS)
+		target_link_libraries(tested_${plugin} PRIVATE "${PROJECT_BINARY_DIR}/_plugin_template.dir/$<CONFIG>/cmake_pch.obj")
+	endif()
+	set_target_properties(tested_${plugin} PROPERTIES FOLDER Tests OUTPUT_NAME ${plugin} LINKER_LANGUAGE CXX
+		LIBRARY_OUTPUT_DIRECTORY "${tests_folder}/EXE/plugins")
+	list(APPEND tested_plugins tested_${plugin})
+endforeach()
+
+# The names of things in the small world of the tests
+add_library(test_names MODULE EXCLUDE_FROM_ALL tests/world/names.rc)
+set_target_properties(test_names PROPERTIES FOLDER Tests OUTPUT_NAME resources LINKER_LANGUAGE CXX LINK_FLAGS /NOENTRY
+	LIBRARY_OUTPUT_DIRECTORY "${tests_folder}/EXE")
+
+add_custom_target(all_tests
+	COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different tests/game "${tests_folder}/EXE"
+	COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different tests/world "${tests_folder}"
+	WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+	DEPENDS tests test_names ${tested_plugins})
+set_target_properties(all_tests PROPERTIES FOLDER Tests)

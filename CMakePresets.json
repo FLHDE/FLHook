@@ -23,6 +23,23 @@
             "configurePreset": "default",
             "configuration": "ReleaseWithDebug",
             "nativeToolOptions": [ "/m" ]
+        },
+        {
+            "name": "tests",
+            "displayName": "Tests",
+            "configurePreset": "default",
+            "configuration": "ReleaseWithDebug",
+            "targets": [ "all_tests" ],
+            "nativeToolOptions": [ "/m" ]
+        }
+    ],
+    "testPresets": [
+        {
+            "name": "tests",
+            "displayName": "Tests",
+            "configurePreset": "default",
+            "configuration": "ReleaseWithDebug",
+            "output": { "outputOnFailure": true }
         }
     ]
 }

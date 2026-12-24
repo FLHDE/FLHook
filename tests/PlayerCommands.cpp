@@ -1,0 +1,76 @@
+#include "Test.hpp"
+
+TEST_CASE("Players can read what others write")
+{
+	const Player anna(L"Anna");
+	const Player bob(L"Bob");
+
+	CHECK(anna.Say(L"Hello") == Lines {L"Anna: Hello"});
+	CHECK(bob.Read() == Lines {L"Anna: Hello"});
+}
+
+TEST_CASE("Help only lists commands that a player can type")
+{
+	const LoadedPlugin plugin("chat");
+	const Player anna(L"Anna");
+
+	const Lines help = anna.Say(L"/help");
+	CHECK(help.size() > 5);
+	for (const auto& line : help)
+		CHECK(line.find(L"/<") == std::wstring::npos);
+}
+
+TEST_CASE("Players can ignore others")
+{
+	const Player anna(L"Anna");
+	const Player bob(L"Bob");
+
+	CHECK(anna.Say(L"/ignore Bob") == Lines {L"OK"});
+	CHECK(anna.Say(L"/ignorelist") == Lines {L"Id | Charactername | Flags", L"1 | Bob | ", L"OK"});
+	bob.Say(L"Hello");
+	CHECK(anna.Read().empty());
+
+	CHECK(anna.Say(L"/delignore 1") == Lines {L"OK"});
+	bob.Say(L"Hello");
+	CHECK(anna.Read() == Lines {L"Bob: Hello"});
+}
+
+TEST_CASE("Players can give credits to others")
+{
+	const Player anna(L"Anna");
+	const Player bob(L"Bob");
+	RunAsAdmin(L"setcash Anna 2000000");
+
+	CHECK(anna.Say(L"/givecash Bob 1.5m") == Lines {L"You have given 1,500,000 credits to Bob."});
+	CHECK(bob.Read() == Lines {L"Anna has given you 1,500,000 credits."});
+	CHECK(Hk::Player::GetCash(anna.client).value() == 500000);
+	CHECK(Hk::Player::GetCash(bob.client).value() == 1501000);
+
+	anna.Say(L"/givecash Bob 500001");
+	CHECK(Hk::Player::GetCash(anna.client).value() == 500000);
+}
+
+TEST_CASE("Chat: players can save messages")
+{
+	const LoadedPlugin plugin("chat", R"({"allowSavedMessages": true})");
+	const Player anna(L"Anna");
+
+	CHECK(anna.Say(L"/setmsg 5 Hello there").front() == L"Saved. Type /5 to send it.");
+	CHECK(anna.Say(L"/showmsgs") == Lines {L"/5 Hello there"});
+	CHECK(anna.Say(L"/5") == Lines {L"Anna: Hello there"});
+}
+
+TEST_CASE("Chat: private messages arrive, and can be answered")
+{
+	const LoadedPlugin plugin("chat");
+	const Player anna(L"Anna");
+	const Player bob(L"Bob");
+	const Player cleo(L"Cleo");
+	(void)anna.Read();
+
+	anna.Say(L"/pm Bob Hello");
+	CHECK(bob.Read() == Lines {L"Anna: Hello"});
+	bob.Say(L"/r Hi");
+	CHECK(anna.Read() == Lines {L"Bob: Hi"});
+	CHECK(cleo.Read().empty());
+}
