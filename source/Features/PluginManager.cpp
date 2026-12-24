@@ -263,23 +263,53 @@ void PluginManager::load(const std::wstring& fileName, CCmds* adminInterface, bo
 	adminInterface->Print(std::format("Plugin {} loaded ({})", plugin->shortName, wstos(plugin->dllName)));
 }
 
+//! Returns the name of a file without the folder and ".dll".
+static std::wstring ToPluginName(const std::filesystem::path& file)
+{
+	return ToLower(file.extension() == L".dll" ? file.stem().wstring() : file.filename().wstring());
+}
+
+static bool IsInSettings(const std::wstring& fileName)
+{
+	return std::ranges::any_of(FLHookConfig::c()->plugins.plugins, [&](const auto& plugin) { return ToPluginName(plugin) == ToPluginName(fileName); });
+}
+
+bool PluginManager::isLoadedOnStart(const std::wstring& fileName)
+{
+	// When all plugins are loaded on startup, the configured ones are those to leave out.
+	return IsInSettings(fileName) != FLHookConfig::c()->plugins.loadAllPlugins;
+}
+
+void PluginManager::setLoadedOnStart(const std::wstring& fileName, bool isLoaded)
+{
+	if (isLoadedOnStart(fileName) == isLoaded)
+		return;
+
+	auto& plugins = FLHookConfig::i()->plugins.plugins;
+	if (IsInSettings(fileName))
+		std::erase_if(plugins, [&](const auto& plugin) { return ToPluginName(plugin) == ToPluginName(fileName); });
+	else
+		plugins.push_back(wstos(ToPluginName(fileName)));
+	SaveSettings();
+}
+
+std::shared_ptr<const PluginData> PluginManager::find(const std::wstring& fileName) const
+{
+	const auto plugin = std::ranges::find_if(plugins_, [&](const auto& data) { return ToPluginName(data->dllName) == ToPluginName(fileName); });
+	return plugin == plugins_.end() ? nullptr : *plugin;
+}
+
 void PluginManager::loadAll(bool startup, CCmds* adminInterface)
 {
 	WIN32_FIND_DATAW findData;
 	HANDLE findPluginsHandle = FindFirstFileW(L"./plugins/*.dll", &findData);
-
-	const auto toName = [](const std::filesystem::path& file) {
-		return ToLower(file.stem().wstring());
-	};
 
 	do
 	{
 		if (findPluginsHandle == INVALID_HANDLE_VALUE)
 			break;
 
-		// When all plugins are loaded on startup, the configured ones are those to leave out.
-		if (startup &&
-		    std::ranges::any_of(FLHookConfig::c()->plugins.plugins, [&](const auto& plugin) { return toName(plugin) == toName(findData.cFileName); }))
+		if (startup && !isLoadedOnStart(findData.cFileName))
 			continue;
 
 		load(findData.cFileName, adminInterface, startup);

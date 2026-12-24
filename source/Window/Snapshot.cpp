@@ -70,6 +70,31 @@ namespace Window
 		return catalog;
 	}
 
+	static std::vector<PluginView> GetPlugins()
+	{
+		std::vector<PluginView> plugins;
+		WIN32_FIND_DATAW file;
+		HANDLE search = FindFirstFileW(L"./plugins/*.dll", &file);
+		if (search == INVALID_HANDLE_VALUE)
+			return plugins;
+
+		do
+		{
+			PluginView view {std::filesystem::path(file.cFileName).stem().wstring()};
+			view.isLoadedOnStart = PluginManager::isLoadedOnStart(view.file);
+			if (const auto plugin = PluginManager::i()->find(view.file))
+			{
+				view.name = plugin->name;
+				view.shortName = plugin->shortName;
+				view.isLoaded = true;
+				view.mayUnload = plugin->mayUnload;
+			}
+			plugins.push_back(view);
+		} while (FindNextFileW(search, &file));
+		FindClose(search);
+		return plugins;
+	}
+
 	std::shared_ptr<const Snapshot> TakeSnapshot()
 	{
 		// It is only taken again if plugins were loaded or unloaded since the last time
@@ -91,6 +116,7 @@ namespace Window
 		snapshot->uptimeInSeconds = Hk::Time::GetUptimeInSeconds();
 		snapshot->secondsUntilShutdown = ShutdownTimer::GetSecondsLeft();
 		snapshot->catalog = catalog;
+		snapshot->plugins = GetPlugins();
 		for (const auto& player : Hk::Admin::GetPlayers())
 		{
 			snapshot->players.push_back(

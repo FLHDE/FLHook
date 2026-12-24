@@ -1,0 +1,97 @@
+#include "Admin/AdminConsole.hpp"
+#include "Window/Pages.hpp"
+
+namespace Window
+{
+	class PluginsPage final : public Page
+	{
+		List list_;
+		HWND switch_ = nullptr;
+		HWND reload_ = nullptr;
+		HWND note_ = nullptr;
+
+		const PluginView* GetSelected() const
+		{
+			const auto* row = list_.GetSelected();
+			const auto& plugins = GetSnapshot().plugins;
+			const auto plugin = row ? std::ranges::find(plugins, row->key, &PluginView::file) : plugins.end();
+			return plugin == plugins.end() ? nullptr : &*plugin;
+		}
+
+		//! If it can't be loaded or unloaded now, the switch is about the next start.
+		static bool IsOn(const PluginView& plugin) { return plugin.isLoaded && !plugin.mayUnload ? plugin.isLoadedOnStart : plugin.isLoaded; }
+
+		void Switch() const
+		{
+			if (const auto* plugin = GetSelected())
+				AdminConsole::Execute((IsOn(*plugin) ? L"disableplugin " : L"enableplugin ") + plugin->file);
+		}
+
+		void Reload() const
+		{
+			if (const auto* plugin = GetSelected())
+				AdminConsole::Execute(L"reloadplugin " + stows(plugin->shortName));
+		}
+
+		void ShowButtons() const
+		{
+			const auto* plugin = GetSelected();
+			SetText(switch_, plugin && IsOn(*plugin) ? L"Switch off" : L"Switch on");
+			EnableWindow(switch_, plugin != nullptr);
+			EnableWindow(reload_, plugin && plugin->isLoaded && plugin->mayUnload);
+
+			if (!plugin)
+				SetText(note_, L"Choose a plugin. What you switch on or off stays like that when the server starts again.");
+			else if (plugin->isLoaded && !plugin->mayUnload)
+				SetText(note_, L"This plugin can only be switched on and off when the server starts.");
+			else
+				SetText(note_, L"Reload makes it read its settings again. It forgets what it has not saved, for example bets that are still open.");
+		}
+
+		void OnCreate() override
+		{
+			list_.Create(*this, {{L"Plugin", 280}, {L"File", 220}, {L"Now", 80}, {L"When the server starts", 160}});
+			list_.OnSelect([this] { ShowButtons(); });
+			list_.OnDoubleClick([this] { Switch(); });
+			switch_ = AddButton(L"Switch on", [this] { Switch(); });
+			reload_ = AddButton(L"Reload", [this] { Reload(); });
+			note_ = AddLabel(L"");
+			ShowButtons();
+		}
+
+		void OnSize(int width, int height) override
+		{
+			const int gap = Scale(GAP);
+			const int row = Scale(ROW);
+			const int button = Scale(110);
+			const int buttons = height - row;
+			MoveWindow(list_.Handle(), 0, 0, width, buttons - gap, TRUE);
+			MoveWindow(switch_, 0, buttons, button, row, TRUE);
+			MoveWindow(reload_, button + gap, buttons, button, row, TRUE);
+			MoveWindow(note_, 2 * (button + gap), buttons + Scale(4), width - 2 * (button + gap), row, TRUE);
+		}
+
+	  public:
+		const wchar_t* GetTitle() const override { return L"Plugins"; }
+
+		void Refresh() override
+		{
+			std::vector<Row> rows;
+			for (const auto& plugin : GetSnapshot().plugins)
+			{
+				rows.push_back({plugin.file,
+				    {plugin.isLoaded ? stows(plugin.name) : plugin.file,
+				        plugin.file,
+				        plugin.isLoaded ? L"On" : L"Off",
+				        plugin.isLoadedOnStart ? L"On" : L"Off"}});
+			}
+			list_.SetRows(std::move(rows));
+			ShowButtons();
+		}
+	};
+
+	std::unique_ptr<Page> CreatePluginsPage()
+	{
+		return std::make_unique<PluginsPage>();
+	}
+} // namespace Window

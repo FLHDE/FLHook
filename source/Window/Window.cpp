@@ -149,6 +149,7 @@ namespace Window
 
 			pages_.push_back(CreatePlayersPage());
 			pages_.push_back(CreateChatPage());
+			pages_.push_back(CreatePluginsPage());
 			pages_.push_back(CreateServerPage());
 			for (size_t i = 0; i < pages_.size(); i++)
 			{

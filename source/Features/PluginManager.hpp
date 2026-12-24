@@ -55,6 +55,12 @@ class PluginManager : public Singleton<PluginManager>
 	void load(const std::wstring& fileName, CCmds*, bool);
 	cpp::result<std::wstring, Error> unload(const std::string& shortName);
 
+	//! Whether the settings say that the plugin is loaded when the server starts. The name is that of the file, with or without ".dll".
+	static bool isLoadedOnStart(const std::wstring& fileName);
+	static void setLoadedOnStart(const std::wstring& fileName, bool isLoaded);
+	//! Returns nothing if the plugin is not loaded.
+	std::shared_ptr<const PluginData> find(const std::wstring& fileName) const;
+
 	//! Is another one each time a plugin was loaded or unloaded.
 	uint GetVersion() const { return version_; }
 

@@ -14,6 +14,16 @@ namespace Window
 		uint ping = 0;
 	};
 
+	struct PluginView
+	{
+		std::wstring file; // without ".dll"
+		std::string name;  // only known if it is loaded
+		std::string shortName;
+		bool isLoaded = false;
+		bool isLoadedOnStart = false;
+		bool mayUnload = true;
+	};
+
 	struct ArgumentView
 	{
 		std::wstring name;
@@ -51,6 +61,7 @@ namespace Window
 		uint uptimeInSeconds = 0;
 		std::optional<uint> secondsUntilShutdown;
 		std::vector<PlayerView> players;
+		std::vector<PluginView> plugins; // all in the folder, also those that are not loaded
 		std::shared_ptr<const Catalog> catalog;
 
 		//! Returns nothing if there is no such command.

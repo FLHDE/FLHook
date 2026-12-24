@@ -61,3 +61,8 @@ REFL_AUTO(type(FLHookConfig::Bans), field(banAccountOnMatch), field(banWildcards
 REFL_AUTO(type(FLHookConfig::Callsign), field(allowedFormations), field(disableRandomisedFormations), field(disableUsingAffiliationForCallsign));
 REFL_AUTO(type(FLHookConfig), field(general), field(plugins), field(socket), field(messages), field(userCommands), field(bans), field(callsign));
 #endif
+
+void SaveSettings()
+{
+	Serializer::SaveToJson(*FLHookConfig::i());
+}

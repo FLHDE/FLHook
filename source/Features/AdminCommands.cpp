@@ -441,6 +441,24 @@ static void UnloadPlugin(CCmds* admin, const Text& shortName)
 		admin->Print("OK");
 }
 
+static void EnablePlugin(CCmds* admin, const Text& fileName)
+{
+	PluginManager::setLoadedOnStart(fileName, true);
+	if (!PluginManager::i()->find(fileName))
+		PluginManager::i()->load(fileName, admin, false);
+	admin->Print("OK");
+}
+
+static void DisablePlugin(CCmds* admin, const Text& fileName)
+{
+	PluginManager::setLoadedOnStart(fileName, false);
+	if (const auto plugin = PluginManager::i()->find(fileName); plugin && !plugin->mayUnload)
+		admin->Print("This plugin stays loaded until the server starts again.");
+	else if (plugin && HasFailed(admin, PluginManager::i()->unload(plugin->shortName)))
+		return;
+	admin->Print("OK");
+}
+
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Superadmin
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -634,6 +652,8 @@ const std::vector<Command> coreAdminCommands = {
     AdminCommand(RIGHT_PLUGINS, L"loadplugin", L"<plugin filename>", LoadPlugin, L"Loads a plugin."),
     AdminCommand(RIGHT_PLUGINS, L"reloadplugin", L"<plugin shortname>", ReloadPlugin, L"Unloads a plugin and loads it again, for example to use new settings."),
     AdminCommand(RIGHT_PLUGINS, L"unloadplugin", L"<plugin shortname>", UnloadPlugin, L"Unloads a plugin until the server starts again."),
+    AdminCommand(RIGHT_PLUGINS, L"enableplugin", L"<plugin filename>", EnablePlugin, L"Loads a plugin, now and each time the server starts."),
+    AdminCommand(RIGHT_PLUGINS, L"disableplugin", L"<plugin filename>", DisablePlugin, L"Unloads a plugin, and no longer loads it when the server starts."),
     AdminCommand(RIGHT_SUPERADMIN, L"getadmin", L"<charname>", GetAdmin, L"Shows the rights of an admin."),
     WithConfirmation(AdminCommand(RIGHT_SUPERADMIN, L"setadmin", L"<charname> <rights>", SetAdmin, L"Makes a player an admin with these rights, separated by commas, for example superadmin or cash,kickban.")),
     WithConfirmation(AdminCommand(RIGHT_SUPERADMIN, L"deladmin", L"<charname>", DelAdmin, L"Takes all rights from an admin.")),
