@@ -7,7 +7,7 @@ Counts how many players each character has killed, gives them titles for it, and
 Players type `/kills` to see their kills of other players, their title and their level, or `/kills Bob` for somebody else who is online.
 
 - **Titles** are for all kills of a character. With titles for 1, 10 and 100 kills, a player with 50 kills has the one for 10.
-- **Kill streak messages** are for kills without dying in between. A player who dies or leaves the server starts again at 0.
+- **Kill streak messages** are for kills without dying in between. A player who dies, leaves the server or selects a character starts again at 0.
 - **Milestone messages** are for all kills of a character, for example the 100th.
 
 The messages are shown to everyone in the system. Destroying the own ship doesn't count.

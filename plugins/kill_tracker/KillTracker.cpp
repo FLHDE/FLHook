@@ -231,12 +231,13 @@ namespace Plugins::KillTracker
 	}
 
 	/**
-	 * @brief Forgets the damage from before, when a player selects a character.
+	 * @brief Forgets the damage and the kills from before, when a player selects a character.
 	 * @param cid The character file.
 	 * @param client The player.
 	 */
 	void CharacterSelect([[maybe_unused]] CHARACTER_ID const& cid, ClientId& client)
 	{
+		global->killStreaks.erase(client);
 		if (global->config.showDamage)
 		{
 			clearDamageTaken(client);
