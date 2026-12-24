@@ -502,22 +502,36 @@ static void Chase(CCmds* admin, const CharacterName& player)
 /** Pull a player to you. Only works in system as you'd need a client hook to move their system **/
 static void Pull(CCmds* admin, const CharacterName& player)
 {
-	if (HasFailed(admin, Hk::Admin::GetPlayerInfo(admin->GetAdminName(), false)))
+	const auto adminInfo = Hk::Admin::GetPlayerInfo(admin->GetAdminName(), false);
+	if (HasFailed(admin, adminInfo))
 		return;
+
+	if (adminInfo.value().ship == 0)
+	{
+		admin->Print("ERR You must be in space.");
+		return;
+	}
 
 	const auto target = Hk::Admin::GetPlayerInfo(player, false);
 	if (target.has_error() || target.value().ship == 0)
 	{
-		admin->Print("ERR Player not found or not in space");
+		admin->Print("ERR Player not found or not in space.");
+		return;
+	}
+
+	if (target.value().iSystem != adminInfo.value().iSystem)
+	{
+		admin->Print("ERR Player must be in the same system as you.");
 		return;
 	}
 
 	Vector pos {};
 	Matrix ornt {};
-	pub::SpaceObj::GetLocation(target.value().ship, pos, ornt);
+	pub::SpaceObj::GetLocation(adminInfo.value().ship, pos, ornt);
 	pos.y += 400;
 
-	admin->Print(std::format("Jump to system={} x={:.2f} y={:.2f} z={:.2f}", wstos(target.value().wscSystem), pos.x, pos.y, pos.z));
+	Hk::Player::RelocateClient(target.value().client, pos, ornt);
+	admin->Print("OK");
 }
 
 /** Move to location */
