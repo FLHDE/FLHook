@@ -69,7 +69,6 @@ namespace Plugins::DailyTasks
 		// The accounts that have already used /tasks reset today
 		std::set<CAccount*> tasksReset;
 		uint day = 0;
-		std::map<uint, float> goodList;
 	};
 	extern const std::unique_ptr<Global> global;
 
@@ -116,9 +115,6 @@ namespace Plugins::DailyTasks
 	void RenewOldTasks(CAccount* account);
 
 	// Progress.cpp
-
-	/** @brief Finds what the items cost that players can get as a reward. */
-	void GetGoodBaseValues();
 
 	/**
 	 * @brief Called when a ship was destroyed. Counts it for the tasks of the killer.

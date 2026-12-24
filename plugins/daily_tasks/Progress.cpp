@@ -2,22 +2,6 @@
 
 namespace Plugins::DailyTasks
 {
-	void GetGoodBaseValues()
-	{
-		for (auto& good : *GoodList_get()->get_list())
-		{
-			if ((good->iType == 0 || good->iType == 1) && good->fPrice != 0 && global->itemRewards.contains(good->iArchId))
-			{
-				global->goodList.insert({good->iArchId, good->fPrice});
-				auto ids = good->iIdSName;
-
-				auto var = Hk::Message::GetWStringFromIdS(ids);
-				AddLog(LogType::Normal, LogLevel::Debug, std::format("Load prices in for {}", wstos(var)));
-			}
-		}
-		AddLog(LogType::Normal, LogLevel::Debug, std::format("Loaded {} goods into the reward pool", global->goodList.size()));
-	}
-
 	/**
 	 * @brief Gives a player the reward for a task. What does not fit into the cargo hold is paid in credits.
 	 * @param client The player.
@@ -39,7 +23,8 @@ namespace Plugins::DailyTasks
 
 		if (itemQuantity > static_cast<int>(holdSize))
 		{
-			surplusCreditReward = (itemQuantity - static_cast<int>(holdSize)) * static_cast<int>(global->goodList[itemReward]);
+			if (const auto* good = GoodList_get()->find_by_archetype(itemReward))
+				surplusCreditReward = (itemQuantity - static_cast<int>(holdSize)) * static_cast<int>(good->fPrice);
 			itemQuantity = static_cast<int>(holdSize);
 		}
 
