@@ -1,3 +1,4 @@
+#pragma code_page(65001)
 // The numbers are those in the ini files, for example strid_name and ids_name
 STRINGTABLE
 BEGIN
@@ -10,7 +11,7 @@ BEGIN
 	7 "Willard Research Station"
 	101 "New York"
 	102 "California"
-	103 "Colorado"
+	103 "Köln"
 	201 "Gold"
 	202 "H-Fuel"
 	203 "Food"

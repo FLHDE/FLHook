@@ -39,69 +39,6 @@ namespace Plugins::ServerStatus
 				    std::format("Server Status: unable to create the directory {} ({}). Stats will not be exported.", folder.string(), ec.message()));
 			}
 		}
-
-		Hk::Message::LoadStringDLLs();
-
-		// Load in shiparch.ini to generate Ids based off the nickname and generate
-		// ship names via ids_name
-		std::string shiparchfile = "..\\data\\ships\\shiparch.ini";
-
-		INI_Reader ini;
-		if (ini.open(shiparchfile.c_str(), false))
-		{
-			while (ini.read_header())
-			{
-				if (ini.is_header("Ship"))
-				{
-					int idsname = 0;
-					while (ini.read_value())
-					{
-						if (ini.is_value("nickname"))
-						{
-							uint shiphash = CreateID(ini.get_value_string(0));
-							global->Ships[shiphash] = Hk::Message::GetWStringFromIdS(idsname);
-						}
-						if (ini.is_value("ids_name"))
-						{
-							idsname = ini.get_value_int(0);
-						}
-					}
-				}
-			}
-			ini.close();
-		}
-	}
-
-	/** @ingroup ServerStatus
-	 * @brief Encodes the string as UTF-8 and removes double quotes which are invalid json
-	 */
-	std::string Encode(const std::wstring_view& data)
-	{
-		if (data.empty())
-		{
-			return "";
-		}
-
-		const auto size = WideCharToMultiByte(CP_UTF8, 0, &data.at(0), (int)data.size(), nullptr, 0, nullptr, nullptr);
-		if (size <= 0)
-		{
-			throw std::runtime_error(std::format("WideCharToMultiByte() failed: {}", std::to_string(size)));
-		}
-
-		std::string convertedString(size, 0);
-		WideCharToMultiByte(CP_UTF8, 0, &data.at(0), (int)data.size(), &convertedString.at(0), size, nullptr, nullptr);
-
-		std::string sanitizedString;
-		sanitizedString.reserve(convertedString.size());
-
-		for (char pos : convertedString)
-		{
-			if (pos == '\"')
-				sanitizedString.append("&quot;");
-			else
-				sanitizedString.append(1, pos);
-		}
-		return sanitizedString;
 	}
 
 	/** @ingroup ServerStatus
@@ -109,53 +46,34 @@ namespace Plugins::ServerStatus
 	 */
 	void ExportJSON()
 	{
-		const auto& statsPath = global->config.file;
-		std::ofstream out(statsPath);
-		if (!out.is_open())
+		nlohmann::json players = nlohmann::json::array();
+		for (const auto& player : Hk::Admin::GetPlayers())
+		{
+			const int group = Players.GetGroupID(player.client);
+			const auto* ship = Archetype::GetShip(Players[player.client].shipArchetype);
+			const auto* system = Universe::get_system(player.iSystem);
+			players.push_back({
+			    {"name", WStringToUtf8(player.character)},
+			    {"rank", std::to_string(Hk::Player::GetRank(player.client).value_or(0))},
+			    {"group", group ? std::to_string(group) : "None"},
+			    {"ship", ship ? WStringToUtf8(Hk::Message::GetWStringFromIdS(ship->iIdsName)) : "Unknown"},
+			    {"system", system ? WStringToUtf8(Hk::Message::GetWStringFromIdS(system->strid_name)) : "Unknown"},
+			});
+		}
+
+		std::ofstream file(global->config.file);
+		if (!file.is_open())
 		{
 			// This runs on every launch and disconnect, so only complain about an unwritable path once.
 			static bool warned = false;
 			if (!warned)
 			{
 				warned = true;
-				Console::ConWarn(std::format("Server Status: unable to open {} for writing. Stats will not be exported.", statsPath));
+				Console::ConWarn(std::format("Server Status: unable to open {} for writing. Stats will not be exported.", global->config.file));
 			}
 			return;
 		}
-
-		nlohmann::json jExport;
-		jExport["serverload"] = CoreGlobals::c()->serverLoadInMs;
-
-		nlohmann::json jPlayers = nlohmann::json::array();
-
-		for (const std::list<PlayerInfo> lstPlayers = Hk::Admin::GetPlayers(); auto& lstPlayer : lstPlayers)
-		{
-			nlohmann::json jPlayer;
-
-			// Add name
-			jPlayer["name"] = Encode(lstPlayer.character);
-
-			// Add rank
-			jPlayer["rank"] = std::to_string(Hk::Player::GetRank(lstPlayer.client).value_or(0));
-
-			// Add group
-			int groupId = Players.GetGroupID(lstPlayer.client);
-			jPlayer["group"] = groupId ? std::to_string(groupId) : "None";
-
-			// Add ship
-			const Archetype::Ship* ship = Archetype::GetShip(Players[lstPlayer.client].shipArchetype);
-			jPlayer["ship"] = ship ? wstos(global->Ships[ship->get_id()]) : "Unknown";
-
-			// Add system
-			const Universe::ISystem* system = Universe::get_system(lstPlayer.iSystem);
-			jPlayer["system"] = system ? wstos(Hk::Message::GetWStringFromIdS(system->strid_name)) : "Unknown";
-
-			jPlayers.push_back(jPlayer);
-		}
-
-		jExport["players"] = jPlayers;
-		out << jExport;
-		out.close();
+		file << nlohmann::json {{"serverload", CoreGlobals::c()->serverLoadInMs}, {"players", players}};
 	}
 
 	/** @ingroup ServerStatus

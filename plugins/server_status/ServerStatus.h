@@ -18,7 +18,5 @@ namespace Plugins::ServerStatus
 		ReturnCode returncode = ReturnCode::Default;
 
 		Config config;
-		//! A map containing a shipId and the user friendly name
-		std::map<ShipId, std::wstring> Ships;
 	};
 } // namespace Plugins::ServerStatus
