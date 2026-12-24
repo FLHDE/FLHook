@@ -171,19 +171,26 @@ namespace Plugins::NPCControl
 		return spaceObj;
 	}
 
-	/** @brief Reads the settings, and opens the log of the NPCs. */
-	void LoadSettings()
+	/** @brief Opens the log of the NPCs. It must not be asynchronous, because the DLL can't be unloaded while a thread of it is running. */
+	static void OpenLog()
 	{
 		try
 		{
-			global->log = spdlog::basic_logger_mt<spdlog::async_factory>("npcs", "logs/npc.log");
+			global->log = spdlog::basic_logger_mt("npcs", "logs/npc.log");
+			global->log->flush_on(spdlog::level::info);
 		}
 		catch (const std::exception& ex)
 		{
 			// An unwritable logs directory must not stop the plugin from loading.
-			global->log = nullptr;
 			Console::ConWarn(std::format("NPC Control: unable to open logs/npc.log for writing ({}).", ex.what()));
 		}
+	}
+
+	/** @brief Reads the settings. */
+	void LoadSettings()
+	{
+		if (!global->log)
+			OpenLog();
 
 		global->config = Serializer::JsonToObject<Config>();
 	}
@@ -191,8 +198,6 @@ namespace Plugins::NPCControl
 	/** @brief Creates the NPCs that are there from the start. LoadSettings is too early for that, so this is called after the server has started. */
 	void AfterStartup()
 	{
-		LoadSettings();
-
 		for (const auto& [name, npc] : global->config.npcs)
 			CheckNpc(name);
 
@@ -407,7 +412,7 @@ namespace Plugins::NPCControl
 
 using namespace Plugins::NPCControl;
 
-DefaultDllMainSettings(AfterStartup);
+DefaultDllMainSettings(LoadSettings);
 
 REFL_AUTO(type(Npc), field(ship, AttrPick(GameList::Ships), AttrHelp("What it flies.")),
     field(loadout, AttrPick(GameList::Loadouts), AttrHelp("What is mounted on the ship. The name shows which ship the loadout is for.")),
@@ -441,6 +446,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->settings<Config>();
 	pi->adminCommands(&adminCommands);
 	pi->returnCode(&global->returnCode);
+	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 	pi->emplaceHook(HookedCall::IServerImpl__Startup, &AfterStartup, HookStep::After);
 	pi->emplaceHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
 

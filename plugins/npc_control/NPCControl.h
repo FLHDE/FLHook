@@ -1,7 +1,6 @@
 #pragma once
 #include <FLHook.hpp>
 #include <spdlog/logger.h>
-#include <spdlog/async.h>
 #include <spdlog/sinks/basic_file_sink.h>
 
 namespace Plugins::NPCControl
@@ -69,10 +68,8 @@ namespace Plugins::NPCControl
 	{
 		Config config;
 		ReturnCode returnCode = ReturnCode::Default;
-		std::vector<const char*> listGraphs;
 		std::vector<uint> spawnedNpcs;
 		std::shared_ptr<spdlog::logger> log = nullptr;
-		uint dockNpc = 0;
 		NpcCommunicator* communicator = nullptr;
 	};
 } // namespace Plugins::NPCControl
