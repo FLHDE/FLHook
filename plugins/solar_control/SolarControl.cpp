@@ -101,6 +101,12 @@ namespace Plugins::SolarControl
 			global->baseRedirects[CreateID(from.c_str())] = CreateID(to.c_str());
 	}
 
+	/** @brief Called when the server has started. Only then there are solars to create, but not if the plugin is loaded later. */
+	void Startup([[maybe_unused]] const SStartupInfo& info)
+	{
+		global->isFirstLogin = true;
+	}
+
 	/**
 	 * @brief Creates the solars that are there from the start. The server and its content.dll are only ready for that when the first player logs in.
 	 * @param loginInfo The account and the password of the player.
@@ -108,13 +114,11 @@ namespace Plugins::SolarControl
 	 */
 	void Login([[maybe_unused]] struct SLoginInfo const& loginInfo, [[maybe_unused]] const uint& client)
 	{
-		if (!global->firstRun)
-			return;
+		HookMissionSolarCreation();
 
 		// Cleared before anything is spawned. If spawning one solar throws, the next login must not spawn the ones before it a second time
-		global->firstRun = false;
-
-		HookMissionSolarCreation();
+		if (!std::exchange(global->isFirstLogin, false))
+			return;
 
 		for (const auto& name : global->config.solars | std::views::keys)
 			CheckSolar(name);
@@ -176,6 +180,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pluginInfo)
 	pluginInfo->adminCommands(&adminCommands);
 
 	using enum HookStep;
+	pluginInfo->emplaceHook(HookedCall::IServerImpl__Startup, &Startup, After);
 	pluginInfo->emplaceHook(HookedCall::IServerImpl__Login, &Login);
 	pluginInfo->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, After);
 	pluginInfo->emplaceHook(HookedCall::IServerImpl__SetTarget, &SetTarget, After);

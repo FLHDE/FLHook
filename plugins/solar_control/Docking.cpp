@@ -60,12 +60,12 @@ namespace Plugins::SolarControl
 		}
 
 		const uint redirectBase = redirect->second;
+		global->pendingRedirects.erase(redirect);
+		global->redirected.insert(client); // before Beam, because the player can arrive in there
 		if (const auto beamResult = Hk::Player::Beam(client, redirectBase); beamResult.has_error())
 		{
 			AddLog(LogType::Normal, LogLevel::Err, std::format("Error when beaming player: {}", wstos(Hk::Err::ErrGetText(beamResult.error()))));
-
-			// The player was not moved, so there will be no arrival to clear the entry
-			global->pendingRedirects.erase(client);
+			global->redirected.erase(client);
 		}
 		else
 		{
@@ -75,22 +75,17 @@ namespace Plugins::SolarControl
 
 	void BaseEnter(const uint& baseId, ClientId& client)
 	{
-		// An entry at this point means the player has just been beamed here by a redirect. Clear it, so that their next launch from this base is a normal one
-		if (global->pendingRedirects.erase(client))
-		{
-			return;
-		}
-
-		// Bases without a redirect get no entry. Looking the base up with operator[] would add it to the map with a target of 0, and the launch would then
-		// try to beam the player to that
-		if (const auto redirect = global->baseRedirects.find(baseId); redirect != global->baseRedirects.end())
-		{
+		// The next launch is a normal one if the base has no redirect, or if a redirect has just brought the player here
+		const auto redirect = global->baseRedirects.find(baseId);
+		if (global->redirected.erase(client) || redirect == global->baseRedirects.end())
+			global->pendingRedirects.erase(client);
+		else
 			global->pendingRedirects[client] = redirect->second;
-		}
 	}
 
 	void ClearClientInfo(ClientId& client)
 	{
 		global->pendingRedirects.erase(client);
+		global->redirected.erase(client);
 	}
 } // namespace Plugins::SolarControl

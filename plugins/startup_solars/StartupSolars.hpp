@@ -47,7 +47,6 @@ namespace Plugins::StartupSolars
 		ReturnCode returnCode = ReturnCode::Default;
 		Plugins::NPCControl::NpcCommunicator* npcCommunicator = nullptr;
 		Plugins::SolarControl::SolarCommunicator* solarCommunicator = nullptr;
-		bool pluginActive = true;
-		bool firstRun = true;
+		bool isFirstLogin = false; // since the server has started
 	};
 } // namespace Plugins::StartupSolars

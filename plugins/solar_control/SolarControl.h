@@ -90,12 +90,14 @@ namespace Plugins::SolarControl
 	{
 		std::vector<uint> pendingDockingRequests;
 		std::map<uint, pub::SpaceObj::SolarInfo> spawnedSolars;
-		bool firstRun = true;
+		uint createdSolars = 0;
+		bool isFirstLogin = false; // since the server has started
 		ReturnCode returnCode = ReturnCode::Default;
 		Config config;
 		std::map<uint, uint> baseRedirects;
 		SolarCommunicator* communicator = nullptr;
-		std::map<uint, uint> pendingRedirects;
+		std::map<uint, uint> pendingRedirects; // where players get to when they undock
+		std::set<uint> redirected;             // players who were just moved, and arrive at the other base next
 	};
 	extern const std::unique_ptr<Global> global;
 
@@ -103,7 +105,7 @@ namespace Plugins::SolarControl
 
 	/**
 	 * @brief Fixes a mistake of the game, which does not tell the players about the loadout of solars in missions. content.dll is not loaded yet when
-	 * LoadSettings is called.
+	 * LoadSettings is called. Only the first call does something.
 	 */
 	void HookMissionSolarCreation();
 

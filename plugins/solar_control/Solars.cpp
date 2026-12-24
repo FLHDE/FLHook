@@ -47,7 +47,9 @@ namespace Plugins::SolarControl
 	void HookMissionSolarCreation()
 	{
 		static PatchList patches;
-		patches.ReplacePointer(CONTENT_ADDR(0x1134D4), CreateSolar);
+		static bool isDone = false;
+		if (!std::exchange(isDone, true))
+			patches.ReplacePointer(CONTENT_ADDR(0x1134D4), CreateSolar);
 	}
 
 	bool CheckSolar(const std::wstring& name)
@@ -123,8 +125,9 @@ namespace Plugins::SolarControl
 		si.Costume.head = CreateID("benchmark_male_head");
 		si.Costume.body = CreateID("benchmark_male_body");
 		si.iVoiceId = CreateID("atc_leg_m01");
-		std::string npcId = wstos(name) + std::to_string(global->spawnedSolars.size());
-		strncpy_s(si.cNickName, sizeof(si.cNickName), npcId.c_str(), name.size() + global->spawnedSolars.size());
+		// No other solar may ever have had this name, because destroyed ones still exist
+		const auto number = std::to_string(++global->createdSolars);
+		strcpy_s(si.cNickName, (wstos(name).substr(0, sizeof(si.cNickName) - 1 - number.size()) + number).c_str());
 
 		si.vPos = varyPosition ? Hk::Math::RandomPlaceNear(position) : position;
 

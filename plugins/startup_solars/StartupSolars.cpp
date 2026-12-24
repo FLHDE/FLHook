@@ -16,36 +16,24 @@ namespace Plugins::StartupSolars
 		return family.formations[Hk::Math::RandomIndex(weights)];
 	}
 
-	/** @brief Reads the settings, and finds the plugins that create NPCs and solars. */
+	/** @brief Reads the settings. */
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
+	}
 
+	/** @brief Finds the plugins that create NPCs and solars. This is called when the server has started, because all plugins are loaded then. */
+	void Startup([[maybe_unused]] const SStartupInfo& info)
+	{
 		global->npcCommunicator =
 		    static_cast<Plugins::NPCControl::NpcCommunicator*>(PluginCommunicator::ImportPluginCommunicator(Plugins::NPCControl::NpcCommunicator::pluginName));
 
 		global->solarCommunicator = static_cast<Plugins::SolarControl::SolarCommunicator*>(
 		    PluginCommunicator::ImportPluginCommunicator(Plugins::SolarControl::SolarCommunicator::pluginName));
 
-		if (!global->npcCommunicator)
-		{
-			Console::ConErr(std::format("npc_control.dll not found. The plugin is required for this module to function."));
-			global->pluginActive = false;
-		}
-
-		if (!global->solarCommunicator)
-		{
-			Console::ConErr(std::format("solar_control.dll not found. The plugin is required for this module to function."));
-			global->pluginActive = false;
-		}
-
-		if (!global->pluginActive)
-		{
-			Console::ConErr(std::format("Critical components of Startup Solars were not found or were configured incorrectly. The plugin has been disabled."));
-			return;
-		}
-
-		Console::ConDebug(std::format("Loaded {} families of formations", global->config.families.size()));
+		global->isFirstLogin = global->npcCommunicator && global->solarCommunicator;
+		if (!global->isFirstLogin)
+			Console::ConErr("Startup Solars can't create anything, because it needs the plugins Solar Control and NPC Control.");
 	}
 
 	/**
@@ -55,10 +43,8 @@ namespace Plugins::StartupSolars
 	 */
 	void Login([[maybe_unused]] struct SLoginInfo const& loginInfo, [[maybe_unused]] const uint& client)
 	{
-		if (!global->pluginActive || !global->firstRun)
-		{
+		if (!std::exchange(global->isFirstLogin, false))
 			return;
-		}
 
 		for (const auto& family : global->config.families)
 		{
@@ -82,8 +68,6 @@ namespace Plugins::StartupSolars
 				}
 			}
 		}
-
-		global->firstRun = false;
 	}
 
 } // namespace Plugins::StartupSolars
@@ -117,6 +101,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	                "and NPC Control.");
 	pi->settings<Config>();
 	pi->returnCode(&global->returnCode);
+	pi->emplaceHook(HookedCall::IServerImpl__Startup, &Startup, HookStep::After);
 	pi->emplaceHook(HookedCall::IServerImpl__Login, &Login);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 }
