@@ -44,7 +44,7 @@ New in the other plugins:
 ### Changed
 - All settings have been sorted, have clearer names, and are explained in the window and in the guide. Values that aren't allowed go back to the default, with a message in the console.
 - Choices, colors and formats are words in the settings files, for example `"AtLeast"`, `"#FFA500"` and `"Bold"`, instead of numbers.
-- `.reloadplugin` lets a plugin read its settings without unloading it, so open bounties, marks and bets are kept.
+- `.reloadplugin` lets a plugin read its settings without unloading it, so for example open bounties are kept.
 - A mistake in a settings file no longer resets everything in it. The file is kept, and the console says what is wrong.
 - Answers are in plain sentences instead of `ERR` and `OK`. Only programs on the admin socket still get those.
 - `/help` lists every command that is switched on, page by page. `/help <command>` explains it.

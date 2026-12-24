@@ -7,7 +7,7 @@ FLHook itself has only what nearly every server needs. Everything else is in plu
 - **In the window:** The tab [Plugins](../window.md#plugins) has a list of all of them.
 - **With commands:** `.enableplugin bank` loads `bank.dll` now and at each start, and `.disableplugin bank` does the opposite. `.listplugins` shows what is loaded.
 
-Bounty Hunt, Dynamic Missions and Mark can only be loaded when the server starts.
+Bounty Hunt and Mark can only be loaded when the server starts.
 
 If you add or replace a DLL while the server is running, type `.loadplugins` to load the new ones. A DLL can only be replaced while its plugin is switched off.
 
