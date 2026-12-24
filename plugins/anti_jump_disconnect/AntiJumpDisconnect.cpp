@@ -21,16 +21,12 @@ namespace Plugins::AntiJumpDisconnect
 	 */
 	void KillBan(ClientId& client)
 	{
-		if (global->mapInfo[client].bInWrapGate)
-		{
-			if (const auto ban = Hk::Player::Kill(client); ban.has_error())
-			{
-				PrintUserCmdText(client, Hk::Err::ErrGetText(ban.error()));
-				return;
-			}
+		// The ban kicks the player, which calls this again
+		if (!std::exchange(global->mapInfo[client].bInWrapGate, false))
+			return;
 
-			TempBanManager::i()->AddTempBan(client, TempBanDurationMinutes);
-		}
+		Hk::Player::Kill(client);
+		TempBanManager::i()->AddTempBan(client, TempBanDurationMinutes);
 	}
 
 	/**
