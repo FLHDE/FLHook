@@ -35,6 +35,9 @@ namespace Hk::Player
 	DLL cpp::result<void, Error> AddCash(const std::variant<uint, std::wstring>& player, uint uAmount);
 	DLL cpp::result<void, Error> RemoveCash(const std::variant<uint, std::wstring>& player, uint uAmount);
 	DLL cpp::result<void, Error> AdjustCash(const std::variant<uint, std::wstring>& player, int iAmount);
+	//! Moves credits from one player to another, who have to be online, and saves both. If this fails, nobody has lost any. Check before this whether the first
+	//! one has enough of them.
+	DLL cpp::result<void, Error> GiveCash(ClientId from, ClientId to, uint amount);
 	DLL cpp::result<void, Error> Kick(const std::variant<uint, std::wstring>& player);
 	DLL cpp::result<void, Error> KickReason(const std::variant<uint, std::wstring>& player, const std::wstring& wscReason);
 	DLL cpp::result<void, Error> Ban(const std::variant<uint, std::wstring>& player, bool bBan);

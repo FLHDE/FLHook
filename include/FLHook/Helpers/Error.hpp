@@ -21,6 +21,7 @@ enum class Error
 	NoTargetSelected,
 	TargetIsNotPlayer,
 	TooManyCredits,
+	PlayerIsTrading,
 	CouldNotDecodeCharFile,
 	CouldNotEncodeCharFile,
 	NoAdmin,

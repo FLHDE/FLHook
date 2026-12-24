@@ -111,15 +111,16 @@ namespace Plugins::Tax
 					PrintUserCmdText(it.initiatorId, L"The player does not have enough credits to pay the tax.");
 					return;
 				}
-				Hk::Player::RemoveCash(client, it.cash);
+
+				if (const auto payment = Hk::Player::GiveCash(client, it.initiatorId, it.cash); payment.has_error())
+				{
+					PrintUserCmdText(client, std::format(L"{} You still have your credits.", Hk::Err::ErrGetText(payment.error())));
+					return;
+				}
+
 				PrintUserCmdText(client, L"You paid the tax.");
-				Hk::Player::AddCash(it.initiatorId, it.cash);
-				const auto characterName = Hk::Client::GetCharacterNameByID(client);
-				PrintUserCmdText(it.initiatorId, std::format(L"{} paid the tax!", characterName.value()));
-				const uint initiatorId = it.initiatorId;
+				PrintUserCmdText(it.initiatorId, std::format(L"{} paid the tax!", Hk::Client::GetCharacterNameByID(client).value()));
 				RemoveTax(it);
-				Hk::Player::SaveChar(client);
-				Hk::Player::SaveChar(initiatorId);
 				return;
 			}
 

@@ -130,47 +130,15 @@ static void UserCmdGiveCash(ClientId client, const OnlinePlayer& target, Credits
 		return;
 	}
 
-	if (ClientInfo[client].iTradePartner || ClientInfo[target.client].iTradePartner)
+	if (const auto gift = Hk::Player::GiveCash(client, target.client, cash); gift.has_error())
 	{
-		PrintUserCmdText(client, L"You can't give credits while one of you is trading.");
-		return;
-	}
-
-	// When the server saves a docked player, it runs the same checks. If they fail, it kicks the player without saving, so a sender
-	// who isn't checked before would get the cash back that the target has already received.
-	for (const uint player : {static_cast<uint>(client), target.client})
-	{
-		if (Hk::Player::AntiCheat(player).has_error())
-		{
-			PrintUserCmdText(client, L"This did not work, so you still have your credits.");
-			AddCheaterLog(player, std::format("Failed the check before a transfer of {} credits", cash.value));
-			return;
-		}
-	}
-
-	const auto removal = Hk::Player::RemoveCash(client, cash);
-
-	if (removal.has_error())
-	{
-		PrintUserCmdText(client, Hk::Err::ErrGetText(removal.error()));
-		return;
-	}
-
-	const auto addition = Hk::Player::AddCash(target.client, cash);
-
-	if (addition.has_error())
-	{
-		Hk::Player::AddCash(client, cash);
-		PrintUserCmdText(client, std::format(L"{} You still have your credits.", Hk::Err::ErrGetText(addition.error())));
+		PrintUserCmdText(client, std::format(L"{} You still have your credits.", Hk::Err::ErrGetText(gift.error())));
 		return;
 	}
 
 	const auto amount = ToMoneyStr(cash.value);
 	PrintUserCmdText(client, std::format(L"You have given {} credits to {}.", amount, target.name));
 	PrintUserCmdText(target.client, std::format(L"{} has given you {} credits.", Hk::Client::GetCharacterNameByID(client).value(), amount));
-
-	Hk::Player::SaveChar(client);
-	Hk::Player::SaveChar(target.client);
 }
 
 std::vector<Command> PlayerCommands::Players()

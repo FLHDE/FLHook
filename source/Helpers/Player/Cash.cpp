@@ -82,4 +82,29 @@ namespace Hk::Player
 	{
 		return AdjustCash(player, -static_cast<int>(uAmount));
 	}
+
+	cpp::result<void, Error> GiveCash(ClientId from, ClientId to, uint amount)
+	{
+		if (ClientInfo[from].iTradePartner || ClientInfo[to].iTradePartner)
+			return cpp::fail(Error::PlayerIsTrading);
+
+		// When the server saves a docked player, it runs the same checks. If they fail, it kicks the player without saving, so a sender
+		// who isn't checked before would get the cash back that the target has already received.
+		for (const ClientId client : {from, to})
+		{
+			if (const auto check = AntiCheat(client); check.has_error())
+			{
+				AddCheaterLog(client, std::format("Failed the check before a transfer of {} credits", amount));
+				return check;
+			}
+		}
+
+		if (const auto addition = AddCash(to, amount); addition.has_error())
+			return addition;
+
+		RemoveCash(from, amount);
+		SaveChar(from);
+		SaveChar(to);
+		return {};
+	}
 } // namespace Hk::Player

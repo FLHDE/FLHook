@@ -29,6 +29,8 @@ namespace Hk::Err
 				return L"The target is not a player.";
 			case Error::TooManyCredits:
 				return L"That is more than a character can have.";
+			case Error::PlayerIsTrading:
+				return L"This is not possible while one of you is trading.";
 			case Error::CouldNotDecodeCharFile:
 				return L"The file of the character could not be read.";
 			case Error::CouldNotEncodeCharFile:
