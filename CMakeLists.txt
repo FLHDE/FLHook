@@ -64,7 +64,7 @@ endfunction()
 # FLHook.dll
 
 file(GLOB_RECURSE public_headers CONFIGURE_DEPENDS include/FLHook.hpp include/FLHook/*.hpp)
-file(GLOB_RECURSE other_headers CONFIGURE_DEPENDS include/FLCore/*.h source/*.h source/*.hpp)
+file(GLOB_RECURSE other_headers CONFIGURE_DEPENDS external/FLCore/*.h source/*.h source/*.hpp)
 add_library(FLHook SHARED
 	${other_headers}
 	source/Admin/AdminConsole.cpp
@@ -182,11 +182,11 @@ target_sources(FLHook PUBLIC FILE_SET HEADERS BASE_DIRS include FILES ${public_h
 set_target_properties(FLHook PROPERTIES VERIFY_INTERFACE_HEADER_SETS ON)
 
 # SYSTEM turns off warnings about headers that are not ours, which includes those of the game.
-target_include_directories(FLHook SYSTEM PUBLIC external include/FLCore "${REFL_CPP_INCLUDE_DIRS}")
+target_include_directories(FLHook SYSTEM PUBLIC external external/FLCore "${REFL_CPP_INCLUDE_DIRS}")
 target_include_directories(FLHook PUBLIC include PRIVATE source)
 target_compile_definitions(FLHook PUBLIC SERVER NOMINMAX _CRT_SECURE_NO_WARNINGS _WINSOCK_DEPRECATED_NO_WARNINGS PRIVATE FLHOOK)
 target_precompile_headers(FLHook PRIVATE source/Global.hpp)
-target_link_directories(FLHook PUBLIC lib)
+target_link_directories(FLHook PUBLIC external/FLCore)
 target_link_libraries(FLHook
 	PUBLIC
 		FLCoreCommon FLCoreDACom FLCoreDALib FLCoreFLServerEXE FLCoreRemoteClient FLCoreServer
@@ -285,7 +285,7 @@ add_executable(tests EXCLUDE_FROM_ALL ${tests} $<TARGET_OBJECTS:FLHook>)
 target_include_directories(tests PRIVATE source)
 target_compile_definitions(tests PRIVATE FLHOOK DOCS_FOLDER="${PROJECT_SOURCE_DIR}/docs")
 target_compile_options(tests PRIVATE /EHa)
-target_link_directories(tests PUBLIC lib)
+target_link_directories(tests PUBLIC external/FLCore)
 target_link_libraries(tests PUBLIC FLCoreCommon FLCoreDACom FLCoreDALib FLCoreFLServerEXE FLCoreRemoteClient FLCoreServer spdlog::spdlog SQLiteCpp
 	PRIVATE $<COMPILE_ONLY:FLHook> doctest::doctest ws2_32 user32 gdi32 delayimp)
 # The DLLs of the game and FLServer.exe can only be loaded at their own addresses, so this program has to be somewhere else.

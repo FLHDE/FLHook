@@ -24,8 +24,9 @@ To work in Visual Studio, run the first command and then open the solution that 
 ## Where Things Are
 
 - `include\FLHook`: what FLHook offers to plugins, in the same folders as in `source`. A plugin only needs to include `FLHook.hpp`, which includes everything.
-- `include\FLCore` and `lib`: what the game offers. The headers describe the functions in the files of the game, such as `server.dll`, and the `.lib` files tell the linker in which of them each one is. They are only for compiling, so a server doesn't need them.
-- `external`: code from other projects that is not in vcpkg.
+- `external`: code of others that is not in vcpkg.
+- `external\FLCore`: what the game offers. The headers describe the functions in the files of the game, such as `server.dll`, and the `.lib` files tell the linker in which of them each one is. They are only for compiling, so a server doesn't need them.
+- `cmake`: what `CMakeLists.txt` needs, for example the settings for compiling the libraries of vcpkg.
 - `plugins`: one folder for each plugin.
 - `source`: FLHook itself. Headers in here are only for FLHook. If one has the same name as a header for plugins, it has what plugins do not need.
 - `source\Hooks`: the functions that the game calls instead of its own ones. `Install.cpp` lists everything that FLHook changes in the game.

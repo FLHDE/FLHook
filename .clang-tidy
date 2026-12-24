@@ -32,7 +32,7 @@ Checks: >
   readability-redundant-*,
   readability-simplify-*
 
-# Everything of this project except the declarations of the game in include/FLCore
+# Everything of this project, but not the code of others in external
 HeaderFilterRegex: '[/\\](source|plugins|include[/\\]FLHook).*'
 
 CheckOptions:
