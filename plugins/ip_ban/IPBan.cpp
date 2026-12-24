@@ -154,7 +154,7 @@ namespace Plugins::IPBan
 	/** @ingroup IPBan
 	 * @brief Hook on ClearClientInfo. Resets the checked variable for the client Id.
 	 */
-	void ClearClientInfo(ClientId client)
+	void ClearClientInfo(ClientId& client)
 	{
 		global->IPChecked[client] = false;
 	}
@@ -222,5 +222,5 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 	pi->emplaceHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter);
 	pi->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
-	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo);
+	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
 }

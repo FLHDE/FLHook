@@ -69,12 +69,21 @@ constexpr HookedCall hooksWithoutAfter[] = {
     HookedCall::IServerImpl__Shutdown,
 };
 
+// These are the other way round. FLHook only tells plugins that it has done this.
+constexpr HookedCall hooksWithoutBefore[] = {
+    HookedCall::IEngine__CShip__Init,
+    HookedCall::FLHook__LoadSettings,
+    HookedCall::FLHook__LoadCharacterSettings,
+    HookedCall::FLHook__ClearClientInfo,
+    HookedCall::FLHook__MoveCharacter,
+};
+
 static bool HasStep(HookedCall call, HookStep step)
 {
 	if (step == HookStep::After)
 		return std::ranges::find(hooksWithoutAfter, call) == std::end(hooksWithoutAfter);
 
-	return call != HookedCall::IEngine__CShip__Init; // There is nothing to see before the ship is created
+	return std::ranges::find(hooksWithoutBefore, call) == std::end(hooksWithoutBefore);
 }
 
 PluginManager::PluginManager()

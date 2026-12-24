@@ -37,6 +37,8 @@ LoadedPlugin::LoadedPlugin(const std::string& name, const std::string& settings)
 
 	Admin admin(false);
 	PluginManager::i()->load(stows(name), &admin, true);
+	const bool isStillLoaded = admin.lines == Lines {std::format(L"{}.dll is already loaded.", stows(name))}; // some can't be unloaded
+	CHECK((isStillLoaded || admin.lines == Lines {std::format(L"Plugin {} loaded ({}.dll)", stows(name), stows(name))}));
 	CallPluginsAfter(HookedCall::FLHook__LoadSettings);
 }
 

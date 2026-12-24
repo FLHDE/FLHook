@@ -14,6 +14,7 @@ static ClientId Login(const std::wstring& account)
 	wcscpy_s(login.wszAccount, account.c_str());
 	login.bCreateAccount = true;
 	GetServer().Login(login, client);
+	GetServer().CharacterInfoReq(client, false); // the game asks for the list of characters
 	return client;
 }
 

@@ -79,7 +79,7 @@ namespace Plugins::ServerStatus
 	/** @ingroup ServerStatus
 	 * @brief Hook for updating stats
 	 */
-	void DisConnect_AFTER([[maybe_unused]] uint client, [[maybe_unused]] enum EFLConnection state)
+	void DisConnect_AFTER([[maybe_unused]] ClientId& client, [[maybe_unused]] const enum EFLConnection& state)
 	{
 		ExportJSON();
 	}

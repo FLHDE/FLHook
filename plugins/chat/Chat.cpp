@@ -63,7 +63,7 @@ namespace Plugins::Chat
 		global->info.erase(client);
 	}
 
-	void DisConnect(ClientId& client, const enum EFLConnection)
+	void DisConnect(ClientId& client, const enum EFLConnection&)
 	{
 		ClearClientInfo(client);
 	}
@@ -118,7 +118,7 @@ namespace Plugins::Chat
 	/** @ingroup Chat
 	 * @brief Hook on SubmitChat. Suppresses swearing. Records the last user to PM.
 	 */
-	void SubmitChat(const ClientId& client, const unsigned long& msgSize, const void** rdlReader, const uint& cIdTo, const int)
+	void SubmitChat(const ClientId& client, const unsigned long& msgSize, const void** rdlReader, const uint& cIdTo, const int&)
 	{
 		// Ignore group join/leave commands
 		if (cIdTo == 0x10004)

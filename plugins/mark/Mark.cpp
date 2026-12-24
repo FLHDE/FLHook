@@ -247,5 +247,5 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->emplaceHook(HookedCall::IServerImpl__JumpInComplete, &JumpInComplete);
 	pi->emplaceHook(HookedCall::IServerImpl__LaunchComplete, &LaunchComplete);
 	pi->emplaceHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
-	pi->emplaceHook(HookedCall::FLHook__LoadCharacterSettings, &LoadUserCharSettings);
+	pi->emplaceHook(HookedCall::FLHook__LoadCharacterSettings, &LoadUserCharSettings, HookStep::After);
 }

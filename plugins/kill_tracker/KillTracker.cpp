@@ -198,7 +198,7 @@ namespace Plugins::KillTracker
 	/** @ingroup KillTracker
 	 * @brief Disconnect hook. Clears all the info we are tracking
 	 */
-	void Disconnect(ClientId& client, [[maybe_unused]] EFLConnection conn)
+	void Disconnect(ClientId& client, [[maybe_unused]] const EFLConnection& conn)
 	{
 		if (global->config.showDamage)
 		{
@@ -211,7 +211,7 @@ namespace Plugins::KillTracker
 	/** @ingroup KillTracker
 	 * @brief PlayerLaunch hook. Clears damage tracking
 	 */
-	void PlayerLaunch([[maybe_unused]] ShipId shipId, ClientId& client)
+	void PlayerLaunch([[maybe_unused]] ShipId& shipId, ClientId& client)
 	{
 		if (global->config.showDamage)
 		{

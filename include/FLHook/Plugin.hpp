@@ -15,7 +15,6 @@
 #include <functional>
 #include <list>
 #include <map>
-#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -70,16 +69,6 @@ class PluginHook
 	PluginHook(HookedCall targetFunction, Func* hookFunction, HookStep step = HookStep::Before, int priority = 0)
 	    : targetFunction_(targetFunction), hookFunction_(reinterpret_cast<FunctionType*>(hookFunction)), step_(step), priority_(priority)
 	{
-		switch (step)
-		{
-			case HookStep::Before:
-				if (targetFunction == HookedCall::FLHook__LoadSettings)
-					throw std::invalid_argument("Load settings can only be called HookStep::After.");
-				break;
-			case HookStep::After:
-				break;
-			default:;
-		}
 	}
 
 	friend class PluginManager;
