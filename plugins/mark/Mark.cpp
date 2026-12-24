@@ -178,6 +178,7 @@ namespace Plugins::Mark
 		marks.objects.clear();
 		marks.objectsElsewhere.clear();
 		Hk::Client::PlaySoundEffect(client, RemoveSound);
+		PrintUserCmdText(client, L"Nothing is marked now.");
 	}
 
 	void UserCmdGroupMark(ClientId client)

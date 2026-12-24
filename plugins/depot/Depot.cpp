@@ -147,6 +147,9 @@ namespace Plugins::Depot
 			index++;
 			PrintUserCmdText(client, std::format(L"{}) {} x{}", index, Hk::Message::GetWStringFromIdS(equip->iIdsName), info.iCount));
 		}
+
+		if (index == 0)
+			PrintUserCmdText(client, L"You have nothing that you could store.");
 	}
 
 	enum class StoredWhere

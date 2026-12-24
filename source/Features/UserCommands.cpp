@@ -329,6 +329,7 @@ static void Invite_Player(ClientId client, const std::wstring& characterName)
 	CHAT_ID cIdTo {};
 	cIdTo.iId = 0x00010001;
 	Server.SubmitChat(cId, iRet, szBuf, cIdTo, -1);
+	PrintUserCmdText(client, std::format(L"You have invited {} to your group.", characterName));
 }
 
 static void UserCmd_Invite(ClientId client, const std::optional<OnlinePlayer>& player)
@@ -544,6 +545,10 @@ static void UserCmdGiveCash(ClientId client, const OnlinePlayer& target, Credits
 		PrintUserCmdText(client, Hk::Err::ErrGetText(addition.error()));
 		return;
 	}
+
+	const auto amount = ToMoneyStr(cash.value);
+	PrintUserCmdText(client, std::format(L"You have given {} credits to {}.", amount, target.name));
+	PrintUserCmdText(target.client, std::format(L"{} has given you {} credits.", Hk::Client::GetCharacterNameByID(client).value(), amount));
 
 	Hk::Player::SaveChar(client);
 	Hk::Player::SaveChar(target.client);

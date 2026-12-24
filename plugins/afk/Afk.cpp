@@ -55,22 +55,24 @@ namespace Plugins::Afk
 	 */
 	void UserCmdBack(ClientId client)
 	{
-		if (const auto it = std::ranges::find(global->awayClients, client); it != global->awayClients.end())
+		const auto it = std::ranges::find(global->awayClients, client);
+		if (it == global->awayClients.end())
 		{
-			const auto systemId = Hk::Player::GetSystem(client);
-
-			if (systemId.has_error())
-			{
-				PrintUserCmdText(client, Hk::Err::ErrGetText(systemId.error()));
-				return;
-			}
-
-			global->awayClients.erase(it);
-			const std::wstring playerName = ToWChar(Players.GetActiveCharacterName(client));
-			const auto message = Hk::Message::FormatMsg(MessageColor::Red, MessageFormat::Normal, playerName + L" has returned");
-			Hk::Message::FMsgS(systemId.value(), message);
+			PrintUserCmdText(client, L"You are not marked as AFK.");
 			return;
 		}
+
+		const auto systemId = Hk::Player::GetSystem(client);
+		if (systemId.has_error())
+		{
+			PrintUserCmdText(client, Hk::Err::ErrGetText(systemId.error()));
+			return;
+		}
+
+		global->awayClients.erase(it);
+		const std::wstring playerName = ToWChar(Players.GetActiveCharacterName(client));
+		const auto message = Hk::Message::FormatMsg(MessageColor::Red, MessageFormat::Normal, playerName + L" has returned");
+		Hk::Message::FMsgS(systemId.value(), message);
 	}
 
 	// Clean up when a client disconnects

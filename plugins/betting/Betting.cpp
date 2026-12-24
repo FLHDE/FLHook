@@ -51,13 +51,15 @@ namespace Plugins::Betting
 
 	/** @ingroup Betting
 	 * @brief If the player who died is in an FreeForAll, mark them as a loser. Also handles payouts to winner.
+	 * @return Whether the player was in one.
 	 */
-	void processFFA(ClientId client)
+	bool processFFA(ClientId client)
 	{
 		const auto isPlaying = [](const auto& contestant) {
 			return contestant.second.accepted && !contestant.second.loser;
 		};
 
+		bool wasPlaying = false;
 		for (auto entry = global->freeForAlls.begin(); entry != global->freeForAlls.end(); ++entry)
 		{
 			auto& [system, freeForAll] = *entry;
@@ -76,9 +78,11 @@ namespace Plugins::Betting
 				const auto winner = std::ranges::find_if(contestants, isPlaying);
 				EndFreeForAll(system, freeForAll, winner != contestants.end() ? winner->first : 0);
 				global->freeForAlls.erase(entry);
-				return;
+				return true;
 			}
+			wasPlaying = true;
 		}
+		return wasPlaying;
 	}
 
 	/** @ingroup Betting
@@ -217,8 +221,9 @@ namespace Plugins::Betting
 
 	/** @ingroup Betting
 	 * @brief Removes any duels with this client and handles payouts.
+	 * @return Whether there was one.
 	 */
-	void ProcessDuel(ClientId client)
+	bool ProcessDuel(ClientId client)
 	{
 		auto duel = global->duels.begin();
 		while (duel != global->duels.end())
@@ -256,9 +261,10 @@ namespace Plugins::Betting
 				PrintUserCmdText(duel->client, L"Duel cancelled.");
 				PrintUserCmdText(duel->client2, L"Duel cancelled.");
 			}
-			duel = global->duels.erase(duel);
-			return;
+			global->duels.erase(duel);
+			return true;
 		}
+		return false;
 	}
 
 	/** @ingroup Betting
@@ -393,8 +399,10 @@ namespace Plugins::Betting
 	 */
 	void UserCmd_Cancel(ClientId client)
 	{
-		processFFA(client);
-		ProcessDuel(client);
+		const bool wasPlaying = processFFA(client);
+		const bool hadDuel = ProcessDuel(client);
+		if (!wasPlaying && !hadDuel)
+			PrintUserCmdText(client, L"You are not in a duel or free-for-all.");
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
