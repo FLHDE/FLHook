@@ -1,9 +1,6 @@
 #include "Test.hpp"
 
-static uint GetCash(const Player& player)
-{
-	return Hk::Player::GetCash(player.client).value();
-}
+#include "Hooks/Engine/Engine.hpp"
 
 TEST_CASE("Betting: both players pay for a duel, and the winner gets it all")
 {
@@ -86,4 +83,25 @@ TEST_CASE("Betting: whoever starts a free-for-all that nobody joins gets the cre
 	CHECK(bob.Read() == Lines {L"The FFA is cancelled, because nobody has joined."});
 	CHECK(GetCash(anna) == 1000);
 	CHECK(bob.Say(L"/ffa accept") == Lines {L"There isn't an FFA in this system. Use /ffa to create one."});
+}
+
+TEST_CASE("Betting: a player only gives up a duel when a base lets them dock")
+{
+	const LoadedPlugin plugin("betting");
+	const Player anna(L"Anna");
+	const Player bob(L"Bob");
+	anna.Launch();
+	bob.Launch();
+	anna.Target(bob);
+	anna.Say(L"/duel 600");
+	bob.Say(L"/duel accept");
+	const uint base = CreateID("li01_02");
+
+	IEngineHook::DockCall(GetShip(anna), base, -1, DOCK_DENIED);
+	IEngineHook::DockCall(GetShip(anna), base, -1, DOCK_IN_USE);
+	CHECK(GetCash(bob) == 400);
+
+	IEngineHook::DockCall(GetShip(anna), base, 0, PROCEED_DOCK);
+	CHECK(GetCash(bob) == 1600);
+	CHECK(GetCash(anna) == 400);
 }

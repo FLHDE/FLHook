@@ -1,10 +1,5 @@
 #include "Test.hpp"
 
-static uint GetCash(const Player& player)
-{
-	return Hk::Player::GetCash(player.client).value();
-}
-
 TEST_CASE("Ship Customization: players can change the lights")
 {
 	const LoadedPlugin plugin("ship_customization", R"({"lights": {"cost": 100}})");

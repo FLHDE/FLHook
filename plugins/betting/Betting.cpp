@@ -458,17 +458,16 @@ namespace Plugins::Betting
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	/** @ingroup Betting
-	 * @brief Hook for dock call. Treats a player as if they died if they were part of a duel
+	 * @brief Hook on DockCall. Players who dock give up. If the base refuses it, or they cancel it, they play on.
 	 */
-	int __cdecl DockCall(unsigned int const& ship, [[maybe_unused]] unsigned int const& d, [[maybe_unused]] const int& cancel,
-	    [[maybe_unused]] const enum DOCK_HOST_RESPONSE& response)
+	void DockCall(const uint& ship, [[maybe_unused]] const uint& target, [[maybe_unused]] const int& dockPortIndex, const DOCK_HOST_RESPONSE& response)
 	{
-		if (const auto client = Hk::Client::GetClientIdByShip(ship); client.has_value() && Hk::Client::IsValidClientID(client.value()))
-		{
-			processFFA(client.value());
-			ProcessDuel(client.value());
-		}
-		return 0;
+		const auto client = Hk::Client::GetClientIdByShip(ship);
+		if (response != PROCEED_DOCK || client.has_error())
+			return;
+
+		processFFA(client.value());
+		ProcessDuel(client.value());
 	}
 
 	/** @ingroup Betting

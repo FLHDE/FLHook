@@ -51,6 +51,8 @@ struct Player
 	//! Asks for permission to dock at an object in space. Returns what the player can read then.
 	Lines AskToDock(const std::string& object) const;
 	Lines CancelDocking() const;
+	//! Hits the hull of a ship. If the damage is higher than what is left of it, the ship is destroyed. Returns what the server has written down.
+	DamageList Shoot(uint ship, float damage) const;
 	void Leave() const;
 	//! Connects to the server again, after they have left or were kicked. They still have to select a character.
 	void ComeBack();
@@ -60,6 +62,20 @@ struct Player
 	//! What was in the chat since the last time
 	Lines Read() const;
 };
+
+uint GetShip(const Player& player);
+uint GetCash(const Player& player);
+//! Creates a Starflier of a faction in New York. Returns its ID.
+uint CreateNpc(const std::string& faction);
+IObjInspectImpl* GetInspect(uint ship);
+
+//! Calls the function that the server has at this address for this class of objects. FLHook replaces some of these functions in the tables of the classes.
+template<typename... Arguments>
+int CallInTable(DWORD address, const IObjInspectImpl* object, Arguments... arguments)
+{
+	const char* table = *reinterpret_cast<const char* const*>(object);
+	return CallVirtual<int>(SRV_ADDR(address) - table, object, arguments...);
+}
 
 //! Loads a plugin like the server does. Settings that the test does not give have their defaults. The plugin is unloaded at the end of the test.
 class LoadedPlugin

@@ -104,6 +104,38 @@ Lines Player::CancelDocking() const
 	return Read();
 }
 
+/// Destroys a ship as the server does it. FLHook finds the damage behind the two arguments of the function.
+static void DestroyShip(IObjInspectImpl* object, uint killerShip, const DamageList* damage)
+{
+	constexpr auto DESTROYED = static_cast<uint>(DestroyType::FUSE);
+	const char* table = *reinterpret_cast<const char* const*>(object);
+	const auto function = *reinterpret_cast<const DWORD*>(table + (SRV_ADDR(0x87274) - table));
+	__asm {
+		push damage
+		push killerShip
+		push DESTROYED
+		mov ecx, object
+		call function
+		add esp, 4
+	}
+}
+
+DamageList Player::Shoot(uint ship, float damage) const
+{
+	constexpr DWORD HULL_WAS_HIT = 0x872CC;
+	auto* object = GetInspect(ship);
+	DamageList list;
+	list.set_inflictor_owner_player(client);
+	list.set_inflictor_id(GetShip(*this));
+	list.set_cause(DamageCause::Gun);
+	CallInTable(HULL_WAS_HIT, object, damage, &list);
+
+	constexpr ushort HULL = 1;
+	if (!list.damageEntries.empty() && list.get_hit_pts_left(HULL) == 0)
+		DestroyShip(object, GetShip(*this), &list);
+	return list;
+}
+
 void Player::Leave() const
 {
 	FakeNetwork::Disconnect(client);
@@ -149,4 +181,45 @@ Lines Player::Read() const
 			lines.push_back(Hk::Message::ReadChatText(chat->text, chat->size));
 	}
 	return lines;
+}
+
+uint GetShip(const Player& player)
+{
+	return Players[player.client].shipId;
+}
+
+uint GetCash(const Player& player)
+{
+	return Hk::Player::GetCash(player.client).value();
+}
+
+uint CreateNpc(const std::string& faction)
+{
+	pub::SpaceObj::ShipInfo info {};
+	info.iFlag = 1;
+	info.iSystem = CreateID("li01");
+	info.shipArchetype = CreateID("ge_fighter");
+	info.iLoadout = CreateID("MP_ge_fighter");
+	info.mOrientation = EulerMatrix({0, 0, 0});
+	info.iHealth = UINT_MAX;
+
+	FmtStr name(0, nullptr);
+	name.begin_mad_lib(0);
+	name.end_mad_lib();
+	pub::Reputation::Alloc(info.iRep, name, name);
+	uint group = 0;
+	pub::Reputation::GetReputationGroup(group, faction.c_str());
+	pub::Reputation::SetAffiliation(info.iRep, group);
+
+	uint ship = 0;
+	pub::SpaceObj::Create(ship, info);
+	return ship;
+}
+
+IObjInspectImpl* GetInspect(uint ship)
+{
+	IObjInspectImpl* object = nullptr;
+	uint unknown = 0;
+	REQUIRE(GetShipInspect(ship, object, unknown));
+	return object;
 }
