@@ -53,6 +53,7 @@ namespace Window
 	struct Catalog
 	{
 		std::vector<CommandView> commands;
+		std::vector<GameListItem> playerCommands;
 		std::vector<std::shared_ptr<const SettingsView>> settings;
 	};
 

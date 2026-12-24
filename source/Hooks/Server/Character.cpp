@@ -1,4 +1,5 @@
 #include "Hooks/Interface.hpp"
+#include "Features/Commands.hpp"
 #include "Helpers/Helpers.hpp"
 
 namespace IServerImplHook
@@ -119,7 +120,7 @@ namespace IServerImplHook
 
 			CallPluginsAfter(HookedCall::FLHook__LoadCharacterSettings, client);
 
-			if (FLHookConfig::i()->userCommands.userCmdHelp)
+			if (FindCommand(GetPlayerCommands(), L"/help").command)
 				PrintUserCmdText(client, L"To get a list of available commands, type \"/help\" in chat.");
 
 			if (!CheckCargo(client, charName))

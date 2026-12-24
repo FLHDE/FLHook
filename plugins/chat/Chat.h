@@ -55,9 +55,6 @@ namespace Plugins::Chat
 		std::vector<MessageLine> announcement;
 		uint announcementInterval = 3600;
 
-		bool allowMe = true;
-		bool allowDo = true;
-		bool allowSavedMessages = false;
 		Swearing swearing;
 	};
 

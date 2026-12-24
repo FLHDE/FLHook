@@ -5,7 +5,6 @@
 #include <ranges>
 
 #define PRINT_OK() PrintUserCmdText(client, L"OK");
-#define PRINT_DISABLED() PrintUserCmdText(client, L"Command disabled");
 
 static std::string GetUserFile(ClientId client)
 {
@@ -24,7 +23,7 @@ static void UserCmd_SetDieMsg(ClientId client, DeathMessages shown)
 {
 	if (!FLHookConfig::i()->messages.dieMsg)
 	{
-		PRINT_DISABLED()
+		PrintUserCmdText(client, L"This server shows no messages about deaths.");
 		return;
 	}
 
@@ -51,12 +50,6 @@ enum class DeathMessageSize
 
 static void UserCmd_SetDieMsgSize(ClientId client, DeathMessageSize size)
 {
-	if (!FLHookConfig::i()->userCommands.userCmdSetDieMsgSize)
-	{
-		PRINT_DISABLED()
-		return;
-	}
-
 	const auto dieMsgSize = static_cast<CHATSIZE>(size);
 
 	// save to ini
@@ -89,12 +82,6 @@ enum class FontStyle
 
 static void UserCmd_SetChatFont(ClientId client, FontSize size, FontStyle style)
 {
-	if (!FLHookConfig::i()->userCommands.userCmdSetChatFont)
-	{
-		PRINT_DISABLED()
-		return;
-	}
-
 	const auto chatSize = static_cast<CHATSIZE>(size);
 	const auto chatStyle = static_cast<CHATSTYLE>(style);
 
@@ -495,9 +482,9 @@ static void UserCmdGiveCash(ClientId client, const OnlinePlayer& target, Credits
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 //! Lists e.g. "/bank deposit" and "/bank withdraw" for "/bank". Returns false if no command starts like that.
-static bool ListSubCommands(ClientId client, const CommandTables& tables, const std::wstring& text)
+static bool ListSubCommands(ClientId client, const CommandList& allCommands, const std::wstring& text)
 {
-	const auto commands = FindSubCommands(tables, text);
+	const auto commands = FindSubCommands(allCommands, text);
 	for (const auto* command : commands)
 		PrintUserCmdText(client, std::format(L"{} - {}", command->Syntax(), command->description));
 
@@ -508,40 +495,30 @@ static void UserCmd_Help(ClientId client, const std::optional<Text>& pageOrComma
 {
 	constexpr uint commandsPerPage = 10;
 
-	if (const auto* config = FLHookConfig::c(); !config->userCommands.userCmdHelp)
-	{
-		PRINT_DISABLED()
-		return;
-	}
-
-	const auto tables = GetPlayerCommands();
+	const auto allCommands = GetPlayerCommands();
 	const std::wstring arg = ToLower(Trim<std::wstring>(pageOrCommand.value_or(Text {})));
 
 	if (arg.find_first_not_of(L"0123456789") != std::wstring::npos)
 	{
 		const auto text = arg.starts_with(L'/') ? arg : L"/" + arg;
-		if (const auto* command = FindCommand(tables, text).command)
+		if (const auto* command = FindCommand(allCommands, text).command)
 		{
 			PrintUserCmdText(client, command->Syntax());
 			PrintUserCmdText(client, command->description);
 			for (const auto& shortcut : command->names | std::views::drop(1))
 				PrintUserCmdText(client, std::format(L"Shortcut: {}", shortcut));
 		}
-		else if (!ListSubCommands(client, tables, text))
+		else if (!ListSubCommands(client, allCommands, text))
 			PrintUserCmdText(client, std::format(L"Command '{}' not found. Use /help to list all commands.", arg));
 		return;
 	}
 
 	// Sorted by name. If two commands share a name, only the first of them will ever run, so we don't list the other one.
 	std::map<std::wstring, const Command*> commands;
-	for (const auto* table : tables)
+	for (const auto* command : allCommands)
 	{
-		for (const auto& command : *table)
-		{
-			// Nobody can type a name like /s<0-9>, it stands for /s0 to /s9. The help of /setmsg explains these.
-			if (command.names.front().find(L'<') == std::wstring::npos)
-				commands.try_emplace(command.names.front(), &command);
-		}
+		if (command->partOf.empty())
+			commands.try_emplace(command->names.front(), command);
 	}
 
 	const uint pageCount = (commands.size() + commandsPerPage - 1) / commandsPerPage;
@@ -592,10 +569,10 @@ bool UserCmd_Process(ClientId client, const std::wstring& text)
 	if (pluginSkip)
 		return pluginRet;
 
-	const auto tables = GetPlayerCommands();
-	const auto [command, nameLength] = FindCommand(tables, text);
+	const auto commands = GetPlayerCommands();
+	const auto [command, nameLength] = FindCommand(commands, text);
 	if (!command)
-		return ListSubCommands(client, tables, text);
+		return ListSubCommands(client, commands, text);
 
 	std::wstring character = ToWChar(Players.GetActiveCharacterName(client));
 	AddLog(LogType::UserLogCmds, LogLevel::Info, wstos(std::format(L"{}: {}", character, text)));

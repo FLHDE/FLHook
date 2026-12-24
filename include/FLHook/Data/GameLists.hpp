@@ -1,6 +1,6 @@
 #pragma once
 
-// The things of the game that have a nickname, e.g. for the lists that the window of the server offers
+// The lists that the window of the server offers, most of them of things in the game that have a nickname
 
 //! What a nickname can be the name of
 enum class GameList
@@ -21,4 +21,5 @@ enum class GameList
 	Jumps,          // jump gates and jump holes
 	Formations,     // the names that players get on the radio, for example Alpha. These have a number instead of a nickname.
 	Texts,          // everything that the game can show, for example the names of ships. These have a number too.
+	PlayerCommands,
 };

@@ -24,7 +24,6 @@ static void SendDeathMessage(const std::wstring& msg, uint systemId, ClientId cl
 	if (normal.empty() || normalSmall.empty() || sameSystem.empty() || sameSystemSmall.empty())
 		return;
 
-	const auto& commands = FLHookConfig::i()->userCommands;
 	PlayerData* playerData = nullptr;
 	while ((playerData = Players.traverse_active(playerData)))
 	{
@@ -34,12 +33,12 @@ static void SendDeathMessage(const std::wstring& msg, uint systemId, ClientId cl
 		const bool isInSystem = clientSystemId == systemId;
 
 		// What the player chose with /set diemsg
-		const DIEMSGTYPE wanted = commands.userCmdSetDieMsg ? ClientInfo[client].dieMsg : DIEMSG_ALL;
+		const DIEMSGTYPE wanted = ClientInfo[client].dieMsg;
 		const bool isInvolved = client == clientVictim || client == clientKiller;
 		if (wanted == DIEMSG_NONE || (wanted == DIEMSG_SYSTEM && !isInSystem) || (wanted == DIEMSG_SELF && !isInvolved))
 			continue;
 
-		const bool isSmall = commands.userCmdSetDieMsgSize && ClientInfo[client].dieMsgSize == CS_SMALL;
+		const bool isSmall = ClientInfo[client].dieMsgSize == CS_SMALL;
 		const auto& [usualSize, smallSize] = isInSystem || wanted == DIEMSG_SELF ? std::tie(sameSystem, sameSystemSmall) : std::tie(normal, normalSmall);
 		const auto& encoded = isSmall ? smallSize : usualSize;
 		Hk::Message::FMsgSendChat(client, encoded.data(), encoded.size());

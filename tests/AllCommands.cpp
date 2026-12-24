@@ -53,34 +53,28 @@ static void CheckConsole(const std::wstring& command)
 
 static void RunAll(const Player& player)
 {
-	for (const auto* table : GetPlayerCommands())
+	for (const auto* command : GetPlayerCommands())
 	{
-		for (const auto& command : *table)
+		for (const bool withOptionalArguments : {false, true})
 		{
-			for (const bool withOptionalArguments : {false, true})
-			{
-				const auto text = GetText(command.Syntax(), withOptionalArguments);
-				INFO("command: ", text);
-				CHECK_FALSE(player.Say(text).empty());
-				CheckConsole(text);
-			}
+			const auto text = GetText(command->Syntax(), withOptionalArguments);
+			INFO("command: ", text);
+			CHECK_FALSE(player.Say(text).empty());
+			CheckConsole(text);
 		}
 	}
 
-	for (const auto* table : GetAdminCommands())
+	for (const auto* command : GetAdminCommands())
 	{
-		for (const auto& command : *table)
-		{
-			if (command.names.front() == L"shutdown") // needs the window of FLServer.exe
-				continue;
+		if (command->names.front() == L"shutdown") // needs the window of FLServer.exe
+			continue;
 
-			for (const bool withOptionalArguments : {false, true})
-			{
-				const auto text = GetText(command.Syntax(), withOptionalArguments);
-				INFO("admin command: ", text);
-				(void)RunAsAdmin(text);
-				CheckConsole(text);
-			}
+		for (const bool withOptionalArguments : {false, true})
+		{
+			const auto text = GetText(command->Syntax(), withOptionalArguments);
+			INFO("admin command: ", text);
+			(void)RunAsAdmin(text);
+			CheckConsole(text);
 		}
 	}
 }

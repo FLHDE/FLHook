@@ -119,12 +119,6 @@ namespace Plugins::Chat
 	 */
 	std::wstring GetPresetMessage(ClientId client, uint slot)
 	{
-		if (!global->config->allowSavedMessages)
-		{
-			PrintUserCmdText(client, L"Set commands disabled");
-			return L"";
-		}
-
 		if (slot >= NumberOfSlots)
 		{
 			PrintUserCmdText(client, L"The number has to be from 0 to 9.");
@@ -354,12 +348,6 @@ namespace Plugins::Chat
 	 */
 	void UserCmd_SetMsg(ClientId client, uint slot, const Text& msg)
 	{
-		if (!global->config->allowSavedMessages)
-		{
-			PrintUserCmdText(client, L"Set commands disabled");
-			return;
-		}
-
 		if (slot >= NumberOfSlots)
 		{
 			PrintUserCmdText(client, L"The number has to be from 0 to 9.");
@@ -380,12 +368,6 @@ namespace Plugins::Chat
 	 */
 	void UserCmd_ShowMsgs(ClientId client)
 	{
-		if (!global->config->allowSavedMessages)
-		{
-			PrintUserCmdText(client, L"Set commands disabled");
-			return;
-		}
-
 		bool hasMessages = false;
 		if (const auto info = global->info.find(client); info != global->info.end())
 		{
@@ -602,40 +584,20 @@ namespace Plugins::Chat
 	}
 
 	/** @ingroup Chat
-	 * @brief Me command allow players to type "/me powers his engines" which would print: "Trent powers his engines"
-	 */
-	void UserCmd_Me(ClientId client, const Text& text)
-	{
-		if (global->config->allowMe)
-		{
-			const std::wstring charname = ToWChar(Players.GetActiveCharacterName(client));
-			SystemId systemId = Hk::Player::GetSystem(client).value();
-
-			// Encode message using the death message style (red text).
-			RedText(FLHookConfig::i()->messages.styles.deaths.Apply(charname + L" " + text), systemId);
-		}
-		else
-		{
-			PrintUserCmdText(client, L"Command not enabled.");
-		}
-	}
-
-	/** @ingroup Chat
 	 * @brief Do command allow players to type "/do Nomad fighters detected" which would print: "Nomad fighters detected" in the standard red text
 	 */
 	void UserCmd_Do(ClientId client, const Text& text)
 	{
-		if (global->config->allowDo)
-		{
-			SystemId systemId = Hk::Player::GetSystem(client).value();
+		// Encode message using the death message style (red text).
+		RedText(FLHookConfig::i()->messages.styles.deaths.Apply(text), Hk::Player::GetSystem(client).value());
+	}
 
-			// Encode message using the death message style (red text).
-			RedText(FLHookConfig::i()->messages.styles.deaths.Apply(text), systemId);
-		}
-		else
-		{
-			PrintUserCmdText(client, L"Command not enabled.");
-		}
+	/** @ingroup Chat
+	 * @brief Me command allow players to type "/me powers his engines" which would print: "Trent powers his engines"
+	 */
+	void UserCmd_Me(ClientId client, const Text& text)
+	{
+		UserCmd_Do(client, Text {ToWChar(Players.GetActiveCharacterName(client)) + (L" " + text)});
 	}
 
 	// Client command processing
@@ -643,13 +605,15 @@ namespace Plugins::Chat
 	    PlayerCommand(L"/setmsg", L"<0-9> <message>", UserCmd_SetMsg,
 	        L"Saves a message under a number. Under 5, /5 sends it, /s5 sends it to the system, /l5 to players nearby, /g5 to your group, "
 	        L"/t5 to your target, and /r5 to the last person who sent you a private message."),
-	    PlayerCommand(L"/showmsgs", L"", UserCmd_ShowMsgs, L"Lists your saved messages, and what to type to send them."),
-	    PlayerCommand(L"/<0-9>", L"", UserCmd_Msg, L"Sends your saved message with this number, e.g. /5."),
-	    PlayerCommand(L"/s<0-9>", L"", UserCmd_SMsg, L"Sends your saved message with this number to the system, e.g. /s5."),
-	    PlayerCommand(L"/l<0-9>", L"", UserCmd_LMsg, L"Sends your saved message with this number to players nearby, e.g. /l5."),
-	    PlayerCommand(L"/r<0-9>", L"", UserCmd_RMsg, L"Sends your saved message with this number to the last person who sent you a private message, e.g. /r5."),
-	    PlayerCommand(L"/g<0-9>", L"", UserCmd_GMsg, L"Sends your saved message with this number to your group, e.g. /g5."),
-	    PlayerCommand(L"/t<0-9>", L"", UserCmd_TMsg, L"Sends your saved message with this number to your target, e.g. /t5."),
+	    PartOf(L"/setmsg", PlayerCommand(L"/showmsgs", L"", UserCmd_ShowMsgs, L"Lists your saved messages, and what to type to send them.")),
+	    PartOf(L"/setmsg", PlayerCommand(L"/<0-9>", L"", UserCmd_Msg, L"Sends your saved message with this number, e.g. /5.")),
+	    PartOf(L"/setmsg", PlayerCommand(L"/s<0-9>", L"", UserCmd_SMsg, L"Sends your saved message with this number to the system, e.g. /s5.")),
+	    PartOf(L"/setmsg", PlayerCommand(L"/l<0-9>", L"", UserCmd_LMsg, L"Sends your saved message with this number to players nearby, e.g. /l5.")),
+	    PartOf(L"/setmsg",
+	        PlayerCommand(
+	            L"/r<0-9>", L"", UserCmd_RMsg, L"Sends your saved message with this number to the last person who sent you a private message, e.g. /r5.")),
+	    PartOf(L"/setmsg", PlayerCommand(L"/g<0-9>", L"", UserCmd_GMsg, L"Sends your saved message with this number to your group, e.g. /g5.")),
+	    PartOf(L"/setmsg", PlayerCommand(L"/t<0-9>", L"", UserCmd_TMsg, L"Sends your saved message with this number to your target, e.g. /t5.")),
 	    PlayerCommand({L"/target", L"/t"}, L"<message>", UserCmd_SendToLastTarget, L"Send a message to previous/current target."),
 	    PlayerCommand({L"/reply", L"/r"}, L"<message>", UserCmd_ReplyToLastPMSender, L"Send a message to the last person to PM you."),
 	    PlayerCommand({L"/privatemsg", L"/pm"}, L"<player> <message>", UserCmd_PrivateMsg,
@@ -674,9 +638,6 @@ REFL_AUTO(type(Config), field(greeting, AttrHelp("What players see when they log
     field(tipInterval, AttrHelp("After how many seconds the next tip is shown. 0 switches it off.")),
     field(announcement, AttrHelp("All of these lines are shown to everyone from time to time, for example for an event or for the rules.")),
     field(announcementInterval, AttrHelp("After how many seconds the announcement is shown again. 0 switches it off.")),
-    field(allowMe, AttrHelp("Lets players use /me, for example \"/me waves\" for \"Trent waves\".")),
-    field(allowDo, AttrHelp("Lets players use /do to describe something, for example \"/do Nomads appear\".")),
-    field(allowSavedMessages, AttrHelp("Lets players save messages with /setmsg, and send them with short commands such as /1.")),
     field(swearing, AttrHelp("What happens to players who swear.")));
 
 DefaultDllMainSettings(LoadSettings);

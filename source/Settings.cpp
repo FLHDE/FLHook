@@ -63,6 +63,8 @@ REFL_AUTO(type(FLHookConfig::General),
     field(torpMissileBaseDamageMultiplier, AttrName("Damage of missiles to bases"),
         AttrHelp("The damage that missiles and torpedoes do to bases is multiplied by this.")),
     field(logPerformanceTimers, AttrName("Log what is slow"), AttrHelp("Writes to the log if something in FLHook takes too long.")),
+    field(disabledCommands, AttrName("Switched-off commands"), AttrPick(GameList::PlayerCommands),
+        AttrHelp("Players can't use these commands, and /help doesn't show them. For example, /bank stands for all commands that start with it.")),
     field(tempBansEnabled, AttrName("Allow temporary bans"), AttrHelp("Allows bans that end after some time.")),
     field(chatSuppressList, AttrName("Hidden chat messages"), AttrHelp("Messages that start with one of these are not sent to the other players.")),
     field(noPVPSystems, AttrName("Peaceful systems"), AttrPick(GameList::Systems), AttrHelp("Players can't hurt each other in these systems.")),
@@ -99,12 +101,6 @@ REFL_AUTO(type(FLHookConfig::Message),
     field(kickMessage, AttrHelp("What players see before they are kicked. %reason is replaced.")),
     field(kickDelay, AttrHelp("How long they see it, in milliseconds.")), field(styles, AttrHelp("What messages look like.")),
     field(deaths, AttrName("Death message texts"), AttrHelp("What messages about deaths say. An empty text switches the message off.")));
-REFL_AUTO(type(FLHookConfig::UserCommands),
-    field(userCmdSetDieMsg, AttrName("Choose death messages"), AttrHelp("Lets players choose which messages about deaths they see, with /set diemsg.")),
-    field(userCmdSetDieMsgSize, AttrName("Choose size of death messages"), AttrHelp("Lets players choose the size of these messages, with /set diemsgsize.")),
-    field(userCmdSetChatFont, AttrName("Choose chat font"), AttrHelp("Lets players choose the font of the chat, with /set chatfont.")),
-    field(userCmdIgnore, AttrName("Ignore players"), AttrHelp("Lets players ignore other players.")),
-    field(userCmdHelp, AttrName("Help"), AttrHelp("Lets players use /help.")));
 REFL_AUTO(type(FLHookConfig::Bans),
     field(banAccountOnMatch, AttrName("Also ban the account"),
         AttrHelp("Bans the account too if the IP address is in the list below, and doesn't only kick the player.")),
@@ -120,8 +116,8 @@ REFL_AUTO(type(FLHookConfig::Restarts),
     field(warningTime, AttrMin {1u}, AttrHelp("How long before a restart the players are warned for the first time, in minutes.")));
 REFL_AUTO(type(FLHookConfig), field(general, AttrHelp("Settings of FLHook itself.")),
     field(plugins, AttrHelp("Which plugins are loaded when the server starts.")), field(socket, AttrHelp("For programs that control the server from outside.")),
-    field(messages, AttrHelp("Chat and messages.")), field(userCommands, AttrHelp("Which commands players can use.")),
-    field(bans, AttrHelp("Who can't join the server.")), field(callsign, AttrHelp("What NPCs call the players on the radio.")),
+    field(messages, AttrHelp("Chat and messages.")), field(bans, AttrHelp("Who can't join the server.")),
+    field(callsign, AttrHelp("What NPCs call the players on the radio.")),
     field(restarts, AttrName("Daily restarts"), AttrHelp("When the server restarts by itself.")));
 
 void SaveSettings()

@@ -331,6 +331,8 @@ namespace Window
 				return "Formation";
 			case GameList::Texts:
 				return "Text";
+			case GameList::PlayerCommands:
+				return "Command";
 			default:
 				return "Nickname";
 		}

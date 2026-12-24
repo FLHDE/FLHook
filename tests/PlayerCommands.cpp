@@ -20,6 +20,24 @@ TEST_CASE("Help only lists commands that a player can type")
 		CHECK(line.find(L"/<") == std::wstring::npos);
 }
 
+TEST_CASE("Commands can be switched off")
+{
+	const LoadedPlugin plugin("chat");
+	const Player anna(L"Anna");
+	CHECK(anna.Say(L"/help time") == Lines {L"/time", L"Prints the current server time."});
+	CHECK_FALSE(anna.Say(L"/5").empty());
+
+	auto& disabled = FLHookConfig::i()->general.disabledCommands;
+	disabled = {L"/time", L"SetMsg", L"/set"};
+	CHECK(anna.Say(L"/time").empty());
+	CHECK(anna.Say(L"/setmsg 5 Hello").empty());
+	CHECK(anna.Say(L"/5").empty());
+	CHECK(anna.Say(L"/set diemsg all").empty());
+	CHECK(anna.Say(L"/help time").front().starts_with(L"Command 'time' not found."));
+	CHECK_FALSE(anna.Say(L"/id").empty());
+	disabled.clear();
+}
+
 TEST_CASE("Players can ignore others")
 {
 	const Player anna(L"Anna");
@@ -56,7 +74,7 @@ TEST_CASE("Players can give credits to others")
 
 TEST_CASE("Chat: players can save messages")
 {
-	const LoadedPlugin plugin("chat", R"({"allowSavedMessages": true})");
+	const LoadedPlugin plugin("chat");
 	const Player anna(L"Anna");
 
 	CHECK(anna.Say(L"/setmsg 5 Hello there").front() == L"Saved. Type /5 to send it.");

@@ -25,7 +25,6 @@
 #include "ConnectionMonitor.h"
 
 #define PRINT_OK() PrintUserCmdText(client, L"OK");
-#define PRINT_DISABLED() PrintUserCmdText(client, L"Command disabled");
 
 namespace Plugins::ConnectionMonitor
 {
@@ -269,12 +268,6 @@ namespace Plugins::ConnectionMonitor
 	 */
 	void UserCmdPing(ClientId client)
 	{
-		if (!global->config->allowPing)
-		{
-			PRINT_DISABLED();
-			return;
-		}
-
 		uint clientTarget = client;
 
 		std::wstring response = L"Ping";

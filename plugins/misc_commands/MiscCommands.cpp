@@ -159,12 +159,6 @@ namespace Plugins::MiscCommands
 	 */
 	void UserCmdDropRep(ClientId client)
 	{
-		if (!global->config->allowDropRep)
-		{
-			PrintUserCmdText(client, L"Command Disabled");
-			return;
-		}
-
 		auto repGroupNick = Hk::Player::GetAffiliation(client);
 		if (repGroupNick.has_error())
 		{
@@ -351,8 +345,7 @@ namespace Plugins::MiscCommands
 using namespace Plugins::MiscCommands;
 
 // REFL_AUTO must be global namespace
-REFL_AUTO(type(Config), field(allowDropRep, AttrHelp("Lets players use /droprep to leave their faction.")),
-    field(dropRepCost, AttrHelp("What this costs, in credits.")),
+REFL_AUTO(type(Config), field(dropRepCost, AttrHelp("What this costs, in credits.")),
     field(stuckMessage, AttrHelp("What players nearby are told when someone uses /stuck. %player is replaced with the name.")),
     field(diceMessage, AttrHelp("What players nearby are told when someone uses /dice. %player, %number and %max are replaced.")),
     field(coinMessage, AttrHelp("What players nearby are told when someone uses /coin. %player and %result are replaced.")),

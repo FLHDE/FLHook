@@ -35,6 +35,7 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		float torpMissileBaseDamageMultiplier = 1.0f;
 		bool logPerformanceTimers = false;
 
+		std::vector<std::wstring> disabledCommands;
 		bool tempBansEnabled = true;
 		std::vector<std::wstring> chatSuppressList;
 		std::vector<std::string> noPVPSystems;
@@ -121,15 +122,6 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		std::map<std::wstring, std::string> passRightsMap = {{L"SuperSecret", "superadmin"}};
 	};
 
-	struct UserCommands final : Reflectable
-	{
-		bool userCmdSetDieMsgSize = true;
-		bool userCmdSetDieMsg = true;
-		bool userCmdSetChatFont = true;
-		bool userCmdIgnore = true;
-		bool userCmdHelp = true;
-	};
-
 	struct Bans final : Reflectable
 	{
 		bool banAccountOnMatch = false;
@@ -158,7 +150,6 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 	General general;
 	Plugins plugins;
 	Socket socket;
-	UserCommands userCommands;
 	Bans bans;
 	Message messages;
 	Callsign callsign;

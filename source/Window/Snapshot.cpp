@@ -14,6 +14,8 @@ namespace Window
 
 	const std::vector<GameListItem>& Snapshot::GetList(GameList list) const
 	{
+		if (list == GameList::PlayerCommands && catalog)
+			return catalog->playerCommands;
 		static const std::vector<GameListItem> empty;
 		return gameLists ? gameLists->Get(list) : empty;
 	}
@@ -58,6 +60,21 @@ namespace Window
 		}
 	}
 
+	//! For the setting that switches commands off
+	static void AddPlayerCommands(Catalog& catalog, const std::vector<Command>& commands)
+	{
+		auto& items = catalog.playerCommands;
+		for (const auto& command : commands)
+		{
+			const auto name = wstos(command.names.front());
+			const auto group = name.substr(0, name.find(' '));
+			if (group != name && std::ranges::find(items, group, &GameListItem::nickname) == items.end())
+				items.push_back({group, L"all commands that start with this"});
+			if (command.partOf.empty())
+				items.push_back({name, command.description});
+		}
+	}
+
 	static std::shared_ptr<const Catalog> TakeCatalog()
 	{
 		static const auto coreSettings =
@@ -69,6 +86,8 @@ namespace Window
 		{
 			if (plugin->adminCommands)
 				AddCommands(*catalog, plugin->name, *plugin->adminCommands);
+			if (plugin->commands)
+				AddPlayerCommands(*catalog, *plugin->commands);
 			if (const auto& info = *plugin->pInfo; !info.settingsFile_.empty())
 			{
 				catalog->settings.push_back(std::make_shared<const SettingsView>(
@@ -76,6 +95,7 @@ namespace Window
 			}
 		}
 		AddCommands(*catalog, "FLHook", coreAdminCommands);
+		AddPlayerCommands(*catalog, corePlayerCommands);
 		return catalog;
 	}
 

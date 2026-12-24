@@ -37,12 +37,9 @@ namespace Plugins::Rename
 	{
 		//! Json file the config is stored at
 		std::string File() override { return "config/rename.json"; }
-		bool allowRename = false;
 		uint renameCost = 0;
 		int renameWaitTime = 0;
-		bool allowMoving = false;
 		uint moveCost = 0;
-		bool protectTags = false;
 		uint tagCost = 2'500'000;
 		bool asciiNamesOnly = false;
 	};

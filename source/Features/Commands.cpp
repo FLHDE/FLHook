@@ -227,28 +227,43 @@ void ReadArgument(CommandInput& input, size_t index, CharacterName& value)
 // Tables
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-CommandTables GetPlayerCommands()
+static CommandList GetCommands(const std::vector<Command>* PluginData::* table, const std::vector<Command>& coreCommands)
 {
-	CommandTables tables;
+	CommandList commands;
+	const auto add = [&commands](const std::vector<Command>& more) {
+		for (const auto& command : more)
+			commands.push_back(&command);
+	};
+
 	for (const auto& plugin : PluginManager::ir())
 	{
-		if (plugin->commands)
-			tables.push_back(plugin->commands);
+		if (const auto* more = (*plugin).*table)
+			add(*more);
 	}
-	tables.push_back(&corePlayerCommands);
-	return tables;
+	add(coreCommands);
+	return commands;
 }
 
-CommandTables GetAdminCommands()
+//! Whether it is in the list of the settings. "/bank" there stands for "/bank deposit" and "/bank withdraw".
+static bool IsDisabled(const Command& command)
 {
-	CommandTables tables;
-	for (const auto& plugin : PluginManager::ir())
-	{
-		if (plugin->adminCommands)
-			tables.push_back(plugin->adminCommands);
-	}
-	tables.push_back(&coreAdminCommands);
-	return tables;
+	const auto& name = command.partOf.empty() ? command.names.front() : command.partOf;
+	return std::ranges::any_of(FLHookConfig::c()->general.disabledCommands, [&](const std::wstring& entry) {
+		const auto disabled = ToLower(entry.starts_with(L'/') ? entry : L"/" + entry);
+		return name == disabled || name.starts_with(disabled + L" ") || std::ranges::find(command.names, disabled) != command.names.end();
+	});
+}
+
+CommandList GetPlayerCommands()
+{
+	auto commands = GetCommands(&PluginData::commands, corePlayerCommands);
+	std::erase_if(commands, [](const Command* command) { return IsDisabled(*command); });
+	return commands;
+}
+
+CommandList GetAdminCommands()
+{
+	return GetCommands(&PluginData::adminCommands, coreAdminCommands);
 }
 
 //! Returns how much of the text is the name, not counting the number that some names end with, or 0 if the text is another command.
@@ -269,40 +284,29 @@ static size_t GetNameLength(const std::wstring& name, const std::wstring& text)
 	return end == text.size() || text[end] == L' ' ? length : 0;
 }
 
-FoundCommand FindCommand(const CommandTables& tables, const std::wstring& text)
+FoundCommand FindCommand(const CommandList& commands, const std::wstring& text)
 {
 	const auto lowerText = ToLower(text);
 
 	// The longest name wins, so "/maildel all" is not taken for "/maildel".
 	FoundCommand found;
-	for (const auto* table : tables)
+	for (const auto* command : commands)
 	{
-		for (const auto& command : *table)
+		for (const auto& name : command->names)
 		{
-			for (const auto& name : command.names)
-			{
-				if (const auto length = GetNameLength(name, lowerText); length > found.nameLength)
-					found = {&command, length};
-			}
+			if (const auto length = GetNameLength(name, lowerText); length > found.nameLength)
+				found = {command, length};
 		}
 	}
 	return found;
 }
 
-std::vector<const Command*> FindSubCommands(const CommandTables& tables, const std::wstring& text)
+CommandList FindSubCommands(const CommandList& commands, const std::wstring& text)
 {
 	const auto group = ToLower(text.substr(0, text.find(L' '))) + L' ';
-
-	std::vector<const Command*> commands;
-	for (const auto* table : tables)
-	{
-		for (const auto& command : *table)
-		{
-			if (command.names.front().starts_with(group))
-				commands.push_back(&command);
-		}
-	}
-	return commands;
+	CommandList found;
+	std::ranges::copy_if(commands, std::back_inserter(found), [&group](const Command* command) { return command->names.front().starts_with(group); });
+	return found;
 }
 
 void CheckCommands(const std::string& owner, const std::vector<Command>& commands, CCmds* admin)

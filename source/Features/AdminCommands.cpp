@@ -595,13 +595,10 @@ static void Help(CCmds* admin)
 {
 	CallPluginsBefore(HookedCall::FLHook__AdminCommand__Help, admin);
 
-	for (const auto* table : GetAdminCommands())
+	for (const auto* command : GetAdminCommands())
 	{
-		for (const auto& command : *table)
-		{
-			if (HasRight(admin, command))
-				admin->Print(wstos(command.Syntax()));
-		}
+		if (HasRight(admin, *command))
+			admin->Print(wstos(command->Syntax()));
 	}
 
 	CallPluginsAfter(HookedCall::FLHook__AdminCommand__Help, admin);

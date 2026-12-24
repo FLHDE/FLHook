@@ -38,6 +38,8 @@
 // The window of the server has a form for each admin command, made of the same types: it offers a list of all systems for Nickname<GameList::Systems>.
 //
 // If only the first word of commands like "/bank deposit" and "/bank withdraw" is typed, FLHook lists them.
+//
+// The admin of a server can switch off commands of players with the setting "disabledCommands", so plugins don't need settings for that.
 
 #include <FLHook/Admin/AdminInterface.hpp>
 #include <FLHook/Data/GameLists.hpp>
@@ -188,6 +190,7 @@ struct Command
 	bool takesText = false; // whether the last argument is the rest of the line
 	std::function<void(CommandInput&)> run;
 	std::vector<ArgumentInfo> arguments;
+	std::wstring partOf; // the command that it belongs to, if there is one
 	bool canBeUndone = true;
 	bool isOnlyInGame = false;
 
@@ -324,5 +327,12 @@ inline Command CannotBeUndone(Command command)
 inline Command OnlyInGame(Command command)
 {
 	command.isOnlyInGame = true;
+	return command;
+}
+
+//! For a variation of another command. /help only shows the other one, and both are switched off together.
+inline Command PartOf(const std::wstring& name, Command command)
+{
+	command.partOf = name;
 	return command;
 }

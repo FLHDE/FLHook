@@ -70,7 +70,6 @@ namespace Plugins::ConnectionMonitor
 		uint lagUpdates = 50;
 		uint lagThreshold = 50;
 		uint minimumServerLoad = 0;
-		bool allowPing = true;
 	};
 
 	//! Global data for this plugin
@@ -97,5 +96,4 @@ REFL_AUTO(type(Plugins::ConnectionMonitor::Config),
     field(maximumLag, AttrHelp("Players are kicked if more than this percentage of their updates come late, for example 50. 0 switches it off.")),
     field(lagUpdates, AttrHelp("Over how many updates the lag is measured.")),
     field(lagThreshold, AttrHelp("How late an update has to be to count as lag, in milliseconds.")),
-    field(minimumServerLoad, AttrHelp("Players are only kicked if the load of the server is higher than this, in milliseconds.")),
-    field(allowPing, AttrHelp("Lets players use /ping to see how good their connection is.")));
+    field(minimumServerLoad, AttrHelp("Players are only kicked if the load of the server is higher than this, in milliseconds.")));

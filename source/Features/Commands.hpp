@@ -3,7 +3,7 @@
 
 // Finding and running the commands of the tables. How a command is written is in include/FLHook/Features/Commands.hpp.
 
-using CommandTables = std::vector<const std::vector<Command>*>;
+using CommandList = std::vector<const Command*>;
 
 struct FoundCommand
 {
@@ -14,13 +14,15 @@ struct FoundCommand
 extern const std::vector<Command> corePlayerCommands;
 extern const std::vector<Command> coreAdminCommands;
 
-// The tables of the plugins come first, so a plugin can replace a command of the core.
-CommandTables GetPlayerCommands();
-CommandTables GetAdminCommands();
-FoundCommand FindCommand(const CommandTables& tables, const std::wstring& text);
+// The commands of the plugins come first, so a plugin can replace a command of the core.
+
+//! Without the commands that are switched off in the settings
+CommandList GetPlayerCommands();
+CommandList GetAdminCommands();
+FoundCommand FindCommand(const CommandList& commands, const std::wstring& text);
 
 //! Finds the commands that start with the first word of the text, e.g. "/bank deposit" and "/bank withdraw" for "/bank".
-std::vector<const Command*> FindSubCommands(const CommandTables& tables, const std::wstring& text);
+CommandList FindSubCommands(const CommandList& commands, const std::wstring& text);
 
 //! Tells the admin about mistakes in the table itself.
 void CheckCommands(const std::string& owner, const std::vector<Command>& commands, CCmds* admin);

@@ -96,7 +96,7 @@ TEST_CASE("The longest name of a command counts")
 	        L"/s<0-9>", L"", +[](ClientId, uint) {}, L""),
 	};
 	const auto find = [&commands](const std::wstring& text) -> std::wstring {
-		const auto found = FindCommand({&commands}, text);
+		const auto found = FindCommand({&commands[0], &commands[1], &commands[2]}, text);
 		return found.command ? found.command->names.front() : L"";
 	};
 

@@ -203,9 +203,6 @@ namespace Hk::Message
 	// Whether the player ignores the sender with /ignore. Entries with the flag "p" only apply to private messages.
 	bool IsIgnored(ClientId client, const std::wstring& sender, bool isPrivate)
 	{
-		if (!FLHookConfig::c()->userCommands.userCmdIgnore)
-			return false;
-
 		const std::wstring name = ToLower(sender);
 		return std::ranges::any_of(ClientInfo[client].lstIgnore, [&](const IGNORE_INFO& ignore) {
 			if (!isPrivate && ignore.wscFlags.find(L'p') != std::wstring::npos)
@@ -220,22 +217,18 @@ namespace Hk::Message
 	std::wstring GetChatFormat(ClientId client)
 	{
 		uint format = 0;
-		if (FLHookConfig::c()->userCommands.userCmdSetChatFont)
-		{
-			const auto& info = ClientInfo[client];
+		const auto& info = ClientInfo[client];
+		if (info.chatSize == CS_SMALL)
+			format = 0x90;
+		else if (info.chatSize == CS_BIG)
+			format = 0x10;
 
-			if (info.chatSize == CS_SMALL)
-				format = 0x90;
-			else if (info.chatSize == CS_BIG)
-				format = 0x10;
-
-			if (info.chatStyle == CST_BOLD)
-				format += 0x01;
-			else if (info.chatStyle == CST_ITALIC)
-				format += 0x02;
-			else if (info.chatStyle == CST_UNDERLINE)
-				format += 0x04;
-		}
+		if (info.chatStyle == CST_BOLD)
+			format += 0x01;
+		else if (info.chatStyle == CST_ITALIC)
+			format += 0x02;
+		else if (info.chatStyle == CST_UNDERLINE)
+			format += 0x04;
 		return std::format(L"{:02X}", format);
 	}
 

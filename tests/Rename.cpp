@@ -4,7 +4,7 @@ constexpr uint LONG_ENOUGH = 20; // to be kicked, and until the character is cha
 
 TEST_CASE("Rename: players can rename their character")
 {
-	const LoadedPlugin plugin("rename", R"({"allowRename": true, "renameCost": 1000})");
+	const LoadedPlugin plugin("rename", R"({"renameCost": 1000})");
 	Player anna(L"Anna");
 	RunAsAdmin(L"setcash Anna 5000");
 
@@ -21,7 +21,7 @@ TEST_CASE("Rename: players can rename their character")
 
 TEST_CASE("Rename: only those who know the password can use a tag")
 {
-	const LoadedPlugin plugin("rename", R"({"allowRename": true, "protectTags": true, "tagCost": 1000})");
+	const LoadedPlugin plugin("rename", R"({"tagCost": 1000})");
 	const Player anna(L"Anna");
 	const Player bobby(L"Bobby");
 	RunAsAdmin(L"setcash Anna 5000");
@@ -41,7 +41,7 @@ TEST_CASE("Rename: only those who know the password can use a tag")
 
 TEST_CASE("Rename: players can move a character to another account")
 {
-	const LoadedPlugin plugin("rename", R"({"allowMoving": true, "moveCost": 1000})");
+	const LoadedPlugin plugin("rename", R"({"moveCost": 1000})");
 	const Player anna(L"Anna");
 	Player bob(L"Bob");
 	RunAsAdmin(L"setcash Anna 7000");
