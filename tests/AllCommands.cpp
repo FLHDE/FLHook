@@ -99,6 +99,7 @@ static void RunAll(const Player& player)
 
 TEST_CASE("Every command works")
 {
+	(void)TakeConsole(); // of the tests before this one
 	std::vector<std::unique_ptr<LoadedPlugin>> plugins;
 	for (const auto& file : std::filesystem::directory_iterator("plugins"))
 	{

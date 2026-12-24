@@ -1,10 +1,6 @@
 #include "Test.hpp"
 
-/**
- * @brief Finds the server. The hooks of FLHook are in the table of virtual functions, so the call has to go through it.
- * @return The server.
- */
-static IServerImpl& GetServer()
+IServerImpl& GetServer()
 {
 	static IServerImpl* volatile server = &Server;
 	return *server;
@@ -47,8 +43,8 @@ Player::Player(const std::wstring& name) : name(name), account(GetNewAccount())
 Player::~Player()
 {
 	Leave();
-	st6::wstring character(ToUShort(name.c_str()));
-	Players.DeleteCharacterFromName(character);
+	st6::wstring id(ToUShort(account.c_str()));
+	Players.DeleteAccount(id); // with all characters
 }
 
 void Player::Select(const std::wstring& character) const
@@ -104,20 +100,37 @@ void Player::Launch() const
 	GetServer().LaunchComplete(base, data.shipId);
 }
 
+void Player::Land(const std::string& base) const
+{
+	Wait(1); // the server takes the ship out of space
+	GetServer().BaseEnter(CreateID(base.c_str()), client);
+}
+
 void Player::SendPosition() const
 {
-	SSPObjUpdateInfo info {};
 	const auto [position, rotation] = Hk::Solar::GetLocation(GetShip(*this), IdType::Ship).value();
+	SendPosition(position, rotation);
+}
+
+void Player::SendPosition(const Vector& position, const Matrix& rotation) const
+{
+	SSPObjUpdateInfo info {};
+	info.ship = GetShip(*this);
 	info.vPos = position;
 	info.vDir = Hk::Math::MatrixToQuaternion(rotation);
-	info.dTimestamp = 1;
+	info.dTimestamp = Timing::GetGlobalTime();
 	GetServer().SPObjUpdate(info, client);
 }
 
 void Player::Target(const Player& other) const
 {
+	Target(GetShip(other));
+}
+
+void Player::Target(uint object) const
+{
 	const uint ship = Players[client].shipId;
-	GetServer().SetTarget(client, {ship, 0, Players[other.client].shipId, 0});
+	GetServer().SetTarget(client, {ship, 0, object, 0});
 }
 
 Lines Player::AskToDock(const std::string& object) const
@@ -178,6 +191,14 @@ void DestroyShip(const Player& player, DamageCause cause)
 	DestroyShip(GetInspect(GetShip(player)), 0, &damage);
 }
 
+void Player::JoinGroup(const Player& other) const
+{
+	other.Say(L"/invite " + name);
+	auto* group = CPlayerGroup::FromGroupID(Players.GetGroupID(other.client));
+	REQUIRE(group);
+	REQUIRE(group->AddMember(client));
+}
+
 void Player::Leave() const
 {
 	FakeNetwork::Disconnect(client);
@@ -204,6 +225,7 @@ Lines Player::Say(const std::wstring& text, uint to) const
 Lines Player::Read() const
 {
 	constexpr ushort CHAT = 0x105;
+	constexpr ushort WAS_MOVED = 0x207;
 #pragma pack(push, 1)
 
 	/** @brief A message for the chat, as the server sends it. */
@@ -223,6 +245,17 @@ Lines Player::Read() const
 		const bool isEvent = *reinterpret_cast<const uint*>(packet.data() + packet.size() - sizeof(uint)) == SpecialChatIds::GROUP_EVENT;
 		if (chat->type == CHAT && !isEvent)
 			lines.push_back(Hk::Message::ReadChatText(chat->text, chat->size));
+
+		// The ship is where the game says. If the server moves it, the game has to answer.
+		if (Vector place; chat->type == WAS_MOVED && GetShip(*this))
+		{
+			memcpy(&place, packet.data() + 14, sizeof(place));
+			for (int i = 0; i < 2; i++) // after one answer, the server thinks that the ship flies on at the speed it came with
+			{
+				SendPosition(place, EulerMatrix({0, 0, 0}));
+				Wait(1);
+			}
+		}
 	}
 	return lines;
 }
@@ -237,12 +270,20 @@ uint GetCash(const Player& player)
 	return Hk::Player::GetCash(player.client).value();
 }
 
-uint CreateNpc(const std::string& faction)
+float GetHull(uint ship)
+{
+	float hull = 0;
+	float maximum = 0;
+	pub::SpaceObj::GetHealth(ship, hull, maximum);
+	return hull;
+}
+
+uint CreateNpc(const std::string& faction, const std::string& ship)
 {
 	pub::SpaceObj::ShipInfo info {};
 	info.iFlag = 1;
 	info.iSystem = CreateID("li01");
-	info.shipArchetype = CreateID("ge_fighter");
+	info.shipArchetype = CreateID(ship.c_str());
 	info.iLoadout = CreateID("MP_ge_fighter");
 	info.mOrientation = EulerMatrix({0, 0, 0});
 	info.iHealth = UINT_MAX;
@@ -255,9 +296,9 @@ uint CreateNpc(const std::string& faction)
 	pub::Reputation::GetReputationGroup(group, faction.c_str());
 	pub::Reputation::SetAffiliation(info.iRep, group);
 
-	uint ship = 0;
-	pub::SpaceObj::Create(ship, info);
-	return ship;
+	uint id = 0;
+	pub::SpaceObj::Create(id, info);
+	return id;
 }
 
 IObjInspectImpl* GetInspect(uint ship)
@@ -266,4 +307,28 @@ IObjInspectImpl* GetInspect(uint ship)
 	uint unknown = 0;
 	REQUIRE(GetShipInspect(ship, object, unknown));
 	return object;
+}
+
+std::map<uint, uint> GetLoot()
+{
+	std::map<uint, uint> loot;
+	for (auto* object = CObject::FindFirst(CObject::CLOOT_OBJECT); object; object = CObject::FindNext())
+	{
+		const auto* container = reinterpret_cast<const CLoot*>(object);
+		loot[container->contents_arch()->iArchId] += container->get_units();
+	}
+	return loot;
+}
+
+int CountObjects(CObject::Class kind)
+{
+	// A destroyed object remains for a while, and a new one can already have its ID
+	std::set<uint> ids;
+	for (const auto* object = CObject::FindFirst(kind); object; object = CObject::FindNext())
+	{
+		const uint id = static_cast<const CSimple*>(object)->get_id();
+		if (pub::SpaceObj::ExistsAndAlive(id) == 0)
+			ids.insert(id);
+	}
+	return static_cast<int>(ids.size());
 }

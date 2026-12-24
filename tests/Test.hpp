@@ -22,7 +22,7 @@ using Lines = std::vector<std::wstring>;
 std::vector<std::string> TakeConsole();
 
 /**
- * @brief Lets the server run as if some time had passed, for what FLHook only does after a while.
+ * @brief Lets the server run as if some time had passed. Ships fly on, and FLHook does what it only does after a while.
  * @param seconds The time in seconds.
  */
 void Wait(uint seconds);
@@ -40,6 +40,12 @@ Lines RunAsAdmin(const std::wstring& command);
  * @return The answer.
  */
 Lines RunAsProgram(const std::wstring& command);
+
+/**
+ * @brief Finds the server. The hooks of FLHook are in the table of virtual functions, so the call has to go through it.
+ * @return The server.
+ */
+IServerImpl& GetServer();
 
 /** @brief Somebody who plays on the server, in a new account with a new character. They leave at the end of the test. */
 struct Player
@@ -75,14 +81,33 @@ struct Player
 	/** @brief Undocks. */
 	void Launch() const;
 
+	/**
+	 * @brief Arrives at a base to which the server has moved the player. The game does this when the server tells it to.
+	 * @param base The nickname of the base.
+	 */
+	void Land(const std::string& base) const;
+
 	/** @brief Tells the server where the ship is. The game does this all the time. */
 	void SendPosition() const;
+
+	/**
+	 * @brief Flies to another place.
+	 * @param position The place.
+	 * @param rotation Where the ship looks to.
+	 */
+	void SendPosition(const Vector& position, const Matrix& rotation) const;
 
 	/**
 	 * @brief Selects the ship of another player.
 	 * @param other The other player.
 	 */
 	void Target(const Player& other) const;
+
+	/**
+	 * @brief Selects something in space.
+	 * @param object The object.
+	 */
+	void Target(uint object) const;
 
 	/**
 	 * @brief Buys goods on the base.
@@ -121,6 +146,12 @@ struct Player
 	 */
 	DamageList Shoot(uint ship, float damage) const;
 
+	/**
+	 * @brief Joins the group of another player.
+	 * @param other The other player.
+	 */
+	void JoinGroup(const Player& other) const;
+
 	/** @brief Leaves the server. */
 	void Leave() const;
 
@@ -157,11 +188,19 @@ uint GetShip(const Player& player);
 uint GetCash(const Player& player);
 
 /**
- * @brief Creates a Starflier of a faction in New York.
+ * @brief Finds how much of the hull of a ship is left.
+ * @param ship The ship.
+ * @return The hit points. The ships in the world of the tests have 1000.
+ */
+float GetHull(uint ship);
+
+/**
+ * @brief Creates a ship of a faction in New York.
  * @param faction The nickname of the faction.
+ * @param ship The nickname of the ship. The other one, li_elite, has three times the mass.
  * @return The ID of the ship.
  */
-uint CreateNpc(const std::string& faction);
+uint CreateNpc(const std::string& faction, const std::string& ship = "ge_fighter");
 
 /**
  * @brief Finds the object that the server has for a ship.
@@ -169,6 +208,19 @@ uint CreateNpc(const std::string& faction);
  * @return The object.
  */
 IObjInspectImpl* GetInspect(uint ship);
+
+/**
+ * @brief Finds what floats in space.
+ * @return How many there are of each item.
+ */
+std::map<uint, uint> GetLoot();
+
+/**
+ * @brief Counts the ships or the solars in all systems. Those that were destroyed exist for a while longer, but don't count.
+ * @param kind What is counted.
+ * @return The number.
+ */
+int CountObjects(CObject::Class kind);
 
 /**
  * @brief Calls the function that the server has at an address for this class of objects. FLHook replaces some of these functions in the tables of the classes.

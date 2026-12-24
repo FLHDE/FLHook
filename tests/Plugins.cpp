@@ -29,9 +29,12 @@ Lines RunAsProgram(const std::wstring& command)
 	return admin.lines;
 }
 
+static int loadedPlugins = 0;
+
 LoadedPlugin::LoadedPlugin(const std::string& name, const std::string& settings) : name_(name)
 {
-	std::filesystem::remove_all("config");
+	if (loadedPlugins++ == 0)
+		std::filesystem::remove_all("config");
 	std::filesystem::create_directory("config");
 	if (!settings.empty())
 		std::ofstream("config/" + name + ".json") << settings;
@@ -52,4 +55,5 @@ Lines LoadedPlugin::ChangeSettings(const std::string& settings) const
 LoadedPlugin::~LoadedPlugin()
 {
 	(void)PluginManager::i()->unload(name_);
+	loadedPlugins--;
 }

@@ -1,20 +1,5 @@
 #include "Test.hpp"
 
-/**
- * @brief Finds what floats in space.
- * @return How many there are of each item.
- */
-static std::map<uint, uint> GetLoot()
-{
-	std::map<uint, uint> loot;
-	for (auto* object = CObject::FindFirst(CObject::CLOOT_OBJECT); object; object = CObject::FindNext())
-	{
-		const auto* container = reinterpret_cast<const CLoot*>(object);
-		loot[container->contents_arch()->iArchId] += container->get_units();
-	}
-	return loot;
-}
-
 TEST_CASE("Cargo Drop: destroyed ships leave their cargo and some parts behind")
 {
 	const LoadedPlugin plugin("cargo_drop",
