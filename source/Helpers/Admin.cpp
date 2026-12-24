@@ -111,21 +111,15 @@ some_error:
 
 	std::list<PlayerInfo> GetPlayers()
 	{
-		std::list<PlayerInfo> lstRet;
-
-		PlayerData* playerDb = nullptr;
-		while ((playerDb = Players.traverse_active(playerDb)))
+		std::list<PlayerInfo> players;
+		PlayerData* data = nullptr;
+		while ((data = Players.traverse_active(data)))
 		{
-			ClientId client = playerDb->iOnlineId;
-
-			if (Hk::Client::IsInCharSelectMenu(client))
-				continue;
-
-			auto pi = GetPlayerInfo(client, false);
-			auto a = std::move(pi).value();
-			lstRet.emplace_back(a);
+			// There is none for players in the character menu, and for those who are just about to leave
+			if (const auto player = GetPlayerInfo(static_cast<uint>(data->iOnlineId), false))
+				players.push_back(player.value());
 		}
-		return lstRet;
+		return players;
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////

@@ -54,7 +54,7 @@ namespace Window
 		{
 			const auto& name = command.names.front();
 			// Plugins come first, because they can replace a command of FLHook
-			if (command.isOnlyInGame || std::ranges::find(catalog.commands, name, &CommandView::name) != catalog.commands.end())
+			if (command.isOnlyInGame || command.isOnlyForPrograms || std::ranges::find(catalog.commands, name, &CommandView::name) != catalog.commands.end())
 				continue;
 			catalog.commands.push_back({owner, name, command.description, GetArguments(command), command.canBeUndone});
 		}
@@ -63,15 +63,17 @@ namespace Window
 	//! For the setting that switches commands off
 	static void AddPlayerCommands(Catalog& catalog, const std::vector<Command>& commands)
 	{
-		auto& items = catalog.playerCommands;
+		const auto add = [&items = catalog.playerCommands](const std::string& name, const std::wstring& description) {
+			if (std::ranges::find(items, name, &GameListItem::nickname) == items.end())
+				items.push_back({name, description});
+		};
 		for (const auto& command : commands)
 		{
 			const auto name = wstos(command.names.front());
-			const auto group = name.substr(0, name.find(' '));
-			if (group != name && std::ranges::find(items, group, &GameListItem::nickname) == items.end())
-				items.push_back({group, L"all commands that start with this"});
+			if (const auto space = name.find(' '); space != std::string::npos)
+				add(name.substr(0, space), L"all commands that start with this");
 			if (command.partOf.empty())
-				items.push_back({name, command.description});
+				add(name, command.description);
 		}
 	}
 

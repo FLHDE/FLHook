@@ -262,55 +262,57 @@ static void GetClientID(CCmds* admin, const CharacterName& player)
 		admin->Print(std::format("clientid={}\nOK\n", client.value()), std::format("{} has the ID {}.", wstos(player), client.value()));
 }
 
-static void PrintPlayerInfo(CCmds* admin, const PlayerInfo& pi)
+//! Describes where a player is, for example "Planet Manhattan, New York".
+static std::wstring DescribePlace(const PlayerInfo& player)
 {
+	const auto* system = Universe::get_system(player.iSystem);
+	const auto systemName = system ? Hk::Message::GetWStringFromIdS(system->strid_name) : player.wscSystem;
+	const auto* base = Universe::get_base(CreateID(wstos(player.wscBase).c_str()));
+	return base ? std::format(L"{}, {}", Hk::Message::GetWStringFromIdS(base->baseIdS), systemName) : systemName;
+}
+
+static void PrintPlayer(CCmds* admin, const PlayerInfo& player)
+{
+	const auto ping = player.connectionInfo.dwRoundTripLatencyMS;
 	admin->Print(wstos(std::format(L"charname={} clientid={} ip={} host={} ping={} base={} system={}",
-	    pi.character,
-	    pi.client,
-	    pi.wscIP,
-	    pi.wscHostname,
-	    pi.connectionInfo.dwRoundTripLatencyMS,
-	    pi.wscBase,
-	    pi.wscSystem)));
+	                 player.character,
+	                 player.client,
+	                 player.wscIP,
+	                 player.wscHostname,
+	                 ping,
+	                 player.wscBase,
+	                 player.wscSystem)),
+	    wstos(std::format(L"{} = {} ({}), {} ms, {}", player.client, player.character, DescribePlace(player), ping, player.wscIP)));
 }
 
-static void GetPlayerInfo(CCmds* admin, const CharacterName& player)
-{
-	if (const auto info = Hk::Admin::GetPlayerInfo(player, false); !HasFailed(admin, info))
-		PrintPlayerInfo(admin, info.value());
-}
-
-static void GetPlayers(CCmds* admin)
-{
-	for (const auto& player : Hk::Admin::GetPlayers())
-		PrintPlayerInfo(admin, player);
-
-	admin->Ok();
-}
-
-static void XPrintPlayerInfo(CCmds* admin, const PlayerInfo& pi)
+static void PrintPlayerInOldForm(CCmds* admin, const PlayerInfo& player)
 {
 	admin->Print(wstos(std::format(L"Name: {}, Id: {}, IP: {}, Host: {}, Ping: {}, Base: {}, System: {}\n",
-	    pi.character,
-	    pi.client,
-	    pi.wscIP,
-	    pi.wscHostname,
-	    pi.connectionInfo.dwRoundTripLatencyMS,
-	    pi.wscBase,
-	    pi.wscSystem)));
+	    player.character,
+	    player.client,
+	    player.wscIP,
+	    player.wscHostname,
+	    player.connectionInfo.dwRoundTripLatencyMS,
+	    player.wscBase,
+	    player.wscSystem)));
 }
 
-static void XGetPlayerInfo(CCmds* admin, const CharacterName& player)
+//! Prints one player, or all of them
+template<void (*print)(CCmds*, const PlayerInfo&)>
+static void ShowPlayers(CCmds* admin, const std::optional<CharacterName>& name)
 {
-	if (const auto info = Hk::Admin::GetPlayerInfo(player, false); !HasFailed(admin, info))
-		XPrintPlayerInfo(admin, info.value());
-}
+	if (name)
+	{
+		if (const auto player = Hk::Admin::GetPlayerInfo(*name, false); !HasFailed(admin, player))
+			print(admin, player.value());
+		return;
+	}
 
-static void XGetPlayers(CCmds* admin)
-{
-	for (const auto& player : Hk::Admin::GetPlayers())
-		XPrintPlayerInfo(admin, player);
-
+	const auto players = Hk::Admin::GetPlayers();
+	for (const auto& player : players)
+		print(admin, player);
+	if (players.empty() && !admin->IsProgram())
+		admin->Print("Nobody is online.");
 	admin->Ok();
 }
 
@@ -619,7 +621,7 @@ static void Help(CCmds* admin)
 
 	for (const auto* command : GetAdminCommands())
 	{
-		if (HasRight(admin, *command))
+		if (HasRight(admin, *command) && !command->isOnlyForPrograms)
 			admin->Print(wstos(command->Syntax()));
 	}
 
@@ -658,12 +660,10 @@ const std::vector<Command> coreAdminCommands = {
     AdminCommand(RIGHT_CHARACTERS, L"readcharfile", L"<player>", ReadCharFile, L"Shows the file of a character."),
     CannotBeUndone(AdminCommand(RIGHT_CHARACTERS, L"writecharfile", L"<player> <data>", WriteCharFile, L"Replaces the file of a character.")),
     AdminCommand(RIGHT_OTHER, L"getclientid", L"<player>", GetClientID, L"Shows the client ID of a player."),
-    AdminCommand(RIGHT_OTHER, L"getplayerinfo", L"<player>", GetPlayerInfo, L"Shows where a player is, and their connection."),
-    AdminCommand(RIGHT_OTHER, L"getplayers", L"", GetPlayers, L"Shows where all players are, and their connections."),
-    AdminCommand(
-        RIGHT_OTHER, L"xgetplayerinfo", L"<player>", XGetPlayerInfo, L"Shows where a player is, and their connection, in a form that is easier to read."),
-    AdminCommand(RIGHT_OTHER, L"xgetplayers", L"", XGetPlayers, L"Shows where all players are, and their connections, in a form that is easier to read."),
-    AdminCommand(RIGHT_OTHER, L"getplayerids", L"", GetPlayerIds, L"Lists the players with their client IDs."),
+    AdminCommand(RIGHT_OTHER, {L"players", L"getplayers", L"getplayerinfo"}, L"[player]", ShowPlayers<PrintPlayer>,
+        L"Lists the players with their IDs, where they are, and their connections, or only one player."),
+    OnlyForPrograms(AdminCommand(RIGHT_OTHER, {L"xgetplayers", L"xgetplayerinfo"}, L"[player]", ShowPlayers<PrintPlayerInOldForm>, L"")),
+    OnlyForPrograms(AdminCommand(RIGHT_OTHER, L"getplayerids", L"", GetPlayerIds, L"")),
     AdminCommand(RIGHT_OTHER, L"getaccountdirname", L"<player>", GetAccountDirName, L"Shows the folder of the account of a character."),
     AdminCommand(RIGHT_OTHER, L"getcharfilename", L"<player>", GetCharFileName, L"Shows the name of the file of a character."),
     AdminCommand(RIGHT_OTHER, L"getgroupmembers", L"<player>", GetGroupMembers, L"Lists the group that a player is in."),

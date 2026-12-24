@@ -571,7 +571,8 @@ namespace Plugins::DailyTasks
 
 	const std::vector commands = {
 	    PlayerCommand(L"/tasks", L"", UserCmdShowDailyTasks, L"Lists your daily tasks."),
-	    PlayerCommand(L"/tasks reset", L"", UserCmdResetDailyTasks, L"Gives you other tasks. This works once a day, and only if you have not completed one yet."),
+	    PlayerCommand(
+	        L"/tasks reset", L"", UserCmdResetDailyTasks, L"Gives you other tasks. This works once a day, and only if you have not completed one yet."),
 	};
 
 } // namespace Plugins::DailyTasks

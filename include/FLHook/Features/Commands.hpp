@@ -193,6 +193,7 @@ struct Command
 	std::wstring partOf; // the command that it belongs to, if there is one
 	bool canBeUndone = true;
 	bool isOnlyInGame = false;
+	bool isOnlyForPrograms = false;
 
 	//! The first name and the usage, e.g. "/bank deposit <amount>".
 	std::wstring Syntax() const { return usage.empty() ? names.front() : names.front() + L" " + usage; }
@@ -327,6 +328,13 @@ inline Command CannotBeUndone(Command command)
 inline Command OnlyInGame(Command command)
 {
 	command.isOnlyInGame = true;
+	return command;
+}
+
+//! For an admin command that only programs on the admin socket still need, so it is not offered to anyone else.
+inline Command OnlyForPrograms(Command command)
+{
+	command.isOnlyForPrograms = true;
 	return command;
 }
 

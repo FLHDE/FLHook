@@ -27,6 +27,9 @@ TEST_CASE("Programs can list the players")
 	CHECK(WithoutHostNames(RunAsProgram(L"getplayers")) == Lines {annasInfo, bobsInfo, L"OK"});
 	CHECK(WithoutHostNames(RunAsProgram(L"getplayerinfo Anna")) == Lines {annasInfo});
 	CHECK(WithoutHostNames(RunAsProgram(std::format(L"getplayerinfo$ {}", bob.client))) == Lines {bobsInfo});
+	CHECK(WithoutHostNames(RunAsProgram(L"xgetplayerinfo Anna")) ==
+	    Lines {std::format(L"Name: Anna, Id: {}, IP: 127.0.0.1, Host: , Ping: 50, Base: li01_01_base, System: li01\n", anna.client)});
+	CHECK(RunAsProgram(L"getplayerids") == Lines {std::format(L"Anna = {} | ", anna.client), std::format(L"Bob = {} | ", bob.client), L"OK"});
 	CHECK(RunAsProgram(L"getclientid Bob") == Lines {std::format(L"clientid={}\nOK\n", bob.client)});
 	CHECK(RunAsProgram(L"isonserver Bob") == Lines {L"onserver=yesOK\n"});
 }
@@ -125,6 +128,18 @@ TEST_CASE("Admins can type a part of a name or an ID, and see whom it is about")
 	bob.Leave();
 	const Player other(L"Bobby2");
 	CHECK(RunAsAdmin(L"getcash Bobby") == Lines {cashOfBob.back()});
+}
+
+TEST_CASE("Admins can list the players")
+{
+	CHECK(RunAsAdmin(L"players") == Lines {L"Nobody is online."});
+	const Player anna(L"Anna");
+	const Player bob(L"Bob");
+	bob.Launch();
+	const auto annasInfo = std::format(L"{} = Anna (Planet Manhattan, New York), 50 ms, 127.0.0.1", anna.client);
+	const auto bobsInfo = std::format(L"{} = Bob (New York), 50 ms, 127.0.0.1", bob.client);
+	CHECK(RunAsAdmin(L"players") == Lines {annasInfo, bobsInfo});
+	CHECK(RunAsAdmin(L"players Bob") == Lines {bobsInfo});
 }
 
 TEST_CASE("Admins get plain answers")
