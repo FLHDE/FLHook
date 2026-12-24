@@ -20,7 +20,17 @@ namespace Hk::Ini
 		return text;
 	}
 
-	void CharacterClearClientInfo(ClientId client) { clients.erase(client); }
+	void CharacterClearClientInfo(ClientId client)
+	{
+		clients.erase(client);
+	}
+
+	static std::string ReadCharacterFile(const std::string& path)
+	{
+		std::ifstream file(path, std::ios::binary);
+		std::string text {std::istreambuf_iterator<char>(file), {}};
+		return text.starts_with("FLS1") ? FlcDecode(text) : text;
+	}
 
 	void CharacterSelect(CHARACTER_ID const charId, ClientId client)
 	{
@@ -29,21 +39,19 @@ namespace Hk::Ini
 		clients[client].charfilename = charId.szCharFilename;
 		clients[client].lines.clear();
 
-		// Read the flhook section so that we can rewrite after the save so that it isn't lost
-		INI_Reader ini;
-		if (ini.open(path.c_str(), false))
+		// The section that GetSavedLines has written. The INI reader of the game can't read files that are encrypted.
+		const auto text = ReadCharacterFile(path);
+		const auto section = text.find("[flhook]");
+		if (section == std::string::npos)
+			return;
+
+		std::istringstream lines(text.substr(section));
+		std::string line;
+		std::getline(lines, line);
+		while (std::getline(lines, line) && !line.starts_with('['))
 		{
-			while (ini.read_header())
-			{
-				if (ini.is_header("flhook"))
-				{
-					while (ini.read_value())
-					{
-						clients[client].lines[stows(ini.get_name_ptr())] = stows(ini.get_value_string());
-					}
-				}
-			}
-			ini.close();
+			if (const auto equals = line.find('='); equals != std::string::npos)
+				clients[client].lines[stows(Trim(line.substr(0, equals)))] = stows(Trim(line.substr(equals + 1)));
 		}
 	}
 
@@ -93,8 +101,8 @@ namespace Hk::Ini
 		return line;
 	}
 
-	void SetCharacterIni(ClientId client, const std::wstring& name, std::wstring value) 
-	{ 
+	void SetCharacterIni(ClientId client, const std::wstring& name, std::wstring value)
+	{
 		clients[client].lines[name] = std::move(value);
 	}
 
