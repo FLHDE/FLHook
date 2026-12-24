@@ -96,7 +96,7 @@ namespace Hk::Admin
 		while ((data = Players.traverse_active(data)))
 		{
 			// There is none for players in the character menu, and for those who are just about to leave
-			if (const auto player = GetPlayerInfo(static_cast<uint>(data->iOnlineId), false))
+			if (const auto player = GetPlayerInfo(data->iOnlineId, false))
 				players.push_back(player.value());
 		}
 		return players;

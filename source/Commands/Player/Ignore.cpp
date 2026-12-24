@@ -6,7 +6,7 @@ static void SaveIgnoreList(ClientId client)
 	IniDelSection(file, "IgnoreList");
 	int number = 1;
 	for (const auto& [name, flags] : ClientInfo[client].lstIgnore)
-		IniWriteW(file, "IgnoreList", std::to_string(number++), name + L" " + flags);
+		IniWriteW(file, "IgnoreList", std::to_string(number++), std::format(L"{} {}", name, flags));
 }
 
 static std::wstring DescribeIgnored(const IGNORE_INFO& ignored)

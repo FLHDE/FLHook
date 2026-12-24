@@ -74,10 +74,19 @@ struct BaseName : Text
 {
 };
 
-//! So that these can be written with std::format like other texts
-template<typename T>
-    requires std::is_base_of_v<std::wstring, T>
-struct std::formatter<T, wchar_t> : std::formatter<std::wstring, wchar_t>
+// So that these can be written with std::format like other texts
+template<>
+struct std::formatter<Text, wchar_t> : std::formatter<std::wstring, wchar_t>
+{
+};
+
+template<>
+struct std::formatter<CharacterName, wchar_t> : std::formatter<std::wstring, wchar_t>
+{
+};
+
+template<>
+struct std::formatter<BaseName, wchar_t> : std::formatter<std::wstring, wchar_t>
 {
 };
 

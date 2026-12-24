@@ -27,7 +27,7 @@ inline char* ModuleAddress(void* module, DWORD offset)
 template<typename Return, typename... Arguments>
 Return CallMember(const void* function, const void* object, Arguments... arguments)
 {
-	return reinterpret_cast<Return(__thiscall*)(const void*, Arguments...)>(function)(object, arguments...);
+	return reinterpret_cast<Return(__thiscall*)(const void*, Arguments...)>(const_cast<void*>(function))(object, arguments...);
 }
 
 /// The same for a virtual function. The offset is its place in the table of functions.
