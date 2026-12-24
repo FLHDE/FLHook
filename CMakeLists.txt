@@ -200,6 +200,7 @@ set(plugins
 	character_restarts
 	chat
 	connection_monitor
+	crafting
 	crash_catcher
 	daily_tasks
 	death_penalty
