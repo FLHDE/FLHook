@@ -13,6 +13,8 @@ namespace Plugins::PurchaseRestrictions
 		bool enforceRequirements = false;
 		std::wstring itemMessage = L"You are not authorized to buy this item.";
 		std::wstring shipMessage = L"You are not authorized to buy this ship.";
+		std::vector<std::string> boundItems = {"li_gun01_mark03"};
+		std::wstring boundMessage = L"This item belongs to you. You can't trade or jettison it.";
 		std::vector<std::string> loggedItems = {"commodity_vips"};
 	};
 
@@ -24,6 +26,7 @@ namespace Plugins::PurchaseRestrictions
 		std::map<ClientId, bool> clientSuppressBuy;
 
 		std::vector<uint> unbuyableItems;
+		std::vector<uint> boundItems;
 		std::map<uint, std::string> loggedItems;
 		std::map<uint, std::vector<uint>> itemRequirements;
 		std::map<uint, std::vector<uint>> shipRequirements;

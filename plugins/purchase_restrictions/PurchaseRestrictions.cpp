@@ -4,6 +4,7 @@
  * @defgroup PurchaseRestrictions Purchase Restrictions
  * @brief
  * The Purchase Restrictions plugin restricts the purchase of equipment, goods and ships unless the player holds a certain item.
+ * It also stops players from giving away items that are bound to them, so that they can't buy something for others.
  *
  * @paragraph cmds Player Commands
  * None
@@ -47,6 +48,7 @@ namespace Plugins::PurchaseRestrictions
 			return ids;
 		};
 		global->unbuyableItems = toIds(config.unbuyableItems);
+		global->boundItems = toIds(config.boundItems);
 
 		global->itemRequirements.clear();
 		for (const auto& [item, requirements] : config.itemRequirements)
@@ -120,6 +122,41 @@ namespace Plugins::PurchaseRestrictions
 
 		const GoodInfo* hullInfo = GoodList::find_by_id(packageInfo->iHullGoodId);
 		return hullInfo && hullInfo->iType == 2 ? hullInfo->shipGoodId : 0;
+	}
+
+	static bool IsBound(uint item)
+	{
+		return std::ranges::find(global->boundItems, item) != global->boundItems.end();
+	}
+
+	//! Ends a trade if a player offers something that is bound to them.
+	void AddTradeEquip(ClientId& client, const EquipDesc& item)
+	{
+		if (!IsBound(item.iArchId))
+			return;
+
+		global->returnCode = ReturnCode::SkipAll;
+		Server.TerminateTrade(client, 0);
+		PrintUserCmdText(client, global->config->boundMessage);
+	}
+
+	//! Keeps items that are bound to the player on board.
+	void JettisonCargo(ClientId& client, const XJettisonCargo& jettison)
+	{
+		if (global->boundItems.empty())
+			return;
+
+		int remainingHoldSize = 0;
+		const auto cargoList = Hk::Player::EnumCargo(client, remainingHoldSize);
+		if (cargoList.has_error())
+			return;
+
+		const auto item = std::ranges::find(cargoList.value(), jettison.iSlot, &CARGO_INFO::iId);
+		if (item == cargoList.value().end() || !IsBound(item->iArchId))
+			return;
+
+		global->returnCode = ReturnCode::SkipAll;
+		PrintUserCmdText(client, global->config->boundMessage);
 	}
 
 	//! Suppress the buying of goods.
@@ -212,6 +249,8 @@ REFL_AUTO(type(Config), field(unbuyableItems, AttrPick(GameList::Goods), AttrHel
     field(enforceRequirements, AttrHelp("Stops players who don't have what they need. Without this, it is only written to the log.")),
     field(itemMessage, AttrHelp("What players are told if they can't buy an item.")),
     field(shipMessage, AttrHelp("What players are told if they can't buy a ship.")),
+    field(boundItems, AttrPick(GameList::Goods), AttrHelp("Players can't trade or jettison these items, for example if other items need them.")),
+    field(boundMessage, AttrHelp("What players are told if they try.")),
     field(loggedItems, AttrPick(GameList::Goods), AttrHelp("It is written to the log when players get these items, for example to find cheaters.")));
 
 DefaultDllMainSettings(LoadSettings);
@@ -226,6 +265,8 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->returnCode(&global->returnCode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);
 	pi->versionMinor(PluginMinorVersion::VERSION_00);
+	pi->emplaceHook(HookedCall::IServerImpl__AddTradeEquip, &AddTradeEquip);
+	pi->emplaceHook(HookedCall::IServerImpl__JettisonCargo, &JettisonCargo);
 	pi->emplaceHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter);
 	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
 	pi->emplaceHook(HookedCall::IServerImpl__GFGoodBuy, &GFGoodBuy);
