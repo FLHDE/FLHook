@@ -23,7 +23,7 @@ void TempBanManager::AddTempBan(ClientId client, uint durationInMin, const std::
 		return;
 
 	auto account = Hk::Client::GetAccountByClientID(client);
-    const auto accId = Hk::Client::GetAccountID(account);
+	const auto accId = Hk::Client::GetAccountID(account);
 
 	TempBanInfo banInfo;
 	banInfo.banStart = Hk::Time::GetUnixMiliseconds();
@@ -38,7 +38,7 @@ void TempBanManager::AddTempBan(ClientId client, uint durationInMin, const std::
 	{
 		Hk::Player::Kick(client);
 	}
-	
+
 	tempBanList.push_back(banInfo);
 }
 
@@ -52,8 +52,7 @@ bool TempBanManager::CheckIfTempBanned(ClientId client)
 	if (!FLHookConfig::i()->general.tempBansEnabled)
 		return false;
 
-	CAccount* acc = Players.FindAccountFromClientID(client);
-	const auto id = Hk::Client::GetAccountID(acc);
-
-	return std::ranges::any_of(tempBanList, [&id](TempBanInfo const& ban) { return ban.accountId == id.value(); });
+	// There is no account if the server has refused the player
+	const auto id = Hk::Client::GetAccountID(Players.FindAccountFromClientID(client));
+	return id.has_value() && std::ranges::find(tempBanList, id.value(), &TempBanInfo::accountId) != tempBanList.end();
 }

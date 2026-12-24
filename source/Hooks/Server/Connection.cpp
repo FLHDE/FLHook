@@ -60,22 +60,16 @@ namespace IServerImplHook
 	}
 
 	/**
-	 * @brief Kicks a player who is banned. The startup cache keeps the server from reading these files itself.
-	 * @param client The player.
-	 * @return False if the player is banned.
+	 * @brief Tells the server that an account is banned, so that it refuses the player. The startup cache keeps it from reading these files itself.
+	 * @param login The account that somebody wants to use.
 	 */
-	static bool Login__InnerBefore(ClientId client)
+	static void ReadBan(const SLoginInfo& login)
 	{
-		CAccount* acc = Players.FindAccountFromClientID(client);
+		st6::wstring id(ToUShort(login.wszAccount));
+		const CAccount* account = Players.FindAccountFromName(id);
 		std::error_code error;
-		if (!acc || !std::filesystem::exists(Hk::Client::GetAccountFolder(acc) + "banned", error))
-			return true;
-
-		st6::wstring flStr(ToUShort(acc->wszAccId));
-		Players.BanAccount(flStr, true);
-
-		acc->ForceLogout();
-		return false;
+		if (account && std::filesystem::exists(Hk::Client::GetAccountFolder(account) + "banned", error))
+			Players.BanAccount(id, true);
 	}
 
 	/**
@@ -134,8 +128,11 @@ namespace IServerImplHook
 	void __stdcall Login(SLoginInfo const& li, ClientId client)
 	{
 		LOG_CALL(li, client);
-		if (!CallPluginsBefore<void>(HookedCall::IServerImpl__Login, li, client) && Login__InnerBefore(client))
+		if (!CallPluginsBefore<void>(HookedCall::IServerImpl__Login, li, client))
+		{
+			ReadBan(li);
 			CALL_SERVER(Server.Login(li, client));
+		}
 		Login__InnerAfter(client);
 		if (TempBanManager::i()->CheckIfTempBanned(client))
 		{
