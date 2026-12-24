@@ -4,11 +4,11 @@
  * @defgroup KillTracker Kill Tracker
  * @brief
  * This plugin is used to count pvp kills and save them in the player file. Vanilla doesn't do this by default.
- * Also keeps track of damage taken between players, prints greatest damage contributor.
+ * Also keeps track of damage taken between players, prints greatest damage contributor, and gives players titles for their kills.
  *
  * @paragraph cmds Player Commands
  * All commands are prefixed with '/' unless explicitly specified.
- * - kills [charname] - Shows the pvp kills of this player, or if there is no name, of the player who typed it.
+ * - kills [charname] - Shows the pvp kills and the title of this player, or if there is no name, of the player who typed it.
  *
  * @paragraph adminCmds Admin Commands
  * There are no admin commands in this plugin.
@@ -50,6 +50,20 @@ namespace Plugins::KillTracker
 	}
 
 	/** @ingroup KillTracker
+	 * @brief Returns the title with the most kills that the player has reached, or nothing if they have not reached any.
+	 */
+	static std::wstring GetTitle(uint kills)
+	{
+		const KillTitle* best = nullptr;
+		for (const auto& title : global->config->titles)
+		{
+			if (title.kills <= kills && (!best || title.kills >= best->kills))
+				best = &title;
+		}
+		return best ? best->title : L"";
+	}
+
+	/** @ingroup KillTracker
 	 * @brief Called when a player types "/kills".
 	 */
 	void UserCmd_Kills(ClientId client, const std::optional<OnlinePlayer>& player)
@@ -58,6 +72,8 @@ namespace Plugins::KillTracker
 
 		int numKills = Hk::Player::GetPvpKills(clientId).value();
 		PrintUserCmdText(client, std::format(L"PvP kills: {}", numKills));
+		if (const auto title = GetTitle(static_cast<uint>(std::max(numKills, 0))); !title.empty())
+			PrintUserCmdText(client, std::format(L"Title: {}", title));
 		if (global->config->showNpcKills)
 		{
 			std::wstring printCharname = Hk::Client::GetCharacterNameByID(clientId).value();
@@ -256,7 +272,7 @@ namespace Plugins::KillTracker
 	}
 
 	const std::vector commands = {
-	    PlayerCommand(L"/kills", L"[charname]", UserCmd_Kills, L"Displays how many pvp kills you (or player you named) have."),
+	    PlayerCommand(L"/kills", L"[charname]", UserCmd_Kills, L"Shows how many pvp kills you (or the player you named) have, and the title for them."),
 	};
 
 	/** @ingroup KillTracker
@@ -275,10 +291,13 @@ using namespace Plugins::KillTracker;
 
 REFL_AUTO(type(KillMessage), field(kills, AttrHelp("The message is shown when the player has reached this number of kills.")),
     field(message, AttrHelp("%killer, %victim and %kills are replaced.")));
+REFL_AUTO(type(KillTitle), field(kills, AttrHelp("Players get the title when they have reached this number of kills.")),
+    field(title, AttrHelp("What /kills shows.")));
 REFL_AUTO(type(Config), field(showNpcKills, AttrHelp("With /kills, players also see how many NPCs of each ship they have killed.")),
     field(showDamage, AttrHelp("Tells everyone in the system who did the most damage when a player is killed.")),
     field(damageMessage, AttrHelp("What they are told. %victim, %player, who did the most damage, and %percent are replaced.")),
     field(killStreakMessages, AttrHelp("Messages for kills without dying.")), field(milestoneMessages, AttrHelp("Messages for all kills of a player.")),
+    field(titles, AttrHelp("Titles for all kills of a player. /kills shows the highest one that the player has reached.")),
     field(messageStyle, AttrHelp("What all these messages look like.")));
 
 DefaultDllMainSettings(LoadSettings);

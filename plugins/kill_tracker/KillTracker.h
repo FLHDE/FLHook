@@ -4,12 +4,18 @@
 
 namespace Plugins::KillTracker
 {
-	//! Struct to hold the Kill Streaks
 	//! What is said when a player has reached a number of kills
 	struct KillMessage final
 	{
 		uint kills = 0;
 		std::wstring message;
+	};
+
+	//! A title for players who have reached a number of kills
+	struct KillTitle final
+	{
+		uint kills = 0;
+		std::wstring title;
 	};
 
 	//! Configurable fields for this plugin
@@ -24,6 +30,7 @@ namespace Plugins::KillTracker
 		std::vector<KillMessage> milestoneMessages = {{100, L"%killer has killed their 100th enemy!"},
 		    {1000, L"%killer has killed their 1,000th enemy!"},
 		    {10000, L"%killer has killed their 10,000th enemy!"}};
+		std::vector<KillTitle> titles = {{1, L"Rookie"}, {25, L"Fighter"}, {100, L"Veteran"}, {500, L"Ace"}, {1000, L"Legend"}};
 		TextStyle messageStyle = {MessageColor::Orange, MessageFormat::Normal};
 	};
 
