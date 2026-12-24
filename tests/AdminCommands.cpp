@@ -46,10 +46,10 @@ TEST_CASE("Programs can change the credits of a character")
 TEST_CASE("Programs can beam a player to a base by its name")
 {
 	const Player anna(L"Anna");
-	CHECK(RunAsProgram(L"beam Anna Newark") == Lines {L"ERR: Player not in space"});
+	CHECK(RunAsProgram(L"beam Anna Newark") == Lines {L"ERR: The player is not in space."});
 
 	anna.Launch();
-	CHECK(RunAsProgram(L"beam Anna Nowhere") == Lines {L"ERR: Invalid base provided"});
+	CHECK(RunAsProgram(L"beam Anna Nowhere") == Lines {L"ERR: There is no such base."});
 	CHECK(RunAsProgram(L"beam Anna Newark") == Lines {L"Moved to Newark Station\nOK"});
 
 	// There is another Planet Manhattan, which is not in space
@@ -112,7 +112,7 @@ TEST_CASE("Admins can type a part of a name or an ID, and see whom it is about")
 	const Player anna(L"Anna");
 	const Player bob(L"Bobby");
 
-	const Lines cashOfBob = {L"Player: Bobby", L"cash=1000\nOK\n"};
+	const Lines cashOfBob = {L"Player: Bobby", L"Bobby has 1,000 credits."};
 	CHECK(RunAsAdmin(L"getcash bob") == cashOfBob);
 	CHECK(RunAsAdmin(std::format(L"getcash {}", bob.client)) == cashOfBob);
 	CHECK(RunAsAdmin(L"getcash Bobby") == Lines {cashOfBob.back()});
@@ -125,4 +125,23 @@ TEST_CASE("Admins can type a part of a name or an ID, and see whom it is about")
 	bob.Leave();
 	const Player other(L"Bobby2");
 	CHECK(RunAsAdmin(L"getcash Bobby") == Lines {cashOfBob.back()});
+}
+
+TEST_CASE("Admins get plain answers")
+{
+	const Player anna(L"Anna");
+	CHECK(RunAsAdmin(L"savechar Anna") == Lines {L"Done."});
+	CHECK(RunAsProgram(L"savechar Anna") == Lines {L"OK"});
+	CHECK(RunAsAdmin(L"beam Anna Newark") == Lines {L"The player is not in space."});
+	CHECK(RunAsAdmin(L"isonserver Anna") == Lines {L"Anna is online."});
+	CHECK(RunAsAdmin(L"addcargo Anna commodity_gold 3") == Lines {L"Done."});
+	CHECK(RunAsAdmin(L"enumcargo Anna").front() == L"There is room for 47 more.");
+	CHECK(RunAsAdmin(L"xyz") == Lines {L"There is no command xyz. help lists all commands."});
+	CHECK(RunAsProgram(L"xyz").front().starts_with(L"ERR "));
+}
+
+TEST_CASE("Every error has a text")
+{
+	for (const auto error : magic_enum::enum_values<Error>())
+		CHECK_MESSAGE(Hk::Err::ErrGetText(error) != Hk::Err::ErrGetText(Error::UnknownError), magic_enum::enum_name(error));
 }

@@ -99,20 +99,20 @@ namespace Plugins::Rename
 	{
 		if (auto base = Hk::Player::GetCurrentBase(client); base.has_error())
 		{
-			PrintUserCmdText(client, L"ERR Not in base");
+			PrintUserCmdText(client, L"You have to be docked at a base.");
 			return;
 		}
 
 		if (tag.size() < MinCharacterNameLength)
 		{
-			PrintUserCmdText(client, L"ERR Tag too short");
+			PrintUserCmdText(client, std::format(L"The tag has to have at least {} characters.", MinCharacterNameLength));
 			return;
 		}
 
 		// If this tag is in use then reject the request.
 		if (global->tagList.FindConflictingTag(tag) != global->tagList.tags.end())
 		{
-			PrintUserCmdText(client, L"ERR Tag already exists or conflicts with existing tag");
+			PrintUserCmdText(client, L"There already is a tag that starts in the same way.");
 			return;
 		}
 
@@ -124,7 +124,7 @@ namespace Plugins::Rename
 
 		if (const auto iCash = Hk::Player::GetCash(client); global->config->tagCost > 0 && iCash < global->config->tagCost)
 		{
-			PrintUserCmdText(client, L"ERR Insufficient credits");
+			PrintUserCmdText(client, std::format(L"You need {} credits for this.", ToMoneyStr(global->config->tagCost)));
 			return;
 		}
 
@@ -139,7 +139,7 @@ namespace Plugins::Rename
 		data.tag = tag;
 		global->tagList.tags.emplace_back(data);
 
-		PrintUserCmdText(client, std::format(L"Created faction tag {} with master password {}", tag, pass));
+		PrintUserCmdText(client, std::format(L"The tag {} is yours now. The master password is {}.", tag, pass));
 		AddLog(LogType::Normal,
 		    LogLevel::Info,
 		    wstos(std::format(L"Tag {} created by {} ({})", tag, charName.value(), Hk::Client::GetAccountIdByClientID(client))));
@@ -156,13 +156,13 @@ namespace Plugins::Rename
 			const auto [first, last] = std::ranges::remove_if(global->tagList.tags, [&tag](const TagData& tg) { return tg.tag == tag; });
 			global->tagList.tags.erase(first, last);
 			SaveSettings();
-			PrintUserCmdText(client, L"OK Tag dropped");
+			PrintUserCmdText(client, std::format(L"The tag {} is free again.", tag));
 			AddLog(
 			    LogType::Normal, LogLevel::Info, wstos(std::format(L"Tag {} dropped by {} ({})", tag, charname, Hk::Client::GetAccountIdByClientID(client))));
 			return;
 		}
 
-		PrintUserCmdText(client, L"ERR tag or master password are invalid");
+		PrintUserCmdText(client, L"The tag or the master password is wrong.");
 	}
 
 	// Make tag password
@@ -172,10 +172,10 @@ namespace Plugins::Rename
 		{
 			data->renamePassword = renamePassword;
 			SaveSettings();
-			PrintUserCmdText(client, std::format(L"OK Created rename password {} for tag {}", renamePassword, tag));
+			PrintUserCmdText(client, std::format(L"Everyone who knows the password {} can use the tag {} now.", renamePassword, tag));
 			return;
 		}
-		PrintUserCmdText(client, L"ERR tag or master password are invalid");
+		PrintUserCmdText(client, L"The tag or the master password is wrong.");
 	}
 
 	static void ThrowIfFailed(const cpp::result<void, Error>& result)
@@ -215,24 +215,24 @@ namespace Plugins::Rename
 	static std::wstring GetProblemWithName(const std::wstring& name, const std::optional<std::wstring>& password)
 	{
 		if (Hk::Client::GetAccountByCharName(name).has_value())
-			return L"ERR Name already exists";
+			return Hk::Err::ErrGetText(Error::AlreadyExists);
 
 		if (name.length() > 23)
-			return L"ERR Name too long";
+			return Hk::Err::ErrGetText(Error::CharacterNameTooLong);
 
 		if (name.length() < MinCharacterNameLength)
-			return L"ERR Name too short";
+			return std::format(L"The name has to have at least {} characters.", MinCharacterNameLength);
 
 		const auto& tags = global->tagList.tags;
 		const auto owned = std::ranges::find_if(tags, [&name](const auto& tag) { return name.starts_with(tag.tag) && !tag.renamePassword.empty(); });
 		if (owned == tags.end())
-			return password ? L"ERR This name has no protected tag, so it needs no password. Names can't have spaces." : L"";
+			return password ? L"This name has no protected tag, so it needs no password. Names can't have spaces." : L"";
 
 		if (!password)
-			return L"ERR Name starts with an owned tag. Password is required.";
+			return std::format(L"The tag {} is protected. Type its password after the name.", owned->tag);
 
 		if (*password != owned->masterPassword && *password != owned->renamePassword)
-			return L"ERR Name starts with an owned tag. Password is wrong.";
+			return std::format(L"This is not the password of the tag {}.", owned->tag);
 
 		return L"";
 	}
@@ -241,7 +241,7 @@ namespace Plugins::Rename
 	{
 		if (auto base = Hk::Player::GetCurrentBase(client); base.has_error())
 		{
-			PrintUserCmdText(client, L"ERR Not in base");
+			PrintUserCmdText(client, L"You have to be docked at a base.");
 			return;
 		}
 
@@ -270,7 +270,7 @@ namespace Plugins::Rename
 		}
 		if (global->config->renameCost > 0 && cash < global->config->renameCost)
 		{
-			PrintUserCmdText(client, L"ERR Insufficient credits");
+			PrintUserCmdText(client, std::format(L"You need {} credits for this.", ToMoneyStr(global->config->renameCost)));
 			return;
 		}
 
@@ -283,7 +283,7 @@ namespace Plugins::Rename
 		if (uint lastRenameTime = IniGetI(renameFile, "General", wstos(charname), 0);
 		    (lastRenameTime + 300) < Hk::Time::GetUnixSeconds() && (lastRenameTime + global->config->renameWaitTime) > Hk::Time::GetUnixSeconds())
 		{
-			PrintUserCmdText(client, L"ERR Rename time limit");
+			PrintUserCmdText(client, L"You have renamed this character too recently.");
 			return;
 		}
 
@@ -305,19 +305,19 @@ namespace Plugins::Rename
 		std::string scFile = GetUserFilePath(charname, "-movechar.ini");
 		if (scFile.empty())
 		{
-			PrintUserCmdText(client, L"ERR Character does not exist");
+			PrintUserCmdText(client, Hk::Err::ErrGetText(Error::CharacterDoesNotExist));
 			return;
 		}
 
 		if (code == L"none")
 		{
 			IniWriteW(scFile, "Settings", "Code", L"");
-			PrintUserCmdText(client, L"OK Movechar code cleared");
+			PrintUserCmdText(client, L"Nobody can move this character now.");
 		}
 		else
 		{
 			IniWriteW(scFile, "Settings", "Code", code);
-			PrintUserCmdText(client, L"OK Movechar code set to " + code);
+			PrintUserCmdText(client, std::format(L"To move this character to another account, type there: /movechar {} {}", charname, code));
 		}
 	}
 
@@ -334,7 +334,7 @@ namespace Plugins::Rename
 	{
 		if (auto base = Hk::Player::GetCurrentBase(client); base.has_error())
 		{
-			PrintUserCmdText(client, Hk::Err::ErrGetText(base.error()));
+			PrintUserCmdText(client, L"You have to be docked at a base.");
 			return;
 		}
 
@@ -342,21 +342,21 @@ namespace Plugins::Rename
 		std::string scFile = GetUserFilePath(movingCharName, "-movechar.ini");
 		if (scFile.empty())
 		{
-			PrintUserCmdText(client, L"ERR Character does not exist");
+			PrintUserCmdText(client, Hk::Err::ErrGetText(Error::CharacterDoesNotExist));
 			return;
 		}
 
 		// Check the move char code. Without one, the owner has not allowed anyone to move the character.
 		if (std::wstring targetCode = IniGetWS(scFile, "Settings", "Code", L""); targetCode.empty() || targetCode != code)
 		{
-			PrintUserCmdText(client, L"ERR Move character access denied");
+			PrintUserCmdText(client, L"The code is wrong, or this character has none. /movecode sets it.");
 			return;
 		}
 
 		// Prevent ships from banned accounts from being moved.
 		if (IsBanned(movingCharName))
 		{
-			PrintUserCmdText(client, L"ERR not permitted");
+			PrintUserCmdText(client, L"The account of this character is banned.");
 			return;
 		}
 
@@ -378,7 +378,7 @@ namespace Plugins::Rename
 
 		if (global->config->moveCost > 0 && cash.value() < global->config->moveCost)
 		{
-			PrintUserCmdText(client, L"ERR Insufficient credits");
+			PrintUserCmdText(client, std::format(L"You need {} credits for this.", ToMoneyStr(global->config->moveCost)));
 			return;
 		}
 
@@ -386,7 +386,7 @@ namespace Plugins::Rename
 		CAccount const* acc = Players.FindAccountFromClientID(client);
 		if (acc && acc->iNumberOfCharacters >= 5)
 		{
-			PrintUserCmdText(client, L"ERR Too many characters in account");
+			PrintUserCmdText(client, L"Your account already has five characters.");
 			return;
 		}
 
@@ -419,7 +419,7 @@ namespace Plugins::Rename
 
 		if (acc.has_error())
 		{
-			cmds->Print("ERR Charname not found");
+			cmds->PrintError(acc.error());
 			return;
 		}
 
@@ -431,7 +431,7 @@ namespace Plugins::Rename
 		HANDLE hFileFind = FindFirstFile(path.c_str(), &FindFileData);
 		if (hFileFind == INVALID_HANDLE_VALUE)
 		{
-			cmds->Print("ERR Account directory not found");
+			cmds->PrintError(Error::CannotGetAccount);
 			return;
 		}
 
@@ -443,17 +443,18 @@ namespace Plugins::Rename
 			if (code == L"none")
 			{
 				IniWriteW(moveCodeFile, "Settings", "Code", L"");
-				cmds->Print(std::format("OK Movechar code cleared on {} \n", charFile));
+				cmds->Print(std::format("OK Movechar code cleared on {} \n", charFile), std::format("{} can no longer be moved.", charFile));
 			}
 			else
 			{
 				IniWriteW(moveCodeFile, "Settings", "Code", code);
-				cmds->Print(std::format("OK Movechar code set to {} on {} \n", wstos(code), charFile));
+				cmds->Print(std::format("OK Movechar code set to {} on {} \n", wstos(code), charFile),
+				    std::format("{} can be moved with the code {}.", charFile, wstos(code)));
 			}
 		} while (FindNextFile(hFileFind, &FindFileData));
 		FindClose(hFileFind);
 
-		cmds->Print("OK");
+		cmds->Ok();
 	}
 
 	/// List all tags, with their passwords
@@ -462,30 +463,35 @@ namespace Plugins::Rename
 		const auto curr_time = Hk::Time::GetUnixSeconds();
 		for (const auto& tag : global->tagList.tags)
 		{
-			auto last_access = static_cast<int>(tag.lastAccess);
-			int days = (curr_time - last_access) / (24 * 3600);
+			const int days = static_cast<int>(curr_time - tag.lastAccess) / (24 * 3600);
 			cmds->Print(wstos(std::format(L"tag={} master_password={} rename_password={} last_access={} days description={}\n",
-			    tag.tag,
-			    tag.masterPassword,
-			    tag.renamePassword,
-			    days,
-			    tag.description)));
+			                tag.tag,
+			                tag.masterPassword,
+			                tag.renamePassword,
+			                days,
+			                tag.description)),
+			    wstos(std::format(L"{} - {}. Master password: {}, password for the name: {}. Last used {} days ago.",
+			        tag.tag,
+			        tag.description,
+			        tag.masterPassword,
+			        tag.renamePassword.empty() ? L"none" : tag.renamePassword,
+			        days)));
 		}
-		cmds->Print("OK");
+		cmds->Ok();
 	}
 
 	void AdminCmd_AddTag(CCmds* cmds, const std::wstring& tag, const std::wstring& password, const Text& description)
 	{
-		if (tag.size() < 3)
+		if (tag.size() < MinCharacterNameLength)
 		{
-			cmds->Print("ERR Tag too short");
+			cmds->Fail(std::format("The tag has to have at least {} characters.", MinCharacterNameLength));
 			return;
 		}
 
 		// If this tag is in use then reject the request.
 		if (global->tagList.FindConflictingTag(tag) != global->tagList.tags.end())
 		{
-			cmds->Print("ERR Tag already exists or conflicts with another tag\n");
+			cmds->Fail("There already is a tag that starts in the same way.");
 			return;
 		}
 
@@ -508,11 +514,11 @@ namespace Plugins::Rename
 
 			global->tagList.tags.erase(first, last);
 			SaveSettings();
-			cmds->Print("OK Tag dropped");
+			cmds->Print("OK Tag dropped", std::format("The tag {} is free again.", wstos(tag)));
 			return;
 		}
 
-		cmds->Print("ERR tag is invalid");
+		cmds->Fail("There is no such tag.");
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////

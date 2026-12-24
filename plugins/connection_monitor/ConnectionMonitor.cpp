@@ -24,8 +24,6 @@
 
 #include "ConnectionMonitor.h"
 
-#define PRINT_OK() PrintUserCmdText(client, L"OK");
-
 namespace Plugins::ConnectionMonitor
 {
 	constexpr int KickTimer = 10;
@@ -389,16 +387,25 @@ namespace Plugins::ConnectionMonitor
 
 			auto saturation = static_cast<int>(cdpClient->GetLinkSaturation() * 100);
 			int txqueue = cdpClient->GetSendQSize();
-			admin->Print(wstos(std::format(L"charname={} clientid={} loss={} lag={} pingfluct={} saturation={} txqueue={}\n",
-			    Hk::Client::GetCharacterNameByID(client).value(),
-			    client,
-			    con.averageLoss,
-			    con.lags,
-			    con.pingFluctuation,
-			    saturation,
-			    txqueue)));
+			const auto name = wstos(Hk::Client::GetCharacterNameByID(client).value());
+			admin->Print(std::format("charname={} clientid={} loss={} lag={} pingfluct={} saturation={} txqueue={}\n",
+			                 name,
+			                 client,
+			                 con.averageLoss,
+			                 con.lags,
+			                 con.pingFluctuation,
+			                 saturation,
+			                 txqueue),
+			    std::format("{} ({}): {}% loss, {}% lag, {} ms ping fluctuation, {}% saturation, {} packets waiting",
+			        name,
+			        client,
+			        con.averageLoss,
+			        con.lags,
+			        con.pingFluctuation,
+			        saturation,
+			        txqueue));
 		}
-		admin->Print("OK");
+		admin->Ok();
 	}
 
 	/** @ingroup ConnectionMonitor
@@ -413,17 +420,17 @@ namespace Plugins::ConnectionMonitor
 			if (const auto kicked = Hk::Player::KickReason(player, reason.value_or(Text {})); kicked.has_error())
 				admin->PrintError(kicked.error());
 			else
-				admin->Print("OK");
+				admin->Ok();
 			return;
 		}
 
 		account.value()->ForceLogout();
-		admin->Print("OK");
+		admin->Ok();
 
 		// If the client is still active then force the disconnect.
 		if (const auto client = Hk::Client::GetClientIdFromAccount(account.value()); client.has_value())
 		{
-			admin->Print(std::format("Forcing logout on client={}", client.value()));
+			admin->Print(std::format("Forcing logout on client={}", client.value()), "The player did not answer, so the connection was closed.");
 			Players.logout(client.value());
 		}
 	}

@@ -293,7 +293,7 @@ namespace Plugins::SolarControl
 
 		if (!global->config->solars.contains(solarType))
 		{
-			commands->Print("ERR Wrong Solar name\n");
+			commands->Fail(std::format("There is no solar {} in the settings.", wstos(solarType)));
 			return;
 		}
 
@@ -314,13 +314,14 @@ namespace Plugins::SolarControl
 		{
 			CreateUserDefinedSolar(solarType, pos, rot, system, true, false);
 		}
+		commands->Ok();
 	}
 
 	void AdminCommandSolarFormationCreate(CCmds* commands, const std::wstring& formationName)
 	{
 		if (!global->config->formations.contains(formationName))
 		{
-			commands->Print("ERR Wrong Solar formation name\n");
+			commands->Fail(std::format("There is no formation {} in the settings.", wstos(formationName)));
 			return;
 		}
 
@@ -338,6 +339,7 @@ namespace Plugins::SolarControl
 		pub::SpaceObj::GetLocation(ship.value(), pos, rot);
 
 		CreateUserDefinedSolarFormation(formationName, pos, system);
+		commands->Ok();
 	}
 
 	/** @ingroup SolarControl
@@ -351,7 +353,7 @@ namespace Plugins::SolarControl
 		}
 
 		global->spawnedSolars.clear();
-		commands->Print("OK\n");
+		commands->Ok();
 	}
 
 	const std::vector adminCommands = {

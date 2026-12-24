@@ -34,7 +34,7 @@ namespace Plugins::Wardrobe
 		if (Hk::Player::GetCurrentBase(client).has_value())
 			return true;
 
-		PrintUserCmdText(client, L"ERR Not in base");
+		PrintUserCmdText(client, L"You have to be docked at a base.");
 		return false;
 	}
 
@@ -60,9 +60,8 @@ namespace Plugins::Wardrobe
 		const auto costume = costumes.find(wstos(name));
 		if (costume == costumes.end())
 		{
-			PrintUserCmdText(client,
-			    part == Part::Head ? L"ERR Head not found. Use \"/wardrobe list head\" to get available heads."
-			                       : L"ERR Body not found. Use \"/wardrobe list body\" to get available bodies.");
+			const auto* kind = part == Part::Head ? L"head" : L"body";
+			PrintUserCmdText(client, std::format(L"There is no {0} {1}. Type /wardrobe list {0} to see what you can choose.", kind, name));
 			return;
 		}
 

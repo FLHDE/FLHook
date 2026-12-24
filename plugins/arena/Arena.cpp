@@ -199,7 +199,7 @@ namespace Plugins::Arena
 		const auto* arena = Universe::get_base(global->base);
 		if (!arena)
 		{
-			PrintUserCmdText(client, L"ERR The arena is not available");
+			PrintUserCmdText(client, L"The arena is not available.");
 			AddLog(LogType::Normal, LogLevel::Err, std::format("The base of the arena does not exist: {}", global->config->base));
 			return;
 		}
@@ -208,7 +208,7 @@ namespace Plugins::Arena
 		const SystemId system = Hk::Player::GetSystem(client).value();
 		if (system == arena->systemId || std::ranges::find(global->blockedSystems, system) != global->blockedSystems.end())
 		{
-			PrintUserCmdText(client, L"ERR Cannot use command in this system or base");
+			PrintUserCmdText(client, L"You can't go to the arena from this system.");
 			return;
 		}
 
@@ -225,7 +225,7 @@ namespace Plugins::Arena
 		}
 
 		StoreReturnPointForClient(client);
-		PrintUserCmdText(client, L"Redirecting undock to Arena.");
+		PrintUserCmdText(client, L"You get to the arena when you undock.");
 		global->transferFlags[client] = ClientState::Transfer;
 	}
 
@@ -236,7 +236,7 @@ namespace Plugins::Arena
 	{
 		if (!ReadReturnPointForClient(client))
 		{
-			PrintUserCmdText(client, L"No return possible");
+			PrintUserCmdText(client, L"You did not come here with /arena.");
 			return;
 		}
 
@@ -248,7 +248,7 @@ namespace Plugins::Arena
 
 		if (!CheckReturnDock(client, global->base))
 		{
-			PrintUserCmdText(client, L"Not in correct base");
+			PrintUserCmdText(client, L"You have to be docked at the arena.");
 			return;
 		}
 
@@ -258,7 +258,7 @@ namespace Plugins::Arena
 			return;
 		}
 
-		PrintUserCmdText(client, L"Redirecting undock to previous base");
+		PrintUserCmdText(client, L"You get back to where you were when you undock.");
 		global->transferFlags[client] = ClientState::Return;
 	}
 } // namespace Plugins::Arena

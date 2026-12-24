@@ -3,19 +3,14 @@
 
 #include <mutex>
 
-// Messages that start with a form of "error" are shown in red
 void CConsole::DoPrint(const std::string& text)
 {
-	for (const auto* prefix : {"ERROR", "error", "Error", "ERR", "err"})
-	{
-		if (text.starts_with(prefix))
-		{
-			Console::ConErr(ReplaceStr(text, prefix, ""));
-			return;
-		}
-	}
-
 	Console::ConPrint(text);
+}
+
+void CConsole::DoPrintError(const std::string& text)
+{
+	Console::ConErr(text);
 }
 
 std::wstring CConsole::GetAdminName()

@@ -49,7 +49,7 @@ namespace Plugins::SystemSensor
 		auto& network = global->networks[client];
 		if (!network.availableNetworkId)
 		{
-			PrintUserCmdText(client, L"ERR Sensor network monitoring is not available");
+			PrintUserCmdText(client, L"Your ship has no sensor for this system.");
 			network.mode = Mode::Off;
 			return;
 		}
@@ -57,15 +57,15 @@ namespace Plugins::SystemSensor
 		switch (traffic)
 		{
 			case Traffic::All:
-				PrintUserCmdText(client, L"OK Sensor network monitoring all traffic");
+				PrintUserCmdText(client, L"You see all traffic in the network of sensors now.");
 				network.mode = Mode::Both;
 				break;
 			case Traffic::JumpOnly:
-				PrintUserCmdText(client, L"OK Sensor network monitoring jumpgate traffic only");
+				PrintUserCmdText(client, L"You see the traffic at jump gates in the network of sensors now.");
 				network.mode = Mode::JumpGate;
 				break;
 			case Traffic::Off:
-				PrintUserCmdText(client, L"OK Sensor network monitoring disabled");
+				PrintUserCmdText(client, L"You no longer see the traffic in the network of sensors.");
 				network.mode = Mode::Off;
 				break;
 		}
@@ -77,7 +77,7 @@ namespace Plugins::SystemSensor
 		const auto target = global->networks.find(player.client);
 		if (!networkId || target == global->networks.end() || target->second.lastScanNetworkId != networkId)
 		{
-			PrintUserCmdText(client, L"ERR Scan data not available");
+			PrintUserCmdText(client, std::format(L"There is no scan of {}.", player.name));
 			return;
 		}
 
@@ -110,8 +110,7 @@ namespace Plugins::SystemSensor
 				}
 			}
 		}
-		PrintUserCmdText(client, eqList);
-		PrintUserCmdText(client, L"OK");
+		PrintUserCmdText(client, eqList.empty() ? L"The scan shows no equipment." : eqList);
 	}
 
 	void ClearClientInfo(ClientId& client)

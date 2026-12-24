@@ -265,7 +265,7 @@ namespace Plugins::NPCControl
 
 		if (!global->config->npcs.contains(NpcType))
 		{
-			cmds->Print("ERR Wrong NPC name");
+			cmds->Fail(std::format("There is no NPC {}. npclist shows them all.", wstos(NpcType)));
 			return;
 		}
 
@@ -285,6 +285,7 @@ namespace Plugins::NPCControl
 		{
 			CreateNPC(NpcType, position, rotation, system, true);
 		}
+		cmds->Ok();
 	}
 
 	/** @ingroup NPCControl
@@ -308,7 +309,7 @@ namespace Plugins::NPCControl
 		for (const auto& npc : GetNpcsToOrder(commands->GetAdminName()))
 			pub::SpaceObj::Destroy(npc, DestroyType::FUSE);
 
-		commands->Print("OK");
+		commands->Ok();
 	}
 
 	/** @ingroup NPCControl
@@ -340,7 +341,7 @@ namespace Plugins::NPCControl
 			pub::AI::SubmitDirective(npc, &go);
 		}
 
-		commands->Print("OK");
+		commands->Ok();
 	}
 
 	void AiFollow(uint ship, uint npc)
@@ -384,7 +385,7 @@ namespace Plugins::NPCControl
 			pub::AI::SubmitDirective(npc, &cancelOp);
 		}
 
-		commands->Print("OK");
+		commands->Ok();
 	}
 
 	/** @ingroup NPCControl
@@ -414,14 +415,15 @@ namespace Plugins::NPCControl
 	 */
 	void AdminCmdAIFleet(CCmds* commands, const std::wstring& fleetName)
 	{
-		if (const auto& iter = global->config->fleets.find(fleetName); iter != global->config->fleets.end())
-			for (auto const& [name, amount] : iter->second.npcs)
-				AdminCmdAIMake(commands, static_cast<uint>(std::max(amount, 1)), name);
-		else
+		const auto fleet = global->config->fleets.find(fleetName);
+		if (fleet == global->config->fleets.end())
 		{
-			commands->Print("ERR Wrong Fleet name");
+			commands->Fail(std::format("There is no fleet {}. fleetlist shows them all.", wstos(fleetName)));
 			return;
 		}
+
+		for (const auto& [name, amount] : fleet->second.npcs)
+			AdminCmdAIMake(commands, static_cast<uint>(std::max(amount, 1)), name);
 	}
 
 	const std::vector adminCommands = {

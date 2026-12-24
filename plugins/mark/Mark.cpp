@@ -161,13 +161,13 @@ namespace Plugins::Mark
 	void UserCmdMark(ClientId client)
 	{
 		if (const auto target = GetTargetOrTell(client))
-			PrintUserCmdText(client, MarkObject(client, *target) ? L"OK" : L"Error: Object is already marked.");
+			PrintUserCmdText(client, MarkObject(client, *target) ? L"Marked." : L"It is already marked.");
 	}
 
 	void UserCmdUnMark(ClientId client)
 	{
 		if (const auto target = GetTargetOrTell(client))
-			PrintUserCmdText(client, UnMarkObject(client, *target) ? L"OK" : L"Error: Object is not marked.");
+			PrintUserCmdText(client, UnMarkObject(client, *target) ? L"No longer marked." : L"It is not marked.");
 	}
 
 	void UserCmdUnMarkAll(ClientId client)
@@ -227,7 +227,7 @@ namespace Plugins::Mark
 		global->marks[client].ignoreGroupMarks = ignore;
 		const auto [file, section] = GetSettingsLocation(client);
 		IniWrite(file, section, "ignoregroupmarkenabled", ignore ? "yes" : "no");
-		PrintUserCmdText(client, ignore ? L"Ignoring marks from the group" : L"Accepting marks from the group");
+		PrintUserCmdText(client, ignore ? L"You no longer get the marks of your group." : L"You get the marks of your group now.");
 	}
 
 	const std::vector commands = {

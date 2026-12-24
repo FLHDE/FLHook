@@ -37,6 +37,12 @@ namespace IServerImplHook
 		}
 	}
 
+	// Whether it can be an admin command, and not only text like "..."
+	static bool IsAdminCommand(const std::wstring& text)
+	{
+		return text.size() > 1 && text[0] == '.' && iswalpha(text[1]);
+	}
+
 	// Runs an admin command. Returns false if the player is not an admin.
 	static bool ProcessAdminCommand(ClientId client, const std::wstring& text)
 	{
@@ -150,17 +156,20 @@ namespace IServerImplHook
 				}
 				recipientChosen = ChooseRecipient(text, cidTo);
 			}
-			else if (text[0] == '.' && ProcessAdminCommand(cidFrom.iId, text))
+			else if (IsAdminCommand(text) && ProcessAdminCommand(cidFrom.iId, text))
 				return false;
 
 			SendChatEvent(cidFrom, cidTo, text);
 
 			// What looks like a command but is none
-			if (text[0] == '/' || text[0] == '.')
+			if (text[0] == '/' || IsAdminCommand(text))
 			{
 				EchoCommand(cidFrom.iId, text);
 				if (messages.suppressInvalidCommands && !recipientChosen)
+				{
+					PrintUserCmdText(cidFrom.iId, std::format(L"There is no command {}. Type /help to see all commands.", text.substr(0, text.find(L' '))));
 					return false;
+				}
 			}
 
 			if (HasSuppressedPrefix(text))

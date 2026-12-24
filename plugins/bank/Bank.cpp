@@ -73,7 +73,7 @@ namespace Plugins::Bank
 	{
 		if (SqlHelpers::IsTemporary(global->sql))
 		{
-			PrintUserCmdText(client, L"Error: The bank is unavailable.");
+			PrintUserCmdText(client, L"The bank is unavailable.");
 			return std::nullopt;
 		}
 
@@ -85,13 +85,13 @@ namespace Plugins::Bank
 	{
 		if (amount == 0)
 		{
-			PrintUserCmdText(client, L"Error: The amount has to be more than 0.");
+			PrintUserCmdText(client, L"The amount has to be more than 0.");
 			return false;
 		}
 
 		if (ClientInfo[client].iTradePartner)
 		{
-			PrintUserCmdText(client, L"Error: You cannot use the bank while trading.");
+			PrintUserCmdText(client, L"You can't use the bank while trading.");
 			return false;
 		}
 
@@ -104,7 +104,7 @@ namespace Plugins::Bank
 
 		if (const auto& blocked = global->blockedSystems; std::ranges::find(blocked, system.value()) != blocked.end())
 		{
-			PrintUserCmdText(client, L"Error: You cannot use the bank in this system.");
+			PrintUserCmdText(client, L"You can't use the bank in this system.");
 			return false;
 		}
 
@@ -119,7 +119,7 @@ namespace Plugins::Bank
 
 			if (timePlayed.value() < static_cast<int64>(global->config.minimumPlayTime) * 60)
 			{
-				PrintUserCmdText(client, L"Error: This character is too new to use the bank.");
+				PrintUserCmdText(client, L"This character is too new to use the bank.");
 				return false;
 			}
 		}
@@ -153,7 +153,7 @@ namespace Plugins::Bank
 		// GetCash converts the game's signed value to unsigned. Undo that, or a character in debt would look like a rich one.
 		if (const int available = static_cast<int>(cash.value()); available < amount)
 		{
-			PrintUserCmdText(client, std::format(L"Error: You only have {} credits.", ToMoneyStr(available)));
+			PrintUserCmdText(client, std::format(L"You only have {} credits.", ToMoneyStr(available)));
 			return;
 		}
 
@@ -171,7 +171,7 @@ namespace Plugins::Bank
 		{
 			Hk::Player::AddCash(client, static_cast<uint>(amount));
 			AddLog(LogType::Normal, LogLevel::Err, std::format("Bank deposit failed: {}", ex.what()));
-			PrintUserCmdText(client, L"Error: The bank is unavailable. Your credits have been returned.");
+			PrintUserCmdText(client, L"The bank is unavailable. Your credits have been returned.");
 			return;
 		}
 
@@ -196,13 +196,13 @@ namespace Plugins::Bank
 		const uint threshold = global->config.maximumCharacterValue;
 		if (shipValue.value() + amount > (threshold > 0 ? std::min(threshold, MaximumShipValue) : MaximumShipValue))
 		{
-			PrintUserCmdText(client, L"Error: That would make your ship value too high. Withdraw less, or lower your ship value first.");
+			PrintUserCmdText(client, L"That would make your ship value too high. Withdraw less, or lower your ship value first.");
 			return;
 		}
 
 		if (!TakeFromBalance(*accountId, amount))
 		{
-			PrintUserCmdText(client, std::format(L"Error: Your bank only has {} credits.", ToMoneyStr(GetBalance(*accountId))));
+			PrintUserCmdText(client, std::format(L"Your bank only has {} credits.", ToMoneyStr(GetBalance(*accountId))));
 			return;
 		}
 

@@ -131,30 +131,30 @@ void PluginManager::unloadAll()
 static std::string GetProblemWithPlugin(const PluginInfo& info, const std::string& dllName, bool startup)
 {
 	if (info.versionMinor_ == PluginMinorVersion::UNDEFINED || info.versionMajor_ == PluginMajorVersion::UNDEFINED)
-		return std::format("plugin {} does not have defined API version. Unloading.", dllName);
+		return std::format("{} does not tell for which version of FLHook it was made.", dllName);
 
 	if (info.versionMajor_ != CurrentMajorVersion)
-		return std::format("incompatible plugin API (major) version for {}: expected {}, got {}",
+		return std::format("{} was made for another version of FLHook. It has the plugin version {}, but has to have {}.",
 		    dllName,
-		    magic_enum::enum_integer(CurrentMajorVersion),
-		    magic_enum::enum_integer(info.versionMajor_));
+		    magic_enum::enum_integer(info.versionMajor_),
+		    magic_enum::enum_integer(CurrentMajorVersion));
 
 	if (info.versionMinor_ > CurrentMinorVersion)
-		return std::format("incompatible plugin API (minor) version for {}: expected {} or lower, got {}",
+		return std::format("{} was made for a newer version of FLHook. It has the plugin version {}, but this FLHook only knows those up to {}.",
 		    dllName,
-		    magic_enum::enum_integer(CurrentMinorVersion),
-		    magic_enum::enum_integer(info.versionMinor_));
+		    magic_enum::enum_integer(info.versionMinor_),
+		    magic_enum::enum_integer(CurrentMinorVersion));
 
 	if (info.shortName_.empty() || info.name_.empty())
-		return std::format("missing name/short name for {}", dllName);
+		return std::format("{} has no name or no short name.", dllName);
 
 	if (!info.returnCode_)
-		return std::format("missing return code pointer {}", dllName);
+		return std::format("{} has no return code.", dllName);
 
 	// plugins that may not unload are interpreted as crucial plugins that can
 	// also not be loaded after FLServer startup
 	if (!info.mayUnload_ && !startup)
-		return std::format("could not load plugin {}: plugin cannot be unloaded, need server restart to load", dllName);
+		return std::format("{} can only be loaded when the server starts.", dllName);
 
 	return "";
 }
@@ -165,12 +165,14 @@ void PluginManager::addHooks(const std::shared_ptr<PluginData>& plugin, CCmds* a
 	{
 		if (!hook.hookFunction_)
 		{
-			adminInterface->Print(
-			    std::format("ERR could not load function. has step {} of plugin {}", magic_enum::enum_name(hook.step_), wstos(plugin->dllName)));
+			adminInterface->Fail(std::format("{} has a hook without a function: {}", wstos(plugin->dllName), magic_enum::enum_name(hook.targetFunction_)));
 		}
 		else if (!HasStep(hook.targetFunction_, hook.step_))
 		{
-			adminInterface->Print(std::format("ERR could not bind function. plugin: {}, step not available", wstos(plugin->dllName)));
+			adminInterface->Fail(std::format("{} has a hook for a step that does not exist: {} of {}",
+			    wstos(plugin->dllName),
+			    magic_enum::enum_name(hook.step_),
+			    magic_enum::enum_name(hook.targetFunction_)));
 		}
 		else
 		{
@@ -188,28 +190,28 @@ void PluginManager::load(const std::wstring& fileName, CCmds* adminInterface, bo
 
 	if (std::ranges::any_of(plugins_, [&dllName](const auto& plugin) { return plugin->dllName == dllName; }))
 	{
-		adminInterface->Print(std::format("Plugin {} already loaded, skipping\n", wstos(dllName)));
+		adminInterface->Print(std::format("{} is already loaded.", wstos(dllName)));
 		return;
 	}
 
 	const std::wstring pathToDLL = L"./plugins/" + dllName;
 	if (GetFileAttributesW(pathToDLL.c_str()) == INVALID_FILE_ATTRIBUTES)
 	{
-		adminInterface->Print(std::format("ERR plugin {} not found", wstos(dllName)));
+		adminInterface->Fail(std::format("There is no plugin {}.", wstos(dllName)));
 		return;
 	}
 
 	const HMODULE dll = LoadLibraryW(pathToDLL.c_str());
 	if (!dll)
 	{
-		adminInterface->Print(std::format("ERR can't load plugin DLL {}", wstos(dllName)));
+		adminInterface->Fail(std::format("{} can't be loaded.", wstos(dllName)));
 		return;
 	}
 
 	const auto getPluginInfo = reinterpret_cast<ExportPluginInfoT>(GetProcAddress(dll, "ExportPluginInfo"));
 	if (!getPluginInfo)
 	{
-		adminInterface->Print(std::format("ERR could not read plugin info (ExportPluginInfo not exported?) for {}", wstos(dllName)));
+		adminInterface->Fail(std::format("{} is not a plugin. It does not export ExportPluginInfo.", wstos(dllName)));
 		FreeLibrary(dll);
 		return;
 	}
@@ -219,7 +221,7 @@ void PluginManager::load(const std::wstring& fileName, CCmds* adminInterface, bo
 
 	if (const std::string problem = GetProblemWithPlugin(*pi, wstos(dllName), startup); !problem.empty())
 	{
-		adminInterface->Print("ERR " + problem);
+		adminInterface->Fail(problem);
 		pi.reset(); // it can have functions of the DLL
 		FreeLibrary(dll);
 		return;

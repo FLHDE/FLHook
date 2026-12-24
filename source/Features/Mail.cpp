@@ -146,7 +146,7 @@ cpp::result<std::vector<MailManager::MailItem>, std::string> MailManager::GetMai
 	}
 	catch (SQLite::Exception& ex)
 	{
-		return cpp::fail(std::format("Unable to read mail. Err: {}", ex.getErrorStr()));
+		return cpp::fail(std::format("The mail can't be read: {}", ex.getErrorStr()));
 	}
 }
 
@@ -234,7 +234,7 @@ cpp::result<int64, std::string> MailManager::PurgeAllMail(const std::variant<uin
 		int count = deleteMail.exec();
 		if (!count)
 		{
-			return cpp::fail("No mail to delete.");
+			return cpp::fail("There is no mail to delete.");
 		}
 
 		return count;
@@ -293,7 +293,7 @@ cpp::result<int64, std::string> MailManager::GetUnreadMail(const std::variant<ui
 	catch (SQLite::Exception& ex)
 	{
 		// Reached on login, so an escaping exception would kill the server rather than one connection.
-		return cpp::fail(std::format("Unable to count unread mail. Err: {}", ex.getErrorStr()));
+		return cpp::fail(std::format("The unread mail can't be counted: {}", ex.getErrorStr()));
 	}
 
 	return 0;
@@ -335,6 +335,6 @@ void MailManager::CleanUpOldMail()
 	}
     catch (SQLite::Exception& ex)
 	{
-		AddLog(LogType::Normal, LogLevel::Err, std::format("Unable to perform mail cleanup. Err: {}", ex.getErrorStr()));
+		AddLog(LogType::Normal, LogLevel::Err, std::format("Unable to delete the mail of characters that no longer exist: {}", ex.getErrorStr()));
 	}
 }

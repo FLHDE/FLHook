@@ -69,7 +69,7 @@ namespace Plugins::MiscCommands
 		auto ship = Hk::Player::GetShip(client);
 		if (ship.has_error())
 		{
-			PrintUserCmdText(client, L"ERR Not in space");
+			PrintUserCmdText(client, L"You have to be in space.");
 			return;
 		}
 
@@ -89,9 +89,9 @@ namespace Plugins::MiscCommands
 		}
 
 		if (bLights)
-			PrintUserCmdText(client, std::format(L" Lights {}", lightsStatus ? L"on" : L"off"));
+			PrintUserCmdText(client, std::format(L"Your lights are {}.", lightsStatus ? L"on" : L"off"));
 		else
-			PrintUserCmdText(client, L"Light control not available");
+			PrintUserCmdText(client, L"Your ship has no such lights.");
 	}
 
 	/** @ingroup MiscCommands
@@ -102,7 +102,7 @@ namespace Plugins::MiscCommands
 		const auto playerInfo = Hk::Admin::GetPlayerInfo(client, false);
 		if (playerInfo.has_error() || !playerInfo.value().ship)
 		{
-			PrintUserCmdText(client, L"ERR Not in space");
+			PrintUserCmdText(client, L"You have to be in space.");
 			return;
 		}
 
@@ -110,9 +110,7 @@ namespace Plugins::MiscCommands
 
 		Vector erot = Hk::Math::MatrixToEuler(rot);
 
-		wchar_t buf[100];
-		_snwprintf_s(buf, sizeof(buf), L"Position %0.0f %0.0f %0.0f Orient %0.0f %0.0f %0.0f", pos.x, pos.y, pos.z, erot.x, erot.y, erot.z);
-		PrintUserCmdText(client, buf);
+		PrintUserCmdText(client, std::format(L"Position {:.0f} {:.0f} {:.0f}, orientation {:.0f} {:.0f} {:.0f}", pos.x, pos.y, pos.z, erot.x, erot.y, erot.z));
 	}
 
 	/** @ingroup MiscCommands
@@ -125,7 +123,7 @@ namespace Plugins::MiscCommands
 		const auto playerInfo = Hk::Admin::GetPlayerInfo(client, false);
 		if (playerInfo.has_error() || !playerInfo.value().ship)
 		{
-			PrintUserCmdText(client, L"ERR Not in space");
+			PrintUserCmdText(client, L"You have to be in space.");
 			return;
 		}
 
@@ -139,7 +137,7 @@ namespace Plugins::MiscCommands
 
 		if (std::abs(dir1.x) > 5 || std::abs(dir1.y) > 5 || std::abs(dir1.z) > 5)
 		{
-			PrintUserCmdText(client, L"ERR Ship is moving");
+			PrintUserCmdText(client, L"Your ship has to stand still.");
 			return;
 		}
 
@@ -171,24 +169,24 @@ namespace Plugins::MiscCommands
 		const auto iCash = Hk::Player::GetCash(client);
 		if (iCash.has_error())
 		{
-			PrintUserCmdText(client, std::format(L"ERR {}", Hk::Err::ErrGetText(iCash.error())));
+			PrintUserCmdText(client, Hk::Err::ErrGetText(iCash.error()));
 			return;
 		}
 
 		if (global->config->dropRepCost > 0 && iCash < global->config->dropRepCost)
 		{
-			PrintUserCmdText(client, L"ERR Insufficient credits");
+			PrintUserCmdText(client, std::format(L"You need {} credits for this.", ToMoneyStr(global->config->dropRepCost)));
 			return;
 		}
 
 		if (const auto repValue = Hk::Player::GetRep(client, repGroupNick.value()); repValue.has_error())
 		{
-			PrintUserCmdText(client, std::format(L"ERR {}", Hk::Err::ErrGetText(repValue.error())));
+			PrintUserCmdText(client, Hk::Err::ErrGetText(repValue.error()));
 			return;
 		}
 
 		Hk::Player::SetRep(client, repGroupNick.value(), 0.599f);
-		PrintUserCmdText(client, L"OK Reputation dropped, logout for change to take effect.");
+		PrintUserCmdText(client, L"Your reputation is lowered. Log out for this to take effect.");
 
 		// Remove cash if we're charging for it.
 		if (global->config->dropRepCost > 0)
@@ -235,7 +233,7 @@ namespace Plugins::MiscCommands
 		}
 		else
 		{
-			PrintUserCmdText(client, stows(std::format("{}", shipValue.value())));
+			PrintUserCmdText(client, std::format(L"Your ship is worth {} credits.", ToMoneyStr(static_cast<int64>(shipValue.value()))));
 		}
 	}
 
@@ -254,7 +252,7 @@ namespace Plugins::MiscCommands
 	void UserCmdShields(ClientId client)
 	{
 		global->mapInfo[client].shieldsDown = !global->mapInfo[client].shieldsDown;
-		PrintUserCmdText(client, std::format(L"Shields {}", global->mapInfo[client].shieldsDown ? L"Disabled" : L"Enabled"));
+		PrintUserCmdText(client, std::format(L"Your shields are {}.", global->mapInfo[client].shieldsDown ? L"off" : L"on"));
 	}
 
 	// Client command processing
@@ -282,7 +280,7 @@ namespace Plugins::MiscCommands
 		const auto playerInfo = Hk::Admin::GetPlayerInfo(cmds->GetAdminName(), false);
 		if (playerInfo.has_error() || !playerInfo.value().ship)
 		{
-			cmds->Print("ERR Not in space");
+			cmds->Fail("You have to be in space.");
 			return;
 		}
 
@@ -329,7 +327,7 @@ namespace Plugins::MiscCommands
 			}
 		}
 
-		cmds->Print("OK");
+		cmds->Ok();
 	}
 
 	const std::vector adminCommands = {

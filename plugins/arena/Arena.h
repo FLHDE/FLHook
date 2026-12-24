@@ -11,8 +11,8 @@ namespace Plugins::Arena
 		Return
 	};
 
-	const std::wstring StrInfo1 = L"Please dock at nearest base";
-	const std::wstring StrInfo2 = L"Cargo hold is not empty";
+	const std::wstring StrInfo1 = L"You have to be docked at a base.";
+	const std::wstring StrInfo2 = L"You can't take commodities with you. Sell them first.";
 
 	//! Config data for this plugin
 	struct Config final : Reflectable

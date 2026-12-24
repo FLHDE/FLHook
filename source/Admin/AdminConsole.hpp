@@ -8,6 +8,7 @@ class CConsole : public CCmds
   public:
 	CConsole() { this->rights = RIGHT_SUPERADMIN; };
 	EXPORT void DoPrint(const std::string& text) override;
+	EXPORT void DoPrintError(const std::string& text) override;
 	std::wstring GetAdminName() override;
 };
 

@@ -10,13 +10,13 @@ TEST_CASE("Rename: players can rename their character")
 
 	anna.Say(L"/rename Cleo");
 	Wait(LONG_ENOUGH);
-	CHECK(RunAsAdmin(L"getcash Anna").front().starts_with(L"ERR"));
-	CHECK(RunAsAdmin(L"getcash Cleo") == Lines {L"cash=4000\nOK\n"});
+	CHECK(RunAsProgram(L"getcash Anna").front().starts_with(L"ERR"));
+	CHECK(RunAsProgram(L"getcash Cleo") == Lines {L"cash=4000\nOK\n"});
 
 	anna.ComeBack();
 	anna.Select(L"Cleo");
 	CHECK(anna.Say(L"Hello") == Lines {L"Cleo: Hello"});
-	CHECK(RunAsAdmin(L"getcash Cleo") == Lines {L"cash=4000\nOK\n"});
+	CHECK(RunAsProgram(L"getcash Cleo") == Lines {L"cash=4000\nOK\n"});
 }
 
 TEST_CASE("Rename: only those who know the password can use a tag")
@@ -32,11 +32,11 @@ TEST_CASE("Rename: only those who know the password can use a tag")
 	bobby.Say(L"/rename [LN]Bobby");
 	bobby.Say(L"/rename [LN]Bobby wrong");
 	Wait(LONG_ENOUGH);
-	CHECK(RunAsAdmin(L"isonserver Bobby") == Lines {L"onserver=yesOK\n"});
+	CHECK(RunAsProgram(L"isonserver Bobby") == Lines {L"onserver=yesOK\n"});
 
 	bobby.Say(L"/rename [LN]Bobby member");
 	Wait(LONG_ENOUGH);
-	CHECK(RunAsAdmin(L"getcash [LN]Bobby") == Lines {L"cash=1000\nOK\n"});
+	CHECK(RunAsProgram(L"getcash [LN]Bobby") == Lines {L"cash=1000\nOK\n"});
 }
 
 TEST_CASE("Rename: players can move a character to another account")
@@ -51,14 +51,14 @@ TEST_CASE("Rename: players can move a character to another account")
 	anna.Say(L"/movecode code");
 	bob.Say(L"/movechar Anna wrong");
 	Wait(LONG_ENOUGH);
-	CHECK(RunAsAdmin(L"isonserver Anna") == Lines {L"onserver=yesOK\n"});
+	CHECK(RunAsProgram(L"isonserver Anna") == Lines {L"onserver=yesOK\n"});
 
 	bob.Say(L"/movechar Anna code");
 	Wait(LONG_ENOUGH);
-	CHECK(RunAsAdmin(L"getcash Bob") == Lines {L"cash=4000\nOK\n"});
+	CHECK(RunAsProgram(L"getcash Bob") == Lines {L"cash=4000\nOK\n"});
 
 	bob.ComeBack();
 	bob.Select(L"Anna");
 	CHECK(bob.Say(L"Hello") == Lines {L"Anna: Hello"});
-	CHECK(RunAsAdmin(L"getcash Anna") == Lines {L"cash=7000\nOK\n"});
+	CHECK(RunAsProgram(L"getcash Anna") == Lines {L"cash=7000\nOK\n"});
 }

@@ -9,6 +9,7 @@ void CCmds::ExecuteCommandString(const std::wstring& text)
 		AddLog(LogType::AdminCmds, LogLevel::Info, line);
 	};
 
+	hasAnswered_ = false;
 	try
 	{
 		log(std::format("{}: {}", wstos(GetAdminName()), wstos(text)));
@@ -19,7 +20,7 @@ void CCmds::ExecuteCommandString(const std::wstring& text)
 	catch (...)
 	{
 		log("exception");
-		Print("ERR exception occured");
+		Fail("This command did not work. The logs can have more about it.");
 	}
 }
 
@@ -63,14 +64,39 @@ void CCmds::SetRightsByString(const std::string& scRights)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void CCmds::PrintError(Error err)
-{
-	Print(std::format("ERR: {}", wstos(Hk::Err::ErrGetText(err))));
-}
-
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
 void CCmds::Print(const std::string& text)
 {
+	hasAnswered_ = true;
 	DoPrint(text);
+}
+
+void CCmds::Print(const std::string& forPrograms, const std::string& forPeople)
+{
+	Print(IsProgram() ? forPrograms : forPeople);
+}
+
+void CCmds::Ok()
+{
+	if (IsProgram())
+		DoPrint("OK");
+	else if (!hasAnswered_)
+		Print("Done.");
+}
+
+void CCmds::Fail(const std::string& reason)
+{
+	hasAnswered_ = true;
+	if (IsProgram())
+		DoPrint("ERR " + reason);
+	else
+		DoPrintError(reason);
+}
+
+void CCmds::PrintError(Error err)
+{
+	const auto reason = wstos(Hk::Err::ErrGetText(err));
+	if (IsProgram())
+		Print("ERR: " + reason);
+	else
+		Fail(reason);
 }

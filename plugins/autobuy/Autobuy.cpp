@@ -172,13 +172,13 @@ namespace Plugins::Autobuy
 
 		if (Hk::Player::GetCash(client).value() < repairCost)
 		{
-			PrintUserCmdText(client, L"Insufficient Cash");
+			PrintUserCmdText(client, L"Autobuy: you don't have enough credits to repair your ship.");
 			return;
 		}
 
 		if (repairCost)
 		{
-			PrintUserCmdText(client, std::format(L"Auto-Buy: Ship repair costed {}$", repairCost));
+			PrintUserCmdText(client, std::format(L"Autobuy: repaired your ship for {} credits.", ToMoneyStr(repairCost)));
 			Hk::Player::RemoveCash(client, repairCost);
 		}
 
@@ -287,7 +287,7 @@ namespace Plugins::Autobuy
 			item.count = static_cast<uint>(static_cast<float>(remHoldSize) / volume);
 			if (!item.count)
 			{
-				PrintUserCmdText(client, std::format(L"Auto-Buy({}): FAILED! Insufficient Cargo Space", item.description));
+				PrintUserCmdText(client, std::format(L"Autobuy: there is no room for {}.", item.description));
 				return;
 			}
 		}
@@ -295,7 +295,7 @@ namespace Plugins::Autobuy
 		const uint cost = static_cast<uint>(price.value()) * item.count;
 		if (cash < cost)
 		{
-			PrintUserCmdText(client, std::format(L"Auto-Buy({}): FAILED! Insufficient Credits", item.description));
+			PrintUserCmdText(client, std::format(L"Autobuy: you don't have enough credits for {}.", item.description));
 			return;
 		}
 
@@ -307,7 +307,7 @@ namespace Plugins::Autobuy
 		// assume we only mount multicount goods (missiles, ammo, bots
 		Hk::Player::AddCargo(client, item.archId, item.count, false);
 
-		PrintUserCmdText(client, std::format(L"Auto-Buy({}): Bought {} unit(s), cost: {}$", item.description, item.count, ToMoneyStr(cost)));
+		PrintUserCmdText(client, std::format(L"Autobuy: bought {} {} for {} credits.", item.count, item.description, ToMoneyStr(cost)));
 	}
 
 	void OnBaseEnter(BaseId& baseId, ClientId& client)
@@ -360,7 +360,7 @@ namespace Plugins::Autobuy
 		}
 
 		Hk::Player::SaveChar(client);
-		PrintUserCmdText(client, L"OK");
+		UserCmdAutobuyInfo(client);
 	}
 
 	// Define usable chat commands here

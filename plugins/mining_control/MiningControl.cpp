@@ -507,7 +507,7 @@ namespace Plugins::MiningControl
 	void AdminCmd_PrintMineZones(CCmds* cmds)
 	{
 		Hk::ZoneUtilities::PrintZones();
-		cmds->Print("OK, see the console of the server");
+		cmds->Print("OK, see the console of the server", "The zones are in the console of the server.");
 	}
 
 	const std::vector adminCommands = {

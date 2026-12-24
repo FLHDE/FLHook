@@ -35,7 +35,7 @@ namespace Plugins::Tax
 		// no-pvp check
 		if (SystemId system = Hk::Player::GetSystem(client).value(); std::ranges::find(noPvpSystems, system) != noPvpSystems.end())
 		{
-			PrintUserCmdText(client, L"Error: You cannot tax in a No-PvP system.");
+			PrintUserCmdText(client, L"You can't demand a tax in this system, because players can't fight here.");
 			return;
 		}
 
@@ -43,7 +43,7 @@ namespace Plugins::Tax
 
 		if (taxValue > global->config->maximumTax)
 		{
-			PrintUserCmdText(client, std::format(L"Error: Maximum tax value is {} credits.", global->config->maximumTax));
+			PrintUserCmdText(client, std::format(L"The tax can be up to {} credits.", ToMoneyStr(global->config->maximumTax)));
 			return;
 		}
 
@@ -53,7 +53,7 @@ namespace Plugins::Tax
 
 		if (clientTargetObject.has_error())
 		{
-			PrintUserCmdText(client, L"Error: You are not targeting a player.");
+			PrintUserCmdText(client, L"You have not targeted a player.");
 			return;
 		}
 
@@ -62,7 +62,7 @@ namespace Plugins::Tax
 		const auto targetCharacterName = Hk::Client::GetCharacterNameByID(clientTarget);
 		if (secs.has_error() || secs.value() < static_cast<int>(global->config->minimumPlayTime * 60))
 		{
-			PrintUserCmdText(client, L"Error: This player doesn't have enough playtime.");
+			PrintUserCmdText(client, L"This player is too new to pay a tax.");
 			return;
 		}
 
@@ -70,7 +70,7 @@ namespace Plugins::Tax
 		{
 			if (targetId == clientTarget)
 			{
-				PrintUserCmdText(client, L"Error: There already is a tax request pending for this player.");
+				PrintUserCmdText(client, L"Somebody already demands a tax from this player.");
 				return;
 			}
 		}
@@ -89,7 +89,7 @@ namespace Plugins::Tax
 
 		// send confirmation msg
 		if (taxValue > 0)
-			PrintUserCmdText(client, std::format(L"Tax request of {} credits sent to {}!", taxValue, targetCharacterName.value()));
+			PrintUserCmdText(client, std::format(L"You demand a tax of {} credits from {}.", ToMoneyStr(taxValue), targetCharacterName.value()));
 		else
 			PrintUserCmdText(client, ReplaceStr(config.huntingConfirmation, L"%player", targetCharacterName.value()));
 	}
@@ -107,8 +107,8 @@ namespace Plugins::Tax
 
 				if (const auto cash = Hk::Player::GetCash(client); cash.has_error() || cash.value() < it.cash)
 				{
-					PrintUserCmdText(client, L"You have not enough money to pay the tax.");
-					PrintUserCmdText(it.initiatorId, L"The player does not have enough money to pay the tax.");
+					PrintUserCmdText(client, L"You don't have enough credits to pay the tax.");
+					PrintUserCmdText(it.initiatorId, L"The player does not have enough credits to pay the tax.");
 					return;
 				}
 				Hk::Player::RemoveCash(client, it.cash);
@@ -123,7 +123,7 @@ namespace Plugins::Tax
 				return;
 			}
 
-		PrintUserCmdText(client, L"Error: No tax request was found that could be accepted!");
+		PrintUserCmdText(client, L"Nobody demands a tax from you.");
 	}
 
 	/** @ingroup Tax
@@ -140,7 +140,7 @@ namespace Plugins::Tax
 			pub::SpaceObj::SetRelativeHealth(ship.value(), 0.0f);
 		}
 
-		PrintUserCmdText(tax->initiatorId, std::format(L"Tax request to {} aborted.", tax->target));
+		PrintUserCmdText(tax->initiatorId, std::format(L"{} left without paying the tax.", tax->target));
 		global->lsttax.erase(tax);
 	}
 

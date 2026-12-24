@@ -220,7 +220,7 @@ void ReadArgument(CommandInput& input, size_t index, CharacterName& value)
 
 	// The word can also be an ID or a part of the name, so admins see whom it is about
 	if (player && input.admin && !input.admin->IsProgram() && ToLower(word) != ToLower(player->name))
-		input.admin->Print(std::format("Player: {}", wstos(player->name)));
+		input.admin->DoPrint(std::format("Player: {}", wstos(player->name)));
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -316,10 +316,10 @@ void CheckCommands(const std::string& owner, const std::vector<Command>& command
 		const auto syntax = command.Syntax();
 		if (static_cast<size_t>(std::ranges::count(syntax, L'<')) != command.required ||
 		    static_cast<size_t>(std::ranges::count(syntax, L'[')) != command.maximum - command.required)
-			admin->Print(std::format("ERR {}: the usage of '{}' does not match the arguments of its function", owner, wstos(syntax)));
+			admin->Fail(std::format("{}: The usage of '{}' does not match the arguments of its function.", owner, wstos(syntax)));
 
 		if (std::ranges::any_of(command.names, [](const std::wstring& name) { return name != ToLower(name); }))
-			admin->Print(std::format("ERR {}: the name of '{}' has to be in lower case", owner, wstos(syntax)));
+			admin->Fail(std::format("{}: The name of '{}' has to be in lower case.", owner, wstos(syntax)));
 	}
 }
 

@@ -90,7 +90,7 @@ namespace Plugins::Chat
 		{
 			if (clientData.targetClientId == UINT_MAX)
 			{
-				PrintUserCmdText(client, L"ERR Target not available");
+				PrintUserCmdText(client, L"You have not targeted a player.");
 				return false;
 			}
 
@@ -104,7 +104,7 @@ namespace Plugins::Chat
 			const auto system = Hk::Player::GetSystem(client);
 			if (location.has_error() || system.has_error())
 			{
-				PrintUserCmdText(client, L"ERR Not in space");
+				PrintUserCmdText(client, L"You have to be in space.");
 				return false;
 			}
 
@@ -390,46 +390,25 @@ namespace Plugins::Chat
 	 */
 	void UserCmd_ReplyToLastPMSender(ClientId client, const Text& msg)
 	{
-		const auto iter = global->info.find(client);
-		if (iter == global->info.end())
+		const uint sender = global->info[client].lastPmClientId;
+		if (sender == UINT_MAX)
 		{
-			// There's no way for this to happen! yeah right.
-			PrintUserCmdText(client, L"ERR No message defined");
+			PrintUserCmdText(client, L"Nobody who is online has sent you a private message.");
 			return;
 		}
 
-		if (iter->second.lastPmClientId == UINT_MAX)
-		{
-			PrintUserCmdText(client, L"ERR PM sender not available");
-			return;
-		}
-
-		global->info[iter->second.lastPmClientId].lastPmClientId = client;
-		Hk::Message::SendPrivateChat(client, iter->second.lastPmClientId, msg);
+		global->info[sender].lastPmClientId = client;
+		Hk::Message::SendPrivateChat(client, sender, msg);
 	}
 
 	/** @ingroup Chat
-	 * @brief Shows the sender of the last PM and the last char targeted
+	 * @brief Shows who has sent the last private message.
 	 */
 	void UserCmd_ShowLastPMSender(ClientId client)
 	{
-		const auto iter = global->info.find(client);
-		if (iter == global->info.end())
-		{
-			// There's no way for this to happen! yeah right.
-			PrintUserCmdText(client, L"ERR No message defined");
-			return;
-		}
-
-		std::wstring senderCharname = L"<not available>" + std::to_wstring(iter->second.lastPmClientId);
-		if (iter->second.lastPmClientId != -1 && Hk::Client::IsValidClientID(iter->second.lastPmClientId))
-			senderCharname = ToWChar(Players.GetActiveCharacterName(iter->second.lastPmClientId));
-
-		std::wstring targetCharname = L"<not available>" + std::to_wstring(iter->second.targetClientId);
-		if (iter->second.targetClientId != -1 && Hk::Client::IsValidClientID(iter->second.targetClientId))
-			targetCharname = ToWChar(Players.GetActiveCharacterName(iter->second.targetClientId));
-
-		PrintUserCmdText(client, L"OK sender=" + senderCharname + L" target=" + targetCharname);
+		const auto sender = Hk::Client::GetCharacterNameByID(global->info[client].lastPmClientId);
+		PrintUserCmdText(
+		    client, sender ? std::format(L"The last private message is from {}.", sender.value()) : L"Nobody who is online has sent you a private message.");
 	}
 
 	/** @ingroup Chat
@@ -437,22 +416,15 @@ namespace Plugins::Chat
 	 */
 	void UserCmd_SendToLastTarget(ClientId client, const Text& msg)
 	{
-		const auto iter = global->info.find(client);
-		if (iter == global->info.end())
+		const uint target = global->info[client].targetClientId;
+		if (target == UINT_MAX)
 		{
-			// There's no way for this to happen! yeah right.
-			PrintUserCmdText(client, L"ERR No message defined");
+			PrintUserCmdText(client, L"You have not targeted a player.");
 			return;
 		}
 
-		if (iter->second.targetClientId == UINT_MAX)
-		{
-			PrintUserCmdText(client, L"ERR PM target not available");
-			return;
-		}
-
-		global->info[iter->second.targetClientId].lastPmClientId = client;
-		Hk::Message::SendPrivateChat(client, iter->second.targetClientId, msg);
+		global->info[target].lastPmClientId = client;
+		Hk::Message::SendPrivateChat(client, target, msg);
 	}
 
 	/** @ingroup Chat
@@ -505,7 +477,7 @@ namespace Plugins::Chat
 
 		if (!Hk::Client::GetAccountByCharName(targetCharname))
 		{
-			PrintUserCmdText(client, L"ERR charname does not exist");
+			PrintUserCmdText(client, std::format(L"There is no player {}.", targetCharname));
 			return;
 		}
 
@@ -518,7 +490,7 @@ namespace Plugins::Chat
 			item.body = wstos(msg);
 			MailManager::i()->SendNewMail(targetCharname, item);
 			MailManager::i()->SendMailNotification(targetCharname);
-			PrintUserCmdText(client, L"OK message saved to mailbox");
+			PrintUserCmdText(client, std::format(L"{} is not online, and gets the message as mail.", targetCharname));
 		}
 		else
 		{
@@ -534,7 +506,7 @@ namespace Plugins::Chat
 	{
 		if (charnamePrefix.size() < 3)
 		{
-			PrintUserCmdText(client, L"ERR The tag has to be at least 3 characters long.");
+			PrintUserCmdText(client, L"The tag has to have at least 3 characters.");
 			return;
 		}
 
@@ -556,7 +528,7 @@ namespace Plugins::Chat
 			Hk::Message::FormatSendChat(client, sender, msg, L"FF7BFF");
 
 		if (!bMsgSent)
-			PrintUserCmdText(client, L"ERR No chars found");
+			PrintUserCmdText(client, L"Nobody who is online has this in their name.");
 	}
 
 	/** @ingroup Chat
@@ -570,8 +542,7 @@ namespace Plugins::Chat
 		if (const auto iter = global->info.find(client); iter != global->info.end())
 			iter->second.showChatTime = bShowChatTime;
 
-		// Send confirmation msg
-		PrintUserCmdText(client, L"OK");
+		PrintUserCmdText(client, bShowChatTime ? L"You see the time above each message now." : L"You no longer see the time above the messages.");
 	}
 
 	/** @ingroup Chat

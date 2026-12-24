@@ -29,13 +29,29 @@ TEST_CASE("Commands can be switched off")
 
 	auto& disabled = FLHookConfig::i()->general.disabledCommands;
 	disabled = {L"/time", L"SetMsg", L"/set"};
-	CHECK(anna.Say(L"/time").empty());
-	CHECK(anna.Say(L"/setmsg 5 Hello").empty());
-	CHECK(anna.Say(L"/5").empty());
-	CHECK(anna.Say(L"/set diemsg all").empty());
-	CHECK(anna.Say(L"/help time").front().starts_with(L"Command 'time' not found."));
+	const auto isUnknown = [&anna](const std::wstring& text) {
+		return anna.Say(text).front().starts_with(L"There is no command /");
+	};
+	CHECK(isUnknown(L"/time"));
+	CHECK(isUnknown(L"/setmsg 5 Hello"));
+	CHECK(isUnknown(L"/5"));
+	CHECK(isUnknown(L"/set diemsg all"));
+	CHECK(isUnknown(L"/help time"));
 	CHECK_FALSE(anna.Say(L"/id").empty());
 	disabled.clear();
+}
+
+TEST_CASE("Mistyped commands are not shown to the others")
+{
+	const Player anna(L"Anna");
+	const Player bob(L"Bob");
+
+	CHECK(anna.Say(L"/hlep me") == Lines {L"There is no command /hlep. Type /help to see all commands."});
+	CHECK(anna.Say(L".kick Bob") == Lines {L"There is no command .kick. Type /help to see all commands."}); // she is no admin
+	CHECK(bob.Read().empty());
+
+	CHECK(anna.Say(L"...") == Lines {L"Anna: ..."});
+	CHECK(bob.Read() == Lines {L"Anna: ..."});
 }
 
 TEST_CASE("Players can ignore others")

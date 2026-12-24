@@ -36,6 +36,8 @@ DLL void ProcessEvent(const std::wstring& text);
 //! An admin who has typed a command, with the functions to answer it
 class CCmds
 {
+	bool hasAnswered_ = false;
+
   protected:
 	~CCmds() = default;
 
@@ -47,8 +49,17 @@ class CCmds
 #endif
 
 	virtual void DoPrint(const std::string& text) = 0;
-	DLL void PrintError(Error err);
+	DLL virtual void DoPrintError(const std::string& text) { DoPrint(text); }
+
+	// The answers to a command. Programs recognise by "OK" and "ERR" whether it worked, so they get these words. Everybody else gets plain sentences.
 	DLL void Print(const std::string& text);
+	DLL void Print(const std::string& forPrograms, const std::string& forPeople);
+	//! The command worked. People only read "Done." if they were told nothing else.
+	DLL void Ok();
+	//! The command did not work.
+	DLL void Fail(const std::string& reason);
+	DLL void PrintError(Error err);
+
 	DLL virtual std::wstring GetAdminName() { return L""; };
 	DLL virtual bool IsPlayer() { return false; }
 	//! Whether this is a program on the admin socket, and not somebody who can read

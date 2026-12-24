@@ -93,14 +93,13 @@ namespace Plugins::ShipLights
 		const auto baseId = Hk::Player::GetCurrentBase(client);
 		if (baseId.has_error())
 		{
-			const std::wstring errorString = Hk::Err::ErrGetText(baseId.error());
-			PrintUserCmdText(client, L"ERR:" + errorString);
+			PrintUserCmdText(client, L"You have to be docked at a base.");
 			return 0;
 		}
 
 		if (!global->bases.empty() && std::ranges::find(global->bases, baseId.value()) == global->bases.end())
 		{
-			PrintUserCmdText(client, L"Light customization is not available at this facility.");
+			PrintUserCmdText(client, L"You can't change your lights at this base.");
 			return 0;
 		}
 
@@ -126,14 +125,14 @@ namespace Plugins::ShipLights
 	 */
 	void UserCmdShowSetup(ClientId client)
 	{
-		PrintUserCmdText(client, L"Current light setup:");
-
 		const auto lights = GetLights(client);
 		if (lights.empty())
 		{
-			PrintUserCmdText(client, L"Error: You have no valid hard points that can be changed. ");
+			PrintUserCmdText(client, L"Your ship has no lights that can be changed.");
 			return;
 		}
+
+		PrintUserCmdText(client, L"The lights of your ship:");
 
 		int itemNumber = 1;
 		for (const auto& i : lights)
@@ -156,7 +155,7 @@ namespace Plugins::ShipLights
 	{
 		if (global->config->lights.empty())
 		{
-			PrintUserCmdText(client, L"Error: There are no available options. ");
+			PrintUserCmdText(client, L"There are no lights that you could choose.");
 			return;
 		}
 
@@ -168,11 +167,11 @@ namespace Plugins::ShipLights
 		const uint pageNumber = page.value_or(1);
 		if (pageNumber == 0 || pageNumber > maxPages)
 		{
-			PrintUserCmdText(client, std::format(L"Error, invalid page number, the valid page numbers are any integer between 1 and {}", maxPages));
+			PrintUserCmdText(client, std::format(L"There is no page {}. The last one is {}.", pageNumber, maxPages));
 			return;
 		}
 
-		PrintUserCmdText(client, std::format(L"Displaying {} items from page {} of {}", global->config->lightsPerPage, pageNumber, maxPages));
+		PrintUserCmdText(client, std::format(L"Lights (page {} of {}):", pageNumber, maxPages));
 
 		uint j = 0;
 		for (uint i = (pageNumber - 1) * global->config->lightsPerPage; (i < lightsSize && j < global->config->lightsPerPage); i++, j++)
@@ -181,7 +180,7 @@ namespace Plugins::ShipLights
 		}
 
 		if (global->config->cost > 0)
-			PrintUserCmdText(client, std::format(L"Each light changed will cost {} credits.", global->config->cost));
+			PrintUserCmdText(client, std::format(L"Changing a light costs {} credits.", ToMoneyStr(global->config->cost)));
 	}
 
 	/// Reads one light point, several like 1-2-3, or all.
@@ -210,16 +209,14 @@ namespace Plugins::ShipLights
 
 		if (lightPoints != L"all" && lightPoints.find_first_not_of(L"0123456789-") != std::wstring::npos)
 		{
-			PrintUserCmdText(client,
-			    L"Error: Please input an appropriate light point \n"
-			    L"Example: 1-2-3 , 1 , or all.");
+			PrintUserCmdText(client, L"Type the number of a light, several like 1-2-3, or all.");
 			return;
 		}
 
 		const auto lights = GetLights(client);
 		if (lights.empty())
 		{
-			PrintUserCmdText(client, L"Error: You have no valid hard points that can be changed. ");
+			PrintUserCmdText(client, L"Your ship has no lights that can be changed.");
 			return;
 		}
 
@@ -227,7 +224,7 @@ namespace Plugins::ShipLights
 		const auto lightId = CreateID(wstos(selectedLight).c_str());
 		if (std::ranges::find(global->lights, lightId) == global->lights.end())
 		{
-			PrintUserCmdText(client, std::format(L"ERR: {} is not a valid option", selectedLight));
+			PrintUserCmdText(client, std::format(L"There is no light {}. Type /lights options to see them all.", item));
 			return;
 		}
 
@@ -235,14 +232,14 @@ namespace Plugins::ShipLights
 		const auto selected = ReadLightPoints(lightPoints, lights.size());
 		if (std::ranges::any_of(selected, [&lights](uint number) { return number == 0 || number > lights.size(); }))
 		{
-			PrintUserCmdText(client, L"Error: Invalid light point");
+			PrintUserCmdText(client, std::format(L"Your ship only has the lights 1 to {}.", lights.size()));
 			return;
 		}
 
 		const uint cost = global->config->cost * selected.size();
 		if (const uint cash = Hk::Player::GetCash(client).value(); cash < cost)
 		{
-			PrintUserCmdText(client, std::format(L"This light change require a total {} cash, you only have {} cash.", cost, cash));
+			PrintUserCmdText(client, std::format(L"This costs {} credits, but you only have {}.", ToMoneyStr(cost), ToMoneyStr(cash)));
 			return;
 		}
 
@@ -255,7 +252,7 @@ namespace Plugins::ShipLights
 
 		if (const auto err = Hk::Player::SetEquip(client, eqLst); err.has_error())
 		{
-			PrintUserCmdText(client, L"ERR: " + Hk::Err::ErrGetText(err.error()));
+			PrintUserCmdText(client, Hk::Err::ErrGetText(err.error()));
 			return;
 		}
 
@@ -264,13 +261,13 @@ namespace Plugins::ShipLights
 			const auto err = Hk::Player::RemoveCash(client, cost);
 			if (err.has_error())
 			{
-				PrintUserCmdText(client, L"ERR: " + Hk::Err::ErrGetText(err.error()));
+				PrintUserCmdText(client, Hk::Err::ErrGetText(err.error()));
 				return;
 			}
 		}
 
 		Hk::Player::SaveChar(client);
-		PrintUserCmdText(client, L"Light(s) successfully changed, when you are finished with all your changes, log off for them to take effect. ");
+		PrintUserCmdText(client, L"The lights are changed. Log out for this to take effect.");
 	}
 
 	// Client command processing

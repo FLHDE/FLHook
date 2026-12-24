@@ -60,7 +60,7 @@ namespace Plugins::CharacterRestarts
 		const auto restart = global->config->restarts.find(restartTemplate);
 		if (restart == global->config->restarts.end())
 		{
-			PrintUserCmdText(client, L"ERR Template does not exist");
+			PrintUserCmdText(client, std::format(L"There is no restart {}.", restartTemplate));
 			return;
 		}
 
@@ -68,7 +68,7 @@ namespace Plugins::CharacterRestarts
 		const std::string restartFile = GetRestartFile(restartTemplate);
 		if (!std::filesystem::exists(restartFile))
 		{
-			PrintUserCmdText(client, L"There has been an error with the restarts plugin. Please contact an Administrator.");
+			PrintUserCmdText(client, L"This restart does not work. Please tell an admin.");
 			AddLog(LogType::Normal, LogLevel::Err, std::format("The character file of a restart is missing: {}", restartFile));
 			return;
 		}
@@ -81,7 +81,7 @@ namespace Plugins::CharacterRestarts
 
 		if (auto base = Hk::Player::GetCurrentBase(client); base.has_error())
 		{
-			PrintUserCmdText(client, L"ERR Not in base");
+			PrintUserCmdText(client, L"You have to be docked at a base.");
 			return;
 		}
 
@@ -90,9 +90,7 @@ namespace Plugins::CharacterRestarts
 			const auto rank = Hk::Player::GetRank(characterName);
 			if (rank.has_error() || rank.value() > global->config->maximumRank)
 			{
-				PrintUserCmdText(client,
-				    L"ERR You must create a new char to "
-				    L"restart. Your rank is too high");
+				PrintUserCmdText(client, L"Your level is too high. Create a new character to use a restart.");
 				return;
 			}
 		}
@@ -100,21 +98,19 @@ namespace Plugins::CharacterRestarts
 		const auto cash = Hk::Player::GetCash(characterName);
 		if (cash.has_error())
 		{
-			PrintUserCmdText(client, L"ERR " + Hk::Err::ErrGetText(cash.error()));
+			PrintUserCmdText(client, Hk::Err::ErrGetText(cash.error()));
 			return;
 		}
 
 		if (global->config->maximumCash != 0 && cash > global->config->maximumCash)
 		{
-			PrintUserCmdText(client,
-			    L"ERR You must create a new char to "
-			    L"restart. Your cash is too high");
+			PrintUserCmdText(client, L"You have too many credits. Create a new character to use a restart.");
 			return;
 		}
 
 		if (cash.value() < cost)
 		{
-			PrintUserCmdText(client, std::format(L"You need ${} more credits to use this template", ToMoneyStr(cost - cash.value())));
+			PrintUserCmdText(client, std::format(L"You need {} more credits for this restart.", ToMoneyStr(cost - cash.value())));
 			return;
 		}
 		const uint newCash = cash.value() - cost;

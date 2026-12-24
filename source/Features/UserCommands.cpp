@@ -4,8 +4,6 @@
 
 #include <ranges>
 
-#define PRINT_OK() PrintUserCmdText(client, L"OK");
-
 static std::string GetUserFile(ClientId client)
 {
 	return Hk::Client::GetAccountFolder(Players.FindAccountFromClientID(client)) + "flhookuser.ini";
@@ -36,8 +34,7 @@ static void UserCmd_SetDieMsg(ClientId client, DeathMessages shown)
 	// save in ClientInfo
 	ClientInfo[client].dieMsg = dieMsg;
 
-	// send confirmation msg
-	PRINT_OK()
+	PrintUserCmdText(client, L"Saved.");
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -59,8 +56,7 @@ static void UserCmd_SetDieMsgSize(ClientId client, DeathMessageSize size)
 	// save in ClientInfo
 	ClientInfo[client].dieMsgSize = dieMsgSize;
 
-	// send confirmation msg
-	PRINT_OK()
+	PrintUserCmdText(client, L"Saved.");
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -94,8 +90,7 @@ static void UserCmd_SetChatFont(ClientId client, FontSize size, FontStyle style)
 	ClientInfo[client].chatSize = chatSize;
 	ClientInfo[client].chatStyle = chatStyle;
 
-	// send confirmation msg
-	PRINT_OK()
+	PrintUserCmdText(client, L"Saved.");
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -230,7 +225,7 @@ static void UserCmd_List(ClientId client, const std::optional<Text>& name)
 
 static void UserCmd_ID(ClientId client)
 {
-	PrintUserCmdText(client, std::format(L"Your client-id: {}", client));
+	PrintUserCmdText(client, std::format(L"Your ID is {}.", client));
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -250,7 +245,7 @@ static void Invite_Player(ClientId client, const std::wstring& characterName)
 	uint iRet = 0;
 	if (Hk::Message::FMsgEncodeXML(XML, szBuf, sizeof szBuf, iRet).has_error())
 	{
-		PrintUserCmdText(client, L"Error: Could not encode XML");
+		PrintUserCmdText(client, L"This did not work.");
 		return;
 	}
 
@@ -273,7 +268,7 @@ static void UserCmd_Invite(ClientId client, const std::optional<OnlinePlayer>& p
 	const auto target = Hk::Player::GetTargetClientID(client);
 	if (target.has_error())
 	{
-		PrintUserCmdText(client, L"Error: Target the player that you want to invite, or use /invite <name>.");
+		PrintUserCmdText(client, L"Target the player that you want to invite, or type /invite <player>.");
 		return;
 	}
 
@@ -284,7 +279,7 @@ static void UserCmd_FactionInvite(ClientId client, const std::wstring& tag)
 {
 	if (tag.size() < 3)
 	{
-		PrintUserCmdText(client, L"Error: The tag has to be at least 3 characters long.");
+		PrintUserCmdText(client, L"The tag has to have at least 3 characters.");
 		return;
 	}
 
@@ -304,7 +299,7 @@ static void UserCmd_FactionInvite(ClientId client, const std::wstring& tag)
 	}
 
 	if (!msgSent)
-		PrintUserCmdText(client, L"ERR No chars found");
+		PrintUserCmdText(client, L"Nobody else who is online has this in their name.");
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -337,22 +332,22 @@ static void UserCmdDelAllMail(ClientId client, std::optional<MailToDelete> readO
 	const auto count = MailManager::i()->PurgeAllMail(client, readOnly.has_value());
 	if (count.has_error())
 	{
-		PrintUserCmdText(client, std::format(L"Error deleting mail: {}", stows(count.error())));
+		PrintUserCmdText(client, stows(count.error()));
 		return;
 	}
 
-	PrintUserCmdText(client, std::format(L"Deleted {} mail", count.value()));
+	PrintUserCmdText(client, std::format(L"{} mail deleted.", count.value()));
 }
 
 static void UserCmdDelMail(ClientId client, uint id)
 {
 	if (const auto err = MailManager::i()->DeleteMail(client, id); err.has_error())
 	{
-		PrintUserCmdText(client, std::format(L"Error deleting mail: {}", stows(err.error())));
+		PrintUserCmdText(client, stows(err.error()));
 		return;
 	}
 
-	PrintUserCmdText(client, L"Mail deleted");
+	PrintUserCmdText(client, L"Mail deleted.");
 }
 
 static void UserCmdReadMail(ClientId client, uint id)
@@ -360,7 +355,7 @@ static void UserCmdReadMail(ClientId client, uint id)
 	const auto mail = MailManager::i()->GetMailById(client, id);
 	if (mail.has_error())
 	{
-		PrintUserCmdText(client, std::format(L"Error retreiving mail: {}", stows(mail.error())));
+		PrintUserCmdText(client, stows(mail.error()));
 		return;
 	}
 
@@ -380,14 +375,14 @@ static void UserCmdListMail(ClientId client, uint page, std::optional<MailToList
 {
 	if (page == 0)
 	{
-		PrintUserCmdText(client, L"Error: The first page is 1.");
+		PrintUserCmdText(client, L"The first page is 1.");
 		return;
 	}
 
 	const auto mail = MailManager::i()->GetMail(client, unread.has_value(), static_cast<int>(page));
 	if (mail.has_error())
 	{
-		PrintUserCmdText(client, std::format(L"Error retreiving mail: {}", stows(mail.error())));
+		PrintUserCmdText(client, stows(mail.error()));
 		return;
 	}
 
@@ -414,7 +409,7 @@ static void UserCmdGiveCash(ClientId client, const OnlinePlayer& target, Credits
 
 	if (client == target.client)
 	{
-		PrintUserCmdText(client, L"Not sure this really accomplishes much, (Don't give cash to yourself.)");
+		PrintUserCmdText(client, L"You can't give credits to yourself.");
 		return;
 	}
 
@@ -426,20 +421,19 @@ static void UserCmdGiveCash(ClientId client, const OnlinePlayer& target, Credits
 
 	if (cash == 0)
 	{
-		PrintUserCmdText(client, std::format(L"Err: Invalid cash amount."));
+		PrintUserCmdText(client, L"The amount has to be more than 0.");
 		return;
 	}
 
 	if (clientCash.value() < cash)
 	{
-		PrintUserCmdText(
-		    client, std::format(L"Err: You do not have enough cash, you only have {}, and are trying to give {}.", clientCash.value(), cash.value));
+		PrintUserCmdText(client, std::format(L"You only have {} credits.", ToMoneyStr(clientCash.value())));
 		return;
 	}
 
 	if (ClientInfo[client].iTradePartner || ClientInfo[target.client].iTradePartner)
 	{
-		PrintUserCmdText(client, L"Err: You cannot give cash while one of you is trading.");
+		PrintUserCmdText(client, L"You can't give credits while one of you is trading.");
 		return;
 	}
 
@@ -449,7 +443,7 @@ static void UserCmdGiveCash(ClientId client, const OnlinePlayer& target, Credits
 	{
 		if (Hk::Player::AntiCheat(player).has_error())
 		{
-			PrintUserCmdText(client, L"Err: Transfer failed.");
+			PrintUserCmdText(client, L"This did not work, so you still have your credits.");
 			AddCheaterLog(player, std::format("Failed the check before a transfer of {} credits", cash.value));
 			return;
 		}
@@ -509,7 +503,7 @@ static void UserCmd_Help(ClientId client, const std::optional<Text>& pageOrComma
 				PrintUserCmdText(client, std::format(L"Shortcut: {}", shortcut));
 		}
 		else if (!ListSubCommands(client, allCommands, text))
-			PrintUserCmdText(client, std::format(L"Command '{}' not found. Use /help to list all commands.", arg));
+			PrintUserCmdText(client, std::format(L"There is no command {}. Type /help to see all commands.", text));
 		return;
 	}
 
@@ -525,7 +519,7 @@ static void UserCmd_Help(ClientId client, const std::optional<Text>& pageOrComma
 	const uint page = arg.empty() ? 1 : ToUInt(arg);
 	if (page < 1 || page > pageCount)
 	{
-		PrintUserCmdText(client, std::format(L"Page not found. Use /help 1 to /help {}.", pageCount));
+		PrintUserCmdText(client, std::format(L"There is no page {}. The last one is {}.", arg, pageCount));
 		return;
 	}
 
@@ -587,7 +581,7 @@ bool UserCmd_Process(ClientId client, const std::wstring& text)
 	catch (std::exception const& ex)
 	{
 		AddLog(LogType::UserLogCmds, LogLevel::Err, std::format("exception {}", ex.what()));
-		PrintUserCmdText(client, L"Error: This command did not work. Please tell an admin.");
+		PrintUserCmdText(client, L"This command did not work. Please tell an admin.");
 	}
 
 	return true;

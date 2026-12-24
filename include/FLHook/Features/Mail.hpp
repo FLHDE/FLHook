@@ -42,11 +42,11 @@ class DLL MailManager : public Singleton<MailManager>
 
 	static std::string GetErrorCode(ErrorTypes err)
 	{
-		constexpr std::array errors = {"Invalid character name or client id",
-		    "Subject cannot be longer than 32 characters.",
-		    "Author cannot be longer than 36 characters.",
-		    "Body cannot be longer than 255 characters.",
-		    "Mail id was not found."};
+		constexpr std::array errors = {"There is no such character.",
+		    "The subject can have up to 32 characters.",
+		    "The author can have up to 36 characters.",
+		    "The text can have up to 255 characters.",
+		    "You have no mail with this number."};
 		return errors[static_cast<size_t>(err)];
 	}
 

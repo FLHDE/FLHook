@@ -36,7 +36,7 @@ namespace Plugins::Template
 		}
 		else
 		{
-			PrintUserCmdText(client, L"ERR: You must provide a valid positive non-zero number.");
+			PrintUserCmdText(client, L"The number has to be more than 0.");
 		}
 	}
 

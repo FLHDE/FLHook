@@ -195,8 +195,8 @@ namespace Plugins::DynamicMissions
 	{
 		if (global->controllerId)
 		{
-			cmds->Print(
-			    std::format("ERR {} is running for {}. End it with endmission first", magic_enum::enum_name(global->mission), wstos(global->characterName)));
+			cmds->Fail(
+			    std::format("{} is running for {}. End it with endmission first.", magic_enum::enum_name(global->mission), wstos(global->characterName)));
 			return;
 		}
 
@@ -221,25 +221,25 @@ namespace Plugins::DynamicMissions
 		    pub::Controller::Create("Content.dll", std::string(magic_enum::enum_name(mission)).c_str(), &params, static_cast<pub::Controller::PRIORITY>(1));
 		if (!global->controllerId)
 		{
-			cmds->Print("ERR The mission could not be created");
+			cmds->Fail("The mission could not be created.");
 			return;
 		}
 
 		// This activates the first triggers of the mission.
 		pub::Controller::_SendMessage(global->controllerId, 0x1000, nullptr);
-		cmds->Print("OK");
+		cmds->Ok();
 	}
 
 	void AdminCmdEndMission(CCmds* cmds)
 	{
 		if (!global->controllerId)
 		{
-			cmds->Print("ERR No mission is running");
+			cmds->Fail("No mission is running.");
 			return;
 		}
 
 		DestroyController(global->controllerId);
-		cmds->Print("OK");
+		cmds->Ok();
 	}
 
 	const std::vector adminCommands = {

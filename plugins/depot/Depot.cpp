@@ -63,26 +63,26 @@ namespace Plugins::Depot
 	{
 		if (SqlHelpers::IsTemporary(global->sql))
 		{
-			PrintUserCmdText(client, L"Error: The depot is unavailable.");
+			PrintUserCmdText(client, L"The depot is not available.");
 			return 0;
 		}
 
 		const auto base = Hk::Player::GetCurrentBase(client);
 		if (base.has_error())
 		{
-			PrintUserCmdText(client, L"You must be docked in order to use this command.");
+			PrintUserCmdText(client, L"You have to be docked at a base.");
 			return 0;
 		}
 
 		if (ClientInfo[client].iTradePartner)
 		{
-			PrintUserCmdText(client, L"Error: You cannot use the depot while trading.");
+			PrintUserCmdText(client, L"You can't use the depot while trading.");
 			return 0;
 		}
 
 		if (std::ranges::find(global->blockedBases, base.value()) != global->blockedBases.end())
 		{
-			PrintUserCmdText(client, L"Error: The base you're attempting to use depot on is restricted.");
+			PrintUserCmdText(client, L"There is no depot at this base.");
 			return 0;
 		}
 
@@ -100,24 +100,24 @@ namespace Plugins::Depot
 
 		if (itemId == 0 || itemId > items.size())
 		{
-			PrintUserCmdText(client, L"Error Invalid Item Number");
+			PrintUserCmdText(client, std::format(L"There is no number {} in the list.", itemId));
 			return;
 		}
 		const auto& item = items[itemId - 1];
 		if (itemCount > static_cast<uint>(item.iCount))
 		{
-			PrintUserCmdText(client, L"Error Invalid Item Quantity");
+			PrintUserCmdText(client, std::format(L"You only have {} of this.", item.iCount));
 			return;
 		}
 		if (std::ranges::find(global->blockedItems, item.iArchId) != global->blockedItems.end())
 		{
-			PrintUserCmdText(client, L"Error: This item is restricted from being stored.");
+			PrintUserCmdText(client, L"This can't be stored.");
 			return;
 		}
 
 		if (const uint cash = Hk::Player::GetCash(client).value(); cash < global->config.depositCost)
 		{
-			PrintUserCmdText(client, std::format(L"Not enough credits. The fee for storing items at this station is {} credits.", global->config.depositCost));
+			PrintUserCmdText(client, std::format(L"You need {} credits to store something.", ToMoneyStr(global->config.depositCost)));
 			return;
 		}
 
@@ -130,7 +130,7 @@ namespace Plugins::Depot
 		Hk::Player::RemoveCash(client, global->config.depositCost);
 		Hk::Player::RemoveCargo(client, static_cast<ushort>(item.iId), itemCount);
 
-		PrintUserCmdText(client, std::format(L"Successfully stored {} item(s) for a total of {}", itemCount, depotItem.quantity, depotItem.id));
+		PrintUserCmdText(client, std::format(L"Stored {}. The depot now has {} of this.", itemCount, depotItem.quantity));
 
 		Hk::Player::SaveChar(client);
 	}
@@ -225,8 +225,7 @@ namespace Plugins::Depot
 
 		if (const uint cash = Hk::Player::GetCash(client).value(); cash < global->config.withdrawCost)
 		{
-			PrintUserCmdText(
-			    client, std::format(L"Not enough credits. The fee for withdrawing items at this station is {} credits.", global->config.withdrawCost));
+			PrintUserCmdText(client, std::format(L"You need {} credits to withdraw something.", ToMoneyStr(global->config.withdrawCost)));
 			return;
 		}
 
@@ -237,7 +236,7 @@ namespace Plugins::Depot
 
 		if (itemId == 0 || itemId > itemList.size())
 		{
-			PrintUserCmdText(client, L"Error Invalid Item Number");
+			PrintUserCmdText(client, std::format(L"There is no number {} in the list.", itemId));
 			return;
 		}
 
@@ -247,7 +246,7 @@ namespace Plugins::Depot
 		if (!itemArch)
 		{
 			Console::ConWarn("User tried to withdraw an item that no longer exists");
-			PrintUserCmdText(client, L"Internal server error. Item does not exist.");
+			PrintUserCmdText(client, L"This no longer exists on this server.");
 			return;
 		}
 
@@ -262,14 +261,13 @@ namespace Plugins::Depot
 
 		if (const int64 limit = Hk::Player::GetCargoLimit(client, depotItem.equipArchId); itemCount > limit - carriedCount)
 		{
-			PrintUserCmdText(
-			    client, std::format(L"Withdraw request denied. Your ship can only carry {} of this item, and has {} on board.", limit, carriedCount));
+			PrintUserCmdText(client, std::format(L"Your ship can only carry {} of this, and has {} on board.", limit, carriedCount));
 			return;
 		}
 
 		if (itemArch->fVolume * static_cast<float>(itemCount) > std::floor(remainingCargo))
 		{
-			PrintUserCmdText(client, L"Withdraw request denied. Your ship cannot accomodate cargo of this size");
+			PrintUserCmdText(client, L"There is not enough room in your ship.");
 			return;
 		}
 
@@ -277,22 +275,21 @@ namespace Plugins::Depot
 
 		if (withdrawnQuantity == 0)
 		{
-			PrintUserCmdText(client, L"Invalid item Id");
+			PrintUserCmdText(client, L"This is no longer in the depot.");
 			return;
 		}
 
 		if (Hk::Player::AddCargo(client, depotItem.equipArchId, static_cast<int>(withdrawnQuantity), false).has_error())
 		{
 			GetOrAddItem(depotItem.equipArchId, sqlPlayerId, withdrawnQuantity);
-			PrintUserCmdText(client, L"Internal server error. The item could not be withdrawn and is still in the depot.");
+			PrintUserCmdText(client, L"This did not work. It is still in the depot.");
 			return;
 		}
 		Hk::Player::RemoveCash(client, global->config.withdrawCost);
 
 		Hk::Player::SaveChar(client);
 
-		PrintUserCmdText(client,
-		    std::format(L"Successfully withdrawn Item: {} x{}", Hk::Message::GetWStringFromIdS(itemArch->iIdsName), std::to_wstring(withdrawnQuantity)));
+		PrintUserCmdText(client, std::format(L"Withdrew {} x {}.", withdrawnQuantity, Hk::Message::GetWStringFromIdS(itemArch->iIdsName)));
 	}
 
 	const std::vector commands = {

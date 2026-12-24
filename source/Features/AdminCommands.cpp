@@ -21,7 +21,7 @@ static bool HasFailed(CCmds* admin, const cpp::result<T, Error>& result)
 static void Answer(CCmds* admin, const cpp::result<void, Error>& result)
 {
 	if (!HasFailed(admin, result))
-		admin->Print("OK");
+		admin->Ok();
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -31,7 +31,7 @@ static void Answer(CCmds* admin, const cpp::result<void, Error>& result)
 static void GetCash(CCmds* admin, const CharacterName& player)
 {
 	if (const auto cash = Hk::Player::GetCash(player); !HasFailed(admin, cash))
-		admin->Print(std::format("cash={}\nOK\n", cash.value()));
+		admin->Print(std::format("cash={}\nOK\n", cash.value()), std::format("{} has {} credits.", wstos(player), wstos(ToMoneyStr(cash.value()))));
 }
 
 static void SetCash(CCmds* admin, const CharacterName& player, Credits amount)
@@ -64,7 +64,7 @@ static void Ban(CCmds* admin, const CharacterName& player)
 	if (HasFailed(admin, Hk::Player::Ban(player, true)))
 		return;
 
-	admin->Print("Player banned");
+	admin->Print("Player banned", std::format("{} is banned.", wstos(player)));
 	Answer(admin, Hk::Player::KickReason(player, L"Player banned"));
 }
 
@@ -72,14 +72,14 @@ static void TempBan(CCmds* admin, const CharacterName& player, uint minutes)
 {
 	if (!FLHookConfig::i()->general.tempBansEnabled)
 	{
-		admin->Print("TempBan disabled");
+		admin->Print("TempBan disabled", "Bans for some minutes are switched off in the settings.");
 		return;
 	}
 
 	if (HasFailed(admin, Hk::Player::TempBan(player, minutes)))
 		return;
 
-	admin->Print("Player tempbanned");
+	admin->Print("Player tempbanned", std::format("{} is banned for {} minutes.", wstos(player), minutes));
 	Answer(admin, Hk::Player::KickReason(player, L"Player tempbanned"));
 }
 
@@ -101,12 +101,13 @@ static void Beam(CCmds* admin, const CharacterName& player, const BaseName& base
 		if (HasFailed(admin, base) || HasFailed(admin, Hk::Player::Beam(player, base.value()->baseId)))
 			return;
 
-		admin->Print(std::format("Moved to {}\nOK", wstos(Hk::Message::GetWStringFromIdS(base.value()->baseIdS))));
+		const auto moved = std::format("Moved to {}", wstos(Hk::Message::GetWStringFromIdS(base.value()->baseIdS)));
+		admin->Print(moved + "\nOK", moved + ".");
 	}
 	catch (...)
 	{ // exception, kick player
 		Hk::Player::Kick(player);
-		admin->Print("ERR exception occured, player kicked");
+		admin->Fail("This did not work, so the player was kicked.");
 	}
 }
 
@@ -135,8 +136,8 @@ static void GetRep(CCmds* admin, const CharacterName& player, const Nickname<Gam
 	if (HasFailed(admin, rep))
 		return;
 
-	admin->Print(std::format("feelings={}", rep.value()));
-	admin->Print("OK");
+	admin->Print(std::format("feelings={}", rep.value()), std::format("{} likes {}: {}", wstos(repGroup), wstos(player), rep.value()));
+	admin->Ok();
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -169,7 +170,7 @@ static void FMsgS(CCmds* admin, const Nickname<GameList::Systems>& system, const
 	pub::GetSystemID(systemId, wstos(system).c_str());
 	if (!systemId)
 	{
-		admin->Print("Invalid System");
+		admin->PrintError(Error::InvalidSystem);
 		return;
 	}
 
@@ -192,14 +193,22 @@ static void EnumCargo(CCmds* admin, const CharacterName& player)
 	if (HasFailed(admin, cargo))
 		return;
 
-	admin->Print(std::format("remainingholdsize={}", holdSize));
+	admin->Print(std::format("remainingholdsize={}", holdSize), std::format("There is room for {} more.", holdSize));
 	for (const auto& item : cargo.value())
 	{
-		if (!item.bMounted)
-			admin->Print(std::format("id={} archid={} count={} mission={}", item.iId, item.iArchId, item.iCount, item.bMission ? 1 : 0));
+		if (item.bMounted)
+			continue;
+
+		const auto* good = GoodList::find_by_id(item.iArchId);
+		admin->Print(std::format("id={} archid={} count={} mission={}", item.iId, item.iArchId, item.iCount, item.bMission ? 1 : 0),
+		    std::format("ID {}: {} x {}{}",
+		        item.iId,
+		        item.iCount,
+		        good ? wstos(Hk::Message::GetWStringFromIdS(good->iIdSName)) : std::to_string(item.iArchId),
+		        item.bMission ? " (for a mission)" : ""));
 	}
 
-	admin->Print("OK");
+	admin->Ok();
 }
 
 static void AddCargo(CCmds* admin, const CharacterName& player, const Nickname<GameList::Goods>& good, uint count, std::optional<uint> mission)
@@ -235,7 +244,7 @@ static void ReadCharFile(CCmds* admin, const CharacterName& player)
 	for (const auto& line : lines.value())
 		admin->Print(wstos(line));
 
-	admin->Print("OK");
+	admin->Ok();
 }
 
 static void WriteCharFile(CCmds* admin, const CharacterName& player, const Text& data)
@@ -250,7 +259,7 @@ static void WriteCharFile(CCmds* admin, const CharacterName& player, const Text&
 static void GetClientID(CCmds* admin, const CharacterName& player)
 {
 	if (const auto client = Hk::Client::GetClientIdFromCharName(player); !HasFailed(admin, client))
-		admin->Print(std::format("clientid={}\nOK\n", client.value()));
+		admin->Print(std::format("clientid={}\nOK\n", client.value()), std::format("{} has the ID {}.", wstos(player), client.value()));
 }
 
 static void PrintPlayerInfo(CCmds* admin, const PlayerInfo& pi)
@@ -276,7 +285,7 @@ static void GetPlayers(CCmds* admin)
 	for (const auto& player : Hk::Admin::GetPlayers())
 		PrintPlayerInfo(admin, player);
 
-	admin->Print("OK");
+	admin->Ok();
 }
 
 static void XPrintPlayerInfo(CCmds* admin, const PlayerInfo& pi)
@@ -302,7 +311,7 @@ static void XGetPlayers(CCmds* admin)
 	for (const auto& player : Hk::Admin::GetPlayers())
 		XPrintPlayerInfo(admin, player);
 
-	admin->Print("OK");
+	admin->Ok();
 }
 
 static void GetPlayerIds(CCmds* admin)
@@ -310,19 +319,23 @@ static void GetPlayerIds(CCmds* admin)
 	for (const auto& player : Hk::Admin::GetPlayers())
 		admin->Print(std::format("{} = {} | ", wstos(player.character), player.client));
 
-	admin->Print("OK");
+	admin->Ok();
 }
 
 static void GetAccountDirName(CCmds* admin, const CharacterName& player)
 {
-	if (const auto account = Hk::Client::GetAccountByCharName(player); !HasFailed(admin, account))
-		admin->Print(std::format("dirname={}\nOK", wstos(Hk::Client::GetAccountDirName(account.value()))));
+	const auto account = Hk::Client::GetAccountByCharName(player);
+	if (HasFailed(admin, account))
+		return;
+
+	const auto folder = wstos(Hk::Client::GetAccountDirName(account.value()));
+	admin->Print(std::format("dirname={}\nOK", folder), std::format("The folder of the account is {}.", folder));
 }
 
 static void GetCharFileName(CCmds* admin, const CharacterName& player)
 {
 	if (const auto fileName = Hk::Client::GetCharFileName(player); !HasFailed(admin, fileName))
-		admin->Print(std::format("filename={}", wstos(fileName.value())));
+		admin->Print(std::format("filename={}", wstos(fileName.value())), std::format("The file of {} is {}.fl.", wstos(player), wstos(fileName.value())));
 }
 
 static void GetGroupMembers(CCmds* admin, const CharacterName& player)
@@ -331,10 +344,13 @@ static void GetGroupMembers(CCmds* admin, const CharacterName& player)
 	if (HasFailed(admin, members))
 		return;
 
-	admin->Print(std::format("groupsize={}", members.value().size()));
+	admin->Print(std::format("groupsize={}", members.value().size()), std::format("The group has {} members.", members.value().size()));
 	for (const auto& member : members.value())
-		admin->Print(std::format("id={} charname={}", member.client, wstos(member.character)));
-	admin->Print("OK");
+	{
+		const auto name = wstos(member.character);
+		admin->Print(std::format("id={} charname={}", member.client, name), std::format("{} = {}", member.client, name));
+	}
+	admin->Ok();
 }
 
 static void IsOnServer(CCmds* admin, const CharacterName& player)
@@ -344,9 +360,9 @@ static void IsOnServer(CCmds* admin, const CharacterName& player)
 		return;
 
 	if (Hk::Client::GetClientIdFromAccount(account.value()).has_error())
-		admin->Print("onserver=noOK\n");
+		admin->Print("onserver=noOK\n", std::format("{} is not online.", wstos(player)));
 	else
-		admin->Print("onserver=yesOK\n");
+		admin->Print("onserver=yesOK\n", std::format("{} is online.", wstos(player)));
 }
 
 static void SaveChar(CCmds* admin, const CharacterName& player)
@@ -365,24 +381,26 @@ static void MoneyFixList(CCmds* admin)
 			admin->Print(std::format("id={}", client));
 	}
 
-	admin->Print("OK");
+	admin->Ok();
 }
 
 static void ServerInfo(CCmds* admin)
 {
-	uint iUptime = Hk::Time::GetUptimeInSeconds();
-	uint iDays = (iUptime / (60 * 60 * 24));
-	iUptime %= (60 * 60 * 24);
-	uint iHours = (iUptime / (60 * 60));
-	iUptime %= (60 * 60);
-	uint iMinutes = (iUptime / 60);
-	iUptime %= 60;
-	uint iSeconds = iUptime;
-	std::string time = std::format("{}:{}:{}:{}", iDays, iHours, iMinutes, iSeconds);
+	const uint seconds = Hk::Time::GetUptimeInSeconds();
+	const uint minutes = seconds / 60;
+	const uint hours = minutes / 60;
+	const uint days = hours / 24;
+	const auto load = CoreGlobals::c()->serverLoadInMs;
+	const bool hasNpcs = !CoreGlobals::c()->disableNpcs;
 
-	// print
-	admin->Print(std::format(
-	    "serverload={} npcspawn={} uptime={}\nOK\n", CoreGlobals::c()->serverLoadInMs, CoreGlobals::c()->disableNpcs ? "disabled" : "enabled", time));
+	admin->Print(
+	    std::format("serverload={} npcspawn={} uptime={}:{}:{}:{}\nOK\n", load, hasNpcs ? "enabled" : "disabled", days, hours % 24, minutes % 60, seconds % 60),
+	    std::format("The load is {} ms. {}The server has been running for {} days, {} hours and {} minutes.",
+	        load,
+	        hasNpcs ? "" : "There are no NPCs now. ",
+	        days,
+	        hours % 24,
+	        minutes % 60));
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -395,8 +413,9 @@ static void GetReservedSlot(CCmds* admin, const CharacterName& player)
 	if (HasFailed(admin, reservedSlot))
 		return;
 
-	admin->Print(std::format("reservedslot={}\nOK\n", reservedSlot.value() ? "yes" : "no"));
-	admin->Print("OK");
+	admin->Print(std::format("reservedslot={}\nOK\n", reservedSlot.value() ? "yes" : "no"),
+	    std::format("{} {} a reserved slot.", wstos(player), reservedSlot.value() ? "has" : "does not have"));
+	admin->Ok();
 }
 
 static void SetReservedSlot(CCmds* admin, const CharacterName& player, uint value)
@@ -413,19 +432,19 @@ static void ListPlugins(CCmds* admin)
 	for (const auto& data : PluginManager::ir())
 		admin->Print(std::format("{} ({}) - {}", data->name, data->shortName, !data->paused ? "running" : "paused"));
 
-	admin->Print("OK");
+	admin->Ok();
 }
 
 static void LoadPlugins(CCmds* admin)
 {
 	PluginManager::i()->loadAll(false, admin);
-	admin->Print("OK");
+	admin->Ok();
 }
 
 static void LoadPlugin(CCmds* admin, const Text& fileName)
 {
 	PluginManager::i()->load(fileName, admin, false);
-	admin->Print("OK");
+	admin->Ok();
 }
 
 static void ReloadPlugin(CCmds* admin, const Text& shortName)
@@ -435,13 +454,13 @@ static void ReloadPlugin(CCmds* admin, const Text& shortName)
 		return;
 
 	PluginManager::i()->load(unloadedPlugin.value(), admin, false);
-	admin->Print("OK");
+	admin->Ok();
 }
 
 static void UnloadPlugin(CCmds* admin, const Text& shortName)
 {
 	if (!HasFailed(admin, PluginManager::i()->unload(wstos(shortName))))
-		admin->Print("OK");
+		admin->Ok();
 }
 
 static void EnablePlugin(CCmds* admin, const Text& fileName)
@@ -449,7 +468,7 @@ static void EnablePlugin(CCmds* admin, const Text& fileName)
 	PluginManager::setLoadedOnStart(fileName, true);
 	if (!PluginManager::i()->find(fileName))
 		PluginManager::i()->load(fileName, admin, false);
-	admin->Print("OK");
+	admin->Ok();
 }
 
 static void DisablePlugin(CCmds* admin, const Text& fileName)
@@ -459,7 +478,7 @@ static void DisablePlugin(CCmds* admin, const Text& fileName)
 		admin->Print("This plugin stays loaded until the server starts again.");
 	else if (plugin && HasFailed(admin, PluginManager::i()->unload(plugin->shortName)))
 		return;
-	admin->Print("OK");
+	admin->Ok();
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -469,7 +488,7 @@ static void DisablePlugin(CCmds* admin, const Text& fileName)
 static void GetAdmin(CCmds* admin, const CharacterName& player)
 {
 	if (const auto rights = Hk::Admin::GetAdmin(player); !HasFailed(admin, rights))
-		admin->Print(std::format("rights={}\nOK\n", wstos(rights.value())));
+		admin->Print(std::format("rights={}\nOK\n", wstos(rights.value())), std::format("{} has the rights {}.", wstos(player), wstos(rights.value())));
 }
 
 static void SetAdmin(CCmds* admin, const CharacterName& player, const Text& rights)
@@ -492,13 +511,13 @@ static void Chase(CCmds* admin, const CharacterName& player)
 	const auto target = Hk::Admin::GetPlayerInfo(player, false);
 	if (target.has_error() || target.value().ship == 0)
 	{
-		admin->Print("ERR Player not found or not in space.");
+		admin->Fail("The player is not in space.");
 		return;
 	}
 
 	if (target.value().iSystem != adminInfo.value().iSystem)
 	{
-		admin->Print("ERR Player must be in the same system as you.");
+		admin->Fail("The player has to be in the same system as you.");
 		return;
 	}
 
@@ -519,20 +538,20 @@ static void Pull(CCmds* admin, const CharacterName& player)
 
 	if (adminInfo.value().ship == 0)
 	{
-		admin->Print("ERR You must be in space.");
+		admin->Fail("You have to be in space.");
 		return;
 	}
 
 	const auto target = Hk::Admin::GetPlayerInfo(player, false);
 	if (target.has_error() || target.value().ship == 0)
 	{
-		admin->Print("ERR Player not found or not in space.");
+		admin->Fail("The player is not in space.");
 		return;
 	}
 
 	if (target.value().iSystem != adminInfo.value().iSystem)
 	{
-		admin->Print("ERR Player must be in the same system as you.");
+		admin->Fail("The player has to be in the same system as you.");
 		return;
 	}
 
@@ -542,7 +561,7 @@ static void Pull(CCmds* admin, const CharacterName& player)
 	pos.y += 400;
 
 	Hk::Player::RelocateClient(target.value().client, pos, ornt);
-	admin->Print("OK");
+	admin->Ok();
 }
 
 /** Move to location */
@@ -566,19 +585,22 @@ static void Shutdown(CCmds* admin, std::optional<uint> minutes)
 {
 	if (minutes.value_or(0) == 0)
 	{
-		admin->Print("Shutting down Server");
+		admin->Print("Shutting down Server", "The server shuts down now.");
 		ShutdownTimer::ShutDownNow();
 		return;
 	}
 
 	ShutdownTimer::Start(*minutes);
 	admin->Print(std::format("The server shuts down in {} minutes. cancelshutdown stops this.", *minutes));
-	admin->Print("OK");
+	admin->Ok();
 }
 
 static void CancelShutdown(CCmds* admin)
 {
-	admin->Print(ShutdownTimer::Cancel() ? "OK" : "ERR The server is not about to shut down");
+	if (ShutdownTimer::Cancel())
+		admin->Ok();
+	else
+		admin->Fail("The server is not about to shut down.");
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -603,7 +625,7 @@ static void Help(CCmds* admin)
 
 	CallPluginsAfter(HookedCall::FLHook__AdminCommand__Help, admin);
 
-	admin->Print("OK");
+	admin->Ok();
 }
 
 const std::vector<Command> coreAdminCommands = {
@@ -687,9 +709,9 @@ void AdminCmd_Process(CCmds* admin, const std::wstring& text)
 
 	const auto* command = FindCommand(GetAdminCommands(), name).command;
 	if (!command)
-		admin->Print("ERR unknown command");
+		admin->Fail(std::format("There is no command {}. help lists all commands.", wstos(name)));
 	else if (!HasRight(admin, *command))
-		admin->Print("ERR No permission");
+		admin->Fail("You don't have the right to use this command.");
 	else if (const auto mistake = RunCommand(*command, text.substr(end), 0, admin, search); !mistake.empty())
-		admin->Print("ERR " + wstos(mistake));
+		admin->Fail(wstos(mistake));
 }

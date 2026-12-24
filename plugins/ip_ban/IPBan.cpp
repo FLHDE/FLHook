@@ -169,7 +169,7 @@ namespace Plugins::IPBan
 	void AdminCmd_ReloadBans(CCmds* cmds)
 	{
 		LoadSettings();
-		cmds->Print("OK");
+		cmds->Ok();
 	}
 
 	/** @ingroup IPBan
@@ -190,7 +190,7 @@ namespace Plugins::IPBan
 			accounts.push_back(directory);
 			Serializer::SaveToJson(*global->config);
 		}
-		cmds->Print("OK");
+		cmds->Ok();
 	}
 
 	const std::vector adminCommands = {
