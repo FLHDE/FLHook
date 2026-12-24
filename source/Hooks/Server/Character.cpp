@@ -34,6 +34,10 @@ namespace IServerImplHook
 	void __stdcall CharacterInfoReq(ClientId client, bool _genArg1)
 	{
 		LOG_CALL(client, _genArg1);
+		// This is FLHook when it creates a character (see Hk::Player::NewCharacter). There is no player who could be sent a list of characters.
+		if (client > MaxClientId)
+			return;
+
 		bool failed = false;
 		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__CharacterInfoReq, client, _genArg1);
 		CHECK_FOR_DISCONNECT;
