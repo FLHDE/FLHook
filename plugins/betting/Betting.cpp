@@ -3,7 +3,7 @@
  * @author Raikkonen
  * @defgroup Betting Betting
  * @brief
- * A plugin that allows players to place bets and then duel, the winner getting the pot.
+ * A plugin that allows players to place bets and then duel, the winner getting the pot. Everyone pays when they join.
  *
  * @paragraph cmds Player Commands
  * All commands are prefixed with '/' unless explicitly specified.
@@ -30,24 +30,36 @@ namespace Plugins::Betting
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
-	/// Pays the winner. The winner is 0 if nobody is left.
-	static void EndFreeForAll(SystemId system, const FreeForAll& freeForAll, ClientId winner)
+	/// Pays out what several players have paid. This is not done in one go, because all of it could be more than the server can add at once.
+	static void PayOut(ClientId client, uint amount, uint times)
 	{
-		if (Hk::Client::IsValidClientID(winner))
-		{
-			const std::wstring name = ToWChar(Players.GetActiveCharacterName(winner));
-			Hk::Player::AddCash(name, freeForAll.pot);
-			PrintLocalUserCmdText(winner, std::format(L"{} has won the FFA and receives {} credits.", name, freeForAll.pot), 100000);
+		for (uint i = 0; i < times; i++)
+			Hk::Player::AddCash(client, amount);
+	}
+
+	static void EndFreeForAll(const FreeForAll& freeForAll, ClientId winner)
+	{
+		if (!Hk::Client::IsValidClientID(winner))
 			return;
-		}
+
+		PayOut(winner, freeForAll.entryAmount, freeForAll.entries);
+		const std::wstring name = ToWChar(Players.GetActiveCharacterName(winner));
+		PrintLocalUserCmdText(winner, std::format(L"{} has won the FFA and receives {} credits.", name, ToMoneyStr(freeForAll.GetPot())), 100000);
+	}
+
+	/// Ends an FFA that nobody has joined. The player who has started it gets the entry back.
+	static void CancelFreeForAll(SystemId system, const FreeForAll& freeForAll, ClientId starter)
+	{
+		PayOut(starter, freeForAll.entryAmount, freeForAll.entries);
 
 		struct PlayerData* playerData = nullptr;
 		while ((playerData = Players.traverse_active(playerData)))
 		{
 			const ClientId client = playerData->iOnlineId;
 			if (Hk::Player::GetSystem(client) == system)
-				PrintUserCmdText(client, L"No one has won the FFA.");
+				PrintUserCmdText(client, L"The FFA is cancelled, because nobody has joined.");
 		}
+		PrintUserCmdText(starter, std::format(L"You have your {} credits back.", ToMoneyStr(freeForAll.entryAmount)));
 	}
 
 	/** @ingroup Betting
@@ -70,14 +82,20 @@ namespace Plugins::Betting
 			if (contestant == contestants.end() || !isPlaying(*contestant))
 				continue;
 
+			if (freeForAll.entries == 1)
+			{
+				CancelFreeForAll(system, freeForAll, client);
+				global->freeForAlls.erase(entry);
+				return true;
+			}
+
 			contestant->second.loser = true;
 			PrintLocalUserCmdText(client, std::wstring(ToWChar(Players.GetActiveCharacterName(client))) + L" has been knocked out the FFA.", 100000);
 
 			// Is the FreeForAll over?
-			if (std::ranges::count_if(contestants, isPlaying) <= 1)
+			if (std::ranges::count_if(contestants, isPlaying) == 1)
 			{
-				const auto winner = std::ranges::find_if(contestants, isPlaying);
-				EndFreeForAll(system, freeForAll, winner != contestants.end() ? winner->first : 0);
+				EndFreeForAll(freeForAll, std::ranges::find_if(contestants, isPlaying)->first);
 				global->freeForAlls.erase(entry);
 				return true;
 			}
@@ -138,8 +156,9 @@ namespace Plugins::Betting
 				{
 					global->freeForAlls[systemId].contestants[client2].accepted = false;
 					PrintUserCmdText(client2,
-					    std::format(
-					        L"{} has started a Free-For-All tournament. Cost to enter is {} credits. Type /ffa accept to enter.", characterName, amount.value));
+					    std::format(L"{} has started a Free-For-All tournament. Cost to enter is {} credits. Type /ffa accept to enter.",
+					        characterName,
+					        ToMoneyStr(amount.value)));
 				}
 			}
 
@@ -148,7 +167,7 @@ namespace Plugins::Betting
 			{
 				PrintUserCmdText(client, L"Challenge issued. Waiting for others to accept.");
 				global->freeForAlls[systemId].entryAmount = amount;
-				global->freeForAlls[systemId].pot = amount;
+				global->freeForAlls[systemId].entries = 1;
 				Hk::Player::RemoveCash(characterName, amount);
 			}
 			else
@@ -202,14 +221,12 @@ namespace Plugins::Betting
 			{
 				global->freeForAlls[systemId].contestants[client].accepted = true;
 				global->freeForAlls[systemId].contestants[client].loser = false;
-				global->freeForAlls[systemId].pot = global->freeForAlls[systemId].pot + global->freeForAlls[systemId].entryAmount;
-				PrintUserCmdText(client,
-				    std::to_wstring(global->freeForAlls[systemId].entryAmount) +
-				        L" credits have been deducted from "
-				        L"your Neural Net account.");
-				const std::wstring msg =
-				    characterName + L" has joined the FFA. Pot is now at " + std::to_wstring(global->freeForAlls[systemId].pot) + L" credits.";
-				PrintLocalUserCmdText(client, msg, 100000);
+				global->freeForAlls[systemId].entries++;
+				PrintUserCmdText(
+				    client, std::format(L"{} credits have been deducted from your Neural Net account.", ToMoneyStr(global->freeForAlls[systemId].entryAmount)));
+				PrintLocalUserCmdText(client,
+				    std::format(L"{} has joined the FFA. Pot is now at {} credits.", characterName, ToMoneyStr(global->freeForAlls[systemId].GetPot())),
+				    100000);
 
 				// Deduct cash
 				Hk::Player::RemoveCash(characterName, global->freeForAlls[systemId].entryAmount);
@@ -249,12 +266,11 @@ namespace Plugins::Betting
 				std::wstring killer = ToWChar(Players.GetActiveCharacterName(clientKiller));
 
 				// Prepare and send message
-				const std::wstring msg = std::format(L"{} has won a duel against {} for {} credits.", killer, victim, duel->amount);
-				PrintLocalUserCmdText(clientKiller, msg, 10000);
+				const auto pot = ToMoneyStr(static_cast<uint64_t>(duel->amount) * 2);
+				PrintLocalUserCmdText(clientKiller, std::format(L"{} has won a duel against {} and receives {} credits.", killer, victim, pot), 10000);
 
-				// Change cash
-				Hk::Player::AddCash(killer, duel->amount);
-				Hk::Player::RemoveCash(victim, duel->amount);
+				// Both have paid when it was accepted
+				PayOut(clientKiller, duel->amount, 2);
 			}
 			else
 			{
@@ -337,9 +353,9 @@ namespace Plugins::Betting
 
 		// Message players
 		const std::wstring characterName2 = ToWChar(Players.GetActiveCharacterName(clientTarget.value()));
-		const std::wstring message = characterName + L" has challenged " + characterName2 + L" to a duel for " + std::to_wstring(amount) + L" credits.";
+		const auto message = std::format(L"{} has challenged {} to a duel for {} credits.", characterName, characterName2, ToMoneyStr(amount.value));
 		PrintLocalUserCmdText(client, message, 10000);
-		PrintUserCmdText(clientTarget.value(), L"Type /duel accept to accept.");
+		PrintUserCmdText(clientTarget.value(), L"Type /duel accept to accept. Then both of you pay this amount, and the winner gets it all.");
 	}
 
 	/** @ingroup Betting
@@ -380,9 +396,21 @@ namespace Plugins::Betting
 					return;
 				}
 
+				// The challenger could have spent the credits since then.
+				if (const auto challengerCash = Hk::Player::GetCash(duel.client); challengerCash.has_error() || challengerCash.value() < duel.amount)
+				{
+					PrintUserCmdText(client, L"The duel is cancelled, because the other player no longer has enough credits.");
+					PrintUserCmdText(duel.client, L"The duel is cancelled, because you no longer have enough credits.");
+					std::erase_if(global->duels, [client](const Duel& other) { return other.client2 == client; });
+					return;
+				}
+
 				duel.accepted = true;
-				const std::wstring message = characterName + L" has accepted the duel with " + ToWChar(Players.GetActiveCharacterName(duel.client)) + L" for " +
-				    std::to_wstring(duel.amount) + L" credits.";
+				Hk::Player::RemoveCash(client, duel.amount);
+				Hk::Player::RemoveCash(duel.client, duel.amount);
+
+				const std::wstring challenger = ToWChar(Players.GetActiveCharacterName(duel.client));
+				const auto message = std::format(L"{} has accepted the duel with {} for {} credits.", characterName, challenger, ToMoneyStr(duel.amount));
 				PrintLocalUserCmdText(client, message, 10000);
 				return;
 			}
@@ -415,8 +443,9 @@ namespace Plugins::Betting
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	const std::vector commands = {
-	    PlayerCommand(L"/duel", L"<amount>", UserCmdDuel, L"Challenges the player that you have targeted to a duel. The loser pays this amount to the winner."),
-	    PlayerCommand(L"/duel accept", L"", UserCmdAcceptDuel, L"Accepts a duel."),
+	    PlayerCommand(L"/duel", L"<amount>", UserCmdDuel,
+	        L"Challenges the player that you have targeted to a duel. Both of you pay this amount, and the winner gets it all."),
+	    PlayerCommand(L"/duel accept", L"", UserCmdAcceptDuel, L"Accepts a duel, and pays the amount."),
 	    PlayerCommand(L"/duel cancel", L"", UserCmdCancelDuel, L"Ends a duel. Once it is accepted, you lose it like this."),
 	    PlayerCommand(L"/ffa", L"<amount>", UserCmdStartFreeForAll,
 	        L"Starts a free-for-all, and invites everyone in the system. Each player pays this amount, and the last one who is alive gets it all."),

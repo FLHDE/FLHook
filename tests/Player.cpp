@@ -81,6 +81,12 @@ void Player::Launch() const
 	GetServer().LaunchComplete(base, data.shipId);
 }
 
+void Player::Target(const Player& other) const
+{
+	const uint ship = Players[client].shipId;
+	GetServer().SetTarget(client, {ship, 0, Players[other.client].shipId, 0});
+}
+
 Lines Player::AskToDock(const std::string& object) const
 {
 	(void)Read();
