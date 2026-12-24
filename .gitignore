@@ -4,6 +4,7 @@ bin
 dist
 .vs
 .vscode
+.claude
 Debug
 Release
 *.vcxproj.user
