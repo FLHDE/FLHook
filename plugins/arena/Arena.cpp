@@ -98,13 +98,17 @@ namespace Plugins::Arena
 	}
 
 	/**
-	 * @brief Moves a player to a base.
+	 * @brief Moves a player to a base, and tells them if it does not work.
 	 * @param client The player.
 	 * @param targetBase The base.
+	 * @return True if it has worked.
 	 */
-	void MoveClient(unsigned int client, unsigned int targetBase)
+	bool MoveClient(unsigned int client, unsigned int targetBase)
 	{
-		Hk::Player::Beam(client, targetBase);
+		const auto result = Hk::Player::Beam(client, targetBase);
+		if (result.has_error())
+			PrintUserCmdText(client, Hk::Err::ErrGetText(result.error()));
+		return result.has_value();
 	}
 
 	/**
@@ -165,8 +169,8 @@ namespace Plugins::Arena
 			if (!returnPoint)
 				return;
 
-			MoveClient(client, returnPoint);
-			Hk::Ini::SetCharacterIni(client, L"conn.retbase", L"0");
+			if (MoveClient(client, returnPoint))
+				Hk::Ini::SetCharacterIni(client, L"conn.retbase", L"0");
 			return;
 		}
 	}
