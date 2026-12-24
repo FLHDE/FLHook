@@ -258,13 +258,19 @@ struct SCreateCharacterInfo
 
 struct SStartupInfo
 {
-	uint iDunno[130];
+	char szNetworkLibrary[260];
+	char szSettingsFile[260];
 	int iMaxPlayers;
+	int iPort;
+	bool bDunno;
+	bool bAllowNewAccounts;
 };
 
 struct SLoginInfo
 {
 	wchar_t wszAccount[36];
+	uint iDunno[30];
+	bool bCreateAccount; // if it doesn't exist yet
 };
 
 struct BestPathInfo

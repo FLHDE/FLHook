@@ -41,6 +41,6 @@ extern DLL char* OldClient;
 inline HWND GetFLServerHwnd()
 {
 	// The window is a member of an object, to which there is a pointer in the memory of the server
-	const auto* object = *reinterpret_cast<char* const*>(0x00426C58 + 32);
+	const auto* object = *reinterpret_cast<char* const*>(FLSERVER_ADDR(0x26C78));
 	return *reinterpret_cast<const HWND*>(object + 32);
 }
