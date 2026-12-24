@@ -1,4 +1,4 @@
-# Checks that find likely bugs and needless code. The readme has the command that runs them on the whole project.
+# Checks that find likely bugs and needless code. docs/CONTRIBUTING.md has the command that runs them on the whole project.
 # Left out are checks that mostly report what has to be done to change the memory of another program,
 # and checks for things that are common and harmless here, such as the conversion of the size of a list to int.
 # clang-analyzer-* finds bugs across several functions, but needs minutes for some files. Add it here to run it once in a while.

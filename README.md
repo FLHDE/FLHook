@@ -36,13 +36,7 @@ Because so much is new, the settings of FLHook 4.0 don't work here, and its plug
 * Versions 1.5.5 to 1.6.0 by w0dk4.
 * Versions 1.6.0 to 2.0.0 based on open-source SVN, supervised by w0dk4.
 * Versions 2.1.0 and later on Github, supervised by FriendlyFire.
-* Versions 4.0.0 and later on Github, supervised by Laz and Raikkonen.
-
-Special thanks to:
-* FriendlyFire for kicking off the initial rewrite.
-* Nen for testing and plugin development.
-* Aingar for extensive plugin development and code quality improvements.
-* All those who have worked on FLHook before.
+* Versions 4.0.0 and later on Github, supervised by Laz and Raikkonen. FriendlyFire started the rewrite.
 
 FLHook uses a heavily modified version of `flcodec.c`.
 
@@ -50,27 +44,16 @@ FLHook uses a heavily modified version of `flcodec.c`.
 
 We have changed the plugins so much that it would be unfair to the original authors to leave their names on them. What is good about them is often still their idea, and the mistakes are ours. So here is everyone who has written, ported or improved the plugins that these are based on:
 
-* 88Flak
-* adoxa
-* Aingar
-* Cannon
-* Crazy
-* CzaroMain
-* The developers of Discovery
-* FriendlyFire
-* IrateRedKite
-* ||KOS||Acid
-* Laz (Lazrius)
-* M0tah
-* MadHunter
-* Nekura Mew
-* Nen (MrNen)
-* Raikkonen
-* Schmackbolzen
-* Shiniri
-* w0dk4
-* wire0
-* zibbizor
-* The author of the original Autobuy, whose name we don't know
+* **Cannon** wrote more of them than anyone else: Anti Jump Disconnect, Cargo Drop, Character Restarts, Chat, Crash Catcher, Event Missions, IP Ban, Mining Control, Misc Commands, Purchase Restrictions, Rename, Ship Customization, Spin Protection, System Sensor and a part of Reputation Rules.
+* **||KOS||Acid** wrote Bounty Hunt and Kill Tracker, and the plugins for FLHook 2.0 that became Crafting, Docking Rules, Hull Regeneration, Jump Drive, Repair Guns and Reputation Rules.
+* **Raikkonen** wrote AFK, Betting, Login Sound, Server Status, Solar Control and Wardrobe, and ported most of the older plugins to FLHook 4.0.
+* **Aingar** ported Autobuy, whose first author we don't know, and developed and cleaned up many others.
+* **Laz** (Lazrius) wrote Depot, and Bank together with Nen, and ported Crash Catcher.
+* **Nen** (MrNen) wrote Bank together with Laz, ported Character Restarts, Ship Customization and Wardrobe, and tested a lot.
+* **IrateRedKite** wrote Daily Tasks and Startup Solars.
+* **w0dk4** wrote Connection Monitor and Dynamic Missions.
+* **88Flak** wrote Death Penalty, **M0tah** Mark, **MadHunter** Arena, **Nekura Mew** Tax, **Shiniri** Loot Tables, and the developers of **Discovery** NPC Control, together with Raikkonen.
+* **adoxa** had the idea for Hangar, and wrote one of the fixes in Crash Catcher.
+* **Crazy**, **CzaroMain**, **FriendlyFire**, **Schmackbolzen**, **wire0** and **zibbizor** fixed and improved many things.
 
 If somebody is missing, please tell us.

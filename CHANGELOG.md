@@ -22,13 +22,16 @@ The first version of FLHook: HD Edition. It is based on FLHook 4.0.33, but most 
 
 New plugins:
 - Bank: a simple bank for all characters of an account, with `/bank balance`, `/bank deposit` and `/bank withdraw`. It replaces Cash Manager.
-- Crafting: turns cargo into other items.
-- Docking Rules: tags, items or a toll for bases, jump gates and jump holes.
 - Hangar: leaves ships with their equipment and cargo at a base.
-- Hull Regeneration: slowly repairs ships and stations.
-- Jump Drive: jumps to another place in the system, or through a distant gate.
-- Repair Guns: guns that repair what they hit.
-- Reputation Rules: limits reputations by tag or by item.
+
+New plugins, ported from the [FLHook 2.0 plugins of ||KOS||Acid](https://sourceforge.net/projects/kosacid/files/):
+- Crafting (was build): turns cargo into other items.
+- Docking Rules (was DockRestrict and docktag): tags, items or a toll for bases, jump gates and jump holes.
+- Hull Regeneration (was regarmour and NPCHeal): slowly repairs ships and stations.
+- Jump Drive (was ftl): jumps to another place in the system, or through a distant gate.
+- Repair Guns (was RepairGun): guns that repair what they hit.
+- Reputation Rules (was repbytag, repbyitem and RepFixer): limits reputations by tag or by item.
+- Three of their ideas are in other places: bound items in Purchase Restrictions (from Itemrestrictions), titles in Kill Tracker (from killcounter), and `/list` (from list).
 
 New in the other plugins:
 - Depot (was Warehouse) is part of the build again.
