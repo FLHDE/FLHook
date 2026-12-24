@@ -91,7 +91,7 @@ TEST_CASE("Admin socket: programs have to log in")
 	const Program program(PORT);
 	CHECK(program.Send("serverinfo") == "ERR Please authenticate first\r\n");
 	CHECK(program.Send("pass Secret") == "OK\r\n");
-	CHECK(program.Send("isonserver Anna") == "onserver=yesOK\r\n");
+	CHECK(program.Send("isonserver Anna") == "onserver=yes\r\nOK\r\n");
 }
 
 TEST_CASE("Admin socket: a port that is in use does not close the others")

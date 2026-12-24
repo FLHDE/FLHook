@@ -32,7 +32,7 @@ TEST_CASE("Rename: only those who know the password can use a tag")
 	bobby.Say(L"/rename [LN]Bobby");
 	bobby.Say(L"/rename [LN]Bobby wrong");
 	Wait(LONG_ENOUGH);
-	CHECK(RunAsProgram(L"isonserver Bobby") == Lines {L"onserver=yesOK\n"});
+	CHECK(RunAsProgram(L"isonserver Bobby") == Lines {L"onserver=yes\nOK\n"});
 
 	bobby.Say(L"/rename [LN]Bobby member");
 	Wait(LONG_ENOUGH);
@@ -51,7 +51,7 @@ TEST_CASE("Rename: players can move a character to another account")
 	anna.Say(L"/movecode code");
 	bob.Say(L"/movechar Anna wrong");
 	Wait(LONG_ENOUGH);
-	CHECK(RunAsProgram(L"isonserver Anna") == Lines {L"onserver=yesOK\n"});
+	CHECK(RunAsProgram(L"isonserver Anna") == Lines {L"onserver=yes\nOK\n"});
 
 	bob.Say(L"/movechar Anna code");
 	Wait(LONG_ENOUGH);

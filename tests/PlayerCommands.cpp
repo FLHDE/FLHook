@@ -200,11 +200,11 @@ TEST_CASE("Chat: players who swear are warned twice")
 	CHECK(bob.Read() == Lines {L"Anna: Goodbye"});
 	anna.Say(L"/pm Bob bad");
 	CHECK(bob.Read().empty());
-	CHECK(RunAsProgram(L"isonserver Anna") == Lines {L"onserver=yesOK\n"});
+	CHECK(RunAsProgram(L"isonserver Anna") == Lines {L"onserver=yes\nOK\n"});
 
 	anna.Say(L"something bad");
 	Wait(20);
-	CHECK(RunAsProgram(L"isonserver Anna") == Lines {L"onserver=noOK\n"});
+	CHECK(RunAsProgram(L"isonserver Anna") == Lines {L"onserver=no\nOK\n"});
 }
 
 TEST_CASE("Daily Tasks: players are rewarded for what they buy")

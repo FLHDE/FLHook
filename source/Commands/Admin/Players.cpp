@@ -90,9 +90,9 @@ static void IsOnServer(CCmds* admin, const CharacterName& player)
 		return;
 
 	if (Hk::Client::GetClientIdFromAccount(account.value()).has_error())
-		admin->Print("onserver=noOK\n", std::format("{} is not online.", wstos(player)));
+		admin->Print("onserver=no\nOK\n", std::format("{} is not online.", wstos(player)));
 	else
-		admin->Print("onserver=yesOK\n", std::format("{} is online.", wstos(player)));
+		admin->Print("onserver=yes\nOK\n", std::format("{} is online.", wstos(player)));
 }
 
 static void MoneyFixList(CCmds* admin)

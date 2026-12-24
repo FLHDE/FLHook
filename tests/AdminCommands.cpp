@@ -31,7 +31,7 @@ TEST_CASE("Programs can list the players")
 	    Lines {std::format(L"Name: Anna, Id: {}, IP: 127.0.0.1, Host: , Ping: 50, Base: li01_01_base, System: li01\n", anna.client)});
 	CHECK(RunAsProgram(L"getplayerids") == Lines {std::format(L"Anna = {} | ", anna.client), std::format(L"Bob = {} | ", bob.client), L"OK"});
 	CHECK(RunAsProgram(L"getclientid Bob") == Lines {std::format(L"clientid={}\nOK\n", bob.client)});
-	CHECK(RunAsProgram(L"isonserver Bob") == Lines {L"onserver=yesOK\n"});
+	CHECK(RunAsProgram(L"isonserver Bob") == Lines {L"onserver=yes\nOK\n"});
 }
 
 TEST_CASE("Programs can change the credits of a character")
