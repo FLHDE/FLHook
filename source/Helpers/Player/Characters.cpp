@@ -78,6 +78,50 @@ namespace Hk::Player
 		Hk::Client::UnlockAccountAccess(acc);
 	}
 
+	/// Gives a character another name or another account. Nobody may be logged in to the accounts.
+	static cpp::result<void, Error> ReplaceCharacter(CAccount* oldAcc, const std::wstring& oldName, CAccount* newAcc, const std::wstring& newName)
+	{
+		const auto info = GetNewCharacterInfo();
+		if (info.has_error())
+			return cpp::fail(info.error());
+
+		const std::string oldFile = Hk::Client::GetCharFilePath(oldAcc, oldName);
+		const std::string newFile = Hk::Client::GetCharFilePath(newAcc, newName);
+		const std::string copy = oldFile + ".tmp";
+		if (!CopyFile(oldFile.c_str(), copy.c_str(), FALSE))
+			return cpp::fail(Error::CharacterDoesNotExist);
+
+		// While the server runs, it does not notice when files change. So it has to delete and create the characters itself.
+		// The old character has to go first. Otherwise there is no room for the new one if the account has five.
+		DeleteCharacter(oldAcc, oldName);
+		CreateCharacter(newAcc, newName, info.value());
+
+		// The new character gets the file of the old one
+		if (!MoveFileEx(copy.c_str(), newFile.c_str(), MOVEFILE_REPLACE_EXISTING))
+			return cpp::fail(Error::CouldNotDecodeCharFile);
+
+		// Without the space before the value, Ioncross Server Operator cannot read the file
+		std::string encodedName = " ";
+		for (const wchar_t character : newName)
+			encodedName += std::format("{:04X}", static_cast<ushort>(character));
+		OfflineChanges::EditCharFile(newFile, [&] { IniWrite(newFile, "Player", "Name", encodedName); });
+		return {};
+	}
+
+	cpp::result<void, Error> MoveToAccount(const std::wstring& character, CAccount* account)
+	{
+		const auto oldAccount = Hk::Client::GetAccountByCharName(character);
+		if (oldAccount.has_error())
+			return cpp::fail(oldAccount.error());
+
+		for (CAccount* acc : {oldAccount.value(), account})
+		{
+			Hk::Client::LockAccountAccess(acc, true); // kick player if online
+			Hk::Client::UnlockAccountAccess(acc);
+		}
+		return ReplaceCharacter(oldAccount.value(), character, account, character);
+	}
+
 	cpp::result<void, Error> Rename(const std::variant<uint, std::wstring>& player, const std::wstring& wscNewCharname, bool bOnlyDelete)
 	{
 		const auto account = Hk::Client::ExtractAccount(player);
@@ -108,32 +152,8 @@ namespace Hk::Player
 		if (wscNewCharname.empty())
 			return cpp::fail(Error::CharacterNameTooShort);
 
-		const auto info = GetNewCharacterInfo();
-		if (info.has_error())
-			return cpp::fail(info.error());
-
 		Hk::Client::LockAccountAccess(acc, true); // kick player if online
 		Hk::Client::UnlockAccountAccess(acc);
-
-		const std::string oldFile = Hk::Client::GetCharFilePath(acc, oldCharName);
-		const std::string newFile = Hk::Client::GetCharFilePath(acc, wscNewCharname);
-		const std::string copy = oldFile + ".tmp";
-		if (!CopyFile(oldFile.c_str(), copy.c_str(), FALSE))
-			return cpp::fail(Error::CharacterDoesNotExist);
-
-		// The old character has to go first. Otherwise there is no room for the new one if the account has five.
-		DeleteCharacter(acc, oldCharName);
-		CreateCharacter(acc, wscNewCharname, info.value());
-
-		// The new character gets the file of the old one
-		CopyFile(copy.c_str(), newFile.c_str(), FALSE);
-		DeleteFile(copy.c_str());
-
-		// Without the space before the value, Ioncross Server Operator cannot read the file
-		std::string encodedName = " ";
-		for (const wchar_t character : wscNewCharname)
-			encodedName += std::format("{:04X}", static_cast<ushort>(character));
-		OfflineChanges::EditCharFile(newFile, [&] { IniWrite(newFile, "Player", "Name", encodedName); });
-		return {};
+		return ReplaceCharacter(acc, oldCharName, acc, wscNewCharname);
 	}
 } // namespace Hk::Player

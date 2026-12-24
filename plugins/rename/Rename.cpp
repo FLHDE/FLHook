@@ -209,33 +209,16 @@ namespace Plugins::Rename
 		}
 	}
 
-	/// Kicks everyone from this account, so that nobody uses its characters.
-	void KickFromAccount(CAccount* acc)
+	static void ThrowIfFailed(const cpp::result<void, Error>& result)
 	{
-		Hk::Client::LockAccountAccess(acc, true);
-		Hk::Client::UnlockAccountAccess(acc);
-	}
-
-	void MoveCharFile(const std::string& sourceFile, const std::string& destFile)
-	{
-		if (!::MoveFileExA(sourceFile.c_str(), destFile.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
-			throw std::runtime_error("move failed");
-		if (std::filesystem::exists(sourceFile))
-			throw std::runtime_error("src still exists");
-		if (!std::filesystem::exists(destFile))
-			throw std::runtime_error("dest does not exist");
+		if (result.has_error())
+			throw std::runtime_error(wstos(Hk::Err::ErrGetText(result.error())));
 	}
 
 	/// Renames a character that is offline.
 	void RenameCharacter(const std::wstring& charName, const std::wstring& newCharName)
 	{
-		CAccount* acc = Hk::Client::GetAccountByCharName(charName).value();
-		const auto sourceFile = Hk::Client::GetCharFilePath(acc, charName);
-		const auto destFile = Hk::Client::GetCharFilePath(acc, newCharName);
-
-		KickFromAccount(acc);
-		MoveCharFile(sourceFile, destFile);
-		OfflineChanges::EditCharFile(destFile, [&] { IniWriteW(destFile, "Player", "Name", newCharName); });
+		ThrowIfFailed(Hk::Player::Rename(charName, newCharName, false));
 
 		// Update any mail references this character had before
 		MailManager::i()->UpdateCharacterName(wstos(charName), wstos(newCharName));
@@ -246,12 +229,7 @@ namespace Plugins::Rename
 	{
 		CAccount* acc = Hk::Client::GetAccountByCharName(destinationCharName).value();
 		CAccount* oldAcc = Hk::Client::GetAccountByCharName(movingCharName).value();
-		const auto sourceFile = Hk::Client::GetCharFilePath(oldAcc, movingCharName);
-		const auto destFile = Hk::Client::GetCharFilePath(acc, movingCharName);
-
-		KickFromAccount(acc);
-		KickFromAccount(oldAcc);
-		MoveCharFile(sourceFile, destFile);
+		ThrowIfFailed(Hk::Player::MoveToAccount(movingCharName, acc));
 
 		// The time of the last rename belongs to the character
 		const std::string oldRenameIni = Hk::Client::GetAccountFolder(oldAcc) + "rename.ini";

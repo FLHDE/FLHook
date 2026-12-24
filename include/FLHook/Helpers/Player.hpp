@@ -53,6 +53,8 @@ namespace Hk::Player
 	DLL int64 GetCargoLimit(ClientId client, uint archId);
 	DLL bool HasMounted(ClientId client, uint archId);
 	DLL cpp::result<void, Error> Rename(const std::variant<uint, std::wstring>& player, const std::wstring& wscNewCharname, bool bOnlyDelete);
+	/// Moves a character to another account. Kicks everyone who is logged in to one of the two accounts.
+	DLL cpp::result<void, Error> MoveToAccount(const std::wstring& character, CAccount* account);
 	DLL cpp::result<void, Error> MsgAndKick(ClientId client, const std::wstring& wscReason, uint iIntervall);
 	DLL cpp::result<void, Error> Kill(const std::variant<uint, std::wstring>& player);
 	DLL cpp::result<bool, Error> GetReservedSlot(const std::variant<uint, std::wstring>& player);
