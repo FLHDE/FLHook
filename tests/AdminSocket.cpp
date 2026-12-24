@@ -21,13 +21,14 @@ class OpenSocket
 	FLHookConfig::Socket settings_ = FLHookConfig::c()->socket;
 
   public:
-	explicit OpenSocket(const std::string& address = "127.0.0.1")
+	explicit OpenSocket(const std::string& address = "127.0.0.1", const std::wstring& password = L"Secret")
 	{
 		auto& settings = FLHookConfig::i()->socket;
 		settings.bindAddress = address;
 		settings.port = PORT;
 		settings.wPort = UNICODE_PORT;
 		settings.ePort = settings.eWPort = 0;
+		settings.passRightsMap = {{password, "superadmin"}};
 		(void)TakeConsole();
 		AdminSocket::Open();
 	}
@@ -89,7 +90,7 @@ TEST_CASE("Admin socket: programs have to log in")
 	const OpenSocket ports;
 	const Program program(PORT);
 	CHECK(program.Send("serverinfo") == "ERR Please authenticate first\r\n");
-	CHECK(program.Send("pass SuperSecret") == "OK\r\n");
+	CHECK(program.Send("pass Secret") == "OK\r\n");
 	CHECK(program.Send("isonserver Anna") == "onserver=yesOK\r\n");
 }
 
@@ -106,7 +107,7 @@ TEST_CASE("Admin socket: a port that is in use does not close the others")
 	REQUIRE(console.size() == 2);
 	CHECK(console[0].ends_with("socket(ascii): listening on 127.0.0.1:21919"));
 	CHECK(console[1].ends_with("socket(unicode): can't listen on 127.0.0.1:21920, is this port already in use?"));
-	CHECK(Program(PORT).Send("pass SuperSecret") == "OK\r\n");
+	CHECK(Program(PORT).Send("pass Secret") == "OK\r\n");
 	closesocket(other);
 }
 
@@ -116,4 +117,12 @@ TEST_CASE("Admin socket: no port is open if the address is wrong")
 	const auto console = TakeConsole();
 	REQUIRE(console.size() == 1);
 	CHECK(console[0].ends_with("socket: \"localhost\" is not an address like 127.0.0.1, so no port is open"));
+}
+
+TEST_CASE("Admin socket: no port is open as long as the password is the one that everybody knows")
+{
+	const OpenSocket ports("127.0.0.1", FLHookConfig::Socket {}.passRightsMap.begin()->first);
+	const auto console = TakeConsole();
+	REQUIRE(console.size() == 1);
+	CHECK(console[0].ends_with("socket: change the password SuperSecret in the settings first, because everybody knows it. No port is open"));
 }

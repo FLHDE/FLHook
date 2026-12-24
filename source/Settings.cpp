@@ -84,9 +84,10 @@ REFL_AUTO(type(FLHookConfig::Socket), field(activated, AttrHelp("Lets other prog
     field(wPort, AttrName("Port for Unicode text"), AttrHelp("The port for programs that send text in Unicode.")),
     field(ePort, AttrName("Port for encrypted text"), AttrHelp("The port for programs that send encrypted text in ASCII.")),
     field(eWPort, AttrName("Port for encrypted Unicode text"), AttrHelp("The port for programs that send encrypted text in Unicode.")),
-    field(encryptionKey, AttrHelp("The key for the encrypted ports.")),
+    field(encryptionKey, AttrHelp("The key for the encrypted ports. Change it if you use them, because everybody knows this one.")),
     field(passRightsMap, AttrName("Passwords"), AttrColumns("Password", "Rights"),
-        AttrHelp("The passwords for this, and what each allows. These are the same rights as with .setadmin, for example superadmin.")));
+        AttrHelp("The passwords for this, and what each allows. These are the same rights as with .setadmin, for example superadmin. The ports stay closed "
+                 "until you have replaced the password SuperSecret.")));
 REFL_AUTO(type(FLHookConfig::MessageStyles), field(echo, AttrHelp("The commands that players have typed.")),
     field(userCommands, AttrHelp("The answers to commands of players.")), field(adminCommands, AttrHelp("The answers to commands of admins in the game.")),
     field(deaths, AttrHelp("Messages about deaths.")), field(deathsInSystem, AttrHelp("Messages about deaths for the players in the same system.")),

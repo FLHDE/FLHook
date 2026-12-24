@@ -63,6 +63,15 @@ namespace AdminSocket
 		WSAStartup(MAKEWORD(2, 0), &wsa);
 
 		const auto& config = FLHookConfig::c()->socket;
+		for (const auto& [password, rights] : FLHookConfig::Socket {}.passRightsMap)
+		{
+			if (!config.passRightsMap.contains(password))
+				continue;
+
+			Console::ConErr(std::format("socket: change the password {} in the settings first, because everybody knows it. No port is open", wstos(password)));
+			return;
+		}
+
 		sockaddr_in address {};
 		address.sin_family = AF_INET;
 		if (InetPtonA(AF_INET, config.bindAddress.c_str(), &address.sin_addr) != 1)
