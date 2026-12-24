@@ -7,8 +7,8 @@
  *
  * @paragraph cmds Player Commands
  * All commands are prefixed with '/' unless explicitly specified.
- * - autobuy info - Lists status of autobuy features for this character.
- * - autobuy <missiles/torps/mines/shells/cd/cm/bb/repairs/all> <on/off> - enables or disables autobuy feature for selected munition types on this character.
+ * - autobuy [missiles/torps/mines/shells/cd/cm/bb/repairs/all] [on/off] - enables or disables autobuy feature for selected munition types on this
+ * character. Without them, it lists the status.
  *
  * @paragraph adminCmds Admin Commands
  * There are no admin commands in this plugin.
@@ -340,35 +340,45 @@ namespace Plugins::Autobuy
 		Hk::Player::SaveChar(client);
 	}
 
-	void UserCmdAutobuyInfo(ClientId client)
+	static void ShowSettings(ClientId client)
 	{
 		const AutobuyInfo& autobuyInfo = LoadAutobuyInfo(client);
 		for (const auto& setting : settings)
 			PrintUserCmdText(client, std::format(L"{}: {}", setting.label, autobuyInfo.*setting.isOn ? L"On" : L"Off"));
 	}
 
-	void UserCmdAutobuy(ClientId client, Item item, bool enable)
+	void UserCmdAutobuy(ClientId client, std::optional<Item> item, std::optional<bool> enable)
 	{
+		if (!item)
+		{
+			ShowSettings(client);
+			return;
+		}
+		if (!enable)
+		{
+			PrintUserCmdText(client, L"Type on or off after it, for example /autobuy missiles on.");
+			return;
+		}
+
 		AutobuyInfo& autobuyInfo = LoadAutobuyInfo(client);
 		for (const auto& setting : settings)
 		{
 			if (item != Item::All && item != setting.item)
 				continue;
 
-			autobuyInfo.*setting.isOn = enable;
-			Hk::Ini::SetCharacterIni(client, setting.GetIniName(), enable ? L"true" : L"false");
+			autobuyInfo.*setting.isOn = *enable;
+			Hk::Ini::SetCharacterIni(client, setting.GetIniName(), *enable ? L"true" : L"false");
 		}
 
 		Hk::Player::SaveChar(client);
-		UserCmdAutobuyInfo(client);
+		ShowSettings(client);
 	}
 
 	// Define usable chat commands here
 	const std::vector commands = {
-	    PlayerCommand(L"/autobuy info", L"", UserCmdAutobuyInfo, L"Shows what is bought automatically when you dock."),
-	    PlayerCommand(L"/autobuy", L"<missiles/torps/mines/shells/cd/cm/bb/repairs/all> <on/off>", UserCmdAutobuy,
+	    PlayerCommand(L"/autobuy", L"[missiles/torps/mines/shells/cd/cm/bb/repairs/all] [on/off]", UserCmdAutobuy,
 	        L"Sets what is bought automatically when you dock: missiles, torpedos, mines, shells and other ammo, cruise disruptors (cd), countermeasures (cm), "
-	        L"nanobots and shield batteries (bb), repairs, or all of these."),
+	        L"nanobots and shield batteries (bb), repairs, or all of these. /autobuy alone shows what is on."),
 	};
 
 	//! The files that say how much ammo a ship can carry

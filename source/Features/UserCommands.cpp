@@ -322,37 +322,45 @@ static void UserCmd_FLHookInfo(ClientId client)
 		PrintUserCmdText(client, L"- none -");
 }
 
-enum class MailToDelete
-{
-	ReadOnly,
-};
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-static void UserCmdDelAllMail(ClientId client, std::optional<MailToDelete> readOnly)
+static void ListMail(ClientId client, uint page, bool onlyUnread)
 {
-	const auto count = MailManager::i()->PurgeAllMail(client, readOnly.has_value());
-	if (count.has_error())
+	const auto mail = MailManager::i()->GetMail(client, onlyUnread, static_cast<int>(std::max(page, 1u)));
+	if (mail.has_error())
 	{
-		PrintUserCmdText(client, stows(count.error()));
+		PrintUserCmdText(client, stows(mail.error()));
 		return;
 	}
 
-	PrintUserCmdText(client, std::format(L"{} mail deleted.", count.value()));
-}
-
-static void UserCmdDelMail(ClientId client, uint id)
-{
-	if (const auto err = MailManager::i()->DeleteMail(client, id); err.has_error())
+	if (mail.value().empty())
 	{
-		PrintUserCmdText(client, stows(err.error()));
+		PrintUserCmdText(client, page > 1 ? std::format(L"There is no page {}.", page) : onlyUnread ? L"You have no unread mail." : L"You have no mail.");
 		return;
 	}
 
-	PrintUserCmdText(client, L"Mail deleted.");
+	for (const auto& item : mail.value())
+	{
+		PrintUserCmdText(client,
+		    stows(
+		        std::format("{} = {} from {}, {:%F %R}{}", item.id, item.subject, item.author, UnixToSysTime(item.timestamp), item.unread ? " (unread)" : "")));
+	}
+	PrintUserCmdText(client, L"Type /mail read and a number to read one.");
 }
 
-static void UserCmdReadMail(ClientId client, uint id)
+static void UserCmd_Mail(ClientId client, std::optional<uint> page)
 {
-	const auto mail = MailManager::i()->GetMailById(client, id);
+	ListMail(client, page.value_or(1), false);
+}
+
+static void UserCmd_UnreadMail(ClientId client, std::optional<uint> page)
+{
+	ListMail(client, page.value_or(1), true);
+}
+
+static void UserCmd_ReadMail(ClientId client, uint number)
+{
+	const auto mail = MailManager::i()->GetMailById(client, number);
 	if (mail.has_error())
 	{
 		PrintUserCmdText(client, stows(mail.error()));
@@ -362,46 +370,33 @@ static void UserCmdReadMail(ClientId client, uint id)
 	const auto& item = mail.value();
 	PrintUserCmdText(client, std::format(L"From: {}", stows(item.author)));
 	PrintUserCmdText(client, std::format(L"Subject: {}", stows(item.subject)));
-	PrintUserCmdText(client, std::format(L"Date: {:%F %T}", UnixToSysTime(item.timestamp)));
+	PrintUserCmdText(client, std::format(L"Date: {:%F %R}", UnixToSysTime(item.timestamp)));
 	PrintUserCmdText(client, stows(item.body));
 }
 
-enum class MailToList
+static void UserCmd_DeleteMail(ClientId client, uint number)
 {
-	Unread,
-};
-
-static void UserCmdListMail(ClientId client, uint page, std::optional<MailToList> unread)
-{
-	if (page == 0)
-	{
-		PrintUserCmdText(client, L"The first page is 1.");
-		return;
-	}
-
-	const auto mail = MailManager::i()->GetMail(client, unread.has_value(), static_cast<int>(page));
-	if (mail.has_error())
-	{
-		PrintUserCmdText(client, stows(mail.error()));
-		return;
-	}
-
-	const auto& mailList = mail.value();
-	if (mailList.empty())
-	{
-		PrintUserCmdText(client, L"You have no mail.");
-		return;
-	}
-
-	PrintUserCmdText(client, std::format(L"Printing mail of page {}", page));
-	for (const auto& item : mailList)
-	{
-		// |    Id.) Subject (unread) - Author - Time
-		PrintUserCmdText(client,
-		    stows(std::format(
-		        "|    {}.) {} {}- {} - {:%F %T}", item.id, item.subject, item.unread ? "(unread) " : "", item.author, UnixToSysTime(item.timestamp))));
-	}
+	const auto result = MailManager::i()->DeleteMail(client, number);
+	PrintUserCmdText(client, result.has_error() ? stows(result.error()) : std::format(L"Mail {} is deleted.", number));
 }
+
+static void DeleteAllMail(ClientId client, bool onlyRead)
+{
+	const auto count = MailManager::i()->PurgeAllMail(client, onlyRead);
+	PrintUserCmdText(client, count.has_error() ? stows(count.error()) : std::format(L"{} mail deleted.", count.value()));
+}
+
+static void UserCmd_DeleteAllMail(ClientId client)
+{
+	DeleteAllMail(client, false);
+}
+
+static void UserCmd_DeleteReadMail(ClientId client)
+{
+	DeleteAllMail(client, true);
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 static void UserCmdGiveCash(ClientId client, const OnlinePlayer& target, Credits cash)
 {
@@ -501,6 +496,10 @@ static void UserCmd_Help(ClientId client, const std::optional<Text>& pageOrComma
 			PrintUserCmdText(client, command->description);
 			for (const auto& shortcut : command->names | std::views::drop(1))
 				PrintUserCmdText(client, std::format(L"Shortcut: {}", shortcut));
+			if (std::ranges::find(command->arguments, ArgumentInfo::Kind::Player, &ArgumentInfo::kind) != command->arguments.end())
+				PrintUserCmdText(client, L"For a player, type the name, a part of it, the ID that /list shows, or target for the one that you have targeted.");
+			if (command->names.front().find(L' ') == std::wstring::npos)
+				ListSubCommands(client, allCommands, command->names.front());
 		}
 		else if (!ListSubCommands(client, allCommands, text))
 			PrintUserCmdText(client, std::format(L"There is no command {}. Type /help to see all commands.", text));
@@ -544,15 +543,17 @@ const std::vector<Command> corePlayerCommands = {
     PlayerCommand(L"/unignore all", L"", UserCmd_UnignoreAll, L"Shows again what all players write."),
     PlayerCommand(L"/list", L"[name]", UserCmd_List,
         L"Lists the players who are online, with their ID, faction and ship. With a part of a name, only those with that name."),
-    PlayerCommand(L"/id", L"", UserCmd_ID, L"Lists your player ID."),
+    PlayerCommand(L"/id", L"", UserCmd_ID, L"Shows your ID. Others can type it instead of your name."),
     PlayerCommand({L"/invite", L"/i"}, L"[player]", UserCmd_Invite, L"Invites a player to your group. Without a name, it is the one that you have targeted."),
-    PlayerCommand({L"/factioninvite", L"/fi"}, L"<tag>", UserCmd_FactionInvite, L"Send a group invite to online members of the specified tag."),
+    PlayerCommand({L"/factioninvite", L"/fi"}, L"<tag>", UserCmd_FactionInvite, L"Invites everyone who has this in their name to your group."),
     PlayerCommand(L"/flhookinfo", L"", UserCmd_FLHookInfo, L"Shows the version of FLHook and the running plugins."),
     PlayerCommand(L"/nextrestart", L"", UserCmd_NextRestart, L"Shows how long it is until the server restarts."),
-    PlayerCommand(L"/maildel", L"<id>", UserCmdDelMail, L"Deletes the mail with this ID."),
-    PlayerCommand(L"/maildel all", L"[readonly]", UserCmdDelAllMail, L"Deletes all your mail, or with readonly all except unread mail."),
-    PlayerCommand(L"/mailread", L"<id>", UserCmdReadMail, L"Shows the mail with this ID."),
-    PlayerCommand(L"/maillist", L"<page> [unread]", UserCmdListMail, L"Lists the mail on this page, or with unread only mail that you have not read."),
+    PlayerCommand(L"/mail", L"[page]", UserCmd_Mail, L"Lists your mail, with the newest first."),
+    PlayerCommand(L"/mail unread", L"[page]", UserCmd_UnreadMail, L"Lists the mail that you have not read yet."),
+    PlayerCommand(L"/mail read", L"<number>", UserCmd_ReadMail, L"Shows a mail. The number is the one that /mail shows."),
+    PlayerCommand(L"/mail delete", L"<number>", UserCmd_DeleteMail, L"Deletes a mail."),
+    PlayerCommand(L"/mail delete read", L"", UserCmd_DeleteReadMail, L"Deletes all mail that you have read."),
+    PlayerCommand(L"/mail delete all", L"", UserCmd_DeleteAllMail, L"Deletes all mail, also what you have not read."),
     PlayerCommand({L"/help", L"/h", L"/?"}, L"[page/command]", UserCmd_Help, L"Lists the available commands one page at a time, or shows what a command does."),
     CannotBeUndone(PlayerCommand(L"/givecash", L"<player> <amount>", UserCmdGiveCash, L"Gives credits to a player who is online.")),
 };

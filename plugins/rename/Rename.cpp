@@ -7,9 +7,9 @@
  * create password-protected player tags.
  *
  * @paragraph cmds Player Commands
- * maketag <tag> <master password> <description> - registers a tag and creates master password used to manage password used for renames using the tag
- * droptag <tag> <master password> - deregisters the player tag
- * tagpass <tag> <master password> <rename password> - sets the password used to apply the tag
+ * tag create <tag> <master password> <description> - registers a tag and creates master password used to manage password used for renames using the tag
+ * tag delete <tag> <master password> - deregisters the player tag
+ * tag password <tag> <master password> <rename password> - sets the password used to apply the tag
  * rename <name> [password] - renames the character to the specified name, requires password if includes a protected tag
  * movecode <code> - registers a move code for this character
  * movechar <name> <code> - moves the selected character onto the account of currently logged-in character.
@@ -139,7 +139,7 @@ namespace Plugins::Rename
 		data.tag = tag;
 		global->tagList.tags.emplace_back(data);
 
-		PrintUserCmdText(client, std::format(L"The tag {} is yours now. The master password is {}.", tag, pass));
+		PrintUserCmdText(client, std::format(L"The tag {0} is yours now. Type /tag password {0} {1} and a password for the members.", tag, pass));
 		AddLog(LogType::Normal,
 		    LogLevel::Info,
 		    wstos(std::format(L"Tag {} created by {} ({})", tag, charName.value(), Hk::Client::GetAccountIdByClientID(client))));
@@ -525,15 +525,16 @@ namespace Plugins::Rename
 
 	// Client command processing
 	const std::vector commands = {
-	    PlayerCommand(L"/maketag", L"<tag> <master password> <description>", UserCmd_MakeTag,
-	        L"Creates a faction tag and prevents others from creating said tag without a password."),
-	    PlayerCommand(L"/droptag", L"<tag> <master password>", UserCmd_DropTag, L"Deletes a faction tag"),
-	    PlayerCommand(L"/tagpass", L"<tag> <master password> <rename password>", UserCmd_SetTagPass,
-	        L"Set the passwords. Master is to manage the tag. Rename is the password to give to people who you wish to use the tag with the /rename command."),
-	    PlayerCommand(L"/rename", L"<new name> [password]", UserCmd_Rename, L"Renames the current character"),
-	    PlayerCommand(L"/movechar", L"<name> <code>", UserCmd_MoveChar, L"Move a character from a remote account into this one"),
+	    PlayerCommand(L"/tag create", L"<tag> <master password> <description>", UserCmd_MakeTag,
+	        L"Makes a tag yours, for example [LN], so that others can't start their names with it. You need the master password to change it later."),
+	    PlayerCommand(L"/tag password", L"<tag> <master password> <new password>", UserCmd_SetTagPass,
+	        L"Sets the password for the members. They type it after the new name in /rename to use the tag."),
+	    PlayerCommand(L"/tag delete", L"<tag> <master password>", UserCmd_DropTag, L"Gives a tag free again."),
+	    PlayerCommand(
+	        L"/rename", L"<new name> [password]", UserCmd_Rename, L"Renames your character. A name with a protected tag needs the password of the tag."),
+	    PlayerCommand(L"/movechar", L"<name> <code>", UserCmd_MoveChar, L"Moves a character from another account to this one."),
 	    PlayerCommand(L"/movecode", L"<code>", UserCmd_SetMoveCharCode,
-	        L"Set the code that is needed to move this character to another account. The code \"none\" stops anyone from moving it."),
+	        L"Sets the code that is needed to move this character to another account. The code \"none\" stops anyone from moving it."),
 	};
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -570,7 +571,7 @@ REFL_AUTO(type(TagList), field(tags));
 REFL_AUTO(type(Config), field(renameCost, AttrHelp("What it costs to rename a character, in credits.")),
     field(renameWaitTime, AttrHelp("How long players have to wait until they can rename a character again, in seconds. For example 86400 for a day.")),
     field(moveCost, AttrHelp("What it costs to move a character, in credits.")),
-    field(tagCost, AttrHelp("What it costs to protect the tag of a clan with /maketag, in credits. Only players who know its password can use it then.")),
+    field(tagCost, AttrHelp("What it costs to protect the tag of a clan with /tag create, in credits. Only players who know its password can use it then.")),
     field(asciiNamesOnly, AttrHelp("Only allows letters without accents, digits and the usual signs in names.")));
 
 DefaultDllMainSettings(LoadSettings);

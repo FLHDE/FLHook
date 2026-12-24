@@ -7,8 +7,7 @@
  * Available restarts are stored as .fl files and should be located in EXE/config/restarts
  *
  * @paragraph cmds Player Commands
- * -showrestarts - lists available templates
- * -restart <restartName> - applies the chosen template onto this character
+ * -restart [name] - applies the chosen template onto this character, or lists the available ones
  *
  * @paragraph adminCmds Admin Commands
  * None
@@ -38,34 +37,47 @@ namespace Plugins::CharacterRestarts
 
 	/* User Commands */
 
-	void UserCmd_ShowRestarts(ClientId client)
+	static void ShowRestarts(ClientId client)
 	{
 		std::vector<std::wstring> lines;
 		for (const auto& [name, cost] : global->config->restarts)
 		{
 			if (std::filesystem::exists(GetRestartFile(name)))
-				lines.push_back(cost ? std::format(L"{} - ${}", name, ToMoneyStr(cost)) : name);
+				lines.push_back(cost ? std::format(L"{} - {} credits", name, ToMoneyStr(cost)) : name);
 		}
 
-		PrintUserCmdText(client, lines.empty() ? L"There are no restarts available." : L"You can use these restarts:");
+		if (lines.empty())
+		{
+			PrintUserCmdText(client, L"There are no restarts on this server.");
+			return;
+		}
+
+		PrintUserCmdText(client, L"You can start over with one of these:");
 		for (const auto& line : lines)
 			PrintUserCmdText(client, line);
+		PrintUserCmdText(client, L"Type /restart and a name. You lose everything that this character has.");
 	}
 
-	void UserCmd_Restart(ClientId client, const std::wstring& restartTemplate)
+	void UserCmd_Restart(ClientId client, const std::optional<std::wstring>& name)
 	{
+		if (!name)
+		{
+			ShowRestarts(client);
+			return;
+		}
+
 		// Get the character name for this connection.
 		const std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
 
-		const auto restart = global->config->restarts.find(restartTemplate);
+		const auto restart = global->config->restarts.find(*name);
 		if (restart == global->config->restarts.end())
 		{
-			PrintUserCmdText(client, std::format(L"There is no restart {}.", restartTemplate));
+			PrintUserCmdText(client, std::format(L"There is no restart {}. Type /restart to see them all.", *name));
 			return;
 		}
 
 		const uint cost = restart->second;
-		const std::string restartFile = GetRestartFile(restartTemplate);
+		const std::string restartFile = GetRestartFile(*name);
 		if (!std::filesystem::exists(restartFile))
 		{
 			PrintUserCmdText(client, L"This restart does not work. Please tell an admin.");
@@ -142,8 +154,8 @@ namespace Plugins::CharacterRestarts
 
 	// Client command processing
 	const std::vector commands = {
-	    PlayerCommand(L"/restart", L"<name>", UserCmd_Restart, L"Restart with a template. This wipes your character!"),
-	    PlayerCommand(L"/showrestarts", L"", UserCmd_ShowRestarts, L"Shows the available restarts on the server."),
+	    PlayerCommand(L"/restart", L"[name]", UserCmd_Restart,
+	        L"Lets this character start over, for example with another ship. You lose everything that it has! Without a name, it lists what you can choose."),
 	};
 } // namespace Plugins::CharacterRestarts
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////

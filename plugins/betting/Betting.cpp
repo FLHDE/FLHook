@@ -7,11 +7,12 @@
  *
  * @paragraph cmds Player Commands
  * All commands are prefixed with '/' unless explicitly specified.
- * - acceptduel - Accepts the current duel request.
- * - acceptffa - Accept the current ffa request.
- * - cancel - Cancel the current duel/ffa request.
  * - duel <amount> - Create a duel request to the targeted player. Winner gets the pot.
+ * - duel accept - Accepts the current duel request.
+ * - duel cancel - Cancel the current duel request, or give up.
  * - ffa <amount> - Create an ffa and send an invite to everyone in the system. Winner gets the pot.
+ * - ffa accept - Accept the current ffa request.
+ * - ffa cancel - Leave the ffa.
  *
  * @paragraph adminCmds Admin Commands
  * There are no admin commands in this plugin.
@@ -93,7 +94,7 @@ namespace Plugins::Betting
 		// Check its a valid amount of cash
 		if (amount == 0)
 		{
-			PrintUserCmdText(client, L"Must specify a cash amount. Usage: /ffa <amount> e.g. /ffa 5000");
+			PrintUserCmdText(client, L"The amount has to be more than 0.");
 			return;
 		}
 
@@ -137,9 +138,8 @@ namespace Plugins::Betting
 				{
 					global->freeForAlls[systemId].contestants[client2].accepted = false;
 					PrintUserCmdText(client2,
-					    std::format(L"{} has started a Free-For-All tournament. Cost to enter is {} credits. Type \"/acceptffa\" to enter.",
-					        characterName,
-					        amount.value));
+					    std::format(
+					        L"{} has started a Free-For-All tournament. Cost to enter is {} credits. Type /ffa accept to enter.", characterName, amount.value));
 				}
 			}
 
@@ -162,14 +162,14 @@ namespace Plugins::Betting
 	}
 
 	/** @ingroup Betting
-	 * @brief This method is called when a player types /acceptffa
+	 * @brief This method is called when a player types /ffa accept
 	 */
 	void UserCmd_AcceptFFA(ClientId client)
 	{
 		// Is player in space?
 		if (Hk::Player::GetShip(client).has_error())
 		{
-			PrintUserCmdText(client, L"You must be in space to accept this.");
+			PrintUserCmdText(client, L"You have to be in space.");
 			return;
 		}
 
@@ -276,7 +276,7 @@ namespace Plugins::Betting
 		const auto targetShip = Hk::Player::GetTarget(client);
 		if (targetShip.has_error())
 		{
-			PrintUserCmdText(client, Hk::Err::ErrGetText(targetShip.error()));
+			PrintUserCmdText(client, L"You have not targeted a player.");
 			return;
 		}
 
@@ -284,16 +284,14 @@ namespace Plugins::Betting
 		const auto clientTarget = Hk::Client::GetClientIdByShip(targetShip.value());
 		if (clientTarget.has_error())
 		{
-			PrintUserCmdText(client, Hk::Err::ErrGetText(clientTarget.error()));
+			PrintUserCmdText(client, L"You have not targeted a player.");
 			return;
 		}
 
 		// Check its a valid amount of cash
 		if (amount == 0)
 		{
-			PrintUserCmdText(client,
-			    L"Must specify a cash amount. Usage: /duel "
-			    L"<amount> e.g. /duel 5000");
+			PrintUserCmdText(client, L"The amount has to be more than 0.");
 			return;
 		}
 
@@ -324,7 +322,7 @@ namespace Plugins::Betting
 			// Player already has a bet
 			if (duel.client == client || duel.client2 == client)
 			{
-				PrintUserCmdText(client, L"You already have an ongoing duel. Type /cancel");
+				PrintUserCmdText(client, L"You already have a duel. Type /duel cancel to end it.");
 				return;
 			}
 		}
@@ -341,18 +339,18 @@ namespace Plugins::Betting
 		const std::wstring characterName2 = ToWChar(Players.GetActiveCharacterName(clientTarget.value()));
 		const std::wstring message = characterName + L" has challenged " + characterName2 + L" to a duel for " + std::to_wstring(amount) + L" credits.";
 		PrintLocalUserCmdText(client, message, 10000);
-		PrintUserCmdText(clientTarget.value(), L"Type \"/acceptduel\" to accept.");
+		PrintUserCmdText(clientTarget.value(), L"Type /duel accept to accept.");
 	}
 
 	/** @ingroup Betting
-	 * @brief This method is called when a player types /acceptduel to accept a duel request.
+	 * @brief This method is called when a player types /duel accept to accept a duel request.
 	 */
 	void UserCmdAcceptDuel(ClientId client)
 	{
 		// Is player in space?
 		if (Hk::Player::GetShip(client).has_error())
 		{
-			PrintUserCmdText(client, L"You must be in space to accept this.");
+			PrintUserCmdText(client, L"You have to be in space.");
 			return;
 		}
 
@@ -378,7 +376,7 @@ namespace Plugins::Betting
 
 				if (cash.value() < duel.amount)
 				{
-					PrintUserCmdText(client, L"You don't have enough credits to accept this challenge");
+					PrintUserCmdText(client, L"You don't have enough credits to accept this challenge.");
 					return;
 				}
 
@@ -390,19 +388,26 @@ namespace Plugins::Betting
 			}
 		}
 		PrintUserCmdText(client,
-		    L"You have no duel requests. To challenge "
-		    L"someone, target them and type /duel <amount>");
+		    L"Nobody has challenged you. To challenge "
+		    L"someone, target them and type /duel <amount>.");
 	}
 
 	/** @ingroup Betting
-	 * @brief This method is called when a player types /cancel to cancel a duel/ffa request.
+	 * @brief This method is called when a player types /ffa cancel to leave a free-for-all.
 	 */
-	void UserCmd_Cancel(ClientId client)
+	void UserCmdCancelFreeForAll(ClientId client)
 	{
-		const bool wasPlaying = processFFA(client);
-		const bool hadDuel = ProcessDuel(client);
-		if (!wasPlaying && !hadDuel)
-			PrintUserCmdText(client, L"You are not in a duel or free-for-all.");
+		if (!processFFA(client))
+			PrintUserCmdText(client, L"You are not in a free-for-all.");
+	}
+
+	/** @ingroup Betting
+	 * @brief This method is called when a player types /duel cancel to cancel a duel request.
+	 */
+	void UserCmdCancelDuel(ClientId client)
+	{
+		if (!ProcessDuel(client))
+			PrintUserCmdText(client, L"You are not in a duel.");
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -410,11 +415,13 @@ namespace Plugins::Betting
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	const std::vector commands = {
-	    PlayerCommand(L"/acceptduel", L"", UserCmdAcceptDuel, L"Accepts the current duel request."),
-	    PlayerCommand(L"/acceptffa", L"", UserCmd_AcceptFFA, L"Accept the current ffa request."),
-	    PlayerCommand(L"/cancel", L"", UserCmd_Cancel, L"Cancel the current duel/ffa request."),
-	    PlayerCommand(L"/duel", L"<amount>", UserCmdDuel, L"Create a duel request to the targeted player. Winner gets the pot."),
-	    PlayerCommand(L"/ffa", L"<amount>", UserCmdStartFreeForAll, L"Create an ffa and send an invite to everyone in the system. Winner gets the pot."),
+	    PlayerCommand(L"/duel", L"<amount>", UserCmdDuel, L"Challenges the player that you have targeted to a duel. The loser pays this amount to the winner."),
+	    PlayerCommand(L"/duel accept", L"", UserCmdAcceptDuel, L"Accepts a duel."),
+	    PlayerCommand(L"/duel cancel", L"", UserCmdCancelDuel, L"Ends a duel. Once it is accepted, you lose it like this."),
+	    PlayerCommand(L"/ffa", L"<amount>", UserCmdStartFreeForAll,
+	        L"Starts a free-for-all, and invites everyone in the system. Each player pays this amount, and the last one who is alive gets it all."),
+	    PlayerCommand(L"/ffa accept", L"", UserCmd_AcceptFFA, L"Joins the free-for-all in this system."),
+	    PlayerCommand(L"/ffa cancel", L"", UserCmdCancelFreeForAll, L"Leaves the free-for-all. You don't get your credits back."),
 	};
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////

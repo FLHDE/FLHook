@@ -24,7 +24,7 @@ TEST_CASE("Commands can be switched off")
 {
 	const LoadedPlugin plugin("chat");
 	const Player anna(L"Anna");
-	CHECK(anna.Say(L"/help time") == Lines {L"/time", L"Prints the current server time."});
+	CHECK(anna.Say(L"/help time") == Lines {L"/time", L"Shows the time of the server."});
 	CHECK_FALSE(anna.Say(L"/5").empty());
 
 	auto& disabled = FLHookConfig::i()->general.disabledCommands;
@@ -94,7 +94,7 @@ TEST_CASE("Chat: players can save messages")
 	const Player anna(L"Anna");
 
 	CHECK(anna.Say(L"/setmsg 5 Hello there").front() == L"Saved. Type /5 to send it.");
-	CHECK(anna.Say(L"/showmsgs") == Lines {L"/5 Hello there"});
+	CHECK(anna.Say(L"/setmsg") == Lines {L"/5 Hello there"});
 	CHECK(anna.Say(L"/5") == Lines {L"Anna: Hello there"});
 }
 
@@ -110,5 +110,53 @@ TEST_CASE("Chat: private messages arrive, and can be answered")
 	CHECK(bob.Read() == Lines {L"Anna: Hello"});
 	bob.Say(L"/r Hi");
 	CHECK(anna.Read() == Lines {L"Bob: Hi"});
+	CHECK(anna.Say(L"/r") == Lines {L"The last private message is from Bob."});
+	CHECK(cleo.Say(L"/r") == Lines {L"Nobody who is online has sent you a private message."});
 	CHECK(cleo.Read().empty());
+}
+
+TEST_CASE("Chat: players who are offline get private messages as mail")
+{
+	const LoadedPlugin plugin("chat");
+	const Player anna(L"Anna");
+	Player bob(L"Bob");
+	bob.Leave();
+
+	CHECK(anna.Say(L"/pm Bob Hello") == Lines {L"Bob is not online, and gets the message as mail."});
+	CHECK(anna.Say(L"/mail") == Lines {L"You have no mail."});
+
+	bob.ComeBack();
+	bob.Select(L"Bob");
+	(void)bob.Read();
+	const auto mail = bob.Say(L"/mail");
+	REQUIRE(mail.size() == 2);
+	CHECK(mail[0].find(L" = Private Message from Anna, ") != std::wstring::npos);
+	CHECK(mail[0].ends_with(L" (unread)"));
+	const auto number = mail[0].substr(0, mail[0].find(L' '));
+
+	CHECK(bob.Say(L"/mail read " + number).back() == L"Hello");
+	CHECK(bob.Say(L"/mail unread") == Lines {L"You have no unread mail."});
+	CHECK(anna.Say(L"/mail read " + number) == Lines {L"You have no mail with this number."}); // it is not hers
+	CHECK(anna.Say(L"/mail delete " + number) == Lines {L"You have no mail with this number."});
+	CHECK(bob.Say(L"/mail delete read") == Lines {L"1 mail deleted."});
+	CHECK(bob.Say(L"/mail") == Lines {L"You have no mail."});
+}
+
+TEST_CASE("Depot: players can store cargo and get it back")
+{
+	const LoadedPlugin plugin("depot");
+	const Player anna(L"Anna");
+	CHECK(anna.Say(L"/depot store") == Lines {L"You have nothing that you could store."});
+
+	RunAsAdmin(L"addcargo Anna commodity_gold 3");
+	CHECK(anna.Say(L"/depot store") == Lines {L"1 = 3 x Gold", L"Type /depot store and a number to store something."});
+	CHECK(anna.Say(L"/depot store 1 4") == Lines {L"You only have 3 of this."});
+	CHECK(anna.Say(L"/depot store 1 2") == Lines {L"Stored 2. The depot now has 2 of this."});
+	CHECK(anna.Say(L"/depot") == Lines {L"1 = 2 x Gold", L"Type /depot withdraw and a number to get something."});
+	CHECK(anna.Say(L"/depot all") == Lines {L"Planet Manhattan: 1 kind of item"});
+
+	CHECK(anna.Say(L"/depot withdraw 2") == Lines {L"There is no number 2 in the list. Type /depot to see it."});
+	CHECK(anna.Say(L"/depot withdraw 1 5") == Lines {L"Withdrew 2 x Gold."});
+	CHECK(anna.Say(L"/depot store").front() == L"1 = 3 x Gold");
+	CHECK(anna.Say(L"/depot all") == Lines {L"You have nothing in the depots."});
 }

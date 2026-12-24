@@ -9,10 +9,10 @@
  * All commands are prefixed with '/' unless explicitly specified.
  * - mark - Mark the selected object.
  * - unmark - Unmark the selected object.
- * - unmarkall - Unmark all objects.
- * - groupmark - Mark an object for your group.
- * - groupunmark - Unmark an object for your group.
- * - ignoregroupmarks <on/off> - Ignore any marks your group make.
+ * - unmark all - Unmark all objects.
+ * - mark group - Mark an object for your group.
+ * - unmark group - Unmark an object for your group.
+ * - set groupmarks <on/off> - Whether you get the marks of your group.
  *
  * @paragraph adminCmds Admin Commands
  * There are no admin commands in this plugin.
@@ -154,7 +154,7 @@ namespace Plugins::Mark
 		if (target.has_value())
 			return target.value();
 
-		PrintUserCmdText(client, Hk::Err::ErrGetText(target.error()));
+		PrintUserCmdText(client, target.error() == Error::PlayerNotInSpace ? L"You have to be in space." : L"You have not targeted anything.");
 		return std::nullopt;
 	}
 
@@ -188,6 +188,7 @@ namespace Plugins::Mark
 			return;
 
 		MarkObject(client, *target);
+		PrintUserCmdText(client, L"Marked for your group.");
 
 		const auto members = Hk::Player::GetGroupMembers(client);
 		if (members.has_error())
@@ -213,6 +214,7 @@ namespace Plugins::Mark
 			return;
 
 		UnMarkObject(client, *target);
+		PrintUserCmdText(client, L"No longer marked for your group.");
 
 		const auto members = Hk::Player::GetGroupMembers(client);
 		if (members.has_error())
@@ -222,23 +224,21 @@ namespace Plugins::Mark
 			UnMarkObject(member, *target);
 	}
 
-	void UserCmdIgnoreGroupMarks(ClientId client, bool ignore)
+	void UserCmdSetGroupMarks(ClientId client, bool isOn)
 	{
-		global->marks[client].ignoreGroupMarks = ignore;
+		global->marks[client].ignoreGroupMarks = !isOn;
 		const auto [file, section] = GetSettingsLocation(client);
-		IniWrite(file, section, "ignoregroupmarkenabled", ignore ? "yes" : "no");
-		PrintUserCmdText(client, ignore ? L"You no longer get the marks of your group." : L"You get the marks of your group now.");
+		IniWrite(file, section, "ignoregroupmarkenabled", isOn ? "no" : "yes");
+		PrintUserCmdText(client, isOn ? L"You get the marks of your group now." : L"You no longer get the marks of your group.");
 	}
 
 	const std::vector commands = {
-	    PlayerCommand({L"/mark", L"/m"}, L"", UserCmdMark,
-	        L"Makes the selected object appear in the important section of the contacts and have an arrow on the side of the screen, as well as have > and < "
-	        L"on the sides of the selection box."),
-	    PlayerCommand({L"/unmark", L"/um"}, L"", UserCmdUnMark, L"Unmarks the selected object marked with the /mark (/m) command."),
-	    PlayerCommand({L"/unmarkall", L"/uma"}, L"", UserCmdUnMarkAll, L"Unmarks all objects that have been marked."),
-	    PlayerCommand({L"/groupmark", L"/gm"}, L"", UserCmdGroupMark, L"Marks selected object for the entire group."),
-	    PlayerCommand({L"/groupunmark", L"/gum"}, L"", UserCmdGroupUnMark, L"Unmarks the selected object for the entire group."),
-	    PlayerCommand(L"/ignoregroupmarks", L"<on/off>", UserCmdIgnoreGroupMarks, L"Ignores marks from others in your group."),
+	    PlayerCommand({L"/mark", L"/m"}, L"", UserCmdMark, L"Marks your target, so that you see where it is, and find it at the top of the contacts."),
+	    PlayerCommand({L"/mark group", L"/gm"}, L"", UserCmdGroupMark, L"Marks your target for everyone in your group."),
+	    PlayerCommand({L"/unmark", L"/um"}, L"", UserCmdUnMark, L"Removes the mark from your target."),
+	    PlayerCommand({L"/unmark group", L"/gum"}, L"", UserCmdGroupUnMark, L"Removes the mark from your target for everyone in your group."),
+	    PlayerCommand({L"/unmark all", L"/uma"}, L"", UserCmdUnMarkAll, L"Removes all your marks."),
+	    PlayerCommand(L"/set groupmarks", L"<on/off>", UserCmdSetGroupMarks, L"Decides whether you get what others in your group mark for everyone."),
 	};
 } // namespace Plugins::Mark
 

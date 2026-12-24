@@ -89,9 +89,9 @@ TEST_CASE("The longest name of a command counts")
 {
 	const std::vector commands = {
 	    PlayerCommand(
-	        L"/maildel", L"", +[](ClientId) {}, L""),
+	        L"/mail delete", L"", +[](ClientId) {}, L""),
 	    PlayerCommand(
-	        L"/maildel all", L"", +[](ClientId) {}, L""),
+	        L"/mail delete all", L"", +[](ClientId) {}, L""),
 	    PlayerCommand(
 	        L"/s<0-9>", L"", +[](ClientId, uint) {}, L""),
 	};
@@ -100,9 +100,9 @@ TEST_CASE("The longest name of a command counts")
 		return found.command ? found.command->names.front() : L"";
 	};
 
-	CHECK(find(L"/maildel 5") == L"/maildel");
-	CHECK(find(L"/MailDel All") == L"/maildel all");
-	CHECK(find(L"/maildelete") == L"");
+	CHECK(find(L"/mail delete 5") == L"/mail delete");
+	CHECK(find(L"/Mail Delete All") == L"/mail delete all");
+	CHECK(find(L"/mail deleted") == L"");
 	CHECK(find(L"/s5") == L"/s<0-9>");
 	CHECK(find(L"/s") == L"");
 }

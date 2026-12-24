@@ -7,7 +7,7 @@
  *
  * @paragraph cmds Player Commands
  * All commands are prefixed with '/' unless explicitly specified.
- * - lights show - Shows the current equipped lights.
+ * - lights - Shows the current equipped lights.
  * - lights options [Page Number] - Shows a page of lights that can be swapped to.
  * - lights change <Light Point> <Item> - Swap a light.
  *
@@ -132,8 +132,6 @@ namespace Plugins::ShipLights
 			return;
 		}
 
-		PrintUserCmdText(client, L"The lights of your ship:");
-
 		int itemNumber = 1;
 		for (const auto& i : lights)
 		{
@@ -144,7 +142,7 @@ namespace Plugins::ShipLights
 			}
 
 			const auto& str = global->config->lights[std::distance(global->lights.begin(), index)];
-			PrintUserCmdText(client, std::format(L"|    {}: {}", itemNumber, GetDisplayName(str)));
+			PrintUserCmdText(client, std::format(L"{} = {}", itemNumber, GetDisplayName(str)));
 			itemNumber++;
 		}
 	}
@@ -272,11 +270,10 @@ namespace Plugins::ShipLights
 
 	// Client command processing
 	const std::vector commands = {
-	    PlayerCommand(L"/lights show", L"", UserCmdShowSetup, L"Shows the lights of your ship."),
+	    PlayerCommand(L"/lights", L"", UserCmdShowSetup, L"Lists the lights of your ship."),
 	    PlayerCommand(L"/lights options", L"[page]", UserCmdListLights, L"Lists the lights that you can change to, and what a change costs."),
-	    PlayerCommand(L"/lights change", L"<light point> <light>", UserCmdChangeItem,
-	        L"Changes lights of your ship. The light point is a number from \"/lights show\", several like 1-2-3, or all. Log off for the change to take "
-	        L"effect."),
+	    PlayerCommand(L"/lights change", L"<number> <light>", UserCmdChangeItem,
+	        L"Changes lights of your ship. Type a number that /lights shows, several like 1-2-3, or all. Log out for this to take effect."),
 	};
 } // namespace Plugins::ShipLights
 

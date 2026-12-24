@@ -7,8 +7,8 @@
  *
  * @paragraph cmds Player Commands
  * All commands are prefixed with '/' unless explicitly specified.
- * - bounties - Lists the bounties that can be earned.
- * - bountyhunt <player> <amount> [timelimit] - Places a bounty on the specified player. When another player kills them, they gain <credits>.
+ * - bounty - Lists the bounties that can be earned.
+ * - bounty place <player> <amount> [timelimit] - Places a bounty on the specified player. When another player kills them, they gain <credits>.
  *
  * @paragraph adminCmds Admin Commands
  * There are no admin commands in this plugin.
@@ -42,11 +42,11 @@ namespace Plugins::BountyHunt
 	}
 
 	/** @ingroup BountyHunt
-	 * @brief User Command for /bounties. Print all the active bounty hunts to the player
+	 * @brief User Command for /bounty. Print all the active bounty hunts to the player
 	 */
 	void UserCmdBounties(ClientId client)
 	{
-		PrintUserCmdText(client, global->bountyHunt.empty() ? L"There are no bounty hunts at the moment." : L"Offered Bounty Hunts:");
+		PrintUserCmdText(client, global->bountyHunt.empty() ? L"There are no bounties at the moment." : L"You can earn these bounties:");
 		for (auto const& [targetId, target, initiator, cash, end] : global->bountyHunt)
 		{
 			PrintUserCmdText(client,
@@ -55,7 +55,7 @@ namespace Plugins::BountyHunt
 	}
 
 	/** @ingroup BountyHunt
-	 * @brief User Command for /bountyhunt. Creates a bounty against a specified player.
+	 * @brief User Command for /bounty place. Creates a bounty against a specified player.
 	 */
 	void UserCmdBountyHunt(ClientId client, const OnlinePlayer& target, Credits prize, std::optional<uint> minutes)
 	{
@@ -67,7 +67,7 @@ namespace Plugins::BountyHunt
 
 		if (Hk::Player::GetRank(target.client).value() < global->config->minimumLevel)
 		{
-			PrintUserCmdText(client, L"Low level players may not be hunted.");
+			PrintUserCmdText(client, L"The level of this player is too low for a bounty.");
 			return;
 		}
 
@@ -77,7 +77,7 @@ namespace Plugins::BountyHunt
 
 		if (uint clientCash = Hk::Player::GetCash(client).value(); clientCash < prize)
 		{
-			PrintUserCmdText(client, L"You do not possess enough credits.");
+			PrintUserCmdText(client, L"You don't have enough credits for this.");
 			return;
 		}
 
@@ -187,9 +187,9 @@ namespace Plugins::BountyHunt
 
 	// Client command processing
 	const std::vector commands = {
-	    PlayerCommand(L"/bounties", L"", UserCmdBounties, L"Lists the bounties that you can earn."),
-	    CannotBeUndone(PlayerCommand(L"/bountyhunt", L"<player> <credits> [minutes]", UserCmdBountyHunt,
-	        L"Places a bounty on the specified player. When another player kills them, they gain <credits>.")),
+	    PlayerCommand(L"/bounty", L"", UserCmdBounties, L"Lists the bounties that you can earn."),
+	    CannotBeUndone(PlayerCommand(L"/bounty place", L"<player> <credits> [minutes]", UserCmdBountyHunt,
+	        L"Places a bounty on a player. Whoever kills them in this time gets the credits.")),
 	};
 
 	// Load Settings

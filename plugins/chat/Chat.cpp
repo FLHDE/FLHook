@@ -6,8 +6,7 @@
  *
  * @paragraph cmds Player Commands
  * All commands are prefixed with '/' unless explicitly specified.
- * - setmsg <0-9> <message> - Saves a message under this number.
- * - showmsgs - Lists your saved messages.
+ * - setmsg [0-9] [message] - Saves a message under this number, or lists your saved messages.
  * - 0 to 9 - Sends the saved message with this number.
  * - s0 to s9 - Sends it to the system.
  * - l0 to l9 - Sends it to players nearby.
@@ -15,10 +14,9 @@
  * - t0 to t9 - Sends it to your target.
  * - r0 to r9 - Sends it to the last person who sent you a private message.
  * - target <message> - Send a message to previous/current target.
- * - reply <message> - Send a message to the last person to PM you.
+ * - reply [message] - Send a message to the last person to PM you, or show who that is.
  * - privatemsg <player> <message> - Send private message to the specified player.
  * - factionmsg <tag> <message> - Send a message to the specified faction tag.
- * - lastpm - Shows the send of the last PM received.
  * - set chattime <on/off> - Enable time stamps on chat.
  * - me - Prints your name plus other text to system. Eg, /me thinks would say Bob thinks in system chat.
  * - do - Prints red text to system chat.
@@ -344,29 +342,9 @@ namespace Plugins::Chat
 	}
 
 	/** @ingroup Chat
-	 * @brief Saves a message
-	 */
-	void UserCmd_SetMsg(ClientId client, uint slot, const Text& msg)
-	{
-		if (slot >= NumberOfSlots)
-		{
-			PrintUserCmdText(client, L"The number has to be from 0 to 9.");
-			return;
-		}
-
-		Hk::Ini::SetCharacterIni(client, L"msg." + std::to_wstring(slot), msg);
-
-		// Update the character cache
-		global->info[client].slots[slot] = msg;
-		PrintUserCmdText(client, std::format(L"Saved. Type /{} to send it.", slot));
-		PrintUserCmdText(
-		    client, std::format(L"/s{0} sends it to the system, /l{0} to players nearby, /g{0} to your group, /t{0} to your target, /r{0} as a reply.", slot));
-	}
-
-	/** @ingroup Chat
 	 * @brief Lists the saved messages
 	 */
-	void UserCmd_ShowMsgs(ClientId client)
+	static void ShowSavedMessages(ClientId client)
 	{
 		bool hasMessages = false;
 		if (const auto info = global->info.find(client); info != global->info.end())
@@ -386,9 +364,35 @@ namespace Plugins::Chat
 	}
 
 	/** @ingroup Chat
+	 * @brief Saves a message, or lists the saved ones.
+	 */
+	void UserCmd_SetMsg(ClientId client, std::optional<uint> slot, const std::optional<Text>& msg)
+	{
+		if (!slot)
+		{
+			ShowSavedMessages(client);
+			return;
+		}
+
+		if (*slot >= NumberOfSlots || !msg)
+		{
+			PrintUserCmdText(client, L"Type a number from 0 to 9 and then the message, for example /setmsg 5 Hello.");
+			return;
+		}
+
+		Hk::Ini::SetCharacterIni(client, L"msg." + std::to_wstring(*slot), *msg);
+
+		// Update the character cache
+		global->info[client].slots[*slot] = *msg;
+		PrintUserCmdText(client, std::format(L"Saved. Type /{} to send it.", *slot));
+		PrintUserCmdText(
+		    client, std::format(L"/s{0} sends it to the system, /l{0} to players nearby, /g{0} to your group, /t{0} to your target, /r{0} as a reply.", *slot));
+	}
+
+	/** @ingroup Chat
 	 * @brief Send an message to the last person that PM'd this client.
 	 */
-	void UserCmd_ReplyToLastPMSender(ClientId client, const Text& msg)
+	void UserCmd_ReplyToLastPMSender(ClientId client, const std::optional<Text>& msg)
 	{
 		const uint sender = global->info[client].lastPmClientId;
 		if (sender == UINT_MAX)
@@ -397,18 +401,14 @@ namespace Plugins::Chat
 			return;
 		}
 
-		global->info[sender].lastPmClientId = client;
-		Hk::Message::SendPrivateChat(client, sender, msg);
-	}
+		if (!msg)
+		{
+			PrintUserCmdText(client, std::format(L"The last private message is from {}.", ToWChar(Players.GetActiveCharacterName(sender))));
+			return;
+		}
 
-	/** @ingroup Chat
-	 * @brief Shows who has sent the last private message.
-	 */
-	void UserCmd_ShowLastPMSender(ClientId client)
-	{
-		const auto sender = Hk::Client::GetCharacterNameByID(global->info[client].lastPmClientId);
-		PrintUserCmdText(
-		    client, sender ? std::format(L"The last private message is from {}.", sender.value()) : L"Nobody who is online has sent you a private message.");
+		global->info[sender].lastPmClientId = client;
+		Hk::Message::SendPrivateChat(client, sender, *msg);
 	}
 
 	/** @ingroup Chat
@@ -573,10 +573,9 @@ namespace Plugins::Chat
 
 	// Client command processing
 	const std::vector commands = {
-	    PlayerCommand(L"/setmsg", L"<0-9> <message>", UserCmd_SetMsg,
+	    PlayerCommand(L"/setmsg", L"[0-9] [message]", UserCmd_SetMsg,
 	        L"Saves a message under a number. Under 5, /5 sends it, /s5 sends it to the system, /l5 to players nearby, /g5 to your group, "
-	        L"/t5 to your target, and /r5 to the last person who sent you a private message."),
-	    PartOf(L"/setmsg", PlayerCommand(L"/showmsgs", L"", UserCmd_ShowMsgs, L"Lists your saved messages, and what to type to send them.")),
+	        L"/t5 to your target, and /r5 to the last person who sent you a private message. /setmsg alone shows your saved messages."),
 	    PartOf(L"/setmsg", PlayerCommand(L"/<0-9>", L"", UserCmd_Msg, L"Sends your saved message with this number, e.g. /5.")),
 	    PartOf(L"/setmsg", PlayerCommand(L"/s<0-9>", L"", UserCmd_SMsg, L"Sends your saved message with this number to the system, e.g. /s5.")),
 	    PartOf(L"/setmsg", PlayerCommand(L"/l<0-9>", L"", UserCmd_LMsg, L"Sends your saved message with this number to players nearby, e.g. /l5.")),
@@ -585,16 +584,17 @@ namespace Plugins::Chat
 	            L"/r<0-9>", L"", UserCmd_RMsg, L"Sends your saved message with this number to the last person who sent you a private message, e.g. /r5.")),
 	    PartOf(L"/setmsg", PlayerCommand(L"/g<0-9>", L"", UserCmd_GMsg, L"Sends your saved message with this number to your group, e.g. /g5.")),
 	    PartOf(L"/setmsg", PlayerCommand(L"/t<0-9>", L"", UserCmd_TMsg, L"Sends your saved message with this number to your target, e.g. /t5.")),
-	    PlayerCommand({L"/target", L"/t"}, L"<message>", UserCmd_SendToLastTarget, L"Send a message to previous/current target."),
-	    PlayerCommand({L"/reply", L"/r"}, L"<message>", UserCmd_ReplyToLastPMSender, L"Send a message to the last person to PM you."),
+	    PlayerCommand({L"/target", L"/t"}, L"<message>", UserCmd_SendToLastTarget, L"Sends a private message to the player that you have targeted."),
+	    PlayerCommand({L"/reply", L"/r"}, L"[message]", UserCmd_ReplyToLastPMSender,
+	        L"Sends a message to the last person who sent you a private message. Without a message, it shows who that is."),
 	    PlayerCommand({L"/privatemsg", L"/pm"}, L"<player> <message>", UserCmd_PrivateMsg,
 	        L"Sends a message that only this player can read. If they are offline, they get it as mail."),
-	    PlayerCommand({L"/factionmsg", L"/fm"}, L"<tag> <message>", UserCmd_FactionMsg, L"Send a message to the specified faction tag."),
-	    PlayerCommand(L"/lastpm", L"", UserCmd_ShowLastPMSender, L"Shows the sender of the last PM received."),
-	    PlayerCommand(L"/set chattime", L"<on/off>", UserCmd_SetChatTime, L"Enable time stamps on chat."),
-	    PlayerCommand(L"/me", L"<message>", UserCmd_Me, L"Prints your name plus other text to system. Eg, /me thinks would say Bob thinks in system chat."),
-	    PlayerCommand(L"/do", L"<message>", UserCmd_Do, L"Prints red text to system chat."),
-	    PlayerCommand(L"/time", L"", UserCmd_Time, L"Prints the current server time."),
+	    PlayerCommand({L"/factionmsg", L"/fm"}, L"<tag> <message>", UserCmd_FactionMsg, L"Sends a message to everyone who has this in their name."),
+	    PlayerCommand(L"/set chattime", L"<on/off>", UserCmd_SetChatTime, L"Shows the time above each message."),
+	    PlayerCommand(
+	        L"/me", L"<message>", UserCmd_Me, L"Shows a text after your name to everyone in the system. For example, /me waves shows that Bob waves."),
+	    PlayerCommand(L"/do", L"<message>", UserCmd_Do, L"Shows a text in red to everyone in the system."),
+	    PlayerCommand(L"/time", L"", UserCmd_Time, L"Shows the time of the server."),
 	};
 
 } // namespace Plugins::Chat

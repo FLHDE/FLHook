@@ -8,7 +8,7 @@
  *
  * @paragraph cmds Player Commands
  * All commands are prefixed with '/' unless explicitly specified.
- * - togglelights - Activate optional ship lights, these usually default to ones on the docking light hardpoints.
+ * - lights toggle - Activate optional ship lights, these usually default to ones on the docking light hardpoints.
  * - shields - De/Reactivate your shields
  * - pos - Prints the current absolute position of your ship
  * - stuck - Nudges the ship 10m away from where they currently are while stationary. Designed to prevent player capital ships from being wedged.
@@ -257,14 +257,14 @@ namespace Plugins::MiscCommands
 
 	// Client command processing
 	const std::vector commands = {
-	    PlayerCommand(L"/togglelights", L"", UserCmdLights, L"Activate optional ship lights"),
-	    PlayerCommand(L"/shields", L"", UserCmdShields, L"Toggles your shields on or off."),
-	    PlayerCommand(L"/pos", L"", UserCmdPos, L"Prints the current absolute position of your ship."),
-	    PlayerCommand(L"/stuck", L"", UserCmdStuck, L"Nudges your ship 10m away from where they currently are while stationary."),
-	    PlayerCommand(L"/droprep", L"", UserCmdDropRep, L"Lowers your reputation of the current faction you are affiliated with"),
-	    PlayerCommand(L"/dice", L"[sides]", UserCmdDice, L"Tosses a dice with the specified number of sides, defaulting to 6."),
-	    PlayerCommand(L"/coin", L"", UserCmdCoin, L"Toss a coin and print the result in local chat."),
-	    PlayerCommand(L"/value", L"", UserCmdValue, L"Prints the total value of your ship."),
+	    PlayerCommand(L"/lights toggle", L"", UserCmdLights, L"Switches the lights of your ship on or off, if it has some at its docking point."),
+	    PlayerCommand(L"/shields", L"", UserCmdShields, L"Switches your shields on or off."),
+	    PlayerCommand(L"/pos", L"", UserCmdPos, L"Shows the position of your ship."),
+	    PlayerCommand(L"/stuck", L"", UserCmdStuck, L"Moves your ship a few metres, if it is stuck and stands still."),
+	    PlayerCommand(L"/droprep", L"", UserCmdDropRep, L"Lowers your reputation with the faction that you belong to, so that you can leave it."),
+	    PlayerCommand(L"/dice", L"[sides]", UserCmdDice, L"Rolls a dice, and shows the result to everyone nearby. It has 6 sides if you type no number."),
+	    PlayerCommand(L"/coin", L"", UserCmdCoin, L"Tosses a coin, and shows the result to everyone nearby."),
+	    PlayerCommand(L"/value", L"", UserCmdValue, L"Shows how much your ship is worth, with its equipment and cargo."),
 	};
 
 	/** @} */ // End of user commands

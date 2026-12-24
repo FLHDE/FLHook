@@ -6,8 +6,7 @@
  * The Wardrobe plugin allows players to change their body and head models from a defined list of allowed models.
  *
  * @paragraph cmds Player Commands
- * -wardrobe list <head/body> - lists available heads or bodies
- * -wardrobe change <head/body> <name> - changes your character model to selected head or body
+ * -wardrobe <head/body> [name] - changes your character model to selected head or body, or lists the available ones
  *
  * @paragraph adminCmds Admin Commands
  * None
@@ -38,30 +37,29 @@ namespace Plugins::Wardrobe
 		return false;
 	}
 
-	void UserCmdShowWardrobe(ClientId client, Part part)
-	{
-		if (!IsInBase(client))
-			return;
-
-		std::wstring names;
-		for (const auto& name : (part == Part::Head ? global->config->heads : global->config->bodies) | std::views::keys)
-			names += stows(name) + L" | ";
-
-		PrintUserCmdText(client, part == Part::Head ? L"Heads:" : L"Bodies:");
-		PrintUserCmdText(client, names);
-	}
-
-	void UserCmdChangeCostume(ClientId client, Part part, const std::wstring& name)
+	void UserCmdWardrobe(ClientId client, Part part, const std::optional<std::wstring>& name)
 	{
 		if (!IsInBase(client))
 			return;
 
 		const auto& costumes = part == Part::Head ? global->config->heads : global->config->bodies;
-		const auto costume = costumes.find(wstos(name));
+		const auto* kind = part == Part::Head ? L"head" : L"body";
+		if (!name)
+		{
+			std::wstring names;
+			for (const auto& costume : costumes | std::views::keys)
+				names += (names.empty() ? L"" : L", ") + stows(costume);
+
+			PrintUserCmdText(client, names.empty() ? L"There is nothing that you could choose." : names);
+			if (!names.empty())
+				PrintUserCmdText(client, std::format(L"Type /wardrobe {} and a name to change it.", kind));
+			return;
+		}
+
+		const auto costume = costumes.find(wstos(*name));
 		if (costume == costumes.end())
 		{
-			const auto* kind = part == Part::Head ? L"head" : L"body";
-			PrintUserCmdText(client, std::format(L"There is no {0} {1}. Type /wardrobe list {0} to see what you can choose.", kind, name));
+			PrintUserCmdText(client, std::format(L"There is no {0} {1}. Type /wardrobe {0} to see what you can choose.", kind, *name));
 			return;
 		}
 
@@ -96,8 +94,7 @@ namespace Plugins::Wardrobe
 
 	// Define usable chat commands here
 	const std::vector commands = {
-	    PlayerCommand(L"/wardrobe list", L"<head/body>", UserCmdShowWardrobe, L"Lists the available heads or bodies."),
-	    PlayerCommand(L"/wardrobe change", L"<head/body> <name>", UserCmdChangeCostume, L"Changes your head or body to the chosen model."),
+	    PlayerCommand(L"/wardrobe", L"<head/body> [name]", UserCmdWardrobe, L"Changes your head or body. Without a name, it lists what you can choose."),
 	};
 
 } // namespace Plugins::Wardrobe

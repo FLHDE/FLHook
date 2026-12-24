@@ -314,7 +314,7 @@ void MailManager::SendMailNotification(const std::variant<uint, std::wstring>& c
 	}
 	else if (mailCount.value() > 0)
 	{
-		PrintUserCmdText(client, std::format(L"You have {} unread mail! Read it via /mailread.", mailCount.value()));
+		PrintUserCmdText(client, std::format(L"You have {} unread mail. Type /mail to see it.", mailCount.value()));
 	}
 }
 

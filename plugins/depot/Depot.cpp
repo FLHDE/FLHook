@@ -6,10 +6,9 @@
  * The Depot plugin allows players to deposit and withdraw various commodities and equipment on NPC stations, stored on internal SQL database.
  *
  * @paragraph cmds Player Commands
- * -depot store <ID> [count] - deposits specified equipment or commodity into the base depot
- * -depot list - lists unmounted equipment and commodities avalable for deposit
- * -depot withdraw <ID> [count] - transfers specified equipment or commodity into your ship cargo hold
- * -depot liststored [all] - lists equipment and commodities deposited, or all bases where there are any
+ * -depot [all] - lists equipment and commodities deposited, or all bases where there are any
+ * -depot store [number] [count] - deposits equipment or commodities into the base depot, or lists what can be deposited
+ * -depot withdraw <number> [count] - transfers equipment or commodities into your ship cargo hold
  *
  * @paragraph adminCmds Admin Commands
  * None
@@ -37,7 +36,7 @@ namespace Plugins::Depot
 	}
 
 	/** @ingroup Depot
-	 * @brief The items that a player can store. Their order gives them the numbers that /depot list shows and /depot store expects.
+	 * @brief The items that a player can store. Their order gives them the numbers that /depot store shows and expects.
 	 */
 	std::vector<CARGO_INFO> GetStorableItems(uint client)
 	{
@@ -89,18 +88,12 @@ namespace Plugins::Depot
 		return base.value();
 	}
 
-	void UserCmdStoreItem(ClientId client, uint itemId, std::optional<uint> count)
+	static void StoreItem(ClientId client, uint base, uint itemId, uint itemCount)
 	{
-		const uint base = GetDepotBase(client);
-		if (!base)
-			return;
-
 		const auto items = GetStorableItems(client);
-		const uint itemCount = std::max(1u, count.value_or(1));
-
 		if (itemId == 0 || itemId > items.size())
 		{
-			PrintUserCmdText(client, std::format(L"There is no number {} in the list.", itemId));
+			PrintUserCmdText(client, std::format(L"There is no number {} in the list. Type /depot store to see it.", itemId));
 			return;
 		}
 		const auto& item = items[itemId - 1];
@@ -135,21 +128,29 @@ namespace Plugins::Depot
 		Hk::Player::SaveChar(client);
 	}
 
-	void UserCmdGetItems(ClientId client)
+	static void ShowStorableItems(ClientId client)
 	{
-		if (!GetDepotBase(client))
-			return;
-
 		int index = 0;
 		for (const auto& info : GetStorableItems(client))
 		{
 			const auto* equip = Archetype::GetEquipment(info.iArchId);
 			index++;
-			PrintUserCmdText(client, std::format(L"{}) {} x{}", index, Hk::Message::GetWStringFromIdS(equip->iIdsName), info.iCount));
+			PrintUserCmdText(client, std::format(L"{} = {} x {}", index, info.iCount, Hk::Message::GetWStringFromIdS(equip->iIdsName)));
 		}
 
-		if (index == 0)
-			PrintUserCmdText(client, L"You have nothing that you could store.");
+		PrintUserCmdText(client, index ? L"Type /depot store and a number to store something." : L"You have nothing that you could store.");
+	}
+
+	void UserCmdStoreItem(ClientId client, std::optional<uint> number, std::optional<uint> count)
+	{
+		const uint base = GetDepotBase(client);
+		if (!base)
+			return;
+
+		if (number)
+			StoreItem(client, base, *number, std::max(1u, count.value_or(1)));
+		else
+			ShowStorableItems(client);
 	}
 
 	enum class StoredWhere
@@ -172,7 +173,7 @@ namespace Plugins::Depot
 			const auto baseMap = GetAllBases(account);
 			if (baseMap.empty())
 			{
-				PrintUserCmdText(client, L"You have no items stored anywhere.");
+				PrintUserCmdText(client, L"You have nothing in the depots.");
 				return;
 			}
 
@@ -185,7 +186,7 @@ namespace Plugins::Depot
 					continue;
 				}
 				const auto baseName = Hk::Message::GetWStringFromIdS(base->baseIdS);
-				PrintUserCmdText(client, std::format(L"{} : {} item(s)", baseName, i.second.size()));
+				PrintUserCmdText(client, std::format(L"{}: {} {}", baseName, i.second.size(), i.second.size() == 1 ? L"kind of item" : L"kinds of items"));
 			}
 			return;
 		}
@@ -193,7 +194,7 @@ namespace Plugins::Depot
 		const auto itemList = GetAllItemsOnBase(sqlPlayerId, sqlBaseId);
 		if (itemList.empty())
 		{
-			PrintUserCmdText(client, L"You have no items stored at this depot.");
+			PrintUserCmdText(client, L"You have nothing in this depot. Type /depot store to see what you can store, or /depot all for the other bases.");
 			return;
 		}
 
@@ -208,8 +209,9 @@ namespace Plugins::Depot
 				Console::ConWarn(std::format("Item archetype {} no longer exists", info.equipArchId));
 				continue;
 			}
-			PrintUserCmdText(client, std::format(L"{}) {} x{}", index, Hk::Message::GetWStringFromIdS(equip->iIdsName), info.quantity));
+			PrintUserCmdText(client, std::format(L"{} = {} x {}", index, info.quantity, Hk::Message::GetWStringFromIdS(equip->iIdsName)));
 		}
+		PrintUserCmdText(client, L"Type /depot withdraw and a number to get something.");
 	}
 
 	void UserCmdWithdrawItem(ClientId client, uint itemId, std::optional<uint> count)
@@ -236,7 +238,7 @@ namespace Plugins::Depot
 
 		if (itemId == 0 || itemId > itemList.size())
 		{
-			PrintUserCmdText(client, std::format(L"There is no number {} in the list.", itemId));
+			PrintUserCmdText(client, std::format(L"There is no number {} in the list. Type /depot to see it.", itemId));
 			return;
 		}
 
@@ -293,13 +295,11 @@ namespace Plugins::Depot
 	}
 
 	const std::vector commands = {
-	    PlayerCommand(L"/depot list", L"", UserCmdGetItems, L"Lists the cargo and unmounted equipment that you can store at this base."),
-	    PlayerCommand(L"/depot store", L"<itemId> [count]", UserCmdStoreItem,
-	        L"Stores an item at this base. The itemId is the number of the item in \"/depot list\". The count is 1 if you leave it out."),
-	    PlayerCommand(
-	        L"/depot liststored", L"[all]", UserCmdGetDepotItems, L"Lists the items that you have stored at this base, or all bases where you have some."),
-	    PlayerCommand(L"/depot withdraw", L"<itemId> [count]", UserCmdWithdrawItem,
-	        L"Moves a stored item to your ship. The itemId is the number of the item in \"/depot liststored\". The count is 1 if you leave it out."),
+	    PlayerCommand(L"/depot", L"[all]", UserCmdGetDepotItems, L"Lists what you have stored at this base, or all bases where you have something."),
+	    PlayerCommand(L"/depot store", L"[number] [count]", UserCmdStoreItem,
+	        L"Stores cargo or equipment at this base, one if you type no count. Without a number, it lists what you can store."),
+	    PlayerCommand(L"/depot withdraw", L"<number> [count]", UserCmdWithdrawItem,
+	        L"Moves something from the depot to your ship, one if you type no count. The number is the one that /depot shows."),
 	};
 
 } // namespace Plugins::Depot

@@ -288,7 +288,7 @@ FoundCommand FindCommand(const CommandList& commands, const std::wstring& text)
 {
 	const auto lowerText = ToLower(text);
 
-	// The longest name wins, so "/maildel all" is not taken for "/maildel".
+	// The longest name wins, so "/mail delete all" is not taken for "/mail delete".
 	FoundCommand found;
 	for (const auto* command : commands)
 	{

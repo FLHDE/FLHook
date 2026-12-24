@@ -25,8 +25,8 @@ TEST_CASE("Rename: only those who know the password can use a tag")
 	const Player anna(L"Anna");
 	const Player bobby(L"Bobby");
 	RunAsAdmin(L"setcash Anna 5000");
-	anna.Say(L"/maketag [LN] secret The Navy");
-	anna.Say(L"/tagpass [LN] secret member");
+	anna.Say(L"/tag create [LN] secret The Navy");
+	anna.Say(L"/tag password [LN] secret member");
 	CHECK(Hk::Player::GetCash(anna.client).value() == 4000);
 
 	bobby.Say(L"/rename [LN]Bobby");

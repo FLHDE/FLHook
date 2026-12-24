@@ -6,8 +6,8 @@
  * The plugin assigns randomly generated tasks to players that they can complete for a reward.
  *
  * @paragraph cmds Player Commands
- * - showtasks - Shows the current tasks assigned to the player's account, time remaining and completion status.
- * - resettasks - Resets and rerolls the player's assigned tasks. This can be done once per day.
+ * - tasks - Shows the current tasks assigned to the player's account, time remaining and completion status.
+ * - tasks reset - Resets and rerolls the player's assigned tasks. This can be done once per day.
  * @paragraph adminCmds Admin Commands
  * There are no admin commands in this plugin.
  * @paragraph ipc IPC Interfaces Exposed
@@ -405,7 +405,7 @@ namespace Plugins::DailyTasks
 	void PrintTasks(ClientId& client)
 	{
 		auto account = Hk::Client::GetAccountByClientID(client);
-		PrintUserCmdText(client, L"CURRENT DAILY TASKS");
+		PrintUserCmdText(client, L"Your daily tasks:");
 		for (auto& task : global->accountTasks[account].tasks)
 		{
 			int taskExpiry = ((GetDuration() - (Hk::Time::GetUnixSeconds() - task.setTime)) / 60) / 60;
@@ -420,7 +420,7 @@ namespace Plugins::DailyTasks
 			}
 			else
 			{
-				PrintUserCmdText(client, stows(task.taskDescription + " | Task Completed"));
+				PrintUserCmdText(client, stows(task.taskDescription + " | Completed"));
 			}
 		}
 	}
@@ -433,7 +433,7 @@ namespace Plugins::DailyTasks
 		if (global->config->showOnLogin)
 		{
 			PrintTasks(client);
-			PrintUserCmdText(client, L"To view this list again, type /showtasks in chat.");
+			PrintUserCmdText(client, L"To view this list again, type /tasks.");
 		}
 	}
 
@@ -570,8 +570,8 @@ namespace Plugins::DailyTasks
 	}
 
 	const std::vector commands = {
-	    PlayerCommand(L"/showtasks", L"", UserCmdShowDailyTasks, L"Shows a list of current daily tasks for the user"),
-	    PlayerCommand(L"/resettasks", L"", UserCmdResetDailyTasks, L"Resets the user's daily tasks if none have already been completed"),
+	    PlayerCommand(L"/tasks", L"", UserCmdShowDailyTasks, L"Lists your daily tasks."),
+	    PlayerCommand(L"/tasks reset", L"", UserCmdResetDailyTasks, L"Gives you other tasks. This works once a day, and only if you have not completed one yet."),
 	};
 
 } // namespace Plugins::DailyTasks
@@ -580,7 +580,7 @@ using namespace Plugins::DailyTasks;
 
 REFL_AUTO(type(Config), field(tasksPerDay, AttrHelp("How many tasks a player gets each day.")),
     field(hoursToComplete, AttrHelp("How many hours a player has to complete the tasks.")),
-    field(resetHour, AttrMin {0}, AttrMax {23}, AttrHelp("The hour of the day at which players can use /resettasks again, from 0 to 23 in UTC.")),
+    field(resetHour, AttrMin {0}, AttrMax {23}, AttrHelp("The hour of the day at which players can use /tasks reset again, from 0 to 23 in UTC.")),
     field(showOnLogin, AttrHelp("Shows players their tasks when they log in.")),
     field(creditsReward, AttrHelp("What a completed task brings, in credits. The amount is chosen between these two.")),
     field(itemRewards, AttrPick(GameList::Goods), AttrHelp("A completed task also brings one of these. The amount is chosen between the two numbers.")),
