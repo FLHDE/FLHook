@@ -73,7 +73,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Spin Protection");
 	pi->shortName("spin_protection");
-	pi->description("Stops ships from spinning wildly after they collide with something heavier.");
+	pi->description("Stops large ships from spinning wildly after a much smaller ship has hit them.");
 	pi->settings<Config>();
 	pi->returnCode(&global->returnCode);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);

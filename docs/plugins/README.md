@@ -22,7 +22,7 @@ See [Installation](../installation.md#which-plugins-to-start-with) for which one
 | [Anti Jump Disconnect](anti_jump_disconnect.md) | Kills players who disconnect while they are in a jump gate or a jump hole. If bans for some minutes are switched on in FLHook, they are also banned for 5 minutes. |
 | [Connection Monitor](connection_monitor.md) | Measures the ping, the lost packets and the lag of all players. Can kick those with a bad connection. |
 | [IP Ban](ip_ban.md) | Bans players by their IP address, or by the login ID that Freelancer keeps in the registry of their computer. |
-| [Spin Protection](spin_protection.md) | Stops ships from spinning wildly after they collide with something heavier. |
+| [Spin Protection](spin_protection.md) | Stops large ships from spinning wildly after a much smaller ship has hit them. |
 <!-- end -->
 
 ## Chat and Small Helpers

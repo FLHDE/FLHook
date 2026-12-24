@@ -1,7 +1,7 @@
 # Spin Protection
 
 <!-- description of spin_protection -->
-Stops ships from spinning wildly after they collide with something heavier.
+Stops large ships from spinning wildly after a much smaller ship has hit them.
 <!-- end -->
 
 In Freelancer, a small ship can make a large one spin by flying into it. This plugin takes that push back if the one that was hit has at least twice the mass, and at least the **Minimum mass**.
