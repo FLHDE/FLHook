@@ -12,6 +12,8 @@ namespace Window
 			Number,
 			Switch, // "on" or "off"
 			Choice, // one of the choices
+			Color,  // e.g. "#FF8000"
+			Lines,  // several texts, one in each line
 		};
 
 		std::wstring name;
@@ -23,6 +25,11 @@ namespace Window
 		std::vector<std::wstring> choices;
 	};
 
+	//! Adds the name that players see, if there is one: "li01 - New York"
+	std::wstring AddName(GameList list, const std::wstring& nickname);
+	//! Returns whether the nickname is in the list. Is also true for an empty text, and if the list could not be read.
+	bool IsKnown(GameList list, const std::wstring& nickname);
+
 	//! The control to enter a value, with its name above it. What it looks like depends on the kind of the value.
 	class Field
 	{
@@ -33,6 +40,8 @@ namespace Window
 		HWND search_ = nullptr; // only for long lists
 
 		void FillList() const;
+		void AddSearchButton();
+		void ChooseColor() const;
 
 	  public:
 		//! With the label, not made larger yet
@@ -46,7 +55,9 @@ namespace Window
 		const FieldInfo& GetInfo() const { return info_; }
 		//! The width that fits to what is entered
 		int GetWidth() const;
-		void Move(int x, int y, int width) const;
+		int GetHeight() const { return info_.kind == FieldInfo::Kind::Lines ? HEIGHT + 4 * ROW : HEIGHT; }
+		//! The label can be wider than what is below it.
+		void Move(int x, int y, int width, int labelWidth = 0) const;
 
 		std::wstring GetValue() const;
 		void SetValue(const std::wstring& value) const;

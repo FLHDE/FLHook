@@ -1,6 +1,7 @@
 #include "Window/Controls.hpp"
 
 #include <richedit.h>
+#include <windowsx.h>
 
 namespace Window
 {
@@ -69,6 +70,18 @@ namespace Window
 		// Setting the same text again would make it flicker
 		if (GetText(control) != text)
 			SetWindowTextW(control, text.c_str());
+	}
+
+	int GetTextHeight(HWND control, int width)
+	{
+		const auto text = GetText(control);
+		RECT area {0, 0, width, 0};
+		HDC context = GetDC(control);
+		HGDIOBJ oldFont = SelectObject(context, reinterpret_cast<HFONT>(SendMessageW(control, WM_GETFONT, 0, 0)));
+		DrawTextW(context, text.c_str(), static_cast<int>(text.size()), &area, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
+		SelectObject(context, oldFont);
+		ReleaseDC(control, context);
+		return area.bottom;
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -200,12 +213,42 @@ namespace Window
 		notifyHandlers_[control] = std::move(handler);
 	}
 
+	static bool HasClass(HWND window, const wchar_t* type)
+	{
+		wchar_t name[32] {};
+		GetClassNameW(window, name, static_cast<int>(std::size(name)));
+		return _wcsicmp(name, type) == 0;
+	}
+
+	//! The mouse wheel is for what the mouse is over. Windows sends it to what was clicked last, where it could change a value without being noticed.
+	static void SendWheelToMouse(MSG& message)
+	{
+		HWND target = WindowFromPoint({GET_X_LPARAM(message.lParam), GET_Y_LPARAM(message.lParam)});
+		if (!target || GetWindowThreadProcessId(target, nullptr) != GetCurrentThreadId())
+			return;
+
+		if (HasClass(GetParent(target), L"ComboBox"))
+			target = GetParent(target);
+		if (HasClass(target, L"ComboBox") && !SendMessageW(target, CB_GETDROPPEDSTATE, 0, 0))
+			target = GetParent(target);
+		message.hwnd = target;
+	}
+
 	void HandleMessage(Panel& main, MSG& message)
 	{
 		if (message.message == WM_KEYDOWN && main.OnKey(message.hwnd, message.wParam))
 			return;
+		if (message.message == WM_MOUSEWHEEL)
+			SendWheelToMouse(message);
 		if (IsDialogMessageW(main.Handle(), &message)) // the Tab key goes to the next control
+		{
+			if (message.message == WM_KEYDOWN && message.wParam == VK_TAB)
+			{
+				for (HWND control = GetFocus(); control && control != main.Handle(); control = GetParent(control))
+					SendMessageW(GetParent(control), SHOW_CONTROL, 0, reinterpret_cast<LPARAM>(control));
+			}
 			return;
+		}
 		TranslateMessage(&message);
 		DispatchMessageW(&message);
 	}
@@ -304,24 +347,39 @@ namespace Window
 		isChanging_ = true;
 		rows_ = std::move(rows);
 		SendMessageW(control_, LVM_SETITEMCOUNT, rows_.size(), LVSICF_NOSCROLL);
-		LVITEMW state {};
-		state.stateMask = LVIS_SELECTED | LVIS_FOCUSED;
-		SendMessageW(control_, LVM_SETITEMSTATE, static_cast<WPARAM>(-1), reinterpret_cast<LPARAM>(&state));
-		const auto selected = std::ranges::find(rows_, selected_, &Row::key);
-		if (selected != rows_.end())
-		{
-			state.state = LVIS_SELECTED | LVIS_FOCUSED;
-			SendMessageW(control_, LVM_SETITEMSTATE, selected - rows_.begin(), reinterpret_cast<LPARAM>(&state));
-		}
+		const bool isThere = ShowSelected();
 		isChanging_ = false;
 		InvalidateRect(control_, nullptr, FALSE);
 
-		if (selected == rows_.end() && !selected_.empty())
+		if (!isThere && !selected_.empty())
 		{
 			selected_.clear();
 			if (onSelect_)
 				onSelect_();
 		}
+	}
+
+	bool List::ShowSelected() const
+	{
+		LVITEMW state {};
+		state.stateMask = LVIS_SELECTED | LVIS_FOCUSED;
+		SendMessageW(control_, LVM_SETITEMSTATE, static_cast<WPARAM>(-1), reinterpret_cast<LPARAM>(&state));
+		const auto selected = std::ranges::find(rows_, selected_, &Row::key);
+		if (selected == rows_.end())
+			return false;
+
+		state.state = LVIS_SELECTED | LVIS_FOCUSED;
+		SendMessageW(control_, LVM_SETITEMSTATE, selected - rows_.begin(), reinterpret_cast<LPARAM>(&state));
+		return true;
+	}
+
+	void List::Select(const std::wstring& key)
+	{
+		selected_ = key;
+		isChanging_ = true;
+		if (ShowSelected())
+			SendMessageW(control_, LVM_ENSUREVISIBLE, SendMessageW(control_, LVM_GETNEXTITEM, static_cast<WPARAM>(-1), LVNI_SELECTED), FALSE);
+		isChanging_ = false;
 	}
 
 	const Row* List::GetSelected() const

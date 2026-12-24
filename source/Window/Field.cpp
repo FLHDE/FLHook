@@ -2,12 +2,56 @@
 #include "Window/Pages.hpp"
 #include "Window/Picker.hpp"
 
+#include <commdlg.h>
+
 namespace Window
 {
 	// Things of the game are shown as "li01 - New York". What is before this is the value.
 	constexpr auto NAME_SEPARATOR = L" - ";
 
 	constexpr size_t LONG_LIST = 60;
+	constexpr auto LINE_END = L"\r\n";
+
+	static const GameListItem* FindItem(GameList list, const std::wstring& nickname)
+	{
+		const auto name = wstos(nickname);
+		const auto& items = GetSnapshot().GetList(list);
+		const auto item = std::ranges::find_if(items, [&name](const auto& entry) { return _stricmp(entry.nickname.c_str(), name.c_str()) == 0; });
+		return item == items.end() ? nullptr : &*item;
+	}
+
+	std::wstring AddName(GameList list, const std::wstring& nickname)
+	{
+		const auto* item = FindItem(list, nickname);
+		return !item || item->name.empty() ? nickname : nickname + NAME_SEPARATOR + item->name;
+	}
+
+	bool IsKnown(GameList list, const std::wstring& nickname)
+	{
+		return nickname.empty() || GetSnapshot().GetList(list).empty() || FindItem(list, nickname);
+	}
+
+	static std::wstring RemoveName(const std::wstring& text)
+	{
+		// Nicknames don't have spaces, but names can have the separator too
+		const auto end = text.find(NAME_SEPARATOR);
+		return end != std::wstring::npos && text.find(L' ') == end ? text.substr(0, end) : text;
+	}
+
+	//! Calls the function for each line, and returns the results in lines.
+	template<typename Function>
+	static std::wstring ForEachLine(const std::wstring& text, Function function)
+	{
+		std::wstring result;
+		size_t start = 0;
+		while (start < text.size())
+		{
+			const auto end = std::min(text.find(LINE_END, start), text.size());
+			result += (start ? LINE_END : L"") + function(text.substr(start, end - start));
+			start = end + wcslen(LINE_END);
+		}
+		return result;
+	}
 
 	Field::Field(Panel& panel, FieldInfo info) : panel_(panel), info_(std::move(info))
 	{
@@ -25,6 +69,16 @@ namespace Window
 				if (!info_.isOptional)
 					SendMessageW(control_, CB_SETCURSEL, 0, 0);
 				break;
+			case FieldInfo::Kind::Color:
+				control_ = panel.AddTextField();
+				search_ = panel.AddButton(L"...", [this] { ChooseColor(); });
+				break;
+			case FieldInfo::Kind::Lines:
+				control_ = panel.AddTextField(ES_MULTILINE | ES_WANTRETURN | ES_AUTOVSCROLL | ES_AUTOHSCROLL | WS_VSCROLL);
+				SendMessageW(control_, EM_SETLIMITTEXT, 0, 0); // the most that is possible
+				if (info_.list != GameList::None)
+					AddSearchButton();
+				break;
 			default:
 				if (!info_.isCharacter && info_.list == GameList::None)
 				{
@@ -39,13 +93,39 @@ namespace Window
 						FillList();
 				});
 				if (GetSnapshot().GetList(info_.list).size() > LONG_LIST)
-				{
-					search_ = panel.AddButton(L"...", [this] {
-						if (const auto nickname = PickFromList(panel_.Handle(), info_.list))
-							SetText(control_, *nickname);
-					});
-				}
+					AddSearchButton();
 		}
+	}
+
+	void Field::AddSearchButton()
+	{
+		const bool isList = info_.kind == FieldInfo::Kind::Lines;
+		search_ = panel_.AddButton(isList ? L"Add" : L"...", [this, isList] {
+			const auto nickname = PickFromList(panel_.Handle(), info_.list);
+			if (!nickname)
+				return;
+			auto lines = isList ? GetValue() : L"";
+			if (!lines.empty())
+				lines += LINE_END;
+			SetValue(lines + *nickname);
+			SendMessageW(control_, WM_VSCROLL, SB_BOTTOM, 0);
+		});
+	}
+
+	void Field::ChooseColor() const
+	{
+		static COLORREF ownColors[16] {};
+		const auto swap = [](DWORD color) {
+			return RGB(GetBValue(color), GetGValue(color), GetRValue(color));
+		};
+
+		CHOOSECOLORW dialog {sizeof(dialog)};
+		dialog.hwndOwner = GetAncestor(panel_.Handle(), GA_ROOT);
+		dialog.Flags = CC_RGBINIT | CC_FULLOPEN;
+		dialog.rgbResult = swap(wcstoul(GetText(control_).c_str() + 1, nullptr, 16));
+		dialog.lpCustColors = ownColors;
+		if (ChooseColorW(&dialog))
+			SetText(control_, std::format(L"#{:06X}", swap(dialog.rgbResult)));
 	}
 
 	Field::~Field()
@@ -87,21 +167,25 @@ namespace Window
 
 	int Field::GetWidth() const
 	{
-		if (info_.kind == FieldInfo::Kind::Switch || info_.kind == FieldInfo::Kind::Number)
-			return 100;
+		if (info_.kind == FieldInfo::Kind::Switch || info_.kind == FieldInfo::Kind::Number || info_.kind == FieldInfo::Kind::Color)
+			return 130;
+		if (info_.kind == FieldInfo::Kind::Lines)
+			return 700;
 		return info_.isOneWord || info_.isCharacter || info_.kind == FieldInfo::Kind::Choice ? 220 : 420;
 	}
 
-	void Field::Move(int x, int y, int width) const
+	void Field::Move(int x, int y, int width, int labelWidth) const
 	{
 		const int label = Scale(HEIGHT - ROW);
-		const bool hasList = info_.kind == FieldInfo::Kind::Choice || info_.isCharacter || info_.list != GameList::None;
-		MoveWindow(label_, x, y, width, label, TRUE);
-		const int search = search_ ? Scale(30) : 0;
+		const bool isList = info_.kind == FieldInfo::Kind::Lines;
+		const bool hasList = info_.kind == FieldInfo::Kind::Choice || info_.isCharacter || (info_.list != GameList::None && !isList);
+		MoveWindow(label_, x, y, std::max(width, labelWidth), label, TRUE);
+		const int gap = Scale(2);
+		const int button = search_ ? Scale(isList ? 60 : 30) : 0;
 		// The height of a control with a list includes the open list
-		MoveWindow(control_, x, y + label, width - search, Scale(hasList ? ROW * 14 : ROW), TRUE);
+		MoveWindow(control_, x, y + label, width - button, hasList ? Scale(ROW * 14) : Scale(GetHeight()) - label, TRUE);
 		if (search_)
-			MoveWindow(search_, x + width - search + Scale(2), y + label, search - Scale(2), Scale(ROW), TRUE);
+			MoveWindow(search_, x + width - button + gap, y + label, button - gap, Scale(ROW), TRUE);
 	}
 
 	std::wstring Field::GetValue() const
@@ -109,14 +193,10 @@ namespace Window
 		if (info_.kind == FieldInfo::Kind::Switch)
 			return SendMessageW(control_, BM_GETCHECK, 0, 0) == BST_CHECKED ? L"on" : L"off";
 
-		auto value = Trim(GetText(control_));
-		if (info_.list != GameList::None)
-		{
-			// Only if it was chosen from the list, because names can have the separator too
-			if (const auto end = value.find(NAME_SEPARATOR); end != std::wstring::npos && value.find(L' ') == end)
-				value.resize(end);
-		}
-		return value;
+		const auto text = GetText(control_);
+		if (info_.kind == FieldInfo::Kind::Lines)
+			return info_.list == GameList::None ? text : ForEachLine(text, [](const auto& line) { return RemoveName(Trim(line)); });
+		return info_.list == GameList::None ? Trim(text) : RemoveName(Trim(text));
 	}
 
 	void Field::SetValue(const std::wstring& value) const
@@ -125,8 +205,10 @@ namespace Window
 			SendMessageW(control_, BM_SETCHECK, value == L"on" ? BST_CHECKED : BST_UNCHECKED, 0);
 		else if (info_.kind == FieldInfo::Kind::Choice)
 			SendMessageW(control_, CB_SELECTSTRING, static_cast<WPARAM>(-1), reinterpret_cast<LPARAM>(value.c_str()));
+		else if (info_.kind == FieldInfo::Kind::Lines && info_.list != GameList::None)
+			SetText(control_, ForEachLine(value, [this](const auto& line) { return AddName(info_.list, line); }));
 		else
-			SetText(control_, value);
+			SetText(control_, AddName(info_.list, value));
 	}
 
 	std::wstring Field::GetMistake() const

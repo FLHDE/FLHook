@@ -40,10 +40,20 @@ namespace Window
 		bool needsConfirmation = false;
 	};
 
+	struct SettingsView
+	{
+		std::string owner;  // FLHook or the name of a plugin
+		std::string plugin; // its short name, or empty for FLHook
+		std::string file;
+		bool mayUnload = true;
+		SettingInfo info;
+	};
+
 	//! What only changes if plugins are loaded or unloaded
 	struct Catalog
 	{
 		std::vector<CommandView> commands;
+		std::vector<std::shared_ptr<const SettingsView>> settings;
 	};
 
 	//! A copy of what the window shows about the server

@@ -152,6 +152,8 @@ add_library(FLHook SHARED
 	source/Window/PlayersPage.cpp
 	source/Window/PluginsPage.cpp
 	source/Window/ServerPage.cpp
+	source/Window/SettingValues.cpp
+	source/Window/SettingsPage.cpp
 	source/Window/Snapshot.cpp
 	source/Window/Window.cpp
 	source/Window/Window.rc)

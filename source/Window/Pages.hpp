@@ -24,6 +24,7 @@ namespace Window
 	std::unique_ptr<Page> CreatePlayersPage();
 	std::unique_ptr<Page> CreateChatPage();
 	std::unique_ptr<Page> CreatePluginsPage();
+	std::unique_ptr<Page> CreateSettingsPage();
 	std::unique_ptr<Page> CreateCommandsPage();
 	std::unique_ptr<Page> CreateServerPage();
 } // namespace Window

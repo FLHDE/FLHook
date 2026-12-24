@@ -22,6 +22,11 @@ namespace Window
 
 	std::wstring GetText(HWND control);
 	void SetText(HWND control, const std::wstring& text);
+	//! How high the control has to be to show all of its text
+	int GetTextHeight(HWND control, int width);
+
+	//! Is sent to the parents of a control if someone has got there with the Tab key. lParam is the control.
+	constexpr UINT SHOW_CONTROL = WM_APP + 100;
 
 	//! A window that contains controls, and gets their messages.
 	class Panel
@@ -94,11 +99,14 @@ namespace Window
 
 		LRESULT Handle(NMHDR& message);
 		void Sort(std::vector<Row>& rows) const;
+		bool ShowSelected() const;
 
 	  public:
 		void Create(Panel& parent, const std::vector<Column>& columns);
 		HWND Handle() const { return control_; }
 		void SetRows(std::vector<Row> rows);
+		//! Selects the row with this key, or none.
+		void Select(const std::wstring& key);
 		//! Returns nothing if no row is selected.
 		const Row* GetSelected() const;
 		void OnSelect(std::function<void()> handler) { onSelect_ = std::move(handler); }
