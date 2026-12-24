@@ -109,7 +109,7 @@ namespace Plugins::CharacterRestarts
 			return;
 		}
 
-		const auto restart = global->config.restarts.find(*name);
+		const auto restart = std::ranges::find_if(global->config.restarts, [&](const auto& item) { return ToLower(item.first) == ToLower(*name); });
 		if (restart == global->config.restarts.end())
 		{
 			PrintUserCmdText(client, std::format(L"There is no restart {}. Type /restart to see them all.", *name));
@@ -117,7 +117,7 @@ namespace Plugins::CharacterRestarts
 		}
 
 		const uint cost = restart->second;
-		const std::string restartFile = GetRestartFile(*name);
+		const std::string restartFile = GetRestartFile(restart->first);
 		if (!std::filesystem::exists(restartFile))
 		{
 			PrintUserCmdText(client, L"This restart does not work. Please tell an admin.");

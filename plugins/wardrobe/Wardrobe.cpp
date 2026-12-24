@@ -50,7 +50,7 @@ namespace Plugins::Wardrobe
 			return;
 		}
 
-		const auto costume = costumes.find(wstos(*name));
+		const auto costume = std::ranges::find_if(costumes, [&](const auto& item) { return ToLower(stows(item.first)) == ToLower(*name); });
 		if (costume == costumes.end())
 		{
 			PrintUserCmdText(client, std::format(L"There is no {0} {1}. Type /wardrobe {0} to see what you can choose.", kind, *name));
