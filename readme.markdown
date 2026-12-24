@@ -13,16 +13,29 @@ For the purpose of this readme, your Freelancer root installation folder (e.g. b
 2. Copy all files from `dist\$Configuration` to your `.\EXE` directory. You may selectively remove some of the default plugins as desired.
 3. Edit `.\EXE\dacomsrv.ini` and append `FLHook.dll` to the `[Libraries]` section.
 4. Launch `FLServer.exe`, this should generate a fresh `FLHook.json` file.
-5. Edit this file as needed and relaunch `FLServer.exe`.
+5. Change the settings as needed, in the window that FLHook opens or in this file.
 
 ## Plugin Installation
 
 Typically, plugins are distributed as DLL files (or archives with a DLL and configuration files).
 The plugin DLL needs to be in `.\EXE\plugins`. Verify with the plugin's documentation for additional setup steps.
 
+## The Window
+
+FLHook opens its own window next to the one of FLServer. It has the console at the bottom, where admin commands can be typed, and these tabs:
+
+- `Players`: who is online, and what admins can do with them, such as beaming or kicking.
+- `Chat`: what players write, and a way to write to them.
+- `Plugins`: switches plugins on and off, also for the next start of the server.
+- `Settings`: the settings of FLHook and of all plugins that are switched on, each with an explanation. Bases, ships and other things of the game can be chosen from lists.
+- `Commands`: a form for each admin command.
+- `Server`: shuts the server down after a countdown, and opens the windows of FLServer.
+
+The window can only be minimised, so that nobody stops the server by accident. To use a plain console instead, set `openWindow` in `FLHook.json` to `false`.
+
 ## Configuration
 
-All configuration options are found in `.\EXE\FLHook.json` and are documented therein. Note that plugins may create additional options, either in this file or elsewhere. Refer to the plugin's documentation for more information.
+The settings of FLHook are in `.\EXE\FLHook.json`, and those of the plugins in `.\EXE\config`. The `Settings` tab of the window explains them. If you edit a file yourself, type `.reloadplugin <name>` in the console to make the plugin read it again.
 
 ## User Commands
 
@@ -59,6 +72,7 @@ To work in Visual Studio, run the first command and then open the solution that 
 - `source\Hooks`: the functions that the game calls instead of its own ones. `Install.cpp` lists everything that FLHook changes in the game.
 - `source\Features`: what FLHook does by itself, such as commands, bans, mail and loading plugins.
 - `source\Admin`: the console, the admin socket and admins in the game.
+- `source\Window`: the window of FLHook. It runs on its own thread, so it only sees copies of what is in the game (`Snapshot`), and everything it does runs later on the thread of the game (`AdminConsole::RunLater`).
 - `source\Helpers`: the functions of the namespace `Hk`, which plugins use as well.
 - `source\Data`: what FLHook reads from the files of the game.
 - `source\Diagnostics`: logs, crash dumps and measuring.
@@ -83,7 +97,7 @@ cmake --build build --config Release --target FLHook_verify_interface_header_set
 
 Copy `plugins\_plugin_template`, give the copy the name of your plugin, and add that name to the list of plugins in `CMakeLists.txt`. All `.cpp` files in the folder are compiled, and the name of the folder is the name of the DLL. Use the same name for `shortName` and for the configuration file.
 
-The template shows how to add commands for players and admins. `include\FLHook\Features\Commands.hpp` explains what they can take as arguments.
+The template shows how to add settings and commands for players and admins. The window offers both without more work: `AttrHelp` explains a setting, and `AttrPick` tells which list of the game it is chosen from. `include\FLHook\Features\Commands.hpp` explains what they can take as arguments.
 
 ### Copying to a Server
 

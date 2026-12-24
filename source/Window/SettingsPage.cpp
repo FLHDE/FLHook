@@ -683,7 +683,7 @@ namespace Window
 				SetText(note_, L"");
 			else if (current_->document->view->plugin.empty())
 				SetText(note_,
-				    L"Saved settings are used at once, except those for the ports, for the window and for plugins. They are used when the server starts "
+				    L"Most saved settings are used at once. Some, for example the ports, are only used when the server starts again."
 				    L"again.");
 			else if (!current_->document->view->mayUnload)
 				SetText(note_, L"This plugin only uses the saved settings when the server starts again.");
