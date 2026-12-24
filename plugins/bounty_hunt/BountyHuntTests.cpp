@@ -68,3 +68,15 @@ TEST_CASE("Bounty Hunt: a bounty ends even if the character that has paid for it
 	CHECK(anna.Say(L"/bounty") == Lines {L"There are no bounties at the moment."});
 	CHECK(GetCash(anna) == 1000);
 }
+
+TEST_CASE("Bounty Hunt: bounties are kept when the settings change")
+{
+	const LoadedPlugin plugin("bounty_hunt");
+	const Player anna(L"Anna");
+	const Player bob(L"Bob");
+	anna.Say(L"/bounty place Bob 400 10");
+
+	CHECK(plugin.ChangeSettings(R"({"defaultHuntTime": 20})") == Lines {L"Bounty Hunt has read its settings again."});
+	CHECK(anna.Say(L"/bounty").back() == L"Kill Bob and earn 400 credits (10 minutes left)");
+	CHECK(bob.Say(L"/bounty place Anna 400") == Lines {L"CONSOLE: Bob offers 400 credits for killing Anna in 20 minutes."});
+}

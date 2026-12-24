@@ -248,8 +248,12 @@ set(plugins
 	wardrobe)
 
 # The template is only there to be copied. It is compiled too, so that it keeps working, but it does not end up in dist.
+# The files *Tests.cpp are not part of a plugin, but of the program that tests all of them.
 foreach(plugin IN LISTS plugins ITEMS _plugin_template)
 	file(GLOB sources CONFIGURE_DEPENDS plugins/${plugin}/*.cpp plugins/${plugin}/*.h plugins/${plugin}/*.hpp)
+	list(FILTER sources EXCLUDE REGEX "Tests\\.cpp$")
+	file(GLOB tests_of_plugin CONFIGURE_DEPENDS plugins/${plugin}/*Tests.cpp)
+	list(APPEND plugin_tests ${tests_of_plugin})
 	add_library(${plugin} MODULE ${sources})
 	target_link_libraries(${plugin} PRIVATE FLHook)
 	set_target_properties(${plugin} PROPERTIES FOLDER Plugins DEFINE_SYMBOL "")
@@ -281,8 +285,8 @@ set(tests_folder "${PROJECT_BINARY_DIR}/tests/$<CONFIG>") # like the folder of t
 enable_testing()
 
 file(GLOB tests CONFIGURE_DEPENDS tests/*.cpp tests/*.hpp)
-add_executable(tests EXCLUDE_FROM_ALL ${tests} $<TARGET_OBJECTS:FLHook>)
-target_include_directories(tests PRIVATE source)
+add_executable(tests EXCLUDE_FROM_ALL ${tests} ${plugin_tests} $<TARGET_OBJECTS:FLHook>)
+target_include_directories(tests PRIVATE source tests)
 target_compile_definitions(tests PRIVATE FLHOOK DOCS_FOLDER="${PROJECT_SOURCE_DIR}/docs")
 target_compile_options(tests PRIVATE /EHa)
 target_link_directories(tests PUBLIC external/FLCore)
@@ -294,13 +298,14 @@ set_target_properties(tests PROPERTIES FOLDER Tests ENABLE_EXPORTS ON RUNTIME_OU
 add_test(NAME tests COMMAND tests)
 
 # The plugins are linked again, because they have to use the functions of the program instead of those in FLHook.dll.
-foreach(plugin IN LISTS plugins)
+foreach(plugin IN LISTS plugins ITEMS _plugin_template)
 	add_library(tested_${plugin} MODULE EXCLUDE_FROM_ALL $<TARGET_OBJECTS:${plugin}>)
 	target_link_libraries(tested_${plugin} PRIVATE tests)
-	if(NOT CMAKE_DISABLE_PRECOMPILE_HEADERS)
+	if(NOT CMAKE_DISABLE_PRECOMPILE_HEADERS AND NOT plugin STREQUAL "_plugin_template") # the template has it already
 		target_link_libraries(tested_${plugin} PRIVATE "${PROJECT_BINARY_DIR}/_plugin_template.dir/$<CONFIG>/cmake_pch.obj")
 	endif()
-	set_target_properties(tested_${plugin} PROPERTIES FOLDER Tests OUTPUT_NAME ${plugin} LINKER_LANGUAGE CXX
+	string(REPLACE _plugin_template template name ${plugin})
+	set_target_properties(tested_${plugin} PROPERTIES FOLDER Tests OUTPUT_NAME ${name} LINKER_LANGUAGE CXX
 		LIBRARY_OUTPUT_DIRECTORY "${tests_folder}/EXE/plugins")
 	list(APPEND tested_plugins tested_${plugin})
 endforeach()

@@ -27,7 +27,7 @@ To work in Visual Studio, run the first command and then open the solution that 
 - `external`: code of others that is not in vcpkg.
 - `external\FLCore`: what the game offers. The headers describe the functions in the files of the game, such as `server.dll`, and the `.lib` files tell the linker in which of them each one is. They are only for compiling, so a server doesn't need them.
 - `cmake`: what `CMakeLists.txt` needs, for example the settings for compiling the libraries of vcpkg.
-- `plugins`: one folder for each plugin.
+- `plugins`: one folder for each plugin, with its tests.
 - `source`: FLHook itself. Headers in here are only for FLHook. If one has the same name as a header for plugins, it has what plugins do not need.
 - `source\Hooks`: the functions that the game calls instead of its own ones. `Install.cpp` lists everything that FLHook changes in the game.
 - `source\Features`: what FLHook does by itself, such as commands, bans, mail and loading plugins.
@@ -36,7 +36,7 @@ To work in Visual Studio, run the first command and then open the solution that 
 - `source\Helpers`: the functions of the namespace `Hk`, which plugins use as well.
 - `source\Data`: what FLHook reads from the files of the game.
 - `source\Diagnostics`: logs, crash dumps and measuring.
-- `tests`: see [Running the Tests](#running-the-tests).
+- `tests`: the tests of FLHook itself, and what all tests need. See [Running the Tests](#running-the-tests).
 - `docs`: the guide for admins, see [Updating the Guide](#updating-the-guide).
 
 ## Checking the Code
@@ -85,17 +85,18 @@ ctest --preset tests
 
 To run only some of them, start the program yourself, for example `build\tests\ReleaseWithDebug\EXE\tests.exe -tc=Rename*`.
 
-- `tests\*.cpp`: the tests. `Rename.cpp` is a good example, and `Test.hpp` lists what a test can do. New files are found by themselves. No test may need another one to run before it.
+- `plugins\*\*Tests.cpp`: the tests of the plugins, each in the folder of its plugin. `RenameTests.cpp` is a good example. They are not part of the DLL of the plugin.
+- `tests\*.cpp`: the tests of FLHook itself. If they need a plugin, they use the template, so that every other plugin can be removed. `Test.hpp` lists what a test can do.
 - `tests\world`: a tiny world with three systems. If a test needs something that is not in there, add it.
 - `tests\game`: the DLLs of the game that the server consists of.
 
-`AllCommands.cpp` runs every command of FLHook and of all plugins, including new ones, and finds those that fail or don't answer.
+New files are found by themselves. No test may need another one to run before it. `AllCommands.cpp` runs every command of FLHook and of all plugins, including new ones, and finds those that fail or don't answer.
 
 ## Adding a Plugin
 
-Copy `plugins\_plugin_template`, give the copy the name of your plugin, and add that name to the list of plugins in `CMakeLists.txt`. All `.cpp` files in the folder are compiled, and the name of the folder is the name of the DLL. Use the same name for `shortName` and for the configuration file.
+Copy `plugins\_plugin_template`, give the copy the name of your plugin, and add that name to the list of plugins in `CMakeLists.txt`. All `.cpp` files in the folder are compiled, those called `*Tests.cpp` only for the tests, and the name of the folder is the name of the DLL. Use the same name for `shortName` and for the configuration file.
 
-The template shows how to add settings and commands for players and admins. The window offers both without more work: `AttrHelp` explains a setting, and `AttrPick` tells which list of the game it is chosen from. `include\FLHook\Serialization\Attributes.hpp` has more of these, and `SettingTypes.hpp` next to it has types that many settings need, for example for a colored line of text. `include\FLHook\Features\Commands.hpp` explains what they can take as arguments.
+The template shows how to add settings and commands for players and admins, and how to test them. The window offers both without more work: `AttrHelp` explains a setting, and `AttrPick` tells which list of the game it is chosen from. `include\FLHook\Serialization\Attributes.hpp` has more of these, and `SettingTypes.hpp` next to it has types that many settings need, for example for a colored line of text. `include\FLHook\Features\Commands.hpp` explains what they can take as arguments.
 
 When an admin changes the settings, `LoadSettings` is called again while the plugin is running, so it has to replace everything that it has read before. The plugin keeps all else that it knows. A plugin without `LoadSettings` is unloaded and loaded again instead.
 

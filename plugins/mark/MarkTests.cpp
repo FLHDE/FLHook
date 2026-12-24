@@ -41,3 +41,11 @@ TEST_CASE("Mark: players can mark something for their group")
 	anna.Say(L"/mark group");
 	CHECK(bob.Say(L"/unmark") == Lines {L"It is not marked."});
 }
+
+TEST_CASE("Mark: the plugin can't be unloaded, and admins are told about it")
+{
+	const LoadedPlugin plugin("mark");
+	const Lines error {L"This plugin can't be unloaded while the server is running."};
+	CHECK(RunAsAdmin(L"unloadplugin mark") == error);
+	CHECK(RunAsAdmin(L"reloadplugin mark") == error); // it has no settings
+}

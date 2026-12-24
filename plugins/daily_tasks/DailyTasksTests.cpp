@@ -1,0 +1,38 @@
+#include "Test.hpp"
+
+TEST_CASE("Daily Tasks: players are rewarded for what they buy")
+{
+	const LoadedPlugin plugin("daily_tasks", R"({"tasksPerDay": 1, "goodsToBuy": {"commodity_gold": {"minimum": 3, "maximum": 3}}, "goodsToSell": {},
+		"npcsToKill": {}, "playersToKill": {"minimum": 0, "maximum": 0}, "creditsReward": {"minimum": 500, "maximum": 500}, "itemRewards": {}})");
+	const Player anna(L"Anna");
+	CHECK(anna.Say(L"/tasks") == Lines {L"Your daily tasks:", L"Buy 3 units of Gold. | Expires in 24 hours | 3/3 remaining."});
+
+	CHECK(anna.Buy("commodity_gold", 1).empty());
+	CHECK(anna.Say(L"/tasks").back() == L"Buy 3 units of Gold. | Expires in 24 hours | 2/3 remaining.");
+
+	const auto before = Hk::Player::GetCash(anna.client).value();
+	CHECK(anna.Buy("commodity_gold", 2) == Lines {L"You have completed Buy 3 units of Gold.", L"Task completed! You have been awarded 500 credits."});
+	CHECK(Hk::Player::GetCash(anna.client).value() == before + 500);
+	CHECK(anna.Say(L"/tasks").back() == L"Buy 3 units of Gold. | Completed");
+	CHECK(anna.Say(L"/tasks reset") == Lines {L"You have already completed one of your tasks, so you can't get other ones."});
+}
+
+TEST_CASE("Daily Tasks: players get credits for a reward that does not fit into their cargo hold")
+{
+	const LoadedPlugin plugin("daily_tasks", R"({"tasksPerDay": 1, "goodsToBuy": {"commodity_gold": {"minimum": 1, "maximum": 1}}, "goodsToSell": {},
+		"npcsToKill": {}, "playersToKill": {"minimum": 0, "maximum": 0}, "creditsReward": {"minimum": 500, "maximum": 500},
+		"itemRewards": {"commodity_diamonds": {"minimum": 60, "maximum": 60}}})");
+	const Player anna(L"Anna");
+	// Next to the gold, only 49 of them fit into the ship. The others are 20 credits each.
+	const auto answer = anna.Buy("commodity_gold", 1);
+	CHECK(answer.back() == L"Task completed! You have been awarded 720 credits and 49 units of Diamonds.");
+	CHECK(Hk::Player::CountCargo(anna.client, CreateID("commodity_diamonds")) == 49);
+}
+
+TEST_CASE("Daily Tasks: players can get other tasks once a day")
+{
+	const LoadedPlugin plugin("daily_tasks", R"({"tasksPerDay": 2, "goodsToBuy": {}, "goodsToSell": {}, "npcsToKill": {}, "resetHour": 12})");
+	const Player anna(L"Anna");
+	CHECK(anna.Say(L"/tasks reset").size() == 3);
+	CHECK(anna.Say(L"/tasks reset") == Lines {L"You have already got other tasks today. You can do this again after 12:00 UTC."});
+}

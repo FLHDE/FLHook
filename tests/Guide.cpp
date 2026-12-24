@@ -29,7 +29,7 @@ namespace
 		{
 			for (const auto& file : std::filesystem::directory_iterator("plugins"))
 			{
-				if (file.path().extension() == ".dll")
+				if (file.path().extension() == ".dll" && file.path().stem() != "template")
 					plugins.push_back(std::make_unique<LoadedPlugin>(file.path().stem().string()));
 			}
 		}

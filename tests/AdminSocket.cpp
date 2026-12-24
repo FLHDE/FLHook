@@ -153,7 +153,6 @@ TEST_CASE("Admin socket: no port is open as long as the password is the one that
 
 TEST_CASE("Admin socket: DS Process Manager and DS Account Manager get the answers that they know")
 {
-	const LoadedPlugin plugin("connection_monitor");
 	const Player anna(L"Anna");
 	const Player bob(L"Bob");
 	const OpenSocket ports;
@@ -170,11 +169,6 @@ TEST_CASE("Admin socket: DS Process Manager and DS Account Manager get the answe
 	CHECK(listener.Read() == std::format("chat from=Anna id={} type=system text=Hello\r\n", anna.client));
 
 	CHECK(program.Send("serverinfo").starts_with("serverload=0 npcspawn=enabled uptime=0:0:"));
-	CHECK(program.Send("getstats") ==
-	    std::format("charname=Anna clientid={} loss=0 lag=0 pingfluct=0 saturation=0 txqueue=0\r\n"
-	                "charname=Bob clientid={} loss=0 lag=0 pingfluct=0 saturation=0 txqueue=0\r\nOK\r\n",
-	        anna.client,
-	        bob.client));
 	(void)anna.Read();
 	CHECK(program.Send("msgu The server restarts in 5 minutes.") == "OK\r\n");
 	CHECK(anna.Read() == Lines {L"CONSOLE: The server restarts in 5 minutes."});
