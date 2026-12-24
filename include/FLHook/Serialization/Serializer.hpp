@@ -58,9 +58,10 @@ constexpr auto IsMap<std::map<Key, T, Compare, A>> = true;
 /// or a vector or a map of any of these, also of further vectors and maps. The keys of maps have to be text.
 class Serializer
 {
-	/// Throws an exception of nlohmann::json if the file has something else than what is expected.
+	/// Throws an exception of nlohmann::json if the file has something else than what is expected. Values that are outside of their limits are not used, and
+	/// described in mistakes.
 	template<typename T>
-	static T ReadValue(const nlohmann::json& json)
+	static T ReadValue(const nlohmann::json& json, std::vector<std::string>& mistakes)
 	{
 		static_assert(IsWString<T> || IsReflectable<T> || IsVector<T> || IsMap<T> || IsNumberOrText<T>, "This type can't be stored in a file.");
 
@@ -71,21 +72,21 @@ class Serializer
 		else if constexpr (IsReflectable<T>)
 		{
 			T object {};
-			ReadObject(json.get<nlohmann::json::object_t>(), object);
+			ReadObject(json.get<nlohmann::json::object_t>(), object, mistakes);
 			return object;
 		}
 		else if constexpr (IsVector<T>)
 		{
 			T list;
 			for (const auto& item : json.get<nlohmann::json::array_t>())
-				list.emplace_back(ReadValue<typename T::value_type>(item));
+				list.emplace_back(ReadValue<typename T::value_type>(item, mistakes));
 			return list;
 		}
 		else if constexpr (IsMap<T>)
 		{
 			T map;
 			for (const auto& [key, item] : json.get<nlohmann::json::object_t>())
-				map[ReadValue<typename T::key_type>(key)] = ReadValue<typename T::mapped_type>(item);
+				map[ReadValue<typename T::key_type>(key, mistakes)] = ReadValue<typename T::mapped_type>(item, mistakes);
 			return map;
 		}
 		else
@@ -94,16 +95,37 @@ class Serializer
 		}
 	}
 
+	/// Returns what is wrong with the value, or an empty text.
+	template<typename Attribute, typename T>
+	static std::string GetProblem(const Attribute& attribute, const T& value)
+	{
+		if constexpr (requires { attribute.Validate(value); })
+		{
+			if (const auto valid = attribute.Validate(value); valid.has_error())
+				return valid.error();
+		}
+		return "";
+	}
+
 	/// Fields that are not in the file keep their value.
 	template<typename T>
-	static void ReadObject(const nlohmann::json::object_t& json, T& object)
+	static void ReadObject(const nlohmann::json::object_t& json, T& object, std::vector<std::string>& mistakes)
 	{
-		refl::util::for_each(refl::reflect<T>().members, [&json, &object](auto member) {
+		refl::util::for_each(refl::reflect<T>().members, [&](auto member) {
 			if constexpr (!member.is_static && member.is_writable)
 			{
-				using FieldType = std::remove_cvref_t<decltype(member(object))>;
-				if (const auto field = json.find(member.name.c_str()); field != json.end())
-					member(object) = ReadValue<FieldType>(field->second);
+				const auto field = json.find(member.name.c_str());
+				if (field == json.end())
+					return;
+
+				auto value = ReadValue<std::remove_cvref_t<decltype(member(object))>>(field->second, mistakes);
+				std::string problem;
+				std::apply([&](const auto&... attributes) { (problem.append(GetProblem(attributes, value)), ...); }, refl::descriptor::get_attributes(member));
+				if (problem.empty())
+					member(object) = std::move(value);
+				else
+					mistakes.push_back(
+					    std::format("{} can't be {} ({}), so it is {}", member.name.c_str(), field->second.dump(), problem, WriteValue(member(object)).dump()));
 			}
 		});
 	}
@@ -144,28 +166,6 @@ class Serializer
 		{
 			return value;
 		}
-	}
-
-	template<typename Attribute, typename T>
-	static void Validate(const Attribute& attribute, const T& value, const char* name)
-	{
-		if constexpr (requires { attribute.Validate(value); })
-		{
-			if (const auto valid = attribute.Validate(value); valid.has_error())
-				Console::ConErr(std::format("While trying to create reflectable. Failed to validate {} (reason: {})", name, valid.error()));
-		}
-	}
-
-	template<typename T>
-	static void Validate(const T& object)
-	{
-		refl::util::for_each(refl::reflect<T>().members, [&object](auto member) {
-			if constexpr (!member.is_static && member.is_writable)
-			{
-				std::apply([&](const auto&... attributes) { (Validate(attributes, member(object), member.name.c_str()), ...); },
-				    refl::descriptor::get_attributes(member));
-			}
-		});
 	}
 
 	template<typename Attribute>
@@ -377,8 +377,10 @@ class Serializer
 
 			if (json.is_object())
 			{
-				ReadObject(json.get<nlohmann::json::object_t>(), ret);
-				Validate(ret);
+				std::vector<std::string> mistakes;
+				ReadObject(json.get<nlohmann::json::object_t>(), ret, mistakes);
+				for (const auto& mistake : mistakes)
+					Console::ConErr(std::format("{}: {}", fileName, mistake));
 
 				std::string unknown;
 				FindUnknown(json, WriteValue(ret), "", unknown);
