@@ -83,7 +83,7 @@ After the command `eventmode`, the server also sends what happens. The password 
 | `switchout char=… id=… system=…` | A player leaves a system. |
 | `jumpin char=… id=… system=…` | A player arrives in a system. |
 | `chat from=… id=… type=… text=…` | Somebody writes in the chat. |
-| `kill victim=… type=…` | A player has died. With `type=player`, `by=…` is the killer. |
-| `basedestroy basename=… basehash=… solarhash=… by=…` | A base was destroyed. |
+| `kill victim=… type=…` | A player has died. With `type=player`, `by=…` is the killer. The other types are `npc`, `admin`, `suicide`, `selfkill` for damage by the player's own ship, and `unknown` if nobody did it. |
+| `basedestroy basename=… basehash=… solarhash=… by=…` | A base was destroyed. `by=…` is empty if no player did it. |
 
 Plugins can send more events.

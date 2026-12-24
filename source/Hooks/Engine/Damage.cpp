@@ -110,9 +110,8 @@ namespace IEngineHook
 			{
 				uint type = 0;
 				pub::SpaceObj::GetType(g_DmgToSpaceId, type);
-				const auto clientKiller = Hk::Client::GetClientIdByShip(dmgList->get_inflictor_id());
-				if (clientKiller.has_value() && type & (OBJ_DOCKING_RING | OBJ_STATION | OBJ_WEAPONS_PLATFORM))
-					BaseDestroyed(g_DmgToSpaceId, clientKiller.value());
+				if (type & (OBJ_DOCKING_RING | OBJ_STATION | OBJ_WEAPONS_PLATFORM))
+					BaseDestroyed(g_DmgToSpaceId, Hk::Client::GetClientIdByShip(dmgList->get_inflictor_id()).value_or(0));
 			}
 
 			if (g_DmgTo && subObjId == 1) // 1 is the hull

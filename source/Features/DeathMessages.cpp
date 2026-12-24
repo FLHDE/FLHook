@@ -95,18 +95,18 @@ void AnnounceDeath(ClientId client, DamageList dmg)
 	const auto& texts = FLHookConfig::i()->messages.deaths;
 
 	std::wstring text;
-	std::wstring eventType; // there is no event if this is empty
-	if (clientKiller.has_value())
+	std::wstring eventType;
+	if (cause == DamageCause::Admin)
+	{
+		eventType = L"admin";
+		text = ReplaceStr(texts.killedByAdmin, L"%victim", victimName);
+	}
+	else if (clientKiller.has_value())
 	{
 		if (client == clientKiller.value() || cause == DamageCause::Suicide)
 		{
 			eventType = L"selfkill";
 			text = ReplaceStr(texts.killedByOwnWeapon, L"%victim", victimName);
-		}
-		else if (cause == DamageCause::Admin)
-		{
-			eventType = L"admin";
-			text = ReplaceStr(texts.killedByAdmin, L"%victim", victimName);
 		}
 		else
 		{
@@ -126,10 +126,11 @@ void AnnounceDeath(ClientId client, DamageList dmg)
 		eventType = L"suicide";
 		text = ReplaceStr(texts.suicide, L"%victim", victimName);
 	}
-	else if (cause == DamageCause::Admin)
-		text = ReplaceStr(texts.killedByAdmin, L"%victim", victimName);
 	else
-		text = L"Death: " + victimName + L" has died";
+	{
+		eventType = L"unknown";
+		text = ReplaceStr(texts.other, L"%victim", victimName);
+	}
 
 	if (FLHookConfig::i()->messages.dieMsg && !text.empty())
 	{
@@ -138,6 +139,5 @@ void AnnounceDeath(ClientId client, DamageList dmg)
 		SendDeathMessage(text, systemId, client, clientKiller.has_value() ? clientKiller.value() : 0);
 	}
 
-	if (!eventType.empty())
-		ProcessEvent(L"kill victim=" + victimName + L" type=" + eventType);
+	ProcessEvent(L"kill victim=" + victimName + L" type=" + eventType);
 }

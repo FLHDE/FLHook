@@ -99,6 +99,7 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		std::wstring killedByNpc = L"Death: %victim was killed by an NPC";
 		std::wstring killedByOwnWeapon = L"Death: %victim killed himself (%type)";
 		std::wstring suicide = L"Death: %victim committed suicide";
+		std::wstring other = L"Death: %victim has died";
 	};
 
 	/** @brief What the players see in the chat. */

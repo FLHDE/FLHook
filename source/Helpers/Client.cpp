@@ -122,7 +122,8 @@ namespace Hk::Client
 
 	cpp::result<ClientId, Error> GetClientIdByShip(const ShipId ship)
 	{
-		if (auto foundClient = std::ranges::find_if(ClientInfo, [ship](const CLIENT_INFO& ci) { return ci.ship == ship; }); foundClient != ClientInfo.end())
+		// 0 is no ship. All players who are not in space have it.
+		if (const auto foundClient = std::ranges::find(ClientInfo, ship, &CLIENT_INFO::ship); ship && foundClient != ClientInfo.end())
 			return std::ranges::distance(ClientInfo.begin(), foundClient);
 
 		return cpp::fail(Error::InvalidShip);

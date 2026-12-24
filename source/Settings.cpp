@@ -84,7 +84,8 @@ REFL_AUTO(type(FLHookConfig::MessageStyles), field(echo, AttrHelp("The commands 
 REFL_AUTO(type(FLHookConfig::DeathMessages), field(killedByAdmin, AttrHelp("%victim is replaced with the name of the player.")),
     field(killedByPlayer, AttrHelp("%victim, %killer and %type, which is for example Gun or Mine, are replaced.")),
     field(killedByNpc, AttrHelp("%victim and %type are replaced.")), field(killedByOwnWeapon, AttrHelp("%victim and %type are replaced.")),
-    field(suicide, AttrHelp("For everything else, such as flying into a sun. %victim is replaced.")));
+    field(suicide, AttrHelp("For players who destroy their own ship on purpose. %victim is replaced.")),
+    field(other, AttrHelp("For everything else, such as flying into a sun. %victim is replaced.")));
 REFL_AUTO(type(FLHookConfig::Message),
     field(defaultLocalChat, AttrName("Chat is local"), AttrHelp("What players write goes to those nearby instead of to the whole system.")),
     field(echoCommands, AttrHelp("Players see the commands that they have typed.")),

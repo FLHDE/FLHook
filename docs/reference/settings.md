@@ -81,7 +81,7 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
 | **Kick message**<br>`kickMessage` | What players see before they are kicked. %reason is replaced. | `You will be kicked. Reason: %reason` |
 | **Kick delay**<br>`kickDelay` | How long they see it, in milliseconds. | `5000` |
 | **Styles**<br>`styles` | What messages look like. | see below |
-| **Death message texts**<br>`deaths` | What messages about deaths say. An empty text switches the message off. Killed by admin: %victim is replaced with the name of the player. Killed by player: %victim, %killer and %type, which is for example Gun or Mine, are replaced. Killed by NPC: %victim and %type are replaced. Killed by own weapon: %victim and %type are replaced. Suicide: For everything else, such as flying into a sun. %victim is replaced. | Killed by admin: `Death: %victim was killed by an admin`<br>Killed by player: `Death: %victim was killed by %killer (%type)`<br>Killed by NPC: `Death: %victim was killed by an NPC`<br>Killed by own weapon: `Death: %victim killed himself (%type)`<br>Suicide: `Death: %victim committed suicide` |
+| **Death message texts**<br>`deaths` | What messages about deaths say. An empty text switches the message off. | see below |
 
 ## Messages > Styles
 
@@ -95,6 +95,19 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
 | **Deaths**<br>`deaths` | Messages about deaths. | Color: `#8C1919`<br>Format: `Bold` |
 | **Deaths in system**<br>`deathsInSystem` | Messages about deaths for the players in the same system. | Color: `#BD1919`<br>Format: `Bold` |
 | **Kick**<br>`kick` | What players see before they are kicked. | Color: `#FF0000`<br>Format: `Big and wide` |
+
+## Messages > Death message texts
+
+`deaths`: What messages about deaths say. An empty text switches the message off.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Killed by admin**<br>`killedByAdmin` | %victim is replaced with the name of the player. | `Death: %victim was killed by an admin` |
+| **Killed by player**<br>`killedByPlayer` | %victim, %killer and %type, which is for example Gun or Mine, are replaced. | `Death: %victim was killed by %killer (%type)` |
+| **Killed by NPC**<br>`killedByNpc` | %victim and %type are replaced. | `Death: %victim was killed by an NPC` |
+| **Killed by own weapon**<br>`killedByOwnWeapon` | %victim and %type are replaced. | `Death: %victim killed himself (%type)` |
+| **Suicide**<br>`suicide` | For players who destroy their own ship on purpose. %victim is replaced. | `Death: %victim committed suicide` |
+| **Other**<br>`other` | For everything else, such as flying into a sun. %victim is replaced. | `Death: %victim has died` |
 
 ## Bans
 
@@ -232,6 +245,7 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
             "killedByNpc": "Death: %victim was killed by an NPC",
             "killedByOwnWeapon": "Death: %victim killed himself (%type)",
             "killedByPlayer": "Death: %victim was killed by %killer (%type)",
+            "other": "Death: %victim has died",
             "suicide": "Death: %victim committed suicide"
         },
         "defaultLocalChat": false,

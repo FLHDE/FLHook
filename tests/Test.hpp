@@ -184,6 +184,13 @@ int CallInTable(DWORD address, const IObjInspectImpl* object, Arguments... argum
 	return CallVirtual<int>(SRV_ADDR(address) - table, object, arguments...);
 }
 
+/**
+ * @brief Destroys the ship of a player, without anyone who has shot at it.
+ * @param player The player.
+ * @param cause With what it is destroyed.
+ */
+void DestroyShip(const Player& player, DamageCause cause);
+
 /** @brief Loads a plugin like the server does. Settings that the test does not give have their defaults. The plugin is unloaded at the end of the test. */
 class LoadedPlugin
 {

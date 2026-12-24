@@ -53,3 +53,31 @@ TEST_CASE("Everyone is told who was killed")
 	CHECK(bob.Read() == Lines {L"Death: Anna was killed by an admin"});
 	CHECK(ClientInfo[anna.client].ship == 0);
 }
+
+TEST_CASE("Everyone is told about deaths that nobody has caused")
+{
+	const Player anna(L"Anna");
+	const auto die = [&](DamageCause cause) {
+		anna.Launch();
+		(void)anna.Read();
+		DestroyShip(anna, cause);
+		CHECK(ClientInfo[anna.client].ship == 0);
+		const auto lines = anna.Read();
+		anna.GoToCharacterList();
+		anna.Select(L"Anna");
+		return lines;
+	};
+
+	CHECK(die(DamageCause::Collision) == Lines {L"Death: Anna has died"});
+	CHECK(die(DamageCause::Unknown) == Lines {L"Death: Anna has died"});
+	CHECK(die(DamageCause::Suicide) == Lines {L"Death: Anna committed suicide"});
+}
+
+TEST_CASE("A ship belongs to nobody if there is none")
+{
+	const Player anna(L"Anna"); // is on a base
+	CHECK(Hk::Client::GetClientIdByShip(0).has_error());
+
+	anna.Launch();
+	CHECK(Hk::Client::GetClientIdByShip(GetShip(anna)).value() == anna.client);
+}

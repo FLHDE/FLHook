@@ -171,6 +171,13 @@ DamageList Player::Shoot(uint ship, float damage) const
 	return list;
 }
 
+void DestroyShip(const Player& player, DamageCause cause)
+{
+	DamageList damage;
+	damage.set_cause(cause);
+	DestroyShip(GetInspect(GetShip(player)), 0, &damage);
+}
+
 void Player::Leave() const
 {
 	FakeNetwork::Disconnect(client);
