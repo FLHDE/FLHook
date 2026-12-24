@@ -75,6 +75,13 @@ Lines Player::Buy(const std::string& good, int count) const
 	return Read();
 }
 
+Lines Player::Sell(const std::string& good, int count) const
+{
+	(void)Read();
+	GetServer().GFGoodSell({0, CreateID(good.c_str()), count}, client);
+	return Read();
+}
+
 void Player::Launch() const
 {
 	const auto& data = Players[client];
@@ -83,6 +90,16 @@ void Player::Launch() const
 	GetServer().BaseExit(base, client);
 	GetServer().PlayerLaunch(data.iCreatedShipId, client);
 	GetServer().LaunchComplete(base, data.shipId);
+}
+
+void Player::SendPosition() const
+{
+	SSPObjUpdateInfo info {};
+	const auto [position, rotation] = Hk::Solar::GetLocation(GetShip(*this), IdType::Ship).value();
+	info.vPos = position;
+	info.vDir = Hk::Math::MatrixToQuaternion(rotation);
+	info.dTimestamp = 1;
+	GetServer().SPObjUpdate(info, client);
 }
 
 void Player::Target(const Player& other) const

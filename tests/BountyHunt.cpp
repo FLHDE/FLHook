@@ -1,0 +1,55 @@
+#include "Test.hpp"
+
+TEST_CASE("Bounty Hunt: whoever kills the player gets the credits")
+{
+	const LoadedPlugin plugin("bounty_hunt");
+	const Player anna(L"Anna");
+	const Player bob(L"Bob");
+	const Player cleo(L"Cleo");
+	bob.Launch();
+	cleo.Launch();
+	Wait(60);
+
+	CHECK(anna.Say(L"/bounty") == Lines {L"There are no bounties at the moment."});
+	CHECK(anna.Say(L"/bounty place Bob 2000") == Lines {L"This costs 2,000 credits, but you only have 1,000."});
+	CHECK(anna.Say(L"/bounty place Bob 400 10") == Lines {L"CONSOLE: Anna offers 400 credits for killing Bob in 10 minutes."});
+	CHECK(anna.Say(L"/bounty place Bob 100") == Lines {L"You already have a bounty on this player."});
+	CHECK(GetCash(anna) == 600);
+	CHECK(bob.Say(L"/bounty") == Lines {L"You can earn these bounties:", L"Kill Bob and earn 400 credits (9 minutes left)"});
+
+	(void)cleo.Read();
+	cleo.Shoot(GetShip(bob), 1000);
+	CHECK(cleo.Read() == Lines {L"CONSOLE: Cleo has killed Bob and earned 400 credits.", L"Death: Bob was killed by Cleo (Gun)"});
+	CHECK(GetCash(cleo) == 1400);
+	CHECK(anna.Say(L"/bounty") == Lines {L"There are no bounties at the moment."});
+}
+
+TEST_CASE("Bounty Hunt: a player who survives gets the credits")
+{
+	const LoadedPlugin plugin("bounty_hunt");
+	const Player anna(L"Anna");
+	const Player bob(L"Bob");
+	bob.Launch();
+	anna.Say(L"/bounty place Bob 400 2");
+	(void)bob.Read();
+
+	RunAsAdmin(L"kill Bob");
+	CHECK(bob.Read().front() == L"CONSOLE: The hunt for Bob still goes on.");
+	Wait(200); // the plugin only looks once per minute
+	CHECK(bob.Read() == Lines {L"CONSOLE: Bob was not hunted down and earned 400 credits."});
+	CHECK(GetCash(bob) == 1400);
+	CHECK(GetCash(anna) == 600);
+}
+
+TEST_CASE("Bounty Hunt: the credits are returned if the player leaves")
+{
+	const LoadedPlugin plugin("bounty_hunt");
+	const Player anna(L"Anna");
+	Player bob(L"Bob");
+	anna.Say(L"/bounty place Bob 400");
+
+	bob.Leave();
+	CHECK(anna.Read() == Lines {L"CONSOLE: The coward Bob has fled. Anna has been refunded."});
+	CHECK(GetCash(anna) == 1000);
+	bob.ComeBack();
+}

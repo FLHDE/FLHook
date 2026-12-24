@@ -44,10 +44,13 @@ struct Player
 	//! Adds another character to the account.
 	void CreateCharacter(const std::wstring& character) const;
 	void Launch() const;
+	//! Tells the server where the ship is. The game does this all the time.
+	void SendPosition() const;
 	//! Selects the ship of another player.
 	void Target(const Player& other) const;
 	//! Buys goods on the base. Returns what the player can read then.
 	Lines Buy(const std::string& good, int count) const;
+	Lines Sell(const std::string& good, int count) const;
 	//! Asks for permission to dock at an object in space. Returns what the player can read then.
 	Lines AskToDock(const std::string& object) const;
 	Lines CancelDocking() const;
