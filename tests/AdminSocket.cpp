@@ -1,0 +1,119 @@
+#include "Test.hpp"
+#include "Admin/AdminSocket.hpp"
+
+#include <WS2tcpip.h>
+
+constexpr int PORT = 21919;
+constexpr int UNICODE_PORT = 21920;
+
+static sockaddr_in GetAddress(int port)
+{
+	sockaddr_in address {};
+	address.sin_family = AF_INET;
+	address.sin_port = htons(static_cast<u_short>(port));
+	InetPtonA(AF_INET, "127.0.0.1", &address.sin_addr);
+	return address;
+}
+
+//! Opens the ports for the programs of this computer only, so that Windows does not ask whether its firewall should allow it.
+class OpenSocket
+{
+	FLHookConfig::Socket settings_ = FLHookConfig::c()->socket;
+
+  public:
+	explicit OpenSocket(const std::string& address = "127.0.0.1")
+	{
+		auto& settings = FLHookConfig::i()->socket;
+		settings.bindAddress = address;
+		settings.port = PORT;
+		settings.wPort = UNICODE_PORT;
+		settings.ePort = settings.eWPort = 0;
+		(void)TakeConsole();
+		AdminSocket::Open();
+	}
+	~OpenSocket()
+	{
+		AdminSocket::Close();
+		FLHookConfig::i()->socket = settings_;
+	}
+	OpenSocket(const OpenSocket&) = delete;
+	OpenSocket& operator=(const OpenSocket&) = delete;
+};
+
+//! A program that is connected to the admin socket
+class Program
+{
+	SOCKET socket_ = socket(AF_INET, SOCK_STREAM, 0);
+
+  public:
+	explicit Program(int port)
+	{
+		const auto address = GetAddress(port);
+		REQUIRE(connect(socket_, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) == 0);
+		CHECK(Read() == "Welcome to FLHack, please authenticate\r\n");
+	}
+	~Program() { closesocket(socket_); }
+	Program(const Program&) = delete;
+	Program& operator=(const Program&) = delete;
+
+	//! Waits for up to a second
+	std::string Read() const
+	{
+		for (int i = 0; i < 100; i++)
+		{
+			AdminSocket::ProcessCommands();
+			ulong size = 0;
+			ioctlsocket(socket_, FIONREAD, &size);
+			if (size)
+			{
+				std::string data(size, '\0');
+				recv(socket_, data.data(), static_cast<int>(size), 0);
+				return data;
+			}
+			Sleep(10);
+		}
+		return "";
+	}
+
+	std::string Send(const std::string& command) const
+	{
+		const std::string line = command + "\r\n";
+		send(socket_, line.data(), static_cast<int>(line.size()), 0);
+		return Read();
+	}
+};
+
+TEST_CASE("Admin socket: programs have to log in")
+{
+	const Player anna(L"Anna");
+	const OpenSocket ports;
+	const Program program(PORT);
+	CHECK(program.Send("serverinfo") == "ERR Please authenticate first\r\n");
+	CHECK(program.Send("pass SuperSecret") == "OK\r\n");
+	CHECK(program.Send("isonserver Anna") == "onserver=yesOK\r\n");
+}
+
+TEST_CASE("Admin socket: a port that is in use does not close the others")
+{
+	WSADATA wsa;
+	WSAStartup(MAKEWORD(2, 0), &wsa);
+	const SOCKET other = socket(AF_INET, SOCK_STREAM, 0);
+	const auto address = GetAddress(UNICODE_PORT);
+	REQUIRE(::bind(other, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) == 0);
+
+	const OpenSocket ports;
+	const auto console = TakeConsole();
+	REQUIRE(console.size() == 2);
+	CHECK(console[0].ends_with("socket(ascii): listening on 127.0.0.1:21919"));
+	CHECK(console[1].ends_with("socket(unicode): can't listen on 127.0.0.1:21920, is this port already in use?"));
+	CHECK(Program(PORT).Send("pass SuperSecret") == "OK\r\n");
+	closesocket(other);
+}
+
+TEST_CASE("Admin socket: no port is open if the address is wrong")
+{
+	const OpenSocket ports("localhost");
+	const auto console = TakeConsole();
+	REQUIRE(console.size() == 1);
+	CHECK(console[0].ends_with("socket: \"localhost\" is not an address like 127.0.0.1, so no port is open"));
+}

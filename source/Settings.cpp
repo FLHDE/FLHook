@@ -77,7 +77,10 @@ REFL_AUTO(type(FLHookConfig::Plugins),
     field(loadAllPlugins, AttrHelp("Loads all plugins when the server starts, except those in the list. Without this, only those in the list are loaded.")),
     field(plugins, AttrHelp("The files of the plugins, without .dll. The Plugins tab changes this list for you.")));
 REFL_AUTO(type(FLHookConfig::Socket), field(activated, AttrHelp("Lets other programs control the server through the ports below.")),
-    field(port, AttrName("Port for text"), AttrHelp("The port for programs that send text in ASCII.")),
+    field(bindAddress, AttrName("Address"),
+        AttrHelp("With 0.0.0.0, programs on other computers can connect too. With 127.0.0.1, only those on this computer can. The address of one of the "
+                 "networks of this computer allows only that network.")),
+    field(port, AttrName("Port for text"), AttrHelp("The port for programs that send text in ASCII. 0 switches a port off.")),
     field(wPort, AttrName("Port for Unicode text"), AttrHelp("The port for programs that send text in Unicode.")),
     field(ePort, AttrName("Port for encrypted text"), AttrHelp("The port for programs that send encrypted text in ASCII.")),
     field(eWPort, AttrName("Port for encrypted Unicode text"), AttrHelp("The port for programs that send encrypted text in Unicode.")),

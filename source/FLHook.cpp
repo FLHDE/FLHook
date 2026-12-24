@@ -145,13 +145,11 @@ void FLHookInit()
 			ClearClientInfo(client);
 		}
 
-		// If the admin socket is unavailable, everything else can still be used.
 		if (FLHookConfig::c()->socket.activated)
 			AdminSocket::Open();
 	}
 	catch (const std::exception& error)
 	{
-		AdminSocket::CloseListeners();
 		Console::ConErr(error.what());
 	}
 }

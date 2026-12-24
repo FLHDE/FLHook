@@ -1,6 +1,8 @@
 #include "Global.hpp"
 #include "Admin/AdminSocket.hpp"
 
+#include <WS2tcpip.h>
+
 void CSocket::DoPrint(const std::string& textIn)
 {
 	std::wstring text = stows(textIn);
@@ -60,29 +62,36 @@ namespace AdminSocket
 		WSADATA wsa;
 		WSAStartup(MAKEWORD(2, 0), &wsa);
 
+		const auto& config = FLHookConfig::c()->socket;
+		sockaddr_in address {};
+		address.sin_family = AF_INET;
+		if (InetPtonA(AF_INET, config.bindAddress.c_str(), &address.sin_addr) != 1)
+		{
+			Console::ConErr(std::format("socket: \"{}\" is not an address like 127.0.0.1, so no port is open", config.bindAddress));
+			return;
+		}
+
 		for (auto& listener : listeners)
 		{
-			const auto& config = FLHookConfig::c()->socket;
 			const int port = config.*listener.port;
 			if (port <= 0 || (listener.encrypted && !config.bfCTX))
 				continue;
 
 			listener.s = socket(AF_INET, SOCK_STREAM, 0);
-			sockaddr_in adr {};
-			memset(&adr, 0, sizeof(adr));
-			adr.sin_family = AF_INET;
-			adr.sin_port = htons(static_cast<u_short>(port));
-			if (::bind(listener.s, reinterpret_cast<sockaddr*>(&adr), sizeof(adr)) != 0)
-				throw std::runtime_error(std::format("{}: socket-bind failed, port already in use?", listener.name));
+			address.sin_port = htons(static_cast<u_short>(port));
+			if (::bind(listener.s, reinterpret_cast<sockaddr*>(&address), sizeof(address)) == 0 && listen(listener.s, SOMAXCONN) == 0)
+			{
+				Console::ConInfo(std::format("socket({}): listening on {}:{}", listener.name, config.bindAddress, port));
+				continue;
+			}
 
-			if (listen(listener.s, SOMAXCONN) != 0)
-				throw std::runtime_error(std::format("{}: socket-listen failed", listener.name));
-
-			Console::ConInfo(std::format("socket({}): socket connection listening", listener.name));
+			Console::ConErr(std::format("socket({}): can't listen on {}:{}, is this port already in use?", listener.name, config.bindAddress, port));
+			closesocket(listener.s);
+			listener.s = INVALID_SOCKET;
 		}
 	}
 
-	void CloseListeners()
+	void Close()
 	{
 		for (auto& listener : listeners)
 		{
@@ -90,11 +99,6 @@ namespace AdminSocket
 				closesocket(listener.s);
 			listener.s = INVALID_SOCKET;
 		}
-	}
-
-	void Close()
-	{
-		CloseListeners();
 
 		for (const auto& connection : connections)
 			closesocket(connection.socket.s);

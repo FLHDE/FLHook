@@ -112,6 +112,7 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 	struct Socket final : Reflectable
 	{
 		bool activated = false;
+		std::string bindAddress = "0.0.0.0";
 		int port = 1919;
 		int wPort = 1920;
 		int ePort = 1921;
