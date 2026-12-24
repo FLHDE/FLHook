@@ -137,6 +137,18 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		std::vector<std::wstring> banWildcardsAndIPs;
 	};
 
+	struct TimeOfDay final : Reflectable
+	{
+		uint hour = 4;
+		uint minute = 0;
+	};
+
+	struct Restarts final : Reflectable
+	{
+		std::vector<TimeOfDay> times;
+		uint warningTime = 10;
+	};
+
 	struct Callsign final : Reflectable
 	{
 		std::vector<int> allowedFormations = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29};
@@ -151,4 +163,5 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 	Bans bans;
 	Message messages;
 	Callsign callsign;
+	Restarts restarts;
 };

@@ -55,8 +55,9 @@ namespace Window
 			MoveWindow(shutdownTitle_, 0, 0, width, row, TRUE);
 			MoveWindow(shutdown_.Handle(), 0, row, width, form, TRUE);
 			int y = row + form;
-			MoveWindow(cancel_, 0, y, Scale(100), row, TRUE);
-			MoveWindow(timeLeft_, Scale(100) + gap, y + Scale(4), width - Scale(100) - gap, row, TRUE);
+			const int text = std::max(std::min(Scale(350), width - Scale(100) - gap), 0);
+			MoveWindow(timeLeft_, 0, y + Scale(4), text, row, TRUE);
+			MoveWindow(cancel_, text + gap, y, Scale(100), row, TRUE);
 
 			y += row + 2 * gap;
 			MoveWindow(gameTitle_, 0, y, width, row, TRUE);
@@ -74,7 +75,12 @@ namespace Window
 				shutdown_.Show(*command);
 
 			const auto& seconds = snapshot.secondsUntilShutdown;
-			SetText(timeLeft_, seconds ? std::format(L"The server shuts down in {}.", GetTimeLeft(*seconds)) : L"");
+			if (seconds)
+				SetText(timeLeft_, std::format(L"The server shuts down in {}.", GetTimeLeft(*seconds)));
+			else if (!snapshot.nextRestart.empty())
+				SetText(timeLeft_, std::format(L"The next daily restart is in {}.", snapshot.nextRestart));
+			else
+				SetText(timeLeft_, L"There are no daily restarts. You can add some in the settings of FLHook.");
 			ShowWindow(cancel_, seconds ? SW_SHOW : SW_HIDE);
 		}
 	};

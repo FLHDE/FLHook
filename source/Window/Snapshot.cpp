@@ -131,6 +131,8 @@ namespace Window
 		snapshot->npcsDisabled = globals->disableNpcs;
 		snapshot->uptimeInSeconds = Hk::Time::GetUptimeInSeconds();
 		snapshot->secondsUntilShutdown = ShutdownTimer::GetSecondsLeft();
+		if (const auto seconds = ShutdownTimer::GetSecondsUntilRestart())
+			snapshot->nextRestart = ShutdownTimer::DescribeTime(*seconds);
 		snapshot->catalog = catalog;
 		snapshot->gameLists = gameLists;
 		snapshot->plugins = GetPlugins();

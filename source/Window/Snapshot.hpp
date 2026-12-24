@@ -65,6 +65,7 @@ namespace Window
 		bool npcsDisabled = false;
 		uint uptimeInSeconds = 0;
 		std::optional<uint> secondsUntilShutdown;
+		std::wstring nextRestart; // how long it is until the next daily restart, or empty if there are none
 		std::vector<PlayerView> players;
 		std::vector<PluginView> plugins; // all in the folder, also those that are not loaded
 		std::shared_ptr<const Catalog> catalog;

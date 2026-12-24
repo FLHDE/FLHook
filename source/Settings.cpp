@@ -115,10 +115,15 @@ REFL_AUTO(type(FLHookConfig::Callsign), field(allowedFormations, AttrPick(GameLi
     field(disableRandomisedFormations, AttrName("Always Alpha 1-1"), AttrHelp("NPCs call every player Alpha 1-1.")),
     field(disableUsingAffiliationForCallsign, AttrName("Always Freelancer"),
         AttrHelp("NPCs call all players Freelancer instead of using the name of their faction.")));
+REFL_AUTO(type(FLHookConfig::TimeOfDay), field(hour, AttrMax {23u}, AttrHelp("From 0 to 23.")), field(minute, AttrMax {59u}, AttrHelp("From 0 to 59.")));
+REFL_AUTO(type(FLHookConfig::Restarts),
+    field(times, AttrHelp("By the clock of the computer. FLHook only closes the server, so a script or a service has to start it again.")),
+    field(warningTime, AttrMin {1u}, AttrHelp("How long before a restart the players are warned for the first time, in minutes.")));
 REFL_AUTO(type(FLHookConfig), field(general, AttrHelp("Settings of FLHook itself.")),
     field(plugins, AttrHelp("Which plugins are loaded when the server starts.")), field(socket, AttrHelp("For programs that control the server from outside.")),
     field(messages, AttrHelp("Chat and messages.")), field(userCommands, AttrHelp("Which commands players can use.")),
-    field(bans, AttrHelp("Who can't join the server.")), field(callsign, AttrHelp("What NPCs call the players on the radio.")));
+    field(bans, AttrHelp("Who can't join the server.")), field(callsign, AttrHelp("What NPCs call the players on the radio.")),
+    field(restarts, AttrName("Daily restarts"), AttrHelp("When the server restarts by itself.")));
 
 void SaveSettings()
 {

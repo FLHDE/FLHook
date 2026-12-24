@@ -4,6 +4,8 @@ namespace ShutdownTimer
 {
 	static mstime shutdownTime = 0; // 0 if the server is not about to shut down
 	static uint nextWarning = 0;    // how many seconds are left then
+	static bool isRestart = false;  // whether it is one of the daily restarts
+	static time_t lastRestart = 0;  // the last one that was announced, so that it does not start over after it has been canceled
 
 	//! When to warn the players, in seconds before the shutdown
 	constexpr uint WARNINGS[] = {3600, 1800, 900, 600, 300, 120, 60, 30, 10};
@@ -14,12 +16,56 @@ namespace ShutdownTimer
 		return warning == std::end(WARNINGS) ? 0 : *warning;
 	}
 
+	std::wstring DescribeTime(uint seconds)
+	{
+		const auto count = [](uint number, const wchar_t* unit) {
+			return std::format(L"{} {}{}", number, unit, number == 1 ? L"" : L"s");
+		};
+		if (seconds < 60)
+			return count(seconds, L"second");
+
+		const uint minutes = (seconds + 30) / 60;
+		if (minutes <= 60)
+			return count(minutes, L"minute");
+		return count(minutes / 60, L"hour") + (minutes % 60 ? L" " + count(minutes % 60, L"minute") : L"");
+	}
+
 	static void Warn(uint secondsLeft)
 	{
-		const uint minutes = (secondsLeft + 30) / 60;
-		const auto time = secondsLeft < 60 ? std::format(L"{} seconds", secondsLeft) : minutes == 1 ? L"1 minute" : std::format(L"{} minutes", minutes);
-		Hk::Message::MsgU(std::format(L"The server shuts down in {}.", time));
+		Hk::Message::MsgU(std::format(L"The server {} in {}.", isRestart ? L"restarts" : L"shuts down", DescribeTime(secondsLeft)));
 		nextWarning = GetNextWarning(secondsLeft);
+	}
+
+	//! The first time after this that the clock of the computer shows the time of day.
+	static time_t GetNext(const FLHookConfig::TimeOfDay& timeOfDay, time_t after)
+	{
+		tm day {};
+		localtime_s(&day, &after);
+		const auto onDay = [&day, &timeOfDay](int days) {
+			tm time {};
+			time.tm_year = day.tm_year;
+			time.tm_mon = day.tm_mon;
+			time.tm_mday = day.tm_mday + days;
+			time.tm_hour = static_cast<int>(timeOfDay.hour);
+			time.tm_min = static_cast<int>(timeOfDay.minute);
+			time.tm_isdst = -1; // the function finds out whether it is summer time
+			return mktime(&time);
+		};
+		const time_t today = onDay(0);
+		return today > after ? today : onDay(1);
+	}
+
+	//! Returns nothing if there are no daily restarts.
+	static std::optional<time_t> GetNextRestart()
+	{
+		std::optional<time_t> next;
+		for (const auto& timeOfDay : FLHookConfig::c()->restarts.times)
+		{
+			const time_t time = GetNext(timeOfDay, std::max(::time(nullptr), lastRestart));
+			if (!next || time < *next)
+				next = time;
+		}
+		return next;
 	}
 
 	void ShutDownNow()
@@ -39,6 +85,7 @@ namespace ShutdownTimer
 	void Start(uint minutes)
 	{
 		shutdownTime = Hk::Time::GetUnixMiliseconds() + static_cast<mstime>(minutes) * 60'000;
+		isRestart = false;
 		Warn(minutes * 60);
 	}
 
@@ -48,7 +95,7 @@ namespace ShutdownTimer
 			return false;
 
 		shutdownTime = 0;
-		Hk::Message::MsgU(L"The server does not shut down after all.");
+		Hk::Message::MsgU(std::format(L"The server does not {} after all.", isRestart ? L"restart" : L"shut down"));
 		return true;
 	}
 
@@ -61,11 +108,39 @@ namespace ShutdownTimer
 		return shutdownTime > time ? static_cast<uint>((shutdownTime - time + 999) / 1000) : 0;
 	}
 
+	std::optional<uint> GetSecondsUntilRestart()
+	{
+		if (shutdownTime && isRestart)
+			return GetSecondsLeft();
+		if (const auto next = GetNextRestart())
+			return static_cast<uint>(*next - time(nullptr));
+		return std::nullopt;
+	}
+
+	//! Starts the countdown if it is time for one of the daily restarts.
+	static void CheckRestart()
+	{
+		const auto next = GetNextRestart();
+		if (!next)
+			return;
+		const time_t secondsLeft = *next - time(nullptr);
+		if (secondsLeft > static_cast<time_t>(FLHookConfig::c()->restarts.warningTime) * 60)
+			return;
+
+		lastRestart = *next;
+		shutdownTime = static_cast<mstime>(*next) * 1000;
+		isRestart = true;
+		Warn(static_cast<uint>(secondsLeft));
+	}
+
 	void Check()
 	{
 		const auto secondsLeft = GetSecondsLeft();
 		if (!secondsLeft)
+		{
+			CheckRestart();
 			return;
+		}
 
 		if (*secondsLeft == 0)
 			ShutDownNow();

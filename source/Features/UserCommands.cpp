@@ -1,5 +1,6 @@
 ﻿#include "Global.hpp"
 #include "Features/Commands.hpp"
+#include "Features/ShutdownTimer.hpp"
 
 #include <ranges>
 
@@ -300,6 +301,14 @@ static void UserCmd_List(ClientId client, const std::optional<Text>& name)
 static void UserCmd_ID(ClientId client)
 {
 	PrintUserCmdText(client, std::format(L"Your client-id: {}", client));
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+static void UserCmd_NextRestart(ClientId client)
+{
+	const auto seconds = ShutdownTimer::GetSecondsUntilRestart();
+	PrintUserCmdText(client, seconds ? std::format(L"The server restarts in {}.", ShutdownTimer::DescribeTime(*seconds)) : L"The server has no daily restart.");
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -625,6 +634,7 @@ const std::vector<Command> corePlayerCommands = {
     PlayerCommand({L"/invite$", L"/i$"}, L"<id>", UserCmd_InviteID, L"Sends a group invite to a player with the specified ID."),
     PlayerCommand({L"/factioninvite", L"/fi"}, L"<tag>", UserCmd_FactionInvite, L"Send a group invite to online members of the specified tag."),
     PlayerCommand(L"/flhookinfo", L"", UserCmd_FLHookInfo, L"Shows the version of FLHook and the running plugins."),
+    PlayerCommand(L"/nextrestart", L"", UserCmd_NextRestart, L"Shows how long it is until the server restarts."),
     PlayerCommand(L"/maildel", L"<id>", UserCmdDelMail, L"Deletes the mail with this ID."),
     PlayerCommand(L"/maildel all", L"[readonly]", UserCmdDelAllMail, L"Deletes all your mail, or with readonly all except unread mail."),
     PlayerCommand(L"/mailread", L"<id>", UserCmdReadMail, L"Shows the mail with this ID."),
