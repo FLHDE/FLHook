@@ -52,7 +52,7 @@ namespace Plugins::Rename
 	{
 		ReturnCode returnCode = ReturnCode::Default;
 
-		std::unique_ptr<Config> config = nullptr;
+		Config config;
 		//! The renames and moves of characters that have not left the server yet
 		OfflineChanges offlineChanges;
 		TagList tagList;

@@ -35,9 +35,9 @@ namespace Plugins::MiscCommands
 	// Load the configuration
 	void LoadSettings()
 	{
-		auto config = Serializer::JsonToObject<Config>();
+		global->config = Serializer::JsonToObject<Config>();
+		auto& config = global->config;
 		global->smiteMusicHash = CreateID(config.smiteMusic.c_str());
-		global->config = std::make_unique<Config>(config);
 	}
 
 	/** Clean up when a client disconnects */
@@ -147,7 +147,7 @@ namespace Plugins::MiscCommands
 		pos.z += 15;
 		Hk::Player::RelocateClient(client, pos, rot);
 
-		std::wstring wscMsg = global->config->stuckMessage;
+		std::wstring wscMsg = global->config.stuckMessage;
 		wscMsg = ReplaceStr(wscMsg, L"%player", wscCharname);
 		PrintLocalUserCmdText(client, wscMsg, 6000.0f);
 	}
@@ -173,9 +173,9 @@ namespace Plugins::MiscCommands
 			return;
 		}
 
-		if (global->config->dropRepCost > 0 && iCash < global->config->dropRepCost)
+		if (global->config.dropRepCost > 0 && iCash < global->config.dropRepCost)
 		{
-			PrintUserCmdText(client, std::format(L"You need {} credits for this.", ToMoneyStr(global->config->dropRepCost)));
+			PrintUserCmdText(client, std::format(L"You need {} credits for this.", ToMoneyStr(global->config.dropRepCost)));
 			return;
 		}
 
@@ -189,9 +189,9 @@ namespace Plugins::MiscCommands
 		PrintUserCmdText(client, L"Your reputation is lowered. Log out for this to take effect.");
 
 		// Remove cash if we're charging for it.
-		if (global->config->dropRepCost > 0)
+		if (global->config.dropRepCost > 0)
 		{
-			Hk::Player::RemoveCash(client, global->config->dropRepCost);
+			Hk::Player::RemoveCash(client, global->config.dropRepCost);
 		}
 	}
 
@@ -204,7 +204,7 @@ namespace Plugins::MiscCommands
 
 		const int max = sides && *sides > 1 ? static_cast<int>(std::min<uint>(*sides, INT_MAX)) : 6;
 		const int number = Hk::Math::RandomInt(1, max);
-		std::wstring msg = global->config->diceMessage;
+		std::wstring msg = global->config.diceMessage;
 		msg = ReplaceStr(msg, L"%player", charName);
 		msg = ReplaceStr(msg, L"%number", std::to_wstring(number));
 		msg = ReplaceStr(msg, L"%max", std::to_wstring(max));
@@ -218,7 +218,7 @@ namespace Plugins::MiscCommands
 	{
 		const std::wstring charName = ToWChar(Players.GetActiveCharacterName(client));
 
-		std::wstring msg = global->config->coinMessage;
+		std::wstring msg = global->config.coinMessage;
 		msg = ReplaceStr(msg, L"%player", charName);
 		msg = ReplaceStr(msg, L"%result", Hk::Math::RandomInt(0, 1) == 1 ? L"heads" : L"tails");
 		PrintLocalUserCmdText(client, msg, 6000.0f);
@@ -356,14 +356,11 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Misc Commands");
 	pi->shortName("misc_commands");
-	pi->mayUnload(true);
 	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->adminCommands(&adminCommands);
 	pi->timers(&timers);
-	pi->returnCode(&global->returncode);
-	pi->versionMajor(PluginMajorVersion::VERSION_04);
-	pi->versionMinor(PluginMinorVersion::VERSION_00);
+	pi->returnCode(&global->returnCode);
 	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 }

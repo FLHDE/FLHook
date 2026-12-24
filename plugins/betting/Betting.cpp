@@ -511,11 +511,8 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Betting");
 	pi->shortName("betting");
-	pi->mayUnload(true);
 	pi->returnCode(&global->returnCode);
 	pi->commands(&commands);
-	pi->versionMajor(PluginMajorVersion::VERSION_04);
-	pi->versionMinor(PluginMinorVersion::VERSION_00);
 	pi->emplaceHook(HookedCall::IEngine__SendDeathMessage, &SendDeathMessage);
 	pi->emplaceHook(HookedCall::IServerImpl__CharacterInfoReq, &CharacterInfoReq);
 	pi->emplaceHook(HookedCall::IEngine__DockCall, &DockCall);

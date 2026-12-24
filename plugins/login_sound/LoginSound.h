@@ -14,8 +14,8 @@ namespace Plugins::LoginSound
 	//! Global data for this plugin
 	struct Global final
 	{
-		std::unique_ptr<Config> config = nullptr;
+		Config config;
 		std::vector<uint> sounds;
-		ReturnCode returncode = ReturnCode::Default;
+		ReturnCode returnCode = ReturnCode::Default;
 	};
 } // namespace Plugins::LoginSound

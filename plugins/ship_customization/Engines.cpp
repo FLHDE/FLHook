@@ -53,7 +53,7 @@ namespace Plugins::ShipCustomization
 		for (const uint option : engine->options)
 			PrintUserCmdText(client, std::format(L"{} = {}", number++, Hk::Message::GetItemName(option)));
 
-		const uint cost = global->config->engines.cost;
+		const uint cost = global->config.engines.cost;
 		PrintUserCmdText(
 		    client, L"Type /engine change and a number to change it." + (cost > 0 ? std::format(L" This costs {} credits.", ToMoneyStr(cost)) : L""));
 	}
@@ -74,7 +74,7 @@ namespace Plugins::ShipCustomization
 		}
 
 		const uint newEngine = engine->options[number - 1];
-		if (ReplaceItems(client, {engine->item.get_id()}, newEngine, global->config->engines.cost))
+		if (ReplaceItems(client, {engine->item.get_id()}, newEngine, global->config.engines.cost))
 			PrintUserCmdText(client, std::format(L"Your ship now has this engine: {}. Log out for this to take effect.", Hk::Message::GetItemName(newEngine)));
 	}
 } // namespace Plugins::ShipCustomization

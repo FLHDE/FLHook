@@ -31,7 +31,7 @@ namespace Plugins::SolarControl
 		pub::SpaceObj::GetLocation(ship.value(), shipPosition, unused);
 		pub::SpaceObj::GetLocation(target.iSpaceId, airlockPosition, unused);
 
-		if (Hk::Math::Distance3D(shipPosition, airlockPosition) > global->config->airlockDockRange)
+		if (Hk::Math::Distance3D(shipPosition, airlockPosition) > global->config.airlockDockRange)
 		{
 			PrintUserCmdText(client, L"Dock denied. Destination is too far.");
 			return;

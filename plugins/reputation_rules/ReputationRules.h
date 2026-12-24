@@ -35,7 +35,7 @@ namespace Plugins::ReputationRules
 	//! Global data for this plugin
 	struct Global final
 	{
-		std::unique_ptr<Config> config = nullptr;
+		Config config;
 		ReturnCode returnCode = ReturnCode::Default;
 	};
 } // namespace Plugins::ReputationRules

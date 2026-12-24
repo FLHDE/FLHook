@@ -25,8 +25,7 @@ namespace Plugins::SpinProtection
 	// Load configuration file
 	void LoadSettings()
 	{
-		auto config = Serializer::JsonToObject<Config>();
-		global->config = std::make_unique<Config>(config);
+		global->config = Serializer::JsonToObject<Config>();
 	}
 
 	void SPObjCollision(struct SSPObjCollisionInfo const& ci, ClientId& client)
@@ -46,7 +45,7 @@ namespace Plugins::SpinProtection
 
 		// Don't do spin protect unless the hit ship is big, and 2 times larger than the hitter
 		const float clientMass = mass.value();
-		if (targetMass.value() < global->config->minimumMass || targetMass.value() < clientMass * 2)
+		if (targetMass.value() < global->config.minimumMass || targetMass.value() < clientMass * 2)
 			return;
 
 		auto motion = Hk::Solar::GetMotion(ci.iColliderObjectId);
@@ -60,7 +59,7 @@ namespace Plugins::SpinProtection
 		if (V1.x == 0.0f && V1.y == 0.0f && V1.z == 0.0f && V2.x == 0.0f && V2.y == 0.0f && V2.z == 0.0f)
 			return;
 		// Push it into the opposite direction
-		const float impulse = -global->config->strength * clientMass;
+		const float impulse = -global->config.strength * clientMass;
 		V1.x *= impulse;
 		V1.y *= impulse;
 		V1.z *= impulse;
@@ -86,11 +85,8 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Spin Protection");
 	pi->shortName("spin_protection");
-	pi->mayUnload(true);
 	pi->settings<Config>();
 	pi->returnCode(&global->returnCode);
-	pi->versionMajor(PluginMajorVersion::VERSION_04);
-	pi->versionMinor(PluginMinorVersion::VERSION_00);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 	pi->emplaceHook(HookedCall::IServerImpl__SPObjCollision, &SPObjCollision);
 }

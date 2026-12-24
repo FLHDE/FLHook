@@ -24,10 +24,10 @@ namespace Plugins::MiscCommands
 	//! Global data for this plugin
 	struct Global final
 	{
-		std::unique_ptr<Config> config = nullptr;
+		Config config;
 
 		// Other fields
-		ReturnCode returncode = ReturnCode::Default;
+		ReturnCode returnCode = ReturnCode::Default;
 
 		//! The hash smite music.
 		uint smiteMusicHash = 0;

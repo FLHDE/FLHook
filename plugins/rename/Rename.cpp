@@ -34,7 +34,7 @@ namespace Plugins::Rename
 	void LoadSettings()
 	{
 		LoadTags();
-		global->config = std::make_unique<Config>(Serializer::JsonToObject<Config>());
+		global->config = Serializer::JsonToObject<Config>();
 	}
 
 	//! Stops the character from being created, and sends the list of characters again so that the client does not wait for the new one.
@@ -51,7 +51,7 @@ namespace Plugins::Rename
 		const auto tag = global->tagList.FindTagOfCharacter(charName);
 		const bool isProtected = tag != global->tagList.tags.end() && !tag->renamePassword.empty();
 		const bool hasOtherLetters = std::ranges::any_of(charName, [](wchar_t ch) { return ch > 0x7F; });
-		if (isProtected || (global->config->asciiNamesOnly && hasOtherLetters))
+		if (isProtected || (global->config.asciiNamesOnly && hasOtherLetters))
 			RefuseNewCharacter(client);
 	}
 
@@ -144,9 +144,9 @@ namespace Plugins::Rename
 			PrintUserCmdText(client, Hk::Err::ErrGetText(cash.error()));
 			return;
 		}
-		if (global->config->renameCost > 0 && cash < global->config->renameCost)
+		if (global->config.renameCost > 0 && cash < global->config.renameCost)
 		{
-			PrintUserCmdText(client, std::format(L"You need {} credits for this.", ToMoneyStr(global->config->renameCost)));
+			PrintUserCmdText(client, std::format(L"You need {} credits for this.", ToMoneyStr(global->config.renameCost)));
 			return;
 		}
 
@@ -157,15 +157,15 @@ namespace Plugins::Rename
 		// I know that time() returns time_t...shouldn't matter for a few years
 		// yet.
 		if (uint lastRenameTime = IniGetI(renameFile, "General", wstos(charname), 0);
-		    (lastRenameTime + 300) < Hk::Time::GetUnixSeconds() && (lastRenameTime + global->config->renameWaitTime) > Hk::Time::GetUnixSeconds())
+		    (lastRenameTime + 300) < Hk::Time::GetUnixSeconds() && (lastRenameTime + global->config.renameWaitTime) > Hk::Time::GetUnixSeconds())
 		{
 			PrintUserCmdText(client, L"You have renamed this character too recently.");
 			return;
 		}
 
 		// Remove cash if we're charging for it.
-		if (global->config->renameCost > 0)
-			Hk::Player::RemoveCash(charname, global->config->renameCost);
+		if (global->config.renameCost > 0)
+			Hk::Player::RemoveCash(charname, global->config.renameCost);
 
 		IniWrite(renameFile, "General", wstos(newCharName), std::to_string(Hk::Time::GetUnixSeconds()));
 		global->offlineChanges.Add(wstos(std::format(L"User rename {} to {} ({})", charname, newCharName, Hk::Client::GetAccountIdByClientID(client))),
@@ -214,14 +214,11 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Rename");
 	pi->shortName("rename");
-	pi->mayUnload(true);
 	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->adminCommands(&adminCommands);
 	pi->timers(&timers);
 	pi->returnCode(&global->returnCode);
-	pi->versionMajor(PluginMajorVersion::VERSION_04);
-	pi->versionMinor(PluginMinorVersion::VERSION_00);
 	pi->emplaceHook(HookedCall::IServerImpl__CharacterSelect, &CharacterSelect_AFTER, HookStep::After);
 	pi->emplaceHook(HookedCall::IServerImpl__CreateNewCharacter, &CreateNewCharacter);
 	pi->emplaceHook(HookedCall::IServerImpl__DestroyCharacter, &DeleteCharacter);

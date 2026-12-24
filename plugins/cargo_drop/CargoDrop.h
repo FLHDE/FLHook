@@ -50,7 +50,7 @@ namespace Plugins::CargoDrop
 	struct Global final
 	{
 		//! Contains config data defined above
-		std::unique_ptr<Config> config = nullptr;
+		Config config;
 		//! Default return code of the plugin
 		ReturnCode returnCode = ReturnCode::Default;
 		//! Map of ClientIds and the Info Struct defined above

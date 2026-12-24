@@ -73,13 +73,13 @@ namespace Plugins::MiningControl
 	 */
 	void LoadSettingsAfterStartup()
 	{
-		global->config = std::make_unique<Config>(Serializer::JsonToObject<Config>());
+		global->config = Serializer::JsonToObject<Config>();
 		global->zones.clear();
 		global->playerBonuses.clear();
 
-		const bool debug = global->config->debugLevel;
+		const bool debug = global->config.debugLevel;
 		if (debug)
-			Console::ConInfo(std::format("generic_factor={:.2f} debug={}", global->config->multiplier, global->config->debugLevel));
+			Console::ConInfo(std::format("generic_factor={:.2f} debug={}", global->config.multiplier, global->config.debugLevel));
 
 		// Archetype::GetEquipment and the similar functions write a warning into flserver-errors.log for every ID that does not exist. Not while this checks
 		// the settings.
@@ -87,7 +87,7 @@ namespace Plugins::MiningControl
 		for (const DWORD address : {0x9327E, 0x9944E, 0x9123E})
 			noWarnings->Write(COMMON_ADDR(address), {0x90, 0x90});
 
-		for (auto bonus : global->config->playerBonuses)
+		for (auto bonus : global->config.playerBonuses)
 		{
 			if (!ReadPlayerBonus(bonus))
 				continue;
@@ -98,7 +98,7 @@ namespace Plugins::MiningControl
 		}
 		noWarnings.reset();
 
-		for (auto bonus : global->config->zoneBonuses)
+		for (auto bonus : global->config.zoneBonuses)
 		{
 			if (!ReadZoneBonus(bonus))
 				continue;
@@ -176,13 +176,10 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Mining Control");
 	pi->shortName("mining_control");
-	pi->mayUnload(true);
 	pi->settings<Config>();
 	pi->timers(&timers);
 	pi->adminCommands(&adminCommands);
 	pi->returnCode(&global->returnCode);
-	pi->versionMajor(PluginMajorVersion::VERSION_04);
-	pi->versionMinor(PluginMinorVersion::VERSION_00);
 	pi->emplaceHook(HookedCall::IServerImpl__Startup, &LoadSettingsAfterStartup, HookStep::After);
 	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
 	pi->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);

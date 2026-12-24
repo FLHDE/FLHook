@@ -26,7 +26,7 @@ namespace Plugins::HullRegeneration
 	//! Global data for this plugin
 	struct Global final
 	{
-		std::unique_ptr<Config> config = nullptr;
+		Config config;
 		ReturnCode returnCode = ReturnCode::Default;
 		std::map<uint, float> objectSpeeds;   // in percent per second, by the archetype of the NPC or station
 		std::map<ClientId, float> players;    // the players in space whose ships repair themselves, with their speed

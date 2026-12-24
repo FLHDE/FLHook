@@ -4,6 +4,7 @@
 
 #include <FLHook/CoreGlobals.hpp>
 #include <FLHook/Export.hpp>
+#include <FLHook/FLCore.hpp>
 #include <FLHook/Features/Commands.hpp>
 #include <FLHook/Hooks/HookedCall.hpp>
 #include <FLHook/Serialization/Serializer.hpp>
@@ -18,28 +19,20 @@
 #include <string>
 #include <vector>
 
-enum class PluginMajorVersion
+//! The version of the headers in this folder. It gets into each plugin when that is compiled, and FLHook does not load a plugin that does not fit.
+struct PluginVersion
 {
-	UNDEFINED = -1,
-	// We started doing this from 4 onwards
-	VERSION_04 = 4,
+	int major = 0; // Raise this if all plugins have to be compiled again
+	int minor = 0; // Raise this if there is something new that a plugin can use
 };
+constexpr PluginVersion CurrentVersion = {4, 0};
 
-// Define most ahead of time
-enum class PluginMinorVersion
+#ifndef FLHOOK
+extern "C" EXPORT inline void ExportPluginVersion(PluginVersion* version)
 {
-	UNDEFINED = -1,
-	VERSION_00 = 0,
-	VERSION_01,
-	VERSION_02,
-	VERSION_03,
-	VERSION_04,
-	VERSION_05,
-	VERSION_06,
-	VERSION_07,
-	VERSION_08,
-	VERSION_09,
-};
+	*version = CurrentVersion;
+}
+#endif
 
 enum class ReturnCode
 {
@@ -60,11 +53,6 @@ struct Timer
 	mstime intervalInSeconds;
 	mstime lastTime = 0;
 };
-
-constexpr PluginMajorVersion CurrentMajorVersion = PluginMajorVersion::VERSION_04;
-constexpr PluginMinorVersion CurrentMinorVersion = PluginMinorVersion::VERSION_00;
-
-const std::wstring VersionInformation = std::to_wstring(static_cast<int>(CurrentMajorVersion)) + L"." + std::to_wstring(static_cast<int>(CurrentMinorVersion));
 
 class PluginHook
 {
@@ -119,10 +107,9 @@ class DLL PluginCommunicator
 
 struct PluginInfo
 {
-	DLL void versionMajor(PluginMajorVersion version);
-	DLL void versionMinor(PluginMinorVersion version);
 	DLL void name(const char* name);
 	DLL void shortName(const char* shortName);
+	//! With false, the plugin can only be loaded when the server starts, and stays until it stops.
 	DLL void mayUnload(bool unload);
 	DLL void autoResetCode(bool reset);
 	DLL void returnCode(ReturnCode* returnCode);
@@ -146,10 +133,8 @@ struct PluginInfo
 		addHook(PluginHook(std::forward<Args>(args)...));
 	}
 
-	PluginMajorVersion versionMajor_ = PluginMajorVersion::UNDEFINED;
-	PluginMinorVersion versionMinor_ = PluginMinorVersion::UNDEFINED;
 	std::string name_, shortName_;
-	bool mayUnload_ = false, resetCode_ = true;
+	bool mayUnload_ = true, resetCode_ = true;
 	ReturnCode* returnCode_ = nullptr;
 	std::list<PluginHook> hooks_;
 	const std::vector<Command>* commands_ = nullptr;

@@ -4,7 +4,7 @@ namespace Plugins::Chat
 {
 	static void BanForSwearing(ClientId client, const std::wstring& message)
 	{
-		const auto& settings = global->config->swearing;
+		const auto& settings = global->config.swearing;
 		const std::wstring name = ToWChar(Players.GetActiveCharacterName(client));
 		AddLog(LogType::Kick,
 		    LogLevel::Info,
@@ -28,7 +28,7 @@ namespace Plugins::Chat
 		const auto isInMessage = [&message](const std::wstring& word) {
 			return !word.empty() && message.find(ToLower(word)) != std::wstring::npos;
 		};
-		if (std::ranges::none_of(global->config->swearing.words, isInMessage))
+		if (std::ranges::none_of(global->config.swearing.words, isInMessage))
 			return false;
 
 		PrintUserCmdText(client, L"This is an automated message.");

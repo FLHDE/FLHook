@@ -40,7 +40,7 @@ namespace Plugins::MiningControl
 		if (const auto shipObj = Hk::Client::GetInspect(client); shipObj.has_value())
 			shipObj.value()->get_affiliation(reputation);
 
-		if (global->config->debugLevel > 1)
+		if (global->config.debugLevel > 1)
 		{
 			Console::ConInfo(std::format("client={} reputation={} shipId={} cargo:", client, reputation, shipId.value()));
 			for (const auto& item : cargo.value())
@@ -53,12 +53,12 @@ namespace Plugins::MiningControl
 				continue;
 
 			data.Bonuses.push_back(bonus);
-			if (global->config->debugLevel > 1)
+			if (global->config.debugLevel > 1)
 				Console::ConInfo(std::format("client={} LootId={} Bonus={}", client, bonus.lootId, bonus.multiplier));
 		}
 
 		if (Hk::Admin::GetAdmin(client).has_value())
-			data.Debug = global->config->debugLevel;
+			data.Debug = global->config.debugLevel;
 	}
 
 	/** @ingroup MiningControl
@@ -191,7 +191,7 @@ namespace Plugins::MiningControl
 		const float playerBonus = bonus ? bonus->multiplier : 0.5f;
 		const float random = Hk::Math::RandomFloat(0, 1);
 		auto lootCount =
-		    static_cast<int>(random * global->config->multiplier * zoneBonus * playerBonus * static_cast<float>(zone.lootableZone->dynamic_loot_count2));
+		    static_cast<int>(random * global->config.multiplier * zoneBonus * playerBonus * static_cast<float>(zone.lootableZone->dynamic_loot_count2));
 
 		field.currentReserve -= static_cast<float>(lootCount);
 		field.mined += static_cast<float>(lootCount);
@@ -206,7 +206,7 @@ namespace Plugins::MiningControl
 			PrintUserCmdText(client,
 			    std::format(L"* fRand={} fGenericBonus={} fPlayerBonus={} fZoneBonus={} iLootCount={} LootId={}/{} CurrentReserve={:.1f}",
 			        random,
-			        global->config->multiplier,
+			        global->config.multiplier,
 			        playerBonus,
 			        zoneBonus,
 			        lootCount,

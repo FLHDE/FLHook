@@ -216,9 +216,9 @@ namespace Plugins::Autobuy
 		{
 			const Archetype::Ship* ship = Archetype::GetShip(Players[client].shipArchetype);
 			uint nanobotsId = 0;
-			pub::GetGoodID(nanobotsId, global->config->nanobot.c_str());
+			pub::GetGoodID(nanobotsId, global->config.nanobot.c_str());
 			uint shieldBatsId = 0;
-			pub::GetGoodID(shieldBatsId, global->config->shieldBattery.c_str());
+			pub::GetGoodID(shieldBatsId, global->config.shieldBattery.c_str());
 
 			AddToCart(cart, cargo, nanobotsId, ship->iMaxNanobots, L"Nanobots");
 			AddToCart(cart, cargo, shieldBatsId, ship->iMaxShieldBats, L"Shield Batteries");
@@ -439,8 +439,7 @@ namespace Plugins::Autobuy
 	// Load Settings
 	void LoadSettings()
 	{
-		auto config = Serializer::JsonToObject<Config>();
-		global->config = std::make_unique<Config>(config);
+		global->config = Serializer::JsonToObject<Config>();
 
 		global->ammoLimits.clear();
 		for (const auto& file : GetEquipmentFiles())
@@ -459,12 +458,9 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Autobuy");
 	pi->shortName("autobuy");
-	pi->mayUnload(true);
 	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->returnCode(&global->returnCode);
-	pi->versionMajor(PluginMajorVersion::VERSION_04);
-	pi->versionMinor(PluginMinorVersion::VERSION_00);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
 	pi->emplaceHook(HookedCall::IServerImpl__BaseEnter, &OnBaseEnter, HookStep::After);

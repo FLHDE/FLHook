@@ -140,11 +140,8 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Event Missions");
 	pi->shortName("event_missions");
-	pi->mayUnload(true);
 	pi->settings<Config>();
-	pi->returnCode(&global->returncode);
-	pi->versionMajor(PluginMajorVersion::VERSION_04);
-	pi->versionMinor(PluginMinorVersion::VERSION_00);
+	pi->returnCode(&global->returnCode);
 	pi->emplaceHook(HookedCall::IServerImpl__Startup, &LoadSettings, HookStep::After);
 	pi->emplaceHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
 	pi->emplaceHook(HookedCall::IServerImpl__GFGoodBuy, &GFGoodBuy);

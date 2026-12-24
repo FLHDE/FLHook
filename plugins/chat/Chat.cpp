@@ -44,7 +44,7 @@ namespace Plugins::Chat
 	 */
 	static void ShowGreetingBanner(int client)
 	{
-		for (const auto& line : global->config->greeting)
+		for (const auto& line : global->config.greeting)
 			line.Send(client);
 	}
 
@@ -85,8 +85,7 @@ namespace Plugins::Chat
 		for (const auto& p : Hk::Admin::GetPlayers())
 			LoadMsgs(p.client);
 
-		auto config = Serializer::JsonToObject<Config>();
-		global->config = std::make_unique<Config>(config);
+		global->config = Serializer::JsonToObject<Config>();
 	}
 
 	static void SendToAll(const MessageLine& line)
@@ -101,7 +100,7 @@ namespace Plugins::Chat
 	 */
 	void OneSecondTimer()
 	{
-		const auto& config = *global->config;
+		const auto& config = global->config;
 		static uint seconds = 0;
 		seconds++;
 
@@ -130,7 +129,7 @@ namespace Plugins::Chat
 		const bool isGroup = cIdTo == 0x10003 || message.starts_with(L"/g ") || message.starts_with(L"/group ");
 		if (!isGroup && CheckSwearing(client, message))
 		{
-			global->returncode = ReturnCode::SkipAll;
+			global->returnCode = ReturnCode::SkipAll;
 			return;
 		}
 
@@ -273,12 +272,9 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Chat");
 	pi->shortName("chat");
-	pi->mayUnload(true);
 	pi->settings<Config>();
 	pi->commands(&commands);
-	pi->returnCode(&global->returncode);
-	pi->versionMajor(PluginMajorVersion::VERSION_04);
-	pi->versionMinor(PluginMinorVersion::VERSION_00);
+	pi->returnCode(&global->returnCode);
 	pi->emplaceHook(HookedCall::IServerImpl__SubmitChat, &SubmitChat);
 	pi->emplaceHook(HookedCall::IChat__SendChat, &SendChat);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);

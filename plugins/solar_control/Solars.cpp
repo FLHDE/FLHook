@@ -84,8 +84,8 @@ namespace Plugins::SolarControl
 	 */
 	bool CheckSolar(const std::wstring& name)
 	{
-		const auto found = global->config->solars.find(name);
-		if (found == global->config->solars.end())
+		const auto found = global->config.solars.find(name);
+		if (found == global->config.solars.end())
 		{
 			Console::ConErr(std::format("There is no solar with the name '{}' in the settings.", wstos(name)));
 			return false;
@@ -122,7 +122,7 @@ namespace Plugins::SolarControl
 			return 0;
 
 		Console::ConDebug(std::format("Spawning solar '{}'", wstos(name)));
-		const Solar& arch = global->config->solars[name];
+		const Solar& arch = global->config.solars[name];
 
 		pub::SpaceObj::SolarInfo si {};
 		memset(&si, 0, sizeof(si));
@@ -213,8 +213,8 @@ namespace Plugins::SolarControl
 	 */
 	std::vector<uint> CreateUserDefinedSolarFormation(const std::wstring& formation, const Vector& position, uint system)
 	{
-		const auto parts = global->config->formations.find(formation);
-		if (parts == global->config->formations.end())
+		const auto parts = global->config.formations.find(formation);
+		if (parts == global->config.formations.end())
 		{
 			Console::ConErr(std::format("There is no formation with the name '{}' in the settings.", wstos(formation)));
 			return {};

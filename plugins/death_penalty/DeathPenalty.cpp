@@ -29,22 +29,21 @@ namespace Plugins::DeathPenalty
 	// Load configuration file
 	void LoadSettings()
 	{
-		auto config = Serializer::JsonToObject<Config>();
-		global->config = std::make_unique<Config>(config);
+		global->config = Serializer::JsonToObject<Config>();
 
 		global->excludedSystems.clear();
-		for (const auto& system : config.excludedSystems)
+		for (const auto& system : global->config.excludedSystems)
 			global->excludedSystems.push_back(CreateID(system.c_str()));
 
 		global->shipPenalties.clear();
-		for (const auto& [ship, penalty] : config.shipPenalties)
+		for (const auto& [ship, penalty] : global->config.shipPenalties)
 			global->shipPenalties[CreateID(ship.c_str())] = penalty;
 	}
 
 	//! Whether players lose anything at all, at least with some ships
 	static bool HasPenalty()
 	{
-		return global->config->penalty > 0.0f || std::ranges::any_of(global->shipPenalties, [](const auto& ship) { return ship.second > 0.0f; });
+		return global->config.penalty > 0.0f || std::ranges::any_of(global->shipPenalties, [](const auto& ship) { return ship.second > 0.0f; });
 	}
 
 	void ClearClientInfo(ClientId& client)
@@ -69,7 +68,7 @@ namespace Plugins::DeathPenalty
 	float GetPenalty(ClientId client)
 	{
 		const auto ship = global->shipPenalties.find(Hk::Player::GetShipID(client).value());
-		return (ship == global->shipPenalties.end() ? global->config->penalty : ship->second) / 100.0f;
+		return (ship == global->shipPenalties.end() ? global->config.penalty : ship->second) / 100.0f;
 	}
 
 	/** @ingroup DeathPenalty
@@ -164,9 +163,9 @@ namespace Plugins::DeathPenalty
 			cashOwed = std::min(cashOwed, cash.value());
 
 			// If another player has killed the player
-			if (iKillerId && global->config->killerShare > 0.0f)
+			if (iKillerId && global->config.killerShare > 0.0f)
 			{
-				auto killerReward = static_cast<uint>(static_cast<float>(cashOwed) * global->config->killerShare / 100.0f);
+				auto killerReward = static_cast<uint>(static_cast<float>(cashOwed) * global->config.killerShare / 100.0f);
 				if (killerReward)
 				{
 					// Reward the killer, print message to them
@@ -275,12 +274,9 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Death Penalty");
 	pi->shortName("death_penalty");
-	pi->mayUnload(true);
 	pi->settings<Config>();
 	pi->commands(&commands);
-	pi->returnCode(&global->returncode);
-	pi->versionMajor(PluginMajorVersion::VERSION_04);
-	pi->versionMinor(PluginMinorVersion::VERSION_00);
+	pi->returnCode(&global->returnCode);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 	pi->emplaceHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
 	pi->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);

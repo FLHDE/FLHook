@@ -41,7 +41,7 @@ namespace Plugins::StartupSolars
 	//! Global data for this plugin
 	struct Global
 	{
-		std::unique_ptr<Config> config = nullptr;
+		Config config;
 		ReturnCode returnCode = ReturnCode::Default;
 		Plugins::NPCControl::NpcCommunicator* npcCommunicator = nullptr;
 		Plugins::SolarControl::SolarCommunicator* solarCommunicator = nullptr;

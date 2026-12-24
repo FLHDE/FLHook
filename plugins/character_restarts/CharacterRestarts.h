@@ -18,7 +18,7 @@ namespace Plugins::CharacterRestarts
 	//! Global data for this plugin
 	struct Global final
 	{
-		std::unique_ptr<Config> config = nullptr;
+		Config config;
 		ReturnCode returnCode = ReturnCode::Default;
 
 		//! The restarts of players who have not left the server yet

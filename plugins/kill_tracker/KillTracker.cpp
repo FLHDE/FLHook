@@ -55,7 +55,7 @@ namespace Plugins::KillTracker
 	static std::wstring GetTitle(uint kills)
 	{
 		const KillTitle* best = nullptr;
-		for (const auto& title : global->config->titles)
+		for (const auto& title : global->config.titles)
 		{
 			if (title.kills <= kills && (!best || title.kills >= best->kills))
 				best = &title;
@@ -74,7 +74,7 @@ namespace Plugins::KillTracker
 		PrintUserCmdText(client, std::format(L"PvP kills: {}", numKills));
 		if (const auto title = GetTitle(static_cast<uint>(std::max(numKills, 0))); !title.empty())
 			PrintUserCmdText(client, std::format(L"Title: {}", title));
-		if (global->config->showNpcKills)
+		if (global->config.showNpcKills)
 		{
 			std::wstring printCharname = Hk::Client::GetCharacterNameByID(clientId).value();
 			PrintNPCKills(client, printCharname, numKills);
@@ -107,7 +107,7 @@ namespace Plugins::KillTracker
 	void AddDamageEntry(
 	    const DamageList** damageList, const ushort& subObjId, const float& newHitPoints, [[maybe_unused]] const enum DamageEntry::SubObjFate& fate)
 	{
-		if (global->config->showDamage && g_DmgTo && subObjId == 1)
+		if (global->config.showDamage && g_DmgTo && subObjId == 1)
 		{
 			if (const auto& inflictor = (*damageList)->inflictorPlayerId; inflictor && g_DmgTo && inflictor != g_DmgTo)
 			{
@@ -145,7 +145,7 @@ namespace Plugins::KillTracker
 		auto text = ReplaceStr(message->message, L"%killer", killer);
 		text = ReplaceStr(text, L"%victim", victim);
 		text = ReplaceStr(text, L"%kills", std::to_wstring(kills));
-		Hk::Message::FMsgS(system, global->config->messageStyle.Apply(text));
+		Hk::Message::FMsgS(system, global->config.messageStyle.Apply(text));
 	}
 
 	/** @ingroup KillTracker
@@ -156,7 +156,7 @@ namespace Plugins::KillTracker
 		const auto victim = Hk::Client::GetCharacterNameByID(clientVictim);
 		const auto killer = Hk::Client::GetCharacterNameByID(clientKiller);
 
-		if (global->config->showDamage && clientVictim && clientKiller)
+		if (global->config.showDamage && clientVictim && clientKiller)
 		{
 			uint greatestInflictorId = 0;
 			float greatestDamageDealt = 0.0f;
@@ -176,10 +176,10 @@ namespace Plugins::KillTracker
 			if (const auto inflictor = Hk::Client::GetCharacterNameByID(greatestInflictorId); inflictor.has_value() && victim.has_value())
 			{
 				const auto percent = static_cast<uint>(ceil((greatestDamageDealt / totalDamageTaken) * 100));
-				auto text = ReplaceStr(global->config->damageMessage, L"%victim", victim.value());
+				auto text = ReplaceStr(global->config.damageMessage, L"%victim", victim.value());
 				text = ReplaceStr(text, L"%player", inflictor.value());
 				text = ReplaceStr(text, L"%percent", std::to_wstring(percent));
-				Hk::Message::FMsgS(system, global->config->messageStyle.Apply(text));
+				Hk::Message::FMsgS(system, global->config.messageStyle.Apply(text));
 			}
 		}
 
@@ -190,9 +190,9 @@ namespace Plugins::KillTracker
 			return;
 
 		const auto victimName = victim.has_value() ? victim.value() : L"";
-		SendKillMessage(system, global->config->killStreakMessages, global->killStreaks[clientKiller], killer.value(), victimName);
+		SendKillMessage(system, global->config.killStreakMessages, global->killStreaks[clientKiller], killer.value(), victimName);
 		if (const auto kills = Hk::Player::GetPvpKills(clientKiller); kills.has_value())
-			SendKillMessage(system, global->config->milestoneMessages, kills.value(), killer.value(), victimName);
+			SendKillMessage(system, global->config.milestoneMessages, kills.value(), killer.value(), victimName);
 	}
 
 	/** @ingroup KillTracker
@@ -200,7 +200,7 @@ namespace Plugins::KillTracker
 	 */
 	void Disconnect(ClientId& client, [[maybe_unused]] EFLConnection conn)
 	{
-		if (global->config->showDamage)
+		if (global->config.showDamage)
 		{
 			clearDamageTaken(client);
 			clearDamageDone(client);
@@ -213,7 +213,7 @@ namespace Plugins::KillTracker
 	 */
 	void PlayerLaunch([[maybe_unused]] ShipId shipId, ClientId& client)
 	{
-		if (global->config->showDamage)
+		if (global->config.showDamage)
 		{
 			clearDamageTaken(client);
 			clearDamageDone(client);
@@ -227,7 +227,7 @@ namespace Plugins::KillTracker
 	 */
 	void CharacterSelect([[maybe_unused]] CHARACTER_ID const& cid, ClientId& client)
 	{
-		if (global->config->showDamage)
+		if (global->config.showDamage)
 		{
 			clearDamageTaken(client);
 			clearDamageDone(client);
@@ -243,8 +243,7 @@ namespace Plugins::KillTracker
 	 */
 	void LoadSettings()
 	{
-		auto config = Serializer::JsonToObject<Config>();
-		global->config = std::make_unique<Config>(config);
+		global->config = Serializer::JsonToObject<Config>();
 		for (auto& subArray : global->damageArray)
 			subArray.fill(0.0f);
 	}
@@ -269,12 +268,9 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Kill Tracker");
 	pi->shortName("kill_tracker");
-	pi->mayUnload(true);
 	pi->settings<Config>();
 	pi->commands(&commands);
-	pi->returnCode(&global->returncode);
-	pi->versionMajor(PluginMajorVersion::VERSION_04);
-	pi->versionMinor(PluginMinorVersion::VERSION_00);
+	pi->returnCode(&global->returnCode);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 	pi->emplaceHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
 	pi->emplaceHook(HookedCall::IEngine__AddDamageEntry, &AddDamageEntry, HookStep::After);

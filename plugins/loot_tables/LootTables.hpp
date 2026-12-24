@@ -38,8 +38,8 @@ namespace Plugins::LootTables
 
 	struct Global final
 	{
-		std::unique_ptr<Config> config = nullptr;
+		Config config;
 		uint container = 0;
-		ReturnCode returncode = ReturnCode::Default;
+		ReturnCode returnCode = ReturnCode::Default;
 	};
 } // namespace Plugins::LootTables

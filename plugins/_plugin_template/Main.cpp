@@ -15,8 +15,7 @@ namespace Plugins::Template
 	void LoadSettings()
 	{
 		// Load JSON config
-		auto config = Serializer::JsonToObject<Config>();
-		global->config = std::make_unique<Config>(std::move(config));
+		global->config = Serializer::JsonToObject<Config>();
 	}
 
 	// Demo command. FLHook reads the number, and tells the player if they type something else. See FLHook/Features/Commands.hpp for the types that an argument
@@ -24,7 +23,7 @@ namespace Plugins::Template
 	void UserCmdTemplate(ClientId client, uint number)
 	{
 		// Access our config value
-		if (global->config->overrideUserNumber)
+		if (global->config.overrideUserNumber)
 		{
 			PrintUserCmdText(client, std::format(L"The gods decided your number is actually: {}", Hk::Math::RandomInt(1, 6)));
 			return;
@@ -69,13 +68,10 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("Template");
 	// Shortened name, all lower case, no spaces. Abbreviation when possible.
 	pi->shortName("template");
-	pi->mayUnload(true);
 	// Shows the settings in the window of the server
 	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->adminCommands(&adminCommands);
 	pi->returnCode(&global->returnCode);
-	pi->versionMajor(PluginMajorVersion::VERSION_04);
-	pi->versionMinor(PluginMinorVersion::VERSION_00);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 }

@@ -58,8 +58,8 @@ namespace Plugins::Chat
 	//! Global data for this plugin
 	struct Global final
 	{
-		ReturnCode returncode = ReturnCode::Default;
-		std::unique_ptr<Config> config = nullptr;
+		ReturnCode returnCode = ReturnCode::Default;
+		Config config;
 
 		//! Cache of saved messages for the online players (by client Id)
 		std::map<uint, ClientInfo> info;

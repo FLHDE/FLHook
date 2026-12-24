@@ -39,7 +39,7 @@ namespace Plugins::SolarControl
 			amount = 1;
 		}
 
-		if (!global->config->solars.contains(solarType))
+		if (!global->config.solars.contains(solarType))
 		{
 			commands->Fail(std::format("There is no solar {} in the settings.", wstos(solarType)));
 			return;
@@ -64,7 +64,7 @@ namespace Plugins::SolarControl
 
 	void AdminCommandSolarFormationCreate(CCmds* commands, const std::wstring& formationName)
 	{
-		if (!global->config->formations.contains(formationName))
+		if (!global->config.formations.contains(formationName))
 		{
 			commands->Fail(std::format("There is no formation {} in the settings.", wstos(formationName)));
 			return;
@@ -110,10 +110,10 @@ namespace Plugins::SolarControl
 	 */
 	void LoadSettings()
 	{
-		global->config = std::make_unique<Config>(Serializer::JsonToObject<Config>());
+		global->config = Serializer::JsonToObject<Config>();
 
 		global->baseRedirects.clear();
-		for (const auto& [from, to] : global->config->baseRedirects)
+		for (const auto& [from, to] : global->config.baseRedirects)
 			global->baseRedirects[CreateID(from.c_str())] = CreateID(to.c_str());
 	}
 
@@ -130,10 +130,10 @@ namespace Plugins::SolarControl
 
 		HookMissionSolarCreation();
 
-		for (const auto& name : global->config->solars | std::views::keys)
+		for (const auto& name : global->config.solars | std::views::keys)
 			CheckSolar(name);
 
-		for (const auto& solar : global->config->startupSolars)
+		for (const auto& solar : global->config.startupSolars)
 		{
 			if (Hk::Math::RandomFloat(0, 100) < solar.chance)
 				CreateUserDefinedSolar(solar.solar, solar.position, EulerMatrix(solar.rotation), CreateID(solar.system.c_str()), false, false);
@@ -180,13 +180,10 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pluginInfo)
 {
 	pluginInfo->name(SolarCommunicator::pluginName);
 	pluginInfo->shortName("solar_control");
-	pluginInfo->mayUnload(true);
 	pluginInfo->settings<Config>();
 	pluginInfo->returnCode(&global->returnCode);
 	pluginInfo->timers(&timers);
 	pluginInfo->adminCommands(&adminCommands);
-	pluginInfo->versionMajor(PluginMajorVersion::VERSION_04);
-	pluginInfo->versionMinor(PluginMinorVersion::VERSION_00);
 
 	using enum HookStep;
 	pluginInfo->emplaceHook(HookedCall::IServerImpl__Login, &Login);

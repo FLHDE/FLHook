@@ -96,9 +96,9 @@ namespace Plugins::Rename
 			return;
 		}
 
-		if (global->config->moveCost > 0 && cash.value() < global->config->moveCost)
+		if (global->config.moveCost > 0 && cash.value() < global->config.moveCost)
 		{
-			PrintUserCmdText(client, std::format(L"You need {} credits for this.", ToMoneyStr(global->config->moveCost)));
+			PrintUserCmdText(client, std::format(L"You need {} credits for this.", ToMoneyStr(global->config.moveCost)));
 			return;
 		}
 
@@ -113,9 +113,9 @@ namespace Plugins::Rename
 		const auto sourceAcc = Hk::Client::GetAccountByCharName(movingCharName);
 
 		// Remove cash if we're charging for it.
-		if (global->config->moveCost > 0)
+		if (global->config.moveCost > 0)
 		{
-			Hk::Player::RemoveCash(charname, global->config->moveCost);
+			Hk::Player::RemoveCash(charname, global->config.moveCost);
 		}
 
 		Hk::Player::SaveChar(charname);

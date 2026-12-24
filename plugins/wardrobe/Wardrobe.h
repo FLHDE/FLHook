@@ -14,8 +14,8 @@ namespace Plugins::Wardrobe
 	//! Global data for this plugin
 	struct Global final
 	{
-		ReturnCode returncode = ReturnCode::Default;
-		std::unique_ptr<Config> config = nullptr;
+		ReturnCode returnCode = ReturnCode::Default;
+		Config config;
 
 		//! The changes of players who have not left the server yet
 		OfflineChanges offlineChanges;

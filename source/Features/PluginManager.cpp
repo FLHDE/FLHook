@@ -127,24 +127,29 @@ void PluginManager::unloadAll()
 	clearData(true);
 }
 
+/// Returns why the plugin was not made for this FLHook, or an empty text.
+static std::string GetProblemWithVersion(HMODULE dll, const std::string& dllName)
+{
+	const auto getVersion = reinterpret_cast<void (*)(PluginVersion*)>(GetProcAddress(dll, "ExportPluginVersion"));
+	if (!getVersion)
+		return std::format("{} does not tell for which version of FLHook it was made.", dllName);
+
+	PluginVersion version;
+	getVersion(&version);
+	if (version.major == CurrentVersion.major && version.minor <= CurrentVersion.minor)
+		return "";
+
+	return std::format("{} was made for another version of FLHook. It has the plugin version {}.{}, but this FLHook has {}.{}.",
+	    dllName,
+	    version.major,
+	    version.minor,
+	    CurrentVersion.major,
+	    CurrentVersion.minor);
+}
+
 /// Returns why the plugin can't be used, or an empty text.
 static std::string GetProblemWithPlugin(const PluginInfo& info, const std::string& dllName, bool startup)
 {
-	if (info.versionMinor_ == PluginMinorVersion::UNDEFINED || info.versionMajor_ == PluginMajorVersion::UNDEFINED)
-		return std::format("{} does not tell for which version of FLHook it was made.", dllName);
-
-	if (info.versionMajor_ != CurrentMajorVersion)
-		return std::format("{} was made for another version of FLHook. It has the plugin version {}, but has to have {}.",
-		    dllName,
-		    magic_enum::enum_integer(info.versionMajor_),
-		    magic_enum::enum_integer(CurrentMajorVersion));
-
-	if (info.versionMinor_ > CurrentMinorVersion)
-		return std::format("{} was made for a newer version of FLHook. It has the plugin version {}, but this FLHook only knows those up to {}.",
-		    dllName,
-		    magic_enum::enum_integer(info.versionMinor_),
-		    magic_enum::enum_integer(CurrentMinorVersion));
-
 	if (info.shortName_.empty() || info.name_.empty())
 		return std::format("{} has no name or no short name.", dllName);
 
@@ -216,6 +221,13 @@ void PluginManager::load(const std::wstring& fileName, CCmds* adminInterface, bo
 		return;
 	}
 
+	if (const auto problem = GetProblemWithVersion(dll, wstos(dllName)); !problem.empty())
+	{
+		adminInterface->Fail(problem);
+		FreeLibrary(dll);
+		return;
+	}
+
 	auto pi = std::make_shared<PluginInfo>();
 	getPluginInfo(pi.get());
 
@@ -225,15 +237,6 @@ void PluginManager::load(const std::wstring& fileName, CCmds* adminInterface, bo
 		pi.reset(); // it can have functions of the DLL
 		FreeLibrary(dll);
 		return;
-	}
-
-	if (pi->versionMinor_ != CurrentMinorVersion)
-	{
-		adminInterface->Print(std::format("Warning, incompatible plugin API version for {}: expected {}, got {}",
-		    wstos(dllName),
-		    magic_enum::enum_integer(CurrentMinorVersion),
-		    magic_enum::enum_integer(pi->versionMinor_)));
-		adminInterface->Print("Processing will continue, but plugin should be considered unstable.");
 	}
 
 	auto plugin = std::make_shared<PluginData>();
@@ -317,16 +320,6 @@ void PluginManager::loadAll(bool startup, CCmds* adminInterface)
 		load(findData.cFileName, adminInterface, startup);
 
 	} while (FindNextFileW(findPluginsHandle, &findData));
-}
-
-void PluginInfo::versionMajor(PluginMajorVersion version)
-{
-	versionMajor_ = version;
-}
-
-void PluginInfo::versionMinor(PluginMinorVersion version)
-{
-	versionMinor_ = version;
 }
 
 void PluginInfo::name(const char* name)

@@ -51,7 +51,7 @@ namespace Plugins::HullRegeneration
 	static void UpdatePlayer(ClientId client)
 	{
 		float best = 0;
-		for (const auto& [item, speed] : global->config->equipment)
+		for (const auto& [item, speed] : global->config.equipment)
 		{
 			if (Hk::Player::HasMounted(client, CreateID(item.c_str())))
 				best = std::max(best, GetSpeed(speed, client));
@@ -66,10 +66,10 @@ namespace Plugins::HullRegeneration
 	//! Load settings from json file
 	void LoadSettings()
 	{
-		global->config = std::make_unique<Config>(Serializer::JsonToObject<Config>());
+		global->config = Serializer::JsonToObject<Config>();
 
 		global->objectSpeeds.clear();
-		for (const auto& objects : {global->config->npcShips, global->config->stations})
+		for (const auto& objects : {global->config.npcShips, global->config.stations})
 		{
 			for (const auto& [archetype, speed] : objects)
 				global->objectSpeeds[CreateID(archetype.c_str())] = speed;
@@ -166,12 +166,9 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Hull Regeneration");
 	pi->shortName("hull_regeneration");
-	pi->mayUnload(true);
 	pi->settings<Config>();
 	pi->timers(&timers);
 	pi->returnCode(&global->returnCode);
-	pi->versionMajor(PluginMajorVersion::VERSION_04);
-	pi->versionMinor(PluginMinorVersion::VERSION_00);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
 	pi->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch, HookStep::After);

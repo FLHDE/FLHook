@@ -39,7 +39,7 @@ namespace Plugins::JumpDrive
 	//! Global data for this plugin
 	struct Global final
 	{
-		std::unique_ptr<Config> config = nullptr;
+		Config config;
 		ReturnCode returnCode = ReturnCode::Default;
 		std::vector<uint> blockedSystems;
 		std::array<Jump, MaxClientId + 1> jumps;

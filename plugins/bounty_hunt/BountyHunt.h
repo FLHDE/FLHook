@@ -27,7 +27,7 @@ namespace Plugins::BountyHunt
 	//! Global data for this plugin
 	struct Global final
 	{
-		std::unique_ptr<Config> config = nullptr;
+		Config config;
 		ReturnCode returnCode = ReturnCode::Default;
 		std::vector<BountyHunt> bountyHunt;
 	};

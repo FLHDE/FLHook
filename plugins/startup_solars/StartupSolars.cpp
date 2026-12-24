@@ -40,8 +40,7 @@ namespace Plugins::StartupSolars
 	void LoadSettings()
 	{
 		// Load JSON config
-		auto config = Serializer::JsonToObject<Config>();
-		global->config = std::make_unique<Config>(std::move(config));
+		global->config = Serializer::JsonToObject<Config>();
 
 		// Set the npcCommunicator and solarCommunicator interfaces and check if they are availlable
 		global->npcCommunicator =
@@ -69,7 +68,7 @@ namespace Plugins::StartupSolars
 			return;
 		}
 
-		Console::ConDebug(std::format("Loaded {} families of formations", global->config->families.size()));
+		Console::ConDebug(std::format("Loaded {} families of formations", global->config.families.size()));
 	}
 
 	// We have to spawn here since the Startup/LoadSettings hooks are too early
@@ -80,7 +79,7 @@ namespace Plugins::StartupSolars
 			return;
 		}
 
-		for (const auto& family : global->config->families)
+		for (const auto& family : global->config.families)
 		{
 			if (Hk::Math::RandomInt(1, 100) > family.chance || family.formations.empty())
 				continue;
@@ -129,11 +128,8 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Startup Solars");
 	pi->shortName("startup_solars");
-	pi->mayUnload(true);
 	pi->settings<Config>();
 	pi->returnCode(&global->returnCode);
-	pi->versionMajor(PluginMajorVersion::VERSION_04);
-	pi->versionMinor(PluginMinorVersion::VERSION_00);
 	pi->emplaceHook(HookedCall::IServerImpl__Login, &Login);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 }

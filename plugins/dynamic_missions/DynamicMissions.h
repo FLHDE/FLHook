@@ -69,7 +69,7 @@ namespace Plugins::DynamicMissions
 	struct Global final
 	{
 		ReturnCode returnCode = ReturnCode::Default;
-		std::unique_ptr<Config> config = nullptr;
+		Config config;
 
 		//! The controller of the mission that is running, or 0. The other fields are about that mission.
 		uint controllerId = 0;

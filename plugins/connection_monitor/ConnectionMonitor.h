@@ -75,10 +75,10 @@ namespace Plugins::ConnectionMonitor
 	//! Global data for this plugin
 	struct Global final
 	{
-		std::unique_ptr<Config> config = nullptr;
+		Config config;
 
 		// Other fields
-		ReturnCode returncode = ReturnCode::Default;
+		ReturnCode returnCode = ReturnCode::Default;
 
 		ConnectionData connections[MaxClientId + 1];
 

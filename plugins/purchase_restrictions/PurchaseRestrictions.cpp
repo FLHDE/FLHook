@@ -36,7 +36,8 @@ namespace Plugins::PurchaseRestrictions
 	//! Load settings from json file
 	void LoadSettings()
 	{
-		auto config = Serializer::JsonToObject<Config>();
+		global->config = Serializer::JsonToObject<Config>();
+		auto& config = global->config;
 
 		global->loggedItems.clear();
 		for (const auto& item : config.loggedItems)
@@ -57,7 +58,6 @@ namespace Plugins::PurchaseRestrictions
 		global->shipRequirements.clear();
 		for (const auto& [ship, requirements] : config.shipRequirements)
 			global->shipRequirements[CreateID(ship.c_str())] = toIds(requirements);
-		global->config = std::make_unique<Config>(config);
 	}
 
 	//! Check that this client is allowed to buy/mount this piece of equipment or ship Return true if the equipment is mounted to allow this good.
@@ -109,8 +109,8 @@ namespace Plugins::PurchaseRestrictions
 
 		const auto charName = Hk::Client::GetCharacterNameByID(client);
 		AddLog(LogType::Normal, LogLevel::Info, std::format("{} attempting to buy {} without correct Id", wstos(charName.value()), id));
-		if (global->config->enforceRequirements)
-			DenyPurchase(client, isShip ? global->config->shipMessage : global->config->itemMessage);
+		if (global->config.enforceRequirements)
+			DenyPurchase(client, isShip ? global->config.shipMessage : global->config.itemMessage);
 	}
 
 	//! The ship that belongs to a good, or 0 if it is something else.
@@ -137,7 +137,7 @@ namespace Plugins::PurchaseRestrictions
 
 		global->returnCode = ReturnCode::SkipAll;
 		Server.TerminateTrade(client, 0);
-		PrintUserCmdText(client, global->config->boundMessage);
+		PrintUserCmdText(client, global->config.boundMessage);
 	}
 
 	//! Keeps items that are bound to the player on board.
@@ -156,7 +156,7 @@ namespace Plugins::PurchaseRestrictions
 			return;
 
 		global->returnCode = ReturnCode::SkipAll;
-		PrintUserCmdText(client, global->config->boundMessage);
+		PrintUserCmdText(client, global->config.boundMessage);
 	}
 
 	//! Suppress the buying of goods.
@@ -167,7 +167,7 @@ namespace Plugins::PurchaseRestrictions
 
 		if (std::ranges::find(global->unbuyableItems, gbi.iGoodId) != global->unbuyableItems.end())
 		{
-			DenyPurchase(client, global->config->itemMessage);
+			DenyPurchase(client, global->config.itemMessage);
 			return;
 		}
 
@@ -260,11 +260,8 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Purchase Restrictions");
 	pi->shortName("purchase_restrictions");
-	pi->mayUnload(true);
 	pi->settings<Config>();
 	pi->returnCode(&global->returnCode);
-	pi->versionMajor(PluginMajorVersion::VERSION_04);
-	pi->versionMinor(PluginMinorVersion::VERSION_00);
 	pi->emplaceHook(HookedCall::IServerImpl__AddTradeEquip, &AddTradeEquip);
 	pi->emplaceHook(HookedCall::IServerImpl__JettisonCargo, &JettisonCargo);
 	pi->emplaceHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter);

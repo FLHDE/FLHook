@@ -36,7 +36,7 @@ namespace Plugins::NPCControl
 	 */
 	uint RandomInfocardID()
 	{
-		const auto& names = global->config->randomNameIds;
+		const auto& names = global->config.randomNameIds;
 		return names.empty() ? 0 : names[Hk::Math::RandomInt(0, names.size() - 1)];
 	}
 
@@ -83,8 +83,8 @@ namespace Plugins::NPCControl
 	 */
 	bool CheckNpc(const std::wstring& name)
 	{
-		const auto found = global->config->npcs.find(name);
-		if (found == global->config->npcs.end())
+		const auto found = global->config.npcs.find(name);
+		if (found == global->config.npcs.end())
 		{
 			Console::ConErr(std::format("There is no NPC with the name '{}' in the settings.", wstos(name)));
 			return false;
@@ -120,7 +120,7 @@ namespace Plugins::NPCControl
 			return 0;
 
 		Console::ConDebug(std::format("Spawning npc '{}'", wstos(name)));
-		const Npc& arch = global->config->npcs[name];
+		const Npc& arch = global->config.npcs[name];
 
 		pub::SpaceObj::ShipInfo si;
 		memset(&si, 0, sizeof(si));
@@ -230,7 +230,7 @@ namespace Plugins::NPCControl
 			Console::ConWarn(std::format("NPC Control: unable to open logs/npc.log for writing ({}).", ex.what()));
 		}
 
-		global->config = std::make_unique<Config>(Serializer::JsonToObject<Config>());
+		global->config = Serializer::JsonToObject<Config>();
 	}
 
 	/** @ingroup NPCControl
@@ -241,11 +241,11 @@ namespace Plugins::NPCControl
 		LoadSettings();
 
 		// Check validity of NPCs on server startup and print any problems to the console
-		for (const auto& [name, npc] : global->config->npcs)
+		for (const auto& [name, npc] : global->config.npcs)
 			CheckNpc(name);
 
 		int spawned = 0;
-		for (const auto& npc : global->config->startupNpcs)
+		for (const auto& npc : global->config.startupNpcs)
 		{
 			if (Hk::Math::RandomFloat(0, 100) >= npc.chance)
 				continue;
@@ -263,7 +263,7 @@ namespace Plugins::NPCControl
 		if (!amount)
 			amount = 1;
 
-		if (!global->config->npcs.contains(NpcType))
+		if (!global->config.npcs.contains(NpcType))
 		{
 			cmds->Fail(std::format("There is no NPC {}. npclist shows them all.", wstos(NpcType)));
 			return;
@@ -384,9 +384,9 @@ namespace Plugins::NPCControl
 	 */
 	void AdminCmdListNPCs(CCmds* commands)
 	{
-		commands->Print(std::format("Available NPCs: {}", global->config->npcs.size()));
+		commands->Print(std::format("Available NPCs: {}", global->config.npcs.size()));
 
-		for (auto const& [name, npc] : global->config->npcs)
+		for (auto const& [name, npc] : global->config.npcs)
 			commands->Print(std::format("|{}", wstos(name)));
 	}
 
@@ -395,9 +395,9 @@ namespace Plugins::NPCControl
 	 */
 	void AdminCmdListNPCFleets(CCmds* cmds)
 	{
-		cmds->Print(std::format("Available fleets: {}", global->config->fleets.size()));
+		cmds->Print(std::format("Available fleets: {}", global->config.fleets.size()));
 
-		for (auto const& [name, npc] : global->config->fleets)
+		for (auto const& [name, npc] : global->config.fleets)
 			cmds->Print(std::format("|{}", wstos(name)));
 	}
 
@@ -406,8 +406,8 @@ namespace Plugins::NPCControl
 	 */
 	void AdminCmdAIFleet(CCmds* commands, const std::wstring& fleetName)
 	{
-		const auto fleet = global->config->fleets.find(fleetName);
-		if (fleet == global->config->fleets.end())
+		const auto fleet = global->config.fleets.find(fleetName);
+		if (fleet == global->config.fleets.end())
 		{
 			commands->Fail(std::format("There is no fleet {}. fleetlist shows them all.", wstos(fleetName)));
 			return;
@@ -464,12 +464,9 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name(NpcCommunicator::pluginName);
 	pi->shortName("npc_control");
-	pi->mayUnload(true);
 	pi->settings<Config>();
 	pi->adminCommands(&adminCommands);
 	pi->returnCode(&global->returnCode);
-	pi->versionMajor(PluginMajorVersion::VERSION_04);
-	pi->versionMinor(PluginMinorVersion::VERSION_00);
 	pi->emplaceHook(HookedCall::IServerImpl__Startup, &AfterStartup, HookStep::After);
 	pi->emplaceHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
 

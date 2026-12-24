@@ -61,7 +61,7 @@ namespace Plugins::DailyTasks
 	{
 		Task task;
 		task.taskType = TaskType::KillPlayer;
-		task.quantity = global->config->playersToKill.GetRandom();
+		task.quantity = global->config.playersToKill.GetRandom();
 		task.taskDescription = std::format("Destroy {} player ships.", task.quantity);
 		return task;
 	}
@@ -90,7 +90,7 @@ namespace Plugins::DailyTasks
 		auto& tasks = GetTasks(account);
 		tasks.clear();
 
-		for (int i = 0; i < global->config->tasksPerDay && !global->taskTypePool.empty(); i++)
+		for (int i = 0; i < global->config.tasksPerDay && !global->taskTypePool.empty(); i++)
 		{
 			auto task = CreateTask(global->taskTypePool[Hk::Math::RandomInt(0, global->taskTypePool.size() - 1)]);
 			if (!task)

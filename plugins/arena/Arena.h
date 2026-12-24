@@ -31,7 +31,7 @@ namespace Plugins::Arena
 		// BaseCommunicator* baseCommunicator = nullptr;
 		//! Return code for the plugin
 		ReturnCode returnCode = ReturnCode::Default;
-		std::unique_ptr<Config> config = nullptr;
+		Config config;
 		uint base = 0;
 		std::vector<uint> blockedSystems;
 	};

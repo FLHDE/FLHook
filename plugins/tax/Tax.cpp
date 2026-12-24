@@ -41,9 +41,9 @@ namespace Plugins::Tax
 
 		const uint taxValue = amount;
 
-		if (taxValue > global->config->maximumTax)
+		if (taxValue > global->config.maximumTax)
 		{
-			PrintUserCmdText(client, std::format(L"The tax can be up to {} credits.", ToMoneyStr(global->config->maximumTax)));
+			PrintUserCmdText(client, std::format(L"The tax can be up to {} credits.", ToMoneyStr(global->config.maximumTax)));
 			return;
 		}
 
@@ -60,7 +60,7 @@ namespace Plugins::Tax
 		const auto clientTarget = clientTargetObject.value();
 		const auto secs = Hk::Player::GetOnlineTime(clientTarget);
 		const auto targetCharacterName = Hk::Client::GetCharacterNameByID(clientTarget);
-		if (secs.has_error() || secs.value() < static_cast<int>(global->config->minimumPlayTime * 60))
+		if (secs.has_error() || secs.value() < static_cast<int>(global->config.minimumPlayTime * 60))
 		{
 			PrintUserCmdText(client, L"This player is too new to pay a tax.");
 			return;
@@ -82,7 +82,7 @@ namespace Plugins::Tax
 		tax.cash = taxValue;
 		global->lsttax.push_back(tax);
 
-		const auto& config = *global->config;
+		const auto& config = global->config;
 		auto message = ReplaceStr(taxValue ? config.demandMessage : config.huntingMessage, L"%player", characterName.value());
 		message = ReplaceStr(message, L"%amount", std::to_wstring(taxValue));
 		Hk::Message::FMsg(clientTarget, config.messageStyle.Apply(message));
@@ -101,7 +101,7 @@ namespace Plugins::Tax
 			{
 				if (it.cash == 0)
 				{
-					PrintUserCmdText(client, global->config->cannotPayMessage);
+					PrintUserCmdText(client, global->config.cannotPayMessage);
 					return;
 				}
 
@@ -136,7 +136,7 @@ namespace Plugins::Tax
 		if (tax == global->lsttax.end())
 			return;
 
-		if (const auto ship = Hk::Player::GetShip(client); ship.has_value() && global->config->killDisconnectingPlayers)
+		if (const auto ship = Hk::Player::GetShip(client); ship.has_value() && global->config.killDisconnectingPlayers)
 		{
 			pub::SpaceObj::SetRelativeHealth(ship.value(), 0.0f);
 		}
@@ -172,8 +172,7 @@ namespace Plugins::Tax
 	// Load Settings
 	void LoadSettings()
 	{
-		auto config = Serializer::JsonToObject<Config>();
-		global->config = std::make_unique<Config>(config);
+		global->config = Serializer::JsonToObject<Config>();
 	}
 
 	// Client command processing
@@ -204,12 +203,9 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Tax");
 	pi->shortName("tax");
-	pi->mayUnload(true);
 	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->returnCode(&global->returnCode);
-	pi->versionMajor(PluginMajorVersion::VERSION_04);
-	pi->versionMinor(PluginMinorVersion::VERSION_00);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 	pi->emplaceHook(HookedCall::FLHook__TimerNPCAndF1Check, &F1Check);
 	pi->emplaceHook(HookedCall::IServerImpl__DisConnect, &DisConnect);

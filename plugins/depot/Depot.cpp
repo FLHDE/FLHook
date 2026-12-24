@@ -326,11 +326,8 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Depot");
 	pi->shortName("depot");
-	pi->mayUnload(true);
 	pi->settings<Config>();
 	pi->returnCode(&global->returnCode);
 	pi->commands(&commands);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	pi->versionMajor(PluginMajorVersion::VERSION_04);
-	pi->versionMinor(PluginMinorVersion::VERSION_00);
 }

@@ -43,14 +43,14 @@ namespace Plugins::Arena
 	/// Load the configuration
 	void LoadSettings()
 	{
-		global->config = std::make_unique<Config>(Serializer::JsonToObject<Config>());
-		global->base = CreateID(global->config->base.c_str());
+		global->config = Serializer::JsonToObject<Config>();
+		global->base = CreateID(global->config.base.c_str());
 		global->blockedSystems.clear();
-		for (const auto& system : global->config->blockedSystems)
+		for (const auto& system : global->config.blockedSystems)
 			global->blockedSystems.push_back(CreateID(system.c_str()));
 
 		// The server owner can choose the name of the first command.
-		commands[0].names = {L"/" + ToLower(stows(global->config->command))};
+		commands[0].names = {L"/" + ToLower(stows(global->config.command))};
 
 		// global->baseCommunicator = static_cast<BaseCommunicator*>(PluginCommunicator::ImportPluginCommunicator(BaseCommunicator::pluginName));
 	}
@@ -200,7 +200,7 @@ namespace Plugins::Arena
 		if (!arena)
 		{
 			PrintUserCmdText(client, L"The arena is not available.");
-			AddLog(LogType::Normal, LogLevel::Err, std::format("The base of the arena does not exist: {}", global->config->base));
+			AddLog(LogType::Normal, LogLevel::Err, std::format("The base of the arena does not exist: {}", global->config.base));
 			return;
 		}
 
@@ -276,12 +276,9 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Arena");
 	pi->shortName("arena");
-	pi->mayUnload(true);
 	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->returnCode(&global->returnCode);
-	pi->versionMajor(PluginMajorVersion::VERSION_04);
-	pi->versionMinor(PluginMinorVersion::VERSION_00);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 	pi->emplaceHook(HookedCall::IServerImpl__CharacterSelect, &CharacterSelect);
 	pi->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch_AFTER, HookStep::After);

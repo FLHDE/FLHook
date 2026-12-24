@@ -29,7 +29,8 @@ namespace Plugins::CargoDrop
 
 	void LoadSettings()
 	{
-		auto config = Serializer::JsonToObject<Config>();
+		global->config = Serializer::JsonToObject<Config>();
+		auto& config = global->config;
 		const auto toIds = [](const std::vector<std::string>& nicknames) {
 			std::vector<uint> ids(nicknames.size());
 			std::ranges::transform(nicknames, ids.begin(), [](const std::string& nickname) { return CreateID(nickname.c_str()); });
@@ -38,7 +39,6 @@ namespace Plugins::CargoDrop
 		global->shipParts = toIds(config.death.shipParts);
 		global->neverDropped = toIds(config.neverDropped);
 		global->container = CreateID(config.container.c_str());
-		global->config = std::make_unique<Config>(config);
 	}
 
 	/** @ingroup CargoDrop
@@ -80,9 +80,9 @@ namespace Plugins::CargoDrop
 	 */
 	static void ReportDisconnect(ClientId client, const std::wstring& characterName)
 	{
-		auto message = ReplaceStr(global->config->disconnecting.message, L"%time", GetTimeString(FLHookConfig::i()->general.localTime));
+		auto message = ReplaceStr(global->config.disconnecting.message, L"%time", GetTimeString(FLHookConfig::i()->general.localTime));
 		message = ReplaceStr(message, L"%player", characterName);
-		PrintLocalUserCmdText(client, message, global->config->disconnecting.range);
+		PrintLocalUserCmdText(client, message, global->config.disconnecting.range);
 	}
 
 	/** @ingroup CargoDrop
@@ -113,7 +113,7 @@ namespace Plugins::CargoDrop
 	 */
 	void DisconnectCheck()
 	{
-		const auto& config = global->config->disconnecting;
+		const auto& config = global->config.disconnecting;
 		for (auto& [client, info] : global->info)
 		{
 			if (!Hk::Client::IsValidClientID(client) || Hk::Client::IsInCharSelectMenu(client))
@@ -148,7 +148,7 @@ namespace Plugins::CargoDrop
 	 */
 	void SendDeathMsg([[maybe_unused]] const std::wstring& message, const SystemId& system, ClientId& clientVictim, ClientId& clientKiller)
 	{
-		const auto& config = global->config->death;
+		const auto& config = global->config.death;
 		if (!config.dropCargo && !config.dropShipParts)
 			return;
 
@@ -223,12 +223,9 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Cargo Drop");
 	pi->shortName("cargo_drop");
-	pi->mayUnload(true);
 	pi->settings<Config>();
 	pi->timers(&timers);
 	pi->returnCode(&global->returnCode);
-	pi->versionMajor(PluginMajorVersion::VERSION_04);
-	pi->versionMinor(PluginMinorVersion::VERSION_00);
 	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 	pi->emplaceHook(HookedCall::IEngine__SendDeathMessage, &SendDeathMsg);

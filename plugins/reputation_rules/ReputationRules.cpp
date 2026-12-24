@@ -24,7 +24,7 @@ namespace Plugins::ReputationRules
 	//! Load settings from json file
 	void LoadSettings()
 	{
-		global->config = std::make_unique<Config>(Serializer::JsonToObject<Config>());
+		global->config = Serializer::JsonToObject<Config>();
 	}
 
 	static bool Fits(const Rule& rule, float reputation)
@@ -50,7 +50,7 @@ namespace Plugins::ReputationRules
 				continue;
 
 			Hk::Player::SetRep(client, faction, rule.value);
-			if (global->config->logChanges)
+			if (global->config.logChanges)
 			{
 				AddLog(LogType::Normal,
 				    LogLevel::Info,
@@ -68,14 +68,14 @@ namespace Plugins::ReputationRules
 		if (name.has_error())
 			return;
 
-		for (const auto& [item, rules] : global->config->items)
+		for (const auto& [item, rules] : global->config.items)
 		{
 			if (Hk::Player::HasMounted(client, CreateID(item.c_str())))
 				Apply(client, name.value(), rules);
 		}
 
 		// These come last, so that they count more than the items
-		for (const auto& [tag, rules] : global->config->tags)
+		for (const auto& [tag, rules] : global->config.tags)
 		{
 			if (name.value().find(tag) != std::wstring::npos)
 				Apply(client, name.value(), rules);
@@ -114,11 +114,8 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Reputation Rules");
 	pi->shortName("reputation_rules");
-	pi->mayUnload(true);
 	pi->settings<Config>();
 	pi->returnCode(&global->returnCode);
-	pi->versionMajor(PluginMajorVersion::VERSION_04);
-	pi->versionMinor(PluginMinorVersion::VERSION_00);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 	pi->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch, HookStep::After);
 	pi->emplaceHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter, HookStep::After);

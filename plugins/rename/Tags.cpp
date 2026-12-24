@@ -50,13 +50,13 @@ namespace Plugins::Rename
 		if (Hk::Client::GetClientIdFromCharName(charName.value()) == UINT_MAX)
 			return;
 
-		if (const auto iCash = Hk::Player::GetCash(client); global->config->tagCost > 0 && iCash < global->config->tagCost)
+		if (const auto iCash = Hk::Player::GetCash(client); global->config.tagCost > 0 && iCash < global->config.tagCost)
 		{
-			PrintUserCmdText(client, std::format(L"You need {} credits for this.", ToMoneyStr(global->config->tagCost)));
+			PrintUserCmdText(client, std::format(L"You need {} credits for this.", ToMoneyStr(global->config.tagCost)));
 			return;
 		}
 
-		Hk::Player::RemoveCash(client, global->config->tagCost);
+		Hk::Player::RemoveCash(client, global->config.tagCost);
 
 		CreateTag(tag, pass, description);
 		PrintUserCmdText(client, std::format(L"The tag {0} is yours now. Type /tag password {0} {1} and a password for the members.", tag, pass));

@@ -61,7 +61,7 @@ namespace Plugins::DynamicMissions
 	 */
 	void __fastcall ActivateTrigger(const Mission* mission, void* unused, const uint* trigger)
 	{
-		if (global->config->showTriggers && mission->controllerId == global->controllerId)
+		if (global->config.showTriggers && mission->controllerId == global->controllerId)
 		{
 			const auto name = global->triggerNames.find(*trigger);
 			ShowTrigger(std::format("Mission trigger {}", name == global->triggerNames.end() ? std::to_string(*trigger) : name->second));
@@ -75,7 +75,7 @@ namespace Plugins::DynamicMissions
 	 */
 	bool __fastcall DebugMessage(const DebugMessageAction* action)
 	{
-		if (global->config->showTriggers && action->mission->controllerId == global->controllerId)
+		if (global->config.showTriggers && action->mission->controllerId == global->controllerId)
 			ShowTrigger(std::format("Mission message: {}", action->text));
 
 		return true;
@@ -212,7 +212,7 @@ namespace Plugins::DynamicMissions
 		global->client = client.value();
 		global->characterName = player;
 		global->mission = mission;
-		if (global->config->showTriggers)
+		if (global->config.showTriggers)
 			LoadTriggerNames();
 
 		static MissionListener listener;
@@ -250,7 +250,7 @@ namespace Plugins::DynamicMissions
 
 	void LoadSettings()
 	{
-		global->config = std::make_unique<Config>(Serializer::JsonToObject<Config>());
+		global->config = Serializer::JsonToObject<Config>();
 	}
 } // namespace Plugins::DynamicMissions
 
@@ -268,8 +268,6 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->settings<Config>();
 	pi->adminCommands(&adminCommands);
 	pi->returnCode(&global->returnCode);
-	pi->versionMajor(PluginMajorVersion::VERSION_04);
-	pi->versionMinor(PluginMinorVersion::VERSION_00);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
 }

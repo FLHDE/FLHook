@@ -37,7 +37,7 @@ namespace Plugins::Autobuy
 
 	struct Global final
 	{
-		std::unique_ptr<Config> config = nullptr;
+		Config config;
 		std::map<uint, AutobuyInfo> autobuyInfo;
 		ReturnCode returnCode = ReturnCode::Default;
 		std::unordered_map<uint, int> ammoLimits;

@@ -64,7 +64,7 @@ namespace Plugins::ShipCustomization
 	//! Global data for this plugin
 	struct Global final
 	{
-		std::unique_ptr<Config> config = nullptr;
+		Config config;
 		std::vector<uint> bases;
 		std::vector<uint> lights;
 		std::vector<std::vector<uint>> engineGroups;

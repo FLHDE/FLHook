@@ -74,7 +74,7 @@ namespace Plugins::IPBan
 			const auto isThisLogin = [&login](const std::string& ban) {
 				return ban == login->id || ban == login->secondId;
 			};
-			if (login->ip == ip && !login->id.empty() && std::ranges::any_of(global->config->bannedLoginIds, isThisLogin))
+			if (login->ip == ip && !login->id.empty() && std::ranges::any_of(global->config.bannedLoginIds, isThisLogin))
 			{
 				Console::ConWarn(std::format("* Kicking player on Id ban: ip={} id1={} id2={}", login->ip, login->id, login->secondId));
 				return true;
@@ -89,7 +89,7 @@ namespace Plugins::IPBan
 	static bool IsBanned(ClientId client)
 	{
 		const auto ip = wstos(Hk::Admin::GetPlayerIP(client));
-		return std::ranges::any_of(global->config->bannedIps, [&ip](const std::string& ban) { return Wildcard::Fit(ban.c_str(), ip.c_str()); }) ||
+		return std::ranges::any_of(global->config.bannedIps, [&ip](const std::string& ban) { return Wildcard::Fit(ban.c_str(), ip.c_str()); }) ||
 		    IsLoginIdBanned(client, ip);
 	}
 
@@ -106,17 +106,17 @@ namespace Plugins::IPBan
 
 		std::wstring directory = Hk::Client::GetAccountDirName(acc);
 
-		return std::ranges::find(global->config->allowedAccounts, directory) != global->config->allowedAccounts.end();
+		return std::ranges::find(global->config.allowedAccounts, directory) != global->config.allowedAccounts.end();
 	}
 
 	void LoadSettings()
 	{
-		auto config = Serializer::JsonToObject<Config>();
+		global->config = Serializer::JsonToObject<Config>();
+		auto& config = global->config;
 		Console::ConInfo(std::format("{} IP addresses and {} login IDs are banned, {} accounts are always allowed",
 		    config.bannedIps.size(),
 		    config.bannedLoginIds.size(),
 		    config.allowedAccounts.size()));
-		global->config = std::make_unique<Config>(std::move(config));
 	}
 
 	/** @ingroup IPBan
@@ -131,7 +131,7 @@ namespace Plugins::IPBan
 		if (IsBanned(client) && !IsAuthenticated(client))
 		{
 			AddKickLog(client, "IP banned");
-			Hk::Player::MsgAndKick(client, global->config->banMessage, delay);
+			Hk::Player::MsgAndKick(client, global->config.banMessage, delay);
 		}
 	}
 
@@ -182,10 +182,10 @@ namespace Plugins::IPBan
 			return;
 
 		const auto directory = Hk::Client::GetAccountDirName(acc.value());
-		if (auto& accounts = global->config->allowedAccounts; std::ranges::find(accounts, directory) == accounts.end())
+		if (auto& accounts = global->config.allowedAccounts; std::ranges::find(accounts, directory) == accounts.end())
 		{
 			accounts.push_back(directory);
-			Serializer::SaveToJson(*global->config);
+			Serializer::SaveToJson(global->config);
 		}
 		cmds->Ok();
 	}
@@ -216,12 +216,9 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("IP Ban");
 	pi->shortName("ip_ban");
-	pi->mayUnload(true);
 	pi->settings<Config>();
 	pi->adminCommands(&adminCommands);
-	pi->returnCode(&global->returncode);
-	pi->versionMajor(PluginMajorVersion::VERSION_04);
-	pi->versionMinor(PluginMinorVersion::VERSION_00);
+	pi->returnCode(&global->returnCode);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 	pi->emplaceHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter);
 	pi->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);

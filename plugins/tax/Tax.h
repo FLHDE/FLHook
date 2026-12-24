@@ -32,7 +32,7 @@ namespace Plugins::Tax
 	//! Global data for this plugin
 	struct Global final
 	{
-		std::unique_ptr<Config> config = nullptr;
+		Config config;
 		ReturnCode returnCode = ReturnCode::Default;
 		std::list<Tax> lsttax;
 		std::vector<uint> excludedsystemsIds;

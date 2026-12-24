@@ -37,10 +37,10 @@ namespace Plugins::KillTracker
 	//! Global data for this plugin
 	struct Global final
 	{
-		std::unique_ptr<Config> config = nullptr;
+		Config config;
 		std::array<std::array<float, MaxClientId + 1>, MaxClientId + 1> damageArray {};
 		std::array<float, MaxClientId + 1> lastPlayerHealth {};
-		ReturnCode returncode = ReturnCode::Default;
+		ReturnCode returnCode = ReturnCode::Default;
 		std::map<ClientId, uint> killStreaks;
 	};
 } // namespace Plugins::KillTracker

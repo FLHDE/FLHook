@@ -65,13 +65,13 @@ namespace Plugins::BountyHunt
 			return;
 		}
 
-		if (Hk::Player::GetRank(target.client).value() < global->config->minimumLevel)
+		if (Hk::Player::GetRank(target.client).value() < global->config.minimumLevel)
 		{
 			PrintUserCmdText(client, L"The level of this player is too low for a bounty.");
 			return;
 		}
 
-		const auto& config = *global->config;
+		const auto& config = global->config;
 		const uint time = minutes.value_or(0) ? std::clamp<uint>(*minutes, config.huntTime.minimum, std::max(config.huntTime.minimum, config.huntTime.maximum))
 		                                      : config.defaultHuntTime;
 
@@ -195,8 +195,7 @@ namespace Plugins::BountyHunt
 	// Load Settings
 	void LoadSettings()
 	{
-		auto config = Serializer::JsonToObject<Config>();
-		global->config = std::make_unique<Config>(config);
+		global->config = Serializer::JsonToObject<Config>();
 	}
 } // namespace Plugins::BountyHunt
 
@@ -220,8 +219,6 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->commands(&commands);
 	pi->timers(&timers);
 	pi->returnCode(&global->returnCode);
-	pi->versionMajor(PluginMajorVersion::VERSION_04);
-	pi->versionMinor(PluginMinorVersion::VERSION_00);
 	pi->emplaceHook(HookedCall::IEngine__SendDeathMessage, &SendDeathMsg);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 	pi->emplaceHook(HookedCall::IServerImpl__DisConnect, &DisConnect);

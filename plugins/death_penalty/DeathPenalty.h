@@ -26,8 +26,8 @@ namespace Plugins::DeathPenalty
 
 		std::map<uint, CLIENT_DATA> MapClients;
 
-		std::unique_ptr<Config> config = nullptr;
+		Config config;
 
-		ReturnCode returncode = ReturnCode::Default;
+		ReturnCode returnCode = ReturnCode::Default;
 	};
 } // namespace Plugins::DeathPenalty

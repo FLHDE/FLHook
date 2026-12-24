@@ -24,9 +24,7 @@ namespace Plugins::CharacterRestarts
 
 	void LoadSettings()
 	{
-		auto config = Serializer::JsonToObject<Config>();
-
-		global->config = std::make_unique<Config>(config);
+		global->config = Serializer::JsonToObject<Config>();
 	}
 
 	/// The character file that a restart uses
@@ -40,7 +38,7 @@ namespace Plugins::CharacterRestarts
 	static void ShowRestarts(ClientId client)
 	{
 		std::vector<std::wstring> lines;
-		for (const auto& [name, cost] : global->config->restarts)
+		for (const auto& [name, cost] : global->config.restarts)
 		{
 			if (std::filesystem::exists(GetRestartFile(name)))
 				lines.push_back(cost ? std::format(L"{} - {} credits", name, ToMoneyStr(cost)) : name);
@@ -69,8 +67,8 @@ namespace Plugins::CharacterRestarts
 		// Get the character name for this connection.
 		const std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
 
-		const auto restart = global->config->restarts.find(*name);
-		if (restart == global->config->restarts.end())
+		const auto restart = global->config.restarts.find(*name);
+		if (restart == global->config.restarts.end())
 		{
 			PrintUserCmdText(client, std::format(L"There is no restart {}. Type /restart to see them all.", *name));
 			return;
@@ -97,10 +95,10 @@ namespace Plugins::CharacterRestarts
 			return;
 		}
 
-		if (global->config->maximumRank != 0)
+		if (global->config.maximumRank != 0)
 		{
 			const auto rank = Hk::Player::GetRank(characterName);
-			if (rank.has_error() || rank.value() > global->config->maximumRank)
+			if (rank.has_error() || rank.value() > global->config.maximumRank)
 			{
 				PrintUserCmdText(client, L"Your level is too high. Create a new character to use a restart.");
 				return;
@@ -114,7 +112,7 @@ namespace Plugins::CharacterRestarts
 			return;
 		}
 
-		if (global->config->maximumCash != 0 && cash > global->config->maximumCash)
+		if (global->config.maximumCash != 0 && cash > global->config.maximumCash)
 		{
 			PrintUserCmdText(client, L"You have too many credits. Create a new character to use a restart.");
 			return;
@@ -174,12 +172,9 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Character Restarts");
 	pi->shortName("character_restarts");
-	pi->mayUnload(true);
 	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->timers(&timers);
 	pi->returnCode(&global->returnCode);
-	pi->versionMajor(PluginMajorVersion::VERSION_04);
-	pi->versionMinor(PluginMinorVersion::VERSION_00);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 }

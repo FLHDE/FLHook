@@ -42,7 +42,7 @@ namespace Plugins::Wardrobe
 		if (!IsInBase(client))
 			return;
 
-		const auto& costumes = part == Part::Head ? global->config->heads : global->config->bodies;
+		const auto& costumes = part == Part::Head ? global->config.heads : global->config.bodies;
 		const auto* kind = part == Part::Head ? L"head" : L"body";
 		if (!name)
 		{
@@ -84,8 +84,7 @@ namespace Plugins::Wardrobe
 
 	void LoadSettings()
 	{
-		auto config = Serializer::JsonToObject<Config>();
-		global->config = std::make_unique<Config>(config);
+		global->config = Serializer::JsonToObject<Config>();
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -114,12 +113,9 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Wardrobe");
 	pi->shortName("wardrobe");
-	pi->mayUnload(true);
 	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->timers(&timers);
-	pi->returnCode(&global->returncode);
-	pi->versionMajor(PluginMajorVersion::VERSION_04);
-	pi->versionMinor(PluginMinorVersion::VERSION_00);
+	pi->returnCode(&global->returnCode);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 }

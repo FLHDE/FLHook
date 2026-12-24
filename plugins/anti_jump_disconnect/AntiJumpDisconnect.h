@@ -7,7 +7,7 @@ namespace Plugins::AntiJumpDisconnect
 	//! Global data for this plugin
 	struct Global final
 	{
-		ReturnCode returncode = ReturnCode::Default;
+		ReturnCode returnCode = ReturnCode::Default;
 
 		struct INFO
 		{

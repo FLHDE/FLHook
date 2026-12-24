@@ -21,7 +21,7 @@ namespace Plugins::PurchaseRestrictions
 	//! Global data for this plugin
 	struct Global
 	{
-		std::unique_ptr<Config> config = nullptr;
+		Config config;
 		ReturnCode returnCode = ReturnCode::Default;
 		std::map<ClientId, bool> clientSuppressBuy;
 

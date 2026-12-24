@@ -93,7 +93,7 @@ namespace Plugins::MiningControl
 		std::map<uint, ClientData> Clients;
 		std::vector<PlayerBonus> playerBonuses;
 		std::map<uint, ZoneBonus> zones;
-		std::unique_ptr<Config> config = nullptr;
+		Config config;
 	};
 	extern const std::unique_ptr<Global> global;
 

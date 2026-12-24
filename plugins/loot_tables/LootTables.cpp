@@ -56,7 +56,7 @@ namespace Plugins::LootTables
 	{
 		// Get cShip from NPC?
 		CShip* ship = Hk::Player::CShipFromShipDestroyed(ecx);
-		for (const auto& table : global->config->tables)
+		for (const auto& table : global->config.tables)
 		{
 			if (!(ship->is_player() ? table.fromPlayers : table.fromNpcs) || table.drops.empty())
 				continue;
@@ -79,7 +79,8 @@ namespace Plugins::LootTables
 	void LoadSettings()
 	{
 		// Load JSON config
-		auto config = Serializer::JsonToObject<Config>();
+		global->config = Serializer::JsonToObject<Config>();
+		auto& config = global->config;
 
 		// Hash nicknames
 		global->container = CreateID(config.container.c_str());
@@ -89,8 +90,6 @@ namespace Plugins::LootTables
 			for (auto& drop : table.drops)
 				drop.itemId = CreateID(drop.item.c_str());
 		}
-
-		global->config = std::make_unique<Config>(std::move(config));
 	}
 } // namespace Plugins::LootTables
 
@@ -111,11 +110,8 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Loot Tables");
 	pi->shortName("loot_tables");
-	pi->mayUnload(true);
 	pi->settings<Config>();
-	pi->returnCode(&global->returncode);
-	pi->versionMajor(PluginMajorVersion::VERSION_04);
-	pi->versionMinor(PluginMinorVersion::VERSION_00);
+	pi->returnCode(&global->returnCode);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 	pi->emplaceHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
 }

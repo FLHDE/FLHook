@@ -23,7 +23,7 @@ namespace Plugins::DailyTasks
 
 	static void GenerateReward(ClientId client, float holdSize)
 	{
-		auto creditReward = global->config->creditsReward.GetRandom();
+		auto creditReward = global->config.creditsReward.GetRandom();
 		if (global->itemRewards.empty())
 		{
 			Hk::Player::AddCash(client, creditReward);

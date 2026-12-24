@@ -31,7 +31,8 @@ namespace Plugins::ShipCustomization
 
 	void LoadSettings()
 	{
-		auto config = Serializer::JsonToObject<Config>();
+		global->config = Serializer::JsonToObject<Config>();
+		auto& config = global->config;
 
 		global->bases.clear();
 		for (const auto& base : config.bases)
@@ -39,7 +40,6 @@ namespace Plugins::ShipCustomization
 
 		LoadLights(config.lights);
 		LoadEngines(config.engines);
-		global->config = std::make_unique<Config>(config);
 	}
 
 	static bool IsAllowedAt(BaseId base)
@@ -97,10 +97,10 @@ namespace Plugins::ShipCustomization
 	 */
 	void BaseEnter(const uint& baseId, ClientId& client)
 	{
-		if (!global->config->showIntro || !IsAllowedAt(baseId))
+		if (!global->config.showIntro || !IsAllowedAt(baseId))
 			return;
 
-		for (const auto& line : global->config->introLines)
+		for (const auto& line : global->config.introLines)
 			PrintUserCmdText(client, line);
 	}
 
@@ -137,12 +137,9 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Ship Customization");
 	pi->shortName("ship_customization");
-	pi->mayUnload(true);
 	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->returnCode(&global->returnCode);
-	pi->versionMajor(PluginMajorVersion::VERSION_04);
-	pi->versionMinor(PluginMinorVersion::VERSION_00);
 	pi->emplaceHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 }

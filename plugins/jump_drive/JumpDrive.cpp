@@ -28,16 +28,16 @@ namespace Plugins::JumpDrive
 	//! Load settings from json file
 	void LoadSettings()
 	{
-		global->config = std::make_unique<Config>(Serializer::JsonToObject<Config>());
+		global->config = Serializer::JsonToObject<Config>();
 
 		global->blockedSystems.clear();
-		for (const auto& system : global->config->blockedSystems)
+		for (const auto& system : global->config.blockedSystems)
 			global->blockedSystems.push_back(CreateID(system.c_str()));
 	}
 
 	static const Drive* FindDrive(ClientId client)
 	{
-		const auto& drives = global->config->drives;
+		const auto& drives = global->config.drives;
 		const auto drive = std::ranges::find_if(drives, [client](const auto& item) { return Hk::Player::HasMounted(client, CreateID(item.first.c_str())); });
 		return drive == drives.end() ? nullptr : &drive->second;
 	}
@@ -78,7 +78,7 @@ namespace Plugins::JumpDrive
 
 		float health = 0;
 		float maximum = 0;
-		if (pub::SpaceObj::GetHealth(jump.ship, health, maximum) != 0 || health * 100 < maximum * global->config->minimumHull)
+		if (pub::SpaceObj::GetHealth(jump.ship, health, maximum) != 0 || health * 100 < maximum * global->config.minimumHull)
 			return L"Your ship is too damaged to jump.";
 		if (!jump.drive.fuel.empty() && Hk::Player::CountCargo(client, CreateID(jump.drive.fuel.c_str())) < jump.drive.fuelAmount)
 			return std::format(L"You need {} {} to jump.", jump.drive.fuelAmount, Hk::Message::GetItemName(CreateID(jump.drive.fuel.c_str())));
@@ -119,7 +119,7 @@ namespace Plugins::JumpDrive
 		PrintUserCmdText(client, std::format(L"Your jump drive needs {} seconds to charge. Type /jump to stop it.", jump.drive.chargeTime));
 		global->jumps[client] = std::move(jump);
 
-		if (const auto& message = global->config->chargingMessage; !message.empty())
+		if (const auto& message = global->config.chargingMessage; !message.empty())
 			PrintLocalUserCmdText(client, ReplaceStr(message, L"%player", Hk::Client::GetCharacterNameByID(client).value()), 15000);
 	}
 
@@ -248,7 +248,7 @@ namespace Plugins::JumpDrive
 	int GuidedHit(char*& inspect, [[maybe_unused]] char*& missile, DamageList*& damageList)
 	{
 		const auto cause = damageList->get_cause();
-		if (!global->config->disruptorsStopCharging || (cause != DamageCause::CruiseDisrupter && cause != DamageCause::UnkDisrupter))
+		if (!global->config.disruptorsStopCharging || (cause != DamageCause::CruiseDisrupter && cause != DamageCause::UnkDisrupter))
 			return 0;
 
 		// The game has the client ID of the ship here. It is 0 for NPCs.
@@ -297,13 +297,10 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Jump Drive");
 	pi->shortName("jump_drive");
-	pi->mayUnload(true);
 	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->timers(&timers);
 	pi->returnCode(&global->returnCode);
-	pi->versionMajor(PluginMajorVersion::VERSION_04);
-	pi->versionMinor(PluginMinorVersion::VERSION_00);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
 	pi->emplaceHook(HookedCall::IEngine__GuidedHit, &GuidedHit);

@@ -61,7 +61,7 @@ namespace Plugins::ConnectionMonitor
 	 */
 	void TimerCheckKick()
 	{
-		if (CoreGlobals::c()->serverLoadInMs > global->config->minimumServerLoad)
+		if (CoreGlobals::c()->serverLoadInMs > global->config.minimumServerLoad)
 		{
 			// for all players
 			struct PlayerData* playerData = nullptr;
@@ -71,7 +71,7 @@ namespace Plugins::ConnectionMonitor
 				if (client < 1 || client > MaxClientId)
 					continue;
 
-				const auto& config = *global->config;
+				const auto& config = global->config;
 				auto& con = global->connections[client];
 				KickIfAbove(client, config.maximumLoss, con.averageLoss, con.lossList, "High loss");
 				KickIfAbove(client, config.maximumPing, con.averagePing, con.pingList, "High ping");
@@ -114,7 +114,7 @@ namespace Plugins::ConnectionMonitor
 
 			///////////////////////////////////////////////////////////////
 			// update ping data
-			if (con.pingList.size() >= global->config->pingTime)
+			if (con.pingList.size() >= global->config.pingTime)
 			{
 				// calculate average ping and ping fluctuation
 				unsigned int lastPing = 0;
@@ -135,7 +135,7 @@ namespace Plugins::ConnectionMonitor
 			}
 
 			// remove old pingdata
-			while (con.pingList.size() >= global->config->pingTime)
+			while (con.pingList.size() >= global->config.pingTime)
 				con.pingList.pop_back();
 
 			con.pingList.push_front(connectionInfo->dwRoundTripLatencyMS);
@@ -168,7 +168,7 @@ namespace Plugins::ConnectionMonitor
 
 			///////////////////////////////////////////////////////////////
 			// update loss data
-			if (con.lossList.size() >= (global->config->lossTime / LossInterval))
+			if (con.lossList.size() >= (global->config.lossTime / LossInterval))
 			{
 				// calculate average loss
 				con.averageLoss = 0;
@@ -179,7 +179,7 @@ namespace Plugins::ConnectionMonitor
 			}
 
 			// remove old lossdata
-			while (con.lossList.size() >= (global->config->lossTime / LossInterval))
+			while (con.lossList.size() >= (global->config.lossTime / LossInterval))
 				con.lossList.pop_back();
 
 			// sum of Drops = Drops guaranteed + drops non-guaranteed
@@ -226,7 +226,7 @@ namespace Plugins::ConnectionMonitor
 
 		auto& con = global->connections[client];
 
-		if (global->config->lagUpdates && con.lastObjUpdate && (Hk::Client::GetEngineState(client) != ES_TRADELANE) && (ui.cState != 7))
+		if (global->config.lagUpdates && con.lastObjUpdate && (Hk::Client::GetEngineState(client) != ES_TRADELANE) && (ui.cState != 7))
 		{
 			const auto timeDiff = static_cast<uint>(timeNow - con.lastObjUpdate);
 			const auto timestampDiff = static_cast<uint>(timestamp - con.lastObjTimestamp);
@@ -240,17 +240,17 @@ namespace Plugins::ConnectionMonitor
 			else
 				perc = 0;
 
-			if (con.objUpdateIntervalsList.size() >= global->config->lagUpdates)
+			if (con.objUpdateIntervalsList.size() >= global->config.lagUpdates)
 			{
 				uint lags = 0;
 				for (const auto& iv : con.objUpdateIntervalsList)
 				{
-					if (iv > global->config->lagThreshold)
+					if (iv > global->config.lagThreshold)
 						lags++;
 				}
 
-				con.lags = (lags * 100) / global->config->lagUpdates;
-				while (con.objUpdateIntervalsList.size() >= global->config->lagUpdates)
+				con.lags = (lags * 100) / global->config.lagUpdates;
+				while (con.objUpdateIntervalsList.size() >= global->config.lagUpdates)
 					con.objUpdateIntervalsList.pop_front();
 			}
 
@@ -284,55 +284,55 @@ namespace Plugins::ConnectionMonitor
 		const auto& con = global->connections[clientTarget];
 
 		response += L": ";
-		if (con.pingList.size() < global->config->pingTime)
+		if (con.pingList.size() < global->config.pingTime)
 			response += L"n/a Fluct: n/a ";
 		else
 		{
 			response += std::to_wstring(con.averagePing);
 			response += L"ms ";
-			if (global->config->maximumPing > 0)
+			if (global->config.maximumPing > 0)
 			{
 				response += L"(Max: ";
-				response += std::to_wstring(global->config->maximumPing);
+				response += std::to_wstring(global->config.maximumPing);
 				response += L"ms) ";
 			}
 			response += L"Fluct: ";
 			response += std::to_wstring(con.pingFluctuation);
 			response += L"ms ";
-			if (global->config->maximumFluctuation > 0)
+			if (global->config.maximumFluctuation > 0)
 			{
 				response += L"(Max: ";
-				response += std::to_wstring(global->config->maximumFluctuation);
+				response += std::to_wstring(global->config.maximumFluctuation);
 				response += L"ms) ";
 			}
 		}
 
 		response += L"Loss: ";
-		if (con.lossList.size() < (global->config->lossTime / LossInterval))
+		if (con.lossList.size() < (global->config.lossTime / LossInterval))
 			response += L"n/a ";
 		else
 		{
 			response += std::to_wstring(con.averageLoss);
 			response += L"% ";
-			if (global->config->maximumLoss > 0)
+			if (global->config.maximumLoss > 0)
 			{
 				response += L"(Max: ";
-				response += std::to_wstring(global->config->maximumLoss);
+				response += std::to_wstring(global->config.maximumLoss);
 				response += L"%) ";
 			}
 		}
 
 		response += L"Lag: ";
-		if (con.objUpdateIntervalsList.size() < global->config->lagUpdates)
+		if (con.objUpdateIntervalsList.size() < global->config.lagUpdates)
 			response += L"n/a";
 		else
 		{
 			response += std::to_wstring(con.lags);
 			response += L"% ";
-			if (global->config->maximumLag > 0)
+			if (global->config.maximumLag > 0)
 			{
 				response += L"(Max: ";
-				response += std::to_wstring(global->config->maximumLag);
+				response += std::to_wstring(global->config.maximumLag);
 				response += L"%)";
 			}
 		}
@@ -448,8 +448,7 @@ namespace Plugins::ConnectionMonitor
 
 	void LoadSettings()
 	{
-		auto config = Serializer::JsonToObject<Config>();
-		global->config = std::make_unique<Config>(config);
+		global->config = Serializer::JsonToObject<Config>();
 
 		// check for logged in players and reset their connection data
 		struct PlayerData* playerData = nullptr;
@@ -477,14 +476,11 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name(ConnectionMonitorCommunicator::pluginName);
 	pi->shortName("connection_monitor");
-	pi->mayUnload(true);
 	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->adminCommands(&adminCommands);
 	pi->timers(&timers);
-	pi->returnCode(&global->returncode);
-	pi->versionMajor(PluginMajorVersion::VERSION_04);
-	pi->versionMinor(PluginMinorVersion::VERSION_00);
+	pi->returnCode(&global->returnCode);
 	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 	pi->emplaceHook(HookedCall::FLHook__TimerCheckKick, &TimerCheckKick);

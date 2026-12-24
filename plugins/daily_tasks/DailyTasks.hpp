@@ -53,7 +53,7 @@ namespace Plugins::DailyTasks
 
 	struct Global
 	{
-		std::unique_ptr<Config> config = nullptr;
+		Config config;
 		ReturnCode returnCode = ReturnCode::Default;
 		std::map<uint, Range> itemRewards;
 		std::map<uint, Range> goodsToBuy;

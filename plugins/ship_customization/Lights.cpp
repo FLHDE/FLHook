@@ -58,13 +58,13 @@ namespace Plugins::ShipCustomization
 		for (const auto& light : lights)
 		{
 			const auto index = std::ranges::find(global->lights, light.iArchId) - global->lights.begin();
-			PrintUserCmdText(client, std::format(L"{} = {}", lightPoint++, GetDisplayName(global->config->lights.options[index])));
+			PrintUserCmdText(client, std::format(L"{} = {}", lightPoint++, GetDisplayName(global->config.lights.options[index])));
 		}
 	}
 
 	void UserCmdListLights(ClientId client, std::optional<uint> page)
 	{
-		const auto& [options, cost, perPage] = global->config->lights;
+		const auto& [options, cost, perPage] = global->config.lights;
 		if (options.empty())
 		{
 			PrintUserCmdText(client, L"There are no lights that you could choose.");
@@ -134,7 +134,7 @@ namespace Plugins::ShipCustomization
 				items.push_back(lights[i].get_id());
 		}
 
-		if (ReplaceItems(client, items, lightId, global->config->lights.cost))
+		if (ReplaceItems(client, items, lightId, global->config.lights.cost))
 			PrintUserCmdText(client, L"The lights are changed. Log out for this to take effect.");
 	}
 } // namespace Plugins::ShipCustomization

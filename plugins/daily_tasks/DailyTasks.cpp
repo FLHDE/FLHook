@@ -27,8 +27,7 @@ namespace Plugins::DailyTasks
 	void LoadSettings()
 	{
 		// Load JSON config
-		auto config = Serializer::JsonToObject<Config>();
-		global->config = std::make_unique<Config>(std::move(config));
+		global->config = Serializer::JsonToObject<Config>();
 
 		// Convert the config inputs into something we can work with.
 		const auto toIds = [](const std::map<std::string, Range>& amounts, auto toId) {
@@ -37,7 +36,7 @@ namespace Plugins::DailyTasks
 				ids[toId(nickname.c_str())] = amount;
 			return ids;
 		};
-		const auto& settings = *global->config;
+		const auto& settings = global->config;
 		global->itemRewards = toIds(settings.itemRewards, CreateID);
 		global->goodsToBuy = toIds(settings.goodsToBuy, CreateID);
 		global->goodsToSell = toIds(settings.goodsToSell, CreateID);
@@ -103,7 +102,7 @@ namespace Plugins::DailyTasks
 	//! How long players have to complete their tasks, in seconds
 	uint GetDuration()
 	{
-		return global->config->hoursToComplete * 3600;
+		return global->config.hoursToComplete * 3600;
 	}
 
 	static void PrintTasks(ClientId client)
@@ -134,7 +133,7 @@ namespace Plugins::DailyTasks
 	 */
 	void DisplayTasksOnLaunch([[maybe_unused]] const std::string_view& charFilename, ClientId& client)
 	{
-		if (global->config->showOnLogin)
+		if (global->config.showOnLogin)
 		{
 			PrintTasks(client);
 			PrintUserCmdText(client, L"To view this list again, type /tasks.");
@@ -146,7 +145,7 @@ namespace Plugins::DailyTasks
 	 */
 	void OnTimer()
 	{
-		const uint day = (Hk::Time::GetUnixSeconds() - global->config->resetHour * 3600) / (24 * 3600);
+		const uint day = (Hk::Time::GetUnixSeconds() - global->config.resetHour * 3600) / (24 * 3600);
 		if (day != global->day)
 		{
 			global->day = day;
@@ -181,7 +180,7 @@ namespace Plugins::DailyTasks
 
 		if (!global->tasksReset.insert(account).second)
 		{
-			PrintUserCmdText(client, std::format(L"You have already got other tasks today. You can do this again after {}:00 UTC.", global->config->resetHour));
+			PrintUserCmdText(client, std::format(L"You have already got other tasks today. You can do this again after {}:00 UTC.", global->config.resetHour));
 			return;
 		}
 
@@ -229,13 +228,10 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Daily Tasks");
 	pi->shortName("daily_tasks");
-	pi->mayUnload(true);
 	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->timers(&timers);
 	pi->returnCode(&global->returnCode);
-	pi->versionMajor(PluginMajorVersion::VERSION_04);
-	pi->versionMinor(PluginMinorVersion::VERSION_00);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 	pi->emplaceHook(HookedCall::IServerImpl__Startup, &GetGoodBaseValues, HookStep::After);
 	pi->emplaceHook(HookedCall::IServerImpl__Login, &OnLogin, HookStep::After);

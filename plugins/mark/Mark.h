@@ -18,7 +18,7 @@ namespace Plugins::Mark
 	//! Global data for this plugin
 	struct Global final
 	{
-		ReturnCode returncode = ReturnCode::Default;
+		ReturnCode returnCode = ReturnCode::Default;
 
 		std::array<Marks, MaxClientId + 1> marks;
 	};

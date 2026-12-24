@@ -21,8 +21,8 @@ struct Login
 
 struct Global final
 {
-	ReturnCode returncode = ReturnCode::Default;
-	std::unique_ptr<Config> config = nullptr;
+	ReturnCode returnCode = ReturnCode::Default;
+	Config config;
 
 	std::map<uint, bool> IPChecked;
 };

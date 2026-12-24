@@ -69,7 +69,7 @@ namespace Plugins::SolarControl
 		std::map<uint, pub::SpaceObj::SolarInfo> spawnedSolars;
 		bool firstRun = true;
 		ReturnCode returnCode = ReturnCode::Default;
-		std::unique_ptr<Config> config = nullptr;
+		Config config;
 		std::map<uint, uint> baseRedirects;
 		SolarCommunicator* communicator = nullptr;
 		std::map<uint, uint> pendingRedirects;
