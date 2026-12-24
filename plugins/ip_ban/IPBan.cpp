@@ -178,11 +178,8 @@ namespace Plugins::IPBan
 	void AdminCmd_AuthenticateChar(CCmds* cmds, const CharacterName& characterName)
 	{
 		const auto acc = Hk::Client::GetAccountByCharName(characterName);
-		if (acc.has_error())
-		{
-			cmds->PrintError(acc.error());
+		if (cmds->HasFailed(acc))
 			return;
-		}
 
 		const auto directory = Hk::Client::GetAccountDirName(acc.value());
 		if (auto& accounts = global->config->allowedAccounts; std::ranges::find(accounts, directory) == accounts.end())

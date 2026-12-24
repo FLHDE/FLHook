@@ -95,4 +95,14 @@ namespace Plugins::MiningControl
 		std::map<uint, ZoneBonus> zones;
 		std::unique_ptr<Config> config = nullptr;
 	};
+	extern const std::unique_ptr<Global> global;
+
+	// Bonuses.cpp
+	void ShowArchetypeWarnings(bool show);
+	bool ReadPlayerBonus(PlayerBonus& bonus);
+	bool ReadZoneBonus(ZoneBonus& bonus);
+
+	// Mining.cpp
+	void SPMunitionCollision(struct SSPMunitionCollisionInfo const& ci, ClientId& client);
+	void MineAsteroid(SystemId& clientSystemId, const class Vector& vPos, const uint& crateId, const uint& lootId, const uint& count, ClientId& client);
 } // namespace Plugins::MiningControl

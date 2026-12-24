@@ -417,10 +417,7 @@ namespace Plugins::ConnectionMonitor
 		const auto account = Hk::Client::GetAccountByCharName(player);
 		if (account.has_error() || reason)
 		{
-			if (const auto kicked = Hk::Player::KickReason(player, reason.value_or(Text {})); kicked.has_error())
-				admin->PrintError(kicked.error());
-			else
-				admin->Ok();
+			admin->Answer(Hk::Player::KickReason(player, reason.value_or(Text {})));
 			return;
 		}
 

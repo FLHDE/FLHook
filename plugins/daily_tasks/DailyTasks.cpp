@@ -1,4 +1,4 @@
-﻿/**
+/**
  * @date 2024
  * @author IrateRedKite
  * @defgroup DailyTasks Daily Tasks
@@ -22,7 +22,7 @@
 
 namespace Plugins::DailyTasks
 {
-	const auto global = std::make_unique<Global>();
+	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
 	void LoadSettings()
 	{
@@ -69,359 +69,63 @@ namespace Plugins::DailyTasks
 		    std::format("{} possible random daily tasks have been loaded into the pool.", static_cast<int>(global->taskTypePool.size())));
 	}
 
-	/** @ingroup DailyTasks
-	 * @brief Fetches the value of goods defined in itemRewards for later use.
-	 */
-	void GetGoodBaseValues()
+	static std::string GetTaskFile(const CAccount* account)
 	{
-		for (auto& good : *GoodList_get()->get_list())
-		{
-			if ((good->iType == 0 || good->iType == 1) && good->fPrice != 0 && global->itemRewards.contains(good->iArchId))
-			{
-				global->goodList.insert({good->iArchId, good->fPrice});
-				auto ids = good->iIdSName;
-
-				auto var = Hk::Message::GetWStringFromIdS(ids);
-				AddLog(LogType::Normal, LogLevel::Debug, std::format("Load prices in for {}", wstos(var)));
-			}
-		}
-		AddLog(LogType::Normal, LogLevel::Debug, std::format("Loaded {} goods into the reward pool", global->goodList.size()));
-	}
-
-	// Function: Picks a random key from a map
-	uint RandomIdKey(const std::map<uint, Range>& map)
-	{
-		return std::next(map.begin(), Hk::Math::RandomInt(0, map.size() - 1))->first;
+		return Hk::Client::GetAccountFolder(account) + "daily_tasks.json";
 	}
 
 	/** @ingroup DailyTasks
-	 * @brief Saves the task status of an account to the appropriate tasks.json file.
+	 * @brief Returns the tasks of an account. The first time, they are read from its file.
 	 */
-
-	void SaveTaskStatusToJson(CAccount* account)
+	std::vector<Task>& GetTasks(CAccount* account)
 	{
-		auto& taskList = global->accountTasks.at(account);
-		auto taskJsonPath = Hk::Client::GetAccountDirName(account);
-
-		char dataPath[MAX_PATH];
-		GetUserDataPath(dataPath);
-		Serializer::SaveToJson(taskList, std::format("{}\\Accts\\MultiPlayer\\{}\\daily_tasks.json", dataPath, wstos(taskJsonPath)));
-		AddLog(LogType::Normal,
-		    LogLevel::Debug,
-		    std::format("Saving a task status update to {}\\Accts\\MultiPlayer\\{}\\daily_tasks.json", dataPath, wstos(taskJsonPath)));
+		const auto [entry, isNew] = global->accountTasks.try_emplace(account);
+		if (isNew)
+			entry->second = Serializer::JsonToObject<Tasks>(GetTaskFile(account), true);
+		return entry->second.tasks;
 	}
 
-	/** @ingroup DailyTasks
-	 * @brief Writes the status of an account to the appropriate tasks.json file.
-	 */
-
-	void LoadTaskStatusFromJson(CAccount* account)
+	void SaveTasks(CAccount* account)
 	{
-		auto taskJsonPath = Hk::Client::GetAccountDirName(account);
-		char dataPath[MAX_PATH];
-		GetUserDataPath(dataPath);
-		auto taskList = Serializer::JsonToObject<Tasks>(std::format("{}\\Accts\\MultiPlayer\\{}\\daily_tasks.json", dataPath, wstos(taskJsonPath)), true);
-		global->accountTasks[account] = taskList;
-	}
-
-	/** @ingroup DailyTasks
-	 * @brief Generates random rewards for users who complete daily tasks, based on parameters set in daily_tasks.json.
-	 */
-
-	void GenerateReward(ClientId client, float holdSize)
-	{
-		auto creditReward = global->config->creditsReward.GetRandom();
-		if (global->itemRewards.empty())
-		{
-			Hk::Player::AddCash(client, creditReward);
-			PrintUserCmdText(client, std::format(L"Task completed! You have been awarded {} credits.", creditReward));
-			return;
-		}
-
-		auto itemReward = RandomIdKey(global->itemRewards);
-		auto itemQuantity = global->itemRewards[itemReward].GetRandom();
-		int surplusCreditReward = 0;
-
-		if (itemQuantity > static_cast<int>(holdSize))
-		{
-			surplusCreditReward = ((static_cast<int>(holdSize) - itemQuantity) * -1) * static_cast<int>(global->goodList[itemReward]);
-			itemQuantity = static_cast<int>(holdSize);
-		}
-
-		Hk::Player::AddCash(client, creditReward + surplusCreditReward);
-		if (itemQuantity)
-		{
-			Hk::Player::AddCargo(client, itemReward, itemQuantity, false);
-			if (const auto& equip = Players[client].equipDescList.equip; &equip != &Players[client].lShadowEquipDescList.equip)
-			{
-				Players[client].lShadowEquipDescList.equip = equip;
-			}
-		}
-		PrintUserCmdText(client,
-		    std::format(L"Task completed! You have been awarded {} credits and {} units of {}.",
-		        creditReward + surplusCreditReward,
-		        itemQuantity,
-		        Hk::Message::GetWStringFromIdS(Archetype::GetEquipment(itemReward)->iIdsName)));
-	}
-
-	static float GetRemainingHoldSize(ClientId client)
-	{
-		float remainingHoldSize = 0;
-		pub::Player::GetRemainingHoldSize(client, remainingHoldSize);
-		return remainingHoldSize;
-	}
-
-	static void CompleteTask(ClientId client, Task& task, float remainingHoldSize)
-	{
-		task.isCompleted = true;
-		SaveTaskStatusToJson(Hk::Client::GetAccountByClientID(client));
-		PrintUserCmdText(client, std::format(L"You have completed {}", stows(task.taskDescription)));
-		Hk::Client::PlaySoundEffect(client, CreateID("ui_gain_level"));
-		GenerateReward(client, remainingHoldSize);
-	}
-
-	/// The faction is 0 if a player was killed.
-	static void CountKill(ClientId killer, TaskType taskType, uint npcFaction)
-	{
-		for (auto& task : global->accountTasks[Hk::Client::GetAccountByClientID(killer)].tasks)
-		{
-			if (task.isCompleted || task.taskType != taskType || task.npcFactionTarget != npcFaction)
-				continue;
-
-			task.quantityCompleted++;
-			if (task.quantityCompleted >= task.quantity)
-				CompleteTask(killer, task, GetRemainingHoldSize(killer));
-		}
-	}
-
-	/** @ingroup DailyTasks
-	 * @brief Hook on ShipDestroyed to see if a task needs to be updated.
-	 */
-	void ShipDestroyed(DamageList** damage, const DWORD** ecx, const uint& kill)
-	{
-		if (kill != 1)
-			return;
-
-		const CShip* ship = Hk::Player::CShipFromShipDestroyed(ecx);
-		const ClientId victim = ship->GetOwnerPlayer();
-
-		// The last damage is only known for players
-		const DamageList* dmg = *damage;
-		const bool useLastDamage = victim && dmg->get_cause() == DamageCause::Unknown;
-		const ShipId killerShip = useLastDamage ? ClientInfo[victim].dmgLast.get_inflictor_id() : dmg->get_inflictor_id();
-
-		// Ships are also destroyed by NPCs, by the sun or by their own mines
-		const ClientId killer = killerShip ? Hk::Client::GetClientIdByShip(killerShip).value_or(0) : 0;
-		if (!killer || killer == victim)
-			return;
-
-		if (victim)
-		{
-			CountKill(killer, TaskType::KillPlayer, 0);
-			return;
-		}
-
-		int reputation = 0;
-		pub::SpaceObj::GetRep(ship->get_id(), reputation);
-		uint affiliation = 0;
-		pub::Reputation::GetAffiliation(reputation, affiliation);
-		CountKill(killer, TaskType::KillNpc, affiliation);
-	}
-
-	/** @ingroup DailyTasks
-	 * @brief Hook on GFGoodSell to see if a task needs to be updated.
-	 */
-	void ItemSold(const struct SGFGoodSellInfo& gsi, ClientId& client)
-	{
-		auto base = Hk::Player::GetCurrentBase(client);
-		auto account = Hk::Client::GetAccountByClientID(client);
-		const float remainingHoldSize = GetRemainingHoldSize(client);
-		for (auto& task : global->accountTasks[account].tasks)
-		{
-			if (task.isCompleted)
-			{
-				continue;
-			}
-
-			if (task.taskType == TaskType::SellItem && task.itemTarget == gsi.iArchId && task.baseTarget == base.value())
-			{
-				task.quantityCompleted += gsi.iCount;
-				if (task.quantityCompleted >= task.quantity)
-					CompleteTask(client, task, remainingHoldSize);
-			}
-			else if (task.taskType == TaskType::GetItem && task.itemTarget == gsi.iArchId)
-			{
-				task.quantityCompleted = std::clamp(task.quantityCompleted - gsi.iCount, 0, task.quantity);
-				SaveTaskStatusToJson(account);
-			}
-		}
-	}
-	/** @ingroup DailyTasks
-	 * @brief Hook on GFGoodBuy to see if a task needs to be updated.
-	 */
-	void ItemPurchased(SGFGoodBuyInfo const& gbi, ClientId& client)
-	{
-		auto base = Hk::Player::GetCurrentBase(client);
-		auto account = Hk::Client::GetAccountByClientID(client);
-		const float remainingHoldSize = GetRemainingHoldSize(client);
-		for (auto& task : global->accountTasks[account].tasks)
-		{
-			if (task.isCompleted)
-			{
-				continue;
-			}
-
-			if (task.taskType == TaskType::GetItem && task.itemTarget == gbi.iGoodId)
-			{
-				task.quantityCompleted += gbi.iCount;
-				if (task.quantityCompleted >= task.quantity)
-					CompleteTask(client, task, remainingHoldSize - static_cast<float>(gbi.iCount));
-			}
-			else if (task.taskType == TaskType::SellItem && task.baseTarget == base.value() && task.itemTarget == gbi.iGoodId)
-			{
-				task.quantityCompleted = std::clamp(task.quantityCompleted - gbi.iCount, 0, task.quantity);
-				SaveTaskStatusToJson(account);
-			}
-		}
-	}
-
-	void GenerateIndividualTask(CAccount* account, TaskType taskType)
-	{
-		using enum TaskType;
-		Task task;
-		task.isCompleted = false;
-		task.quantityCompleted = 0;
-		task.setTime = Hk::Time::GetUnixSeconds();
-
-		if (taskType == GetItem)
-		{
-			auto itemAcquisitionTarget = RandomIdKey(global->goodsToBuy);
-			auto itemArch = Archetype::GetEquipment(itemAcquisitionTarget);
-			if (!itemArch)
-			{
-				AddLog(LogType::Normal, LogLevel::Err, "Failed to generate a GetItem task. No valid item ArchID was found. The task was not created.");
-				return;
-			}
-			task.taskType = GetItem;
-			task.itemTarget = itemAcquisitionTarget;
-			task.quantity = global->goodsToBuy.at(itemAcquisitionTarget).GetRandom();
-			task.taskDescription = std::format("Buy {} units of {}.", task.quantity, wstos(Hk::Message::GetWStringFromIdS(itemArch->iIdsName)));
-			AddLog(LogType::Normal, LogLevel::Debug, std::format("Creating an 'Acquire Items' task to '{}'", task.taskDescription));
-		}
-		else if (taskType == KillNpc)
-		{
-			const auto& npcFactionTarget = RandomIdKey(global->npcsToKill);
-			auto npcQuantity = global->npcsToKill.at(npcFactionTarget).GetRandom();
-			uint npcFactionIds = 0;
-			pub::Reputation::GetGroupName(npcFactionTarget, npcFactionIds);
-
-			task.taskType = KillNpc;
-			task.taskDescription = std::format("Destroy {} ships belonging to {}", npcQuantity, wstos(Hk::Message::GetWStringFromIdS(npcFactionIds)));
-			task.npcFactionTarget = npcFactionTarget;
-			task.quantity = npcQuantity;
-			AddLog(LogType::Normal, LogLevel::Debug, std::format("Creating a 'Kill NPCs' task to '{}'", task.taskDescription));
-		}
-		else if (taskType == KillPlayer)
-		{
-			task.taskType = KillPlayer;
-			task.quantity = global->config->playersToKill.GetRandom();
-			task.taskDescription = std::format("Destroy {} player ships.", task.quantity);
-			AddLog(LogType::Normal, LogLevel::Debug, std::format("Creating a 'Kill Players' task to '{}'", task.taskDescription));
-		}
-		else if (taskType == SellItem)
-		{
-			const auto& tradeBaseTarget = global->basesToSellAt[Hk::Math::RandomInt(0, global->basesToSellAt.size() - 1)];
-			auto tradeItemTarget = RandomIdKey(global->goodsToSell);
-			auto baseArch = Universe::get_base(tradeBaseTarget);
-			auto itemArch = Archetype::GetEquipment(tradeItemTarget);
-
-			if (!baseArch || !itemArch)
-			{
-				AddLog(LogType::Normal,
-				    LogLevel::Err,
-				    "Failed to generate a SellItem task. No valid item ArchID or base BaseID was found. The task was not created.");
-				return;
-			}
-
-			task.taskType = SellItem;
-			task.baseTarget = tradeBaseTarget;
-			task.itemTarget = tradeItemTarget;
-			task.quantity = global->goodsToSell.at(tradeItemTarget).GetRandom();
-			task.taskDescription = std::format("Sell {} units of {} at {}.",
-			    task.quantity,
-			    wstos(Hk::Message::GetWStringFromIdS(itemArch->iIdsName)),
-			    wstos(Hk::Message::GetWStringFromIdS(baseArch->baseIdS)));
-			AddLog(LogType::Normal, LogLevel::Debug, std::format("Creating a 'Sell Cargo' task to '{}'", task.taskDescription));
-		}
-		if (!global->accountTasks.contains(account))
-		{
-			global->accountTasks[account] = {};
-		}
-		global->accountTasks[account].tasks.emplace_back(task);
-	}
-
-	/** @ingroup DailyTasks
-	 * @brief Generates a daily task for a player and writes it to their config.json
-	 */
-	void GenerateDailyTask(CAccount* account)
-	{
-		using enum TaskType;
-		// Choose and create a random task from the available pool.
-		const auto& randomTask = global->taskTypePool[Hk::Math::RandomInt(0, global->taskTypePool.size() - 1)];
-
-		if (randomTask == GetItem)
-		{
-			GenerateIndividualTask(account, GetItem);
-		}
-		if (randomTask == KillNpc)
-		{
-			GenerateIndividualTask(account, KillNpc);
-		}
-		if (randomTask == KillPlayer)
-		{
-			GenerateIndividualTask(account, KillPlayer);
-		}
-		if (randomTask == SellItem)
-		{
-			GenerateIndividualTask(account, SellItem);
-		}
+		Tasks tasks;
+		tasks.tasks = GetTasks(account);
+		Serializer::SaveToJson(tasks, GetTaskFile(account));
 	}
 
 	/** @ingroup DailyTasks
 	 * @brief Hook OnBaseEnter to save any task updates to the user's config.json file.
 	 */
-	void SaveTaskStatusOnBaseEnter([[maybe_unused]] BaseId& baseId, ClientId& client)
+	void BaseEnter([[maybe_unused]] BaseId& baseId, ClientId& client)
 	{
-		auto account = Hk::Client::GetAccountByClientID(client);
-		SaveTaskStatusToJson(account);
+		SaveTasks(Hk::Client::GetAccountByClientID(client));
 	}
 
 	//! How long players have to complete their tasks, in seconds
-	static uint GetDuration()
+	uint GetDuration()
 	{
 		return global->config->hoursToComplete * 3600;
 	}
 
-	void PrintTasks(ClientId& client)
+	static void PrintTasks(ClientId client)
 	{
-		auto account = Hk::Client::GetAccountByClientID(client);
 		PrintUserCmdText(client, L"Your daily tasks:");
-		for (auto& task : global->accountTasks[account].tasks)
+		for (const auto& task : GetTasks(Hk::Client::GetAccountByClientID(client)))
 		{
-			int taskExpiry = ((GetDuration() - (Hk::Time::GetUnixSeconds() - task.setTime)) / 60) / 60;
-			if (!task.isCompleted)
+			const auto description = stows(task.taskDescription);
+			if (task.isCompleted)
 			{
-				PrintUserCmdText(client,
-				    std::format(L"{} | Expires in {} hours | {}/{} remaining.",
-				        stows(task.taskDescription),
-				        taskExpiry,
-				        task.quantity - task.quantityCompleted,
-				        task.quantity));
+				PrintUserCmdText(client, description + L" | Completed");
+				continue;
 			}
-			else
-			{
-				PrintUserCmdText(client, stows(task.taskDescription + " | Completed"));
-			}
+
+			// The old tasks are only replaced once an hour
+			const uint age = std::min(Hk::Time::GetUnixSeconds() - task.setTime, GetDuration());
+			PrintUserCmdText(client,
+			    std::format(L"{} | Expires in {} hours | {}/{} remaining.",
+			        description,
+			        (GetDuration() - age) / 3600,
+			        task.quantity - task.quantityCompleted,
+			        task.quantity));
 		}
 	}
 
@@ -438,52 +142,22 @@ namespace Plugins::DailyTasks
 	}
 
 	/** @ingroup DailyTasks
-	 * @brief Iterates over online players and checks the time status of their tasks, clearing and resetting them if they are too old.
+	 * @brief Once an hour: lets players reset their tasks again if a new day has started, and replaces the tasks that are too old.
 	 */
-	void DailyTaskCheck()
+	void OnTimer()
 	{
-		auto onlinePlayers = Hk::Admin::GetPlayers();
-		auto currentTime = Hk::Time::GetUnixSeconds();
-		for (const auto& players : onlinePlayers)
+		const uint day = (Hk::Time::GetUnixSeconds() - global->config->resetHour * 3600) / (24 * 3600);
+		if (day != global->day)
 		{
-			auto account = Hk::Client::GetAccountByClientID(players.client);
-			auto accountId = account->wszAccId;
-			auto& tasks = global->accountTasks[account].tasks;
-
-			// All tasks of a player are created at the same time.
-			if (tasks.empty() || (currentTime - tasks.front().setTime) < GetDuration())
-			{
-				continue;
-			}
-
-			AddLog(LogType::Normal, LogLevel::Debug, std::format("Tasks for {} are out of date, refreshing and creating new tasks...", wstos(accountId)));
-			tasks.clear();
-			for (int iterator = 0; iterator < global->config->tasksPerDay; iterator++)
-			{
-				GenerateDailyTask(account);
-			}
-		}
-	}
-
-	/** @ingroup DailyTasks
-	 * @brief Keeps track of time and initiates cleanup once per day.
-	 */
-	void DailyTimerTick()
-	{
-		// Checks the current hour to see if global->dailyReset should be flipped back to false
-		if (std::chrono::duration_cast<std::chrono::hours>(std::chrono::system_clock::now().time_since_epoch()).count() % 24 == global->config->resetHour ||
-		    std::chrono::duration_cast<std::chrono::hours>(std::chrono::system_clock::now().time_since_epoch()).count() % 24 == global->config->resetHour + 1 &&
-		        !global->dailyReset)
-		{
-			global->dailyReset = true;
+			global->day = day;
 			global->tasksReset.clear();
 		}
-		else
-		{
-			global->dailyReset = false;
-		}
-		DailyTaskCheck();
+
+		for (const auto& player : Hk::Admin::GetPlayers())
+			RenewOldTasks(Hk::Client::GetAccountByClientID(player.client));
 	}
+
+	const std::vector<Timer> timers = {{OnTimer, 3600}};
 
 	/** @ingroup DailyTasks
 	 * @brief A user command to show the tasks a player currently has and their status.
@@ -498,75 +172,29 @@ namespace Plugins::DailyTasks
 	 */
 	void UserCmdResetDailyTasks(ClientId client)
 	{
-		auto account = Hk::Client::GetAccountByClientID(client);
-		auto accountId = account->wszAccId;
-
-		for (const auto& tasks : global->accountTasks[account].tasks)
+		auto* account = Hk::Client::GetAccountByClientID(client);
+		if (std::ranges::any_of(GetTasks(account), &Task::isCompleted))
 		{
-			if (tasks.isCompleted)
-			{
-				PrintUserCmdText(client,
-				    std::format(L"You have completed one or more of your daily tasks today, and cannot reset them until {}:00", global->config->resetHour));
-				return;
-			}
+			PrintUserCmdText(client, L"You have already completed one of your tasks, so you can't get other ones.");
+			return;
 		}
 
-		if (!global->tasksReset[account])
+		if (!global->tasksReset.insert(account).second)
 		{
-			AddLog(LogType::Normal, LogLevel::Debug, std::format("{} is resetting their daily tasks.", wstos(accountId)));
-
-			global->accountTasks[account].tasks.erase(global->accountTasks[account].tasks.begin(), global->accountTasks[account].tasks.end());
-			for (int iterator = 0; iterator < global->config->tasksPerDay; iterator++)
-			{
-				GenerateDailyTask(account);
-			}
-
-			global->tasksReset[account] = true;
-			SaveTaskStatusToJson(account);
-			PrintUserCmdText(client, L"Your daily tasks have been reset.");
+			PrintUserCmdText(client, std::format(L"You have already got other tasks today. You can do this again after {}:00 UTC.", global->config->resetHour));
+			return;
 		}
-		else
-		{
-			PrintUserCmdText(client, L"You've already reset your daily tasks for today.");
-		}
+
+		GiveNewTasks(account);
+		PrintTasks(client);
 	}
 
 	/** @ingroup DailyTasks
-	 * @brief Hook on Login to check a player's task status and assign new tasks if they don't have any or their previous ones had expired.
+	 * @brief Hook on Login to load a player's tasks, and to give them new ones if they don't have any or if the time for the old ones is over.
 	 */
 	void OnLogin([[maybe_unused]] struct SLoginInfo const& login, ClientId& client)
 	{
-		auto account = Hk::Client::GetAccountByClientID(client);
-		auto accountId = account->wszAccId;
-		LoadTaskStatusFromJson(account);
-		AddLog(LogType::Normal, LogLevel::Debug, std::format("Loading tasks for {} from stored json file...", wstos(accountId)));
-
-		if (global->accountTasks[account].tasks.empty())
-		{
-			AddLog(LogType::Normal, LogLevel::Debug, std::format("No tasks saved for {}, creating new tasks...", wstos(accountId)));
-			for (int iterator = 0; iterator < global->config->tasksPerDay; iterator++)
-			{
-				GenerateDailyTask(account);
-			}
-			SaveTaskStatusToJson(account);
-			return;
-		}
-		else
-		{
-			// If tasks are older than that, refresh them.
-			if ((Hk::Time::GetUnixSeconds() - global->accountTasks[account].tasks[0].setTime) > GetDuration())
-			{
-				AddLog(LogType::Normal, LogLevel::Debug, std::format("Tasks for {} are out of date, refreshing and creating new tasks...", wstos(accountId)));
-				global->accountTasks[account].tasks.erase(global->accountTasks[account].tasks.begin(), global->accountTasks[account].tasks.end());
-				for (int iterator = 0; iterator < global->config->tasksPerDay; iterator++)
-				{
-					GenerateDailyTask(account);
-				}
-			}
-
-			SaveTaskStatusToJson(account);
-			return;
-		}
+		RenewOldTasks(Hk::Client::GetAccountByClientID(client));
 	}
 
 	const std::vector commands = {
@@ -574,7 +202,6 @@ namespace Plugins::DailyTasks
 	    PlayerCommand(
 	        L"/tasks reset", L"", UserCmdResetDailyTasks, L"Gives you other tasks. This works once a day, and only if you have not completed one yet."),
 	};
-
 } // namespace Plugins::DailyTasks
 
 using namespace Plugins::DailyTasks;
@@ -597,7 +224,7 @@ REFL_AUTO(type(Task), field(taskType), field(quantity), field(itemTarget), field
     field(isCompleted), field(setTime), field(quantityCompleted));
 
 DefaultDllMainSettings(LoadSettings);
-const std::vector<Timer> timers = {{DailyTimerTick, 3600}};
+
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Daily Tasks");
@@ -615,6 +242,6 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->emplaceHook(HookedCall::IServerImpl__GFGoodBuy, &ItemPurchased, HookStep::After);
 	pi->emplaceHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
 	pi->emplaceHook(HookedCall::IServerImpl__GFGoodSell, &ItemSold, HookStep::After);
-	pi->emplaceHook(HookedCall::IServerImpl__BaseEnter, &SaveTaskStatusOnBaseEnter, HookStep::After);
+	pi->emplaceHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter, HookStep::After);
 	pi->emplaceHook(HookedCall::IServerImpl__CharacterSelect, &DisplayTasksOnLaunch);
 }

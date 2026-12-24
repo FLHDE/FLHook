@@ -25,9 +25,6 @@ namespace Plugins::Chat
 		//! Current chat time settings
 		bool showChatTime = false;
 
-		//! True if the login banner has been displayed.
-		bool greetingShown = true;
-
 		//! Swear word warn level
 		int swearWordWarnings = 0;
 	};
@@ -70,5 +67,26 @@ namespace Plugins::Chat
 		//! This parameter is sent when we send a chat time line so that we don't print a time chat line recursively.
 		bool sendingTime = false;
 	};
+	extern const std::unique_ptr<Global> global;
 
+	// SavedMessages.cpp
+	void LoadMsgs(ClientId client);
+	void UserCmd_SetMsg(ClientId client, std::optional<uint> slot, const std::optional<Text>& msg);
+	void UserCmd_SMsg(ClientId client, uint slot);
+	void UserCmd_LMsg(ClientId client, uint slot);
+	void UserCmd_Msg(ClientId client, uint slot);
+	void UserCmd_RMsg(ClientId client, uint slot);
+	void UserCmd_GMsg(ClientId client, uint slot);
+	void UserCmd_TMsg(ClientId client, uint slot);
+
+	// PrivateMessages.cpp
+	void ForgetPlayer(ClientId client);
+	void SetTarget(const ClientId& client, struct XSetTarget const& target);
+	void UserCmd_ReplyToLastPMSender(ClientId client, const std::optional<Text>& msg);
+	void UserCmd_SendToLastTarget(ClientId client, const Text& msg);
+	void UserCmd_PrivateMsg(ClientId client, const CharacterName& targetCharname, const Text& msg);
+	void UserCmd_FactionMsg(ClientId client, const std::wstring& charnamePrefix, const Text& msg);
+
+	// Swearing.cpp
+	bool CheckSwearing(ClientId client, const std::wstring& message);
 } // namespace Plugins::Chat

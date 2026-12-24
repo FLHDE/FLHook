@@ -1,7 +1,6 @@
 ﻿#pragma once
 
 #include <FLHook.hpp>
-#include <ranges>
 
 namespace Plugins::DailyTasks
 {
@@ -56,7 +55,6 @@ namespace Plugins::DailyTasks
 	{
 		std::unique_ptr<Config> config = nullptr;
 		ReturnCode returnCode = ReturnCode::Default;
-		std::map<uint, bool> playerTaskAllocationStatus;
 		std::map<uint, Range> itemRewards;
 		std::map<uint, Range> goodsToBuy;
 		std::map<uint, Range> goodsToSell;
@@ -64,8 +62,28 @@ namespace Plugins::DailyTasks
 		std::map<uint, Range> npcsToKill;
 		std::vector<TaskType> taskTypePool;
 		std::map<CAccount*, Tasks> accountTasks;
-		std::map<CAccount*, bool> tasksReset;
-		bool dailyReset = false;
+		//! The accounts that have already used /tasks reset today
+		std::set<CAccount*> tasksReset;
+		uint day = 0;
 		std::map<uint, float> goodList;
 	};
+	extern const std::unique_ptr<Global> global;
+
+	// DailyTasks.cpp
+	std::vector<Task>& GetTasks(CAccount* account);
+	void SaveTasks(CAccount* account);
+	//! How long players have to complete their tasks, in seconds
+	uint GetDuration();
+
+	// NewTasks.cpp
+	//! Picks a random key from a map
+	uint RandomIdKey(const std::map<uint, Range>& map);
+	void GiveNewTasks(CAccount* account);
+	void RenewOldTasks(CAccount* account);
+
+	// Progress.cpp
+	void GetGoodBaseValues();
+	void ShipDestroyed(DamageList** damage, const DWORD** ecx, const uint& kill);
+	void ItemSold(const struct SGFGoodSellInfo& gsi, ClientId& client);
+	void ItemPurchased(SGFGoodBuyInfo const& gbi, ClientId& client);
 } // namespace Plugins::DailyTasks

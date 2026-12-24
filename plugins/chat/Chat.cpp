@@ -40,21 +40,6 @@ namespace Plugins::Chat
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
 	/** @ingroup Chat
-	 * @brief Load the msgs for specified client Id into memory.
-	 */
-	static void LoadMsgs(ClientId client)
-	{
-		// Load from disk the messages.
-		for (int msgSlot = 0; msgSlot < NumberOfSlots; msgSlot++)
-		{
-			global->info[client].slots[msgSlot] = Hk::Ini::GetCharacterIniString(client, L"msg." + std::to_wstring(msgSlot));
-		}
-
-		// Chat time settings.
-		global->info[client].showChatTime = Hk::Ini::GetCharacterIniBool(client, L"msg.chat_time");
-	}
-
-	/** @ingroup Chat
 	 * @brief Show the greeting banner to the specified player.
 	 */
 	static void ShowGreetingBanner(int client)
@@ -72,78 +57,23 @@ namespace Plugins::Chat
 		ShowGreetingBanner(client);
 	}
 
-	static void SendToAll(const MessageLine& line)
-	{
-		PlayerData* playerData = nullptr;
-		while ((playerData = Players.traverse_active(playerData)))
-			line.Send(playerData->iOnlineId);
-	}
-
-	/** @ingroup Chat
-	 * @brief Replace #t and #c tags with current target name and current ship location. Return false if tags cannot be replaced.
-	 */
-	static bool ReplaceMessageTags(ClientId client, const ClientInfo& clientData, std::wstring& msg)
-	{
-		if (msg.find(L"#t") != -1)
-		{
-			if (clientData.targetClientId == UINT_MAX)
-			{
-				PrintUserCmdText(client, L"You have not targeted a player.");
-				return false;
-			}
-
-			const auto targetName = Hk::Client::GetCharacterNameByID(clientData.targetClientId);
-			msg = ReplaceStr(msg, L"#t", targetName.value());
-		}
-
-		if (msg.find(L"#c") != -1)
-		{
-			const auto location = Hk::Solar::GetLocation(client, IdType::Client);
-			const auto system = Hk::Player::GetSystem(client);
-			if (location.has_error() || system.has_error())
-			{
-				PrintUserCmdText(client, L"You have to be in space.");
-				return false;
-			}
-
-			msg = ReplaceStr(msg, L"#c", Hk::Math::VectorToSectorCoord(system.value(), location.value().first));
-		}
-
-		return true;
-	}
-
-	/** @ingroup Chat
-	 * @brief Returns the saved message in this slot. If there is none, tells the player why and returns an empty string.
-	 */
-	std::wstring GetPresetMessage(ClientId client, uint slot)
-	{
-		if (slot >= NumberOfSlots)
-		{
-			PrintUserCmdText(client, L"The number has to be from 0 to 9.");
-			return L"";
-		}
-
-		const auto iter = global->info.find(client);
-		if (iter == global->info.end() || iter->second.slots[slot].empty())
-		{
-			PrintUserCmdText(client, std::format(L"You have no message {0}. Type /setmsg {0} followed by the message to save one.", slot));
-			return L"";
-		}
-
-		// Replace the tag #t with name of the targeted player.
-		std::wstring msg = iter->second.slots[slot];
-		if (!ReplaceMessageTags(client, iter->second, msg))
-			return L"";
-
-		return msg;
-	}
-
-	/** @ingroup Chat
-	 * @brief Clean up when a client disconnects
-	 */
 	void ClearClientInfo(ClientId& client)
 	{
+		ForgetPlayer(client);
 		global->info.erase(client);
+	}
+
+	void DisConnect(ClientId& client, const enum EFLConnection)
+	{
+		ClearClientInfo(client);
+	}
+
+	/** @ingroup Chat
+	 * @brief The player goes to the list of characters, and is somebody else after that.
+	 */
+	void CharacterInfoReq(ClientId& client, const bool&)
+	{
+		ForgetPlayer(client);
 	}
 
 	/** @ingroup Chat
@@ -157,6 +87,13 @@ namespace Plugins::Chat
 
 		auto config = Serializer::JsonToObject<Config>();
 		global->config = std::make_unique<Config>(config);
+	}
+
+	static void SendToAll(const MessageLine& line)
+	{
+		PlayerData* playerData = nullptr;
+		while ((playerData = Players.traverse_active(playerData)))
+			line.Send(playerData->iOnlineId);
 	}
 
 	/** @ingroup Chat
@@ -181,58 +118,6 @@ namespace Plugins::Chat
 	const std::vector<Timer> timers = {{OneSecondTimer, 1}};
 
 	/** @ingroup Chat
-	 * @brief On client disconnect remove any references to this client.
-	 */
-	void DisConnect(ClientId& client, const enum EFLConnection)
-	{
-		auto iter = global->info.begin();
-		while (iter != global->info.end())
-		{
-			if (iter->second.lastPmClientId == client)
-				iter->second.lastPmClientId = UINT_MAX;
-			if (iter->second.targetClientId == client)
-				iter->second.targetClientId = UINT_MAX;
-			++iter;
-		}
-		global->info.erase(client);
-	}
-
-	/** @ingroup Chat
-	 * @brief On client F1 or entry to char select menu.
-	 */
-	void CharacterInfoReq(unsigned int client, bool)
-	{
-		auto iter = global->info.begin();
-		while (iter != global->info.end())
-		{
-			if (iter->second.lastPmClientId == client)
-				iter->second.lastPmClientId = UINT_MAX;
-			if (iter->second.targetClientId == client)
-				iter->second.targetClientId = UINT_MAX;
-			++iter;
-		}
-	}
-
-	/** @ingroup Chat
-	 * @brief When a char selects a target and the target is a player ship then record the target's client.
-	 */
-	void SetTarget(const ClientId& uClientId, struct XSetTarget const& p2)
-	{
-		// The iSpaceId *appears* to represent a player ship Id when it is
-		// targeted but this might not be the case. Also note that
-		// GetClientIdByShip returns 0 on failure not -1.
-		const auto targetClientId = Hk::Client::GetClientIdByShip(p2.iSpaceId);
-		if (targetClientId.has_value())
-		{
-			const auto iter = global->info.find(uClientId);
-			if (iter != global->info.end())
-			{
-				iter->second.targetClientId = targetClientId.value();
-			}
-		}
-	}
-
-	/** @ingroup Chat
 	 * @brief Hook on SubmitChat. Suppresses swearing. Records the last user to PM.
 	 */
 	bool SubmitChat(const ClientId& client, const unsigned long& msgSize, const void** rdlReader, const uint& cIdTo, const int)
@@ -241,58 +126,42 @@ namespace Plugins::Chat
 		if (cIdTo == 0x10004)
 			return false;
 
-		const std::wstring chatMsg = ToLower(Hk::Message::ReadChatText(*rdlReader, msgSize));
+		const std::wstring message = ToLower(Hk::Message::ReadChatText(*rdlReader, msgSize));
+		const bool isGroup = cIdTo == 0x10003 || message.starts_with(L"/g ") || message.starts_with(L"/group ");
+		if (!isGroup && CheckSwearing(client, message))
+			return true;
 
-		if (const bool isGroup = (cIdTo == 0x10003 || !chatMsg.find(L"/g ") || !chatMsg.find(L"/group ")); !isGroup)
-		{
-			// If a restricted word appears in the message take appropriate action.
-			for (const auto& word : global->config->swearing.words)
-			{
-				if (!word.empty() && chatMsg.find(ToLower(word)) != std::wstring::npos)
-				{
-					PrintUserCmdText(client, L"This is an automated message.");
-					PrintUserCmdText(client, L"Please do not swear or you may be sanctioned.");
-
-					global->info[client].swearWordWarnings++;
-					if (global->info[client].swearWordWarnings > 2)
-					{
-						const std::wstring charname = ToWChar(Players.GetActiveCharacterName(client));
-						AddLog(LogType::Kick,
-						    LogLevel::Info,
-						    wstos(std::format(L"Swearing tempban on {} ({}) reason='{}'",
-						        charname,
-						        Hk::Client::GetAccountID(Hk::Client::GetAccountByCharName(charname).value()).value(),
-						        chatMsg)));
-
-						TempBanManager::i()->AddTempBan(client,
-						    global->config->swearing.banDuration,
-						    std::format(L"Swearing tempban for {} minutes.", global->config->swearing.banDuration));
-
-						if (global->config->swearing.messageRange > 0.0f)
-						{
-							std::wstring msg = global->config->swearing.message;
-							msg = ReplaceStr(msg, L"%time", GetTimeString(FLHookConfig::i()->general.localTime));
-							msg = ReplaceStr(msg, L"%player", charname);
-							PrintLocalUserCmdText(client, msg, global->config->swearing.messageRange);
-						}
-					}
-					return true;
-				}
-			}
-		}
-
-		/// When a private chat message is sent from one client to another record
-		/// who sent the message so that the receiver can reply using the /r command
-		/// */
+		// Remember who sent a private message, so that the receiver can reply with /r
 		if (client < 0x10000 && cIdTo > 0 && cIdTo < 0x10000)
 		{
-			const auto iter = global->info.find(cIdTo);
-			if (iter != global->info.end())
-			{
-				iter->second.lastPmClientId = client;
-			}
+			if (const auto receiver = global->info.find(cIdTo); receiver != global->info.end())
+				receiver->second.lastPmClientId = client;
 		}
 		return false;
+	}
+
+	/** @ingroup Chat
+	 * @brief When a chat message is sent to a client and this client has showchattime on insert the time on the line immediately before the chat message
+	 */
+	void SendChat(ClientId& client, const uint& msgTarget, const uint& /*msgSize*/, void** /*rdlReader*/)
+	{
+		// Return immediately if the chat line is the time.
+		if (global->sendingTime)
+			return;
+
+		// Ignore group messages (I don't know if they ever get here
+		if (msgTarget == 0x10004)
+			return;
+
+		if (global->info[client].showChatTime)
+		{
+			// Send time with gray color (BEBEBE) in small text (90) above the chat
+			// line.
+			global->sendingTime = true;
+			Hk::Message::FMsg(
+			    client, L"<TRA data=\"0xBEBEBE90\" mask=\"-1\"/><TEXT>" + XMLText(GetTimeString(FLHookConfig::i()->general.localTime)) + L"</TEXT>");
+			global->sendingTime = false;
+		}
 	}
 
 	/** @ingroup Chat
@@ -314,221 +183,6 @@ namespace Plugins::Chat
 			if (Hk::Player::GetSystem(client) == systemId)
 				Hk::Message::FMsgSendChat(client, szBuf, iRet);
 		}
-	}
-
-	/** @ingroup Chat
-	 * @brief When a chat message is sent to a client and this client has showchattime on insert the time on the line immediately before the chat message
-	 */
-	bool SendChat(ClientId& client, const uint& msgTarget, const uint& /*msgSize*/, void** /*rdlReader*/)
-	{
-		// Return immediately if the chat line is the time.
-		if (global->sendingTime)
-			return false;
-
-		// Ignore group messages (I don't know if they ever get here
-		if (msgTarget == 0x10004)
-			return false;
-
-		if (global->info[client].showChatTime)
-		{
-			// Send time with gray color (BEBEBE) in small text (90) above the chat
-			// line.
-			global->sendingTime = true;
-			Hk::Message::FMsg(
-			    client, L"<TRA data=\"0xBEBEBE90\" mask=\"-1\"/><TEXT>" + XMLText(GetTimeString(FLHookConfig::i()->general.localTime)) + L"</TEXT>");
-			global->sendingTime = false;
-		}
-		return false;
-	}
-
-	/** @ingroup Chat
-	 * @brief Lists the saved messages
-	 */
-	static void ShowSavedMessages(ClientId client)
-	{
-		bool hasMessages = false;
-		if (const auto info = global->info.find(client); info != global->info.end())
-		{
-			for (int slot = 0; slot < NumberOfSlots; slot++)
-			{
-				const auto& msg = info->second.slots[slot];
-				if (msg.empty())
-					continue;
-
-				PrintUserCmdText(client, std::format(L"/{} {}", slot, msg));
-				hasMessages = true;
-			}
-		}
-		if (!hasMessages)
-			PrintUserCmdText(client, L"You have no saved messages. Type for example /setmsg 5 Hello, and then /5 to send it.");
-	}
-
-	/** @ingroup Chat
-	 * @brief Saves a message, or lists the saved ones.
-	 */
-	void UserCmd_SetMsg(ClientId client, std::optional<uint> slot, const std::optional<Text>& msg)
-	{
-		if (!slot)
-		{
-			ShowSavedMessages(client);
-			return;
-		}
-
-		if (*slot >= NumberOfSlots || !msg)
-		{
-			PrintUserCmdText(client, L"Type a number from 0 to 9 and then the message, for example /setmsg 5 Hello.");
-			return;
-		}
-
-		Hk::Ini::SetCharacterIni(client, L"msg." + std::to_wstring(*slot), *msg);
-
-		// Update the character cache
-		global->info[client].slots[*slot] = *msg;
-		PrintUserCmdText(client, std::format(L"Saved. Type /{} to send it.", *slot));
-		PrintUserCmdText(
-		    client, std::format(L"/s{0} sends it to the system, /l{0} to players nearby, /g{0} to your group, /t{0} to your target, /r{0} as a reply.", *slot));
-	}
-
-	/** @ingroup Chat
-	 * @brief Send an message to the last person that PM'd this client.
-	 */
-	void UserCmd_ReplyToLastPMSender(ClientId client, const std::optional<Text>& msg)
-	{
-		const uint sender = global->info[client].lastPmClientId;
-		if (sender == UINT_MAX)
-		{
-			PrintUserCmdText(client, L"Nobody who is online has sent you a private message.");
-			return;
-		}
-
-		if (!msg)
-		{
-			PrintUserCmdText(client, std::format(L"The last private message is from {}.", ToWChar(Players.GetActiveCharacterName(sender))));
-			return;
-		}
-
-		global->info[sender].lastPmClientId = client;
-		Hk::Message::SendPrivateChat(client, sender, *msg);
-	}
-
-	/** @ingroup Chat
-	 * @brief Send a message to the last/current target.
-	 */
-	void UserCmd_SendToLastTarget(ClientId client, const Text& msg)
-	{
-		const uint target = global->info[client].targetClientId;
-		if (target == UINT_MAX)
-		{
-			PrintUserCmdText(client, L"You have not targeted a player.");
-			return;
-		}
-
-		global->info[target].lastPmClientId = client;
-		Hk::Message::SendPrivateChat(client, target, msg);
-	}
-
-	/** @ingroup Chat
-	 * @brief Commands for the saved messages, e.g. /5, /s5 and /l5
-	 */
-	void UserCmd_SMsg(ClientId client, uint slot)
-	{
-		if (const auto msg = GetPresetMessage(client, slot); !msg.empty())
-			Hk::Message::SendSystemChat(client, msg);
-	}
-
-	void UserCmd_LMsg(ClientId client, uint slot)
-	{
-		if (const auto msg = GetPresetMessage(client, slot); !msg.empty())
-			Hk::Message::SendLocalSystemChat(client, msg);
-	}
-
-	void UserCmd_Msg(ClientId client, uint slot)
-	{
-		if (FLHookConfig::c()->messages.defaultLocalChat)
-			UserCmd_LMsg(client, slot);
-		else
-			UserCmd_SMsg(client, slot);
-	}
-
-	void UserCmd_RMsg(ClientId client, uint slot)
-	{
-		if (const auto msg = GetPresetMessage(client, slot); !msg.empty())
-			UserCmd_ReplyToLastPMSender(client, Text {msg});
-	}
-
-	void UserCmd_GMsg(ClientId client, uint slot)
-	{
-		if (const auto msg = GetPresetMessage(client, slot); !msg.empty())
-			Hk::Message::SendGroupChat(client, msg);
-	}
-
-	void UserCmd_TMsg(ClientId client, uint slot)
-	{
-		if (const auto msg = GetPresetMessage(client, slot); !msg.empty())
-			UserCmd_SendToLastTarget(client, Text {msg});
-	}
-
-	/** @ingroup Chat
-	 * @brief Send a private message to the specified charname. If the player is offline the message will be delivery when they next login.
-	 */
-	void UserCmd_PrivateMsg(ClientId client, const CharacterName& targetCharname, const Text& msg)
-	{
-		const std::wstring charname = ToWChar(Players.GetActiveCharacterName(client));
-
-		if (!Hk::Client::GetAccountByCharName(targetCharname))
-		{
-			PrintUserCmdText(client, std::format(L"There is no player {}.", targetCharname));
-			return;
-		}
-
-		const auto clientId = Hk::Client::GetClientIdFromCharName(targetCharname);
-		if (clientId.has_error())
-		{
-			MailManager::MailItem item;
-			item.author = wstos(charname);
-			item.subject = "Private Message";
-			item.body = wstos(msg);
-			MailManager::i()->SendNewMail(targetCharname, item);
-			MailManager::i()->SendMailNotification(targetCharname);
-			PrintUserCmdText(client, std::format(L"{} is not online, and gets the message as mail.", targetCharname));
-		}
-		else
-		{
-			global->info[clientId.value()].lastPmClientId = client;
-			Hk::Message::SendPrivateChat(client, clientId.value(), msg);
-		}
-	}
-
-	/** @ingroup Chat
-	 * @brief Send a message to all players with a particular prefix.
-	 */
-	void UserCmd_FactionMsg(ClientId client, const std::wstring& charnamePrefix, const Text& msg)
-	{
-		if (charnamePrefix.size() < 3)
-		{
-			PrintUserCmdText(client, L"The tag has to have at least 3 characters.");
-			return;
-		}
-
-		std::wstring sender = ToWChar(Players.GetActiveCharacterName(client));
-		bool bSenderReceived = false;
-		bool bMsgSent = false;
-		for (const auto& player : Hk::Admin::GetPlayers())
-		{
-			if (ToLower(player.character).find(ToLower(charnamePrefix)) == std::string::npos)
-				continue;
-
-			if (player.client == client)
-				bSenderReceived = true;
-
-			Hk::Message::FormatSendChat(player.client, sender, msg, L"FF7BFF");
-			bMsgSent = true;
-		}
-		if (!bSenderReceived)
-			Hk::Message::FormatSendChat(client, sender, msg, L"FF7BFF");
-
-		if (!bMsgSent)
-			PrintUserCmdText(client, L"Nobody who is online has this in their name.");
 	}
 
 	/** @ingroup Chat
@@ -596,7 +250,6 @@ namespace Plugins::Chat
 	    PlayerCommand(L"/do", L"<message>", UserCmd_Do, L"Shows a text in red to everyone in the system."),
 	    PlayerCommand(L"/time", L"", UserCmd_Time, L"Shows the time of the server."),
 	};
-
 } // namespace Plugins::Chat
 
 using namespace Plugins::Chat;
@@ -629,6 +282,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 	pi->emplaceHook(HookedCall::IServerImpl__SetTarget, &SetTarget);
 	pi->emplaceHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
+	pi->emplaceHook(HookedCall::IServerImpl__CharacterInfoReq, &CharacterInfoReq);
 	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
 	pi->emplaceHook(HookedCall::IServerImpl__CharacterSelect, &PlayerLogin, HookStep::After);
 }

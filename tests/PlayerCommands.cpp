@@ -160,3 +160,39 @@ TEST_CASE("Depot: players can store cargo and get it back")
 	CHECK(anna.Say(L"/depot store").front() == L"1 = 3 x Gold");
 	CHECK(anna.Say(L"/depot all") == Lines {L"You have nothing in the depots."});
 }
+
+TEST_CASE("Chat: answers don't reach a player who has chosen another character since then")
+{
+	const LoadedPlugin plugin("chat");
+	const Player anna(L"Anna");
+	const Player bob(L"Bob");
+	bob.Say(L"/pm Anna Hello");
+
+	bob.GoToCharacterList();
+	CHECK(anna.Say(L"/r Hi") == Lines {L"Nobody who is online has sent you a private message."});
+}
+
+TEST_CASE("Daily Tasks: players are rewarded for what they buy")
+{
+	const LoadedPlugin plugin("daily_tasks", R"({"tasksPerDay": 1, "goodsToBuy": {"commodity_gold": {"minimum": 3, "maximum": 3}}, "goodsToSell": {},
+		"npcsToKill": {}, "playersToKill": {"minimum": 0, "maximum": 0}, "creditsReward": {"minimum": 500, "maximum": 500}, "itemRewards": {}})");
+	const Player anna(L"Anna");
+	CHECK(anna.Say(L"/tasks") == Lines {L"Your daily tasks:", L"Buy 3 units of Gold. | Expires in 24 hours | 3/3 remaining."});
+
+	CHECK(anna.Buy("commodity_gold", 1).empty());
+	CHECK(anna.Say(L"/tasks").back() == L"Buy 3 units of Gold. | Expires in 24 hours | 2/3 remaining.");
+
+	const auto before = Hk::Player::GetCash(anna.client).value();
+	CHECK(anna.Buy("commodity_gold", 2) == Lines {L"You have completed Buy 3 units of Gold.", L"Task completed! You have been awarded 500 credits."});
+	CHECK(Hk::Player::GetCash(anna.client).value() == before + 500);
+	CHECK(anna.Say(L"/tasks").back() == L"Buy 3 units of Gold. | Completed");
+	CHECK(anna.Say(L"/tasks reset") == Lines {L"You have already completed one of your tasks, so you can't get other ones."});
+}
+
+TEST_CASE("Daily Tasks: players can get other tasks once a day")
+{
+	const LoadedPlugin plugin("daily_tasks", R"({"tasksPerDay": 2, "goodsToBuy": {}, "goodsToSell": {}, "npcsToKill": {}, "resetHour": 12})");
+	const Player anna(L"Anna");
+	CHECK(anna.Say(L"/tasks reset").size() == 3);
+	CHECK(anna.Say(L"/tasks reset") == Lines {L"You have already got other tasks today. You can do this again after 12:00 UTC."});
+}

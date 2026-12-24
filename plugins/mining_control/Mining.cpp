@@ -1,0 +1,256 @@
+#include "MiningControl.h"
+
+namespace Plugins::MiningControl
+{
+	/** @ingroup MiningControl
+	 * @brief Return true if the cargo list contains the specified good.
+	 */
+	static bool ContainsEquipment(const std::list<CARGO_INFO>& cargoList, uint archId)
+	{
+		return std::ranges::any_of(cargoList, [archId](const CARGO_INFO& c) { return c.bMounted && c.iArchId == archId; });
+	}
+
+	/** @ingroup MiningControl
+	 * @brief Return true if the player has the reputation, the ship and the equipment that a bonus needs.
+	 */
+	static bool CanGetBonus(const PlayerBonus& bonus, uint reputation, uint shipId, const std::list<CARGO_INFO>& cargoList)
+	{
+		return (bonus.faction.empty() || bonus.factionId == reputation) &&
+		    (bonus.ships.empty() || std::ranges::find(bonus.shipIds, shipId) != bonus.shipIds.end()) &&
+		    std::ranges::all_of(bonus.equipmentIds, [&cargoList](uint item) { return ContainsEquipment(cargoList, item); });
+	}
+
+	/** @ingroup MiningControl
+	 * @brief Find out which bonuses a player can get, if this has not been done since they left the base.
+	 */
+	static void CheckClientSetup(ClientId client)
+	{
+		auto& data = global->Clients[client];
+		if (data.Setup)
+			return;
+		data.Setup = true;
+
+		const auto shipId = Hk::Player::GetShipID(client);
+		int remainingHoldSize = 0;
+		const auto cargo = Hk::Player::EnumCargo(client, remainingHoldSize);
+		if (shipId.has_error() || cargo.has_error())
+			return;
+
+		uint reputation = UINT_MAX;
+		if (const auto shipObj = Hk::Client::GetInspect(client); shipObj.has_value())
+			shipObj.value()->get_affiliation(reputation);
+
+		if (global->config->debugLevel > 1)
+		{
+			Console::ConInfo(std::format("client={} reputation={} shipId={} cargo:", client, reputation, shipId.value()));
+			for (const auto& item : cargo.value())
+				Console::ConInfo(std::to_string(item.iArchId));
+		}
+
+		for (const auto& bonus : global->playerBonuses)
+		{
+			if (!CanGetBonus(bonus, reputation, shipId.value(), cargo.value()))
+				continue;
+
+			data.Bonuses.push_back(bonus);
+			if (global->config->debugLevel > 1)
+				Console::ConInfo(std::format("client={} LootId={} Bonus={}", client, bonus.lootId, bonus.multiplier));
+		}
+
+		if (Hk::Admin::GetAdmin(client).has_value())
+			data.Debug = global->config->debugLevel;
+	}
+
+	/** @ingroup MiningControl
+	 * @brief Return the state of a field. Fields without configuration get the default values. They have no name, so they are not saved.
+	 */
+	static ZoneBonus& GetField(uint zoneId)
+	{
+		const auto [field, isNew] = global->zones.try_emplace(zoneId);
+		if (isNew)
+			field->second.zone.clear();
+		return field->second;
+	}
+
+	/** @ingroup MiningControl
+	 * @brief Return the zone with the asteroids around a position, or nullptr if there is nothing to mine.
+	 */
+	static const Universe::IZone* GetMineableZone(SystemId system, const Vector& position)
+	{
+		CmnAsteroid::CAsteroidSystem* asteroids = CmnAsteroid::Find(system);
+		if (!asteroids)
+			return nullptr;
+
+		for (auto* field = asteroids->FindFirst(); field; field = asteroids->FindNext())
+		{
+			const Universe::IZone* zone = field->get_lootable_zone(position);
+			if (field->near_field(position) && zone && zone->lootableZone)
+				return zone;
+		}
+		return nullptr;
+	}
+
+	/** @ingroup MiningControl
+	 * @brief Return the bonus of a player for a commodity and the ammo of the gun they use, or nullptr if they get none.
+	 */
+	static const PlayerBonus* GetPlayerBonus(ClientId client, uint lootId, uint ammoId)
+	{
+		const auto& data = global->Clients[client];
+		bool isRightShip = false;
+		for (const auto& bonus : data.Bonuses)
+		{
+			if (bonus.lootId != lootId)
+				continue;
+
+			if (std::ranges::find(bonus.ammoIds, ammoId) != bonus.ammoIds.end())
+				return &bonus;
+			isRightShip = true;
+		}
+
+		if (data.Debug)
+			PrintUserCmdText(client, isRightShip ? L"* Wrong gun" : L"* Wrong ship/equip/rep");
+		return nullptr;
+	}
+
+	/** @ingroup MiningControl
+	 * @brief Return who gets the ore: the player that the miner has targeted if they are near, otherwise the miner.
+	 */
+	static ClientId GetReceiver(ClientId client, ShipId ship)
+	{
+		const auto target = Hk::Player::GetTargetClientID(client);
+		if (target.has_error())
+			return client;
+
+		const auto distance = Hk::Math::Distance3DByShip(ship, ClientInfo[target.value()].ship);
+		return distance.has_value() && distance.value() < 1000.0f ? target.value() : client;
+	}
+
+	/** @ingroup MiningControl
+	 * @brief Write to the log if a player mines faster than it should be possible.
+	 */
+	static void CheckMiningRate(ClientId client, const Vector& position, const Universe::IZone& zone)
+	{
+		auto& data = global->Clients[client];
+		data.MineAsteroidEvents++;
+
+		const time_t now = time(nullptr);
+		if (data.MineAsteroidSampleStart >= now)
+			return;
+
+		if (const float average = static_cast<float>(data.MineAsteroidEvents) / 30.0f; average > 2.0f)
+		{
+			const std::wstring charName = ToWChar(Players.GetActiveCharacterName(client));
+			AddLog(LogType::Normal,
+			    LogLevel::Info,
+			    std::format("High mining rate charname={} rate={:.1f}/sec location={:.1f},{:.1f},{:.1f} system={} zone={}",
+			        wstos(charName),
+			        average,
+			        position.x,
+			        position.y,
+			        position.z,
+			        zone.systemId,
+			        zone.iZoneId));
+		}
+
+		data.MineAsteroidSampleStart = now + 30;
+		data.MineAsteroidEvents = 0;
+	}
+
+	/** @ingroup MiningControl
+	 * @brief Put the ore into the hold of the receiver, as far as there is space.
+	 */
+	static void GiveLoot(ClientId client, ClientId receiver, uint lootId, int count)
+	{
+		float freeSpace = 0;
+		pub::Player::GetRemainingHoldSize(receiver, freeSpace);
+		count = std::min(count, static_cast<int>(freeSpace));
+		if (count > 0)
+			Hk::Player::AddCargo(receiver, lootId, count, false);
+		else
+			pub::Player::SendNNMessage(client, CreateID("insufficient_cargo_space"));
+	}
+
+	/** @ingroup MiningControl
+	 * @brief Work out how much a player gets for a hit, and take it out of the zone.
+	 */
+	static void Mine(ClientId client, ShipId ship, const Vector& position, const Universe::IZone& zone, uint ammoId)
+	{
+		auto& data = global->Clients[client];
+
+		// If something else than a rock that can be mined is shot, we do not have a mining event
+		if (data.PendingMineAsteroidEvents == 0)
+			return;
+		data.PendingMineAsteroidEvents--;
+
+		ZoneBonus& field = GetField(zone.iZoneId);
+		const uint lootId = field.replacementLootId ? field.replacementLootId : zone.lootableZone->dynamic_loot_commodity;
+		const auto* bonus = GetPlayerBonus(client, lootId, ammoId);
+
+		// The emptier the field, the less there is to find
+		const float zoneBonus = field.multiplier * (field.currentReserve / field.maximumReserve);
+		const float playerBonus = bonus ? bonus->multiplier : 0.5f;
+		const float random = Hk::Math::RandomFloat(0, 1);
+		auto lootCount =
+		    static_cast<int>(random * global->config->multiplier * zoneBonus * playerBonus * static_cast<float>(zone.lootableZone->dynamic_loot_count2));
+
+		field.currentReserve -= static_cast<float>(lootCount);
+		field.mined += static_cast<float>(lootCount);
+		if (field.currentReserve <= 0)
+		{
+			field.currentReserve = 0;
+			lootCount = 0;
+		}
+
+		if (data.Debug)
+		{
+			PrintUserCmdText(client,
+			    std::format(L"* fRand={} fGenericBonus={} fPlayerBonus={} fZoneBonus={} iLootCount={} LootId={}/{} CurrentReserve={:.1f}",
+			        random,
+			        global->config->multiplier,
+			        playerBonus,
+			        zoneBonus,
+			        lootCount,
+			        lootId,
+			        zone.lootableZone->dynamic_loot_container,
+			        field.currentReserve));
+		}
+
+		CheckMiningRate(client, position, zone);
+
+		if (lootCount)
+			GiveLoot(client, bonus ? GetReceiver(client, ship) : client, lootId, lootCount);
+	}
+
+	/** @ingroup MiningControl
+	 * @brief Called when a gun hits something.
+	 */
+	void SPMunitionCollision(struct SSPMunitionCollisionInfo const& ci, ClientId& client)
+	{
+		// If this is not a lootable rock, do no other processing.
+		if (ci.dwTargetShip != 0)
+			return;
+
+		global->returnCode = ReturnCode::SkipAll;
+
+		CheckClientSetup(client);
+
+		const auto ship = Hk::Player::GetShip(client);
+		const auto system = Hk::Player::GetSystem(client);
+		if (ship.has_error() || system.has_error())
+			return;
+
+		const auto [position, _] = Hk::Solar::GetLocation(ship.value(), IdType::Ship).value();
+		if (const auto* zone = GetMineableZone(system.value(), position))
+			Mine(client, ship.value(), position, *zone, ci.iProjectileArchId);
+	}
+
+	/** @ingroup MiningControl
+	 * @brief Called when an asteroid is mined. We ignore all of the parameters from the client, but the next hits of the player give something.
+	 */
+	void MineAsteroid([[maybe_unused]] SystemId& clientSystemId, [[maybe_unused]] const class Vector& vPos, [[maybe_unused]] const uint& crateId,
+	    [[maybe_unused]] const uint& lootId, [[maybe_unused]] const uint& count, ClientId& client)
+	{
+		global->returnCode = ReturnCode::SkipAll;
+		global->Clients[client].PendingMineAsteroidEvents += 4;
+	}
+} // namespace Plugins::MiningControl

@@ -40,7 +40,10 @@ struct Player
 
 	//! Plays with this character. A new one is on Planet Manhattan.
 	void Select(const std::wstring& character) const;
+	void GoToCharacterList() const;
 	void Launch() const;
+	//! Buys goods on the base. Returns what the player can read then.
+	Lines Buy(const std::string& good, int count) const;
 	//! Asks for permission to dock at an object in space. Returns what the player can read then.
 	Lines AskToDock(const std::string& object) const;
 	Lines CancelDocking() const;

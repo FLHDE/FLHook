@@ -270,11 +270,8 @@ namespace Plugins::NPCControl
 		}
 
 		const auto ship = Hk::Player::GetShip(cmds->GetAdminName());
-		if (ship.has_error())
-		{
-			cmds->PrintError(ship.error());
+		if (cmds->HasFailed(ship))
 			return;
-		}
 
 		SystemId system = Hk::Player::GetSystem(cmds->GetAdminName()).value();
 
@@ -318,11 +315,8 @@ namespace Plugins::NPCControl
 	void AdminCmdAICome(CCmds* commands)
 	{
 		const auto ship = Hk::Player::GetShip(commands->GetAdminName());
-		if (ship.has_error())
-		{
-			commands->PrintError(ship.error());
+		if (commands->HasFailed(ship))
 			return;
-		}
 
 		auto [pos, rot] = Hk::Solar::GetLocation(ship.value(), IdType::Ship).value();
 
@@ -362,11 +356,8 @@ namespace Plugins::NPCControl
 		// If no player specified follow the admin
 		const std::wstring characterName = player.value_or(CharacterName {commands->GetAdminName()});
 		const auto ship = Hk::Player::GetShip(characterName);
-		if (ship.has_error())
-		{
-			commands->PrintError(ship.error());
+		if (commands->HasFailed(ship))
 			return;
-		}
 
 		for (const auto& npc : GetNpcsToOrder(characterName))
 			AiFollow(ship.value(), npc);

@@ -112,6 +112,7 @@ add_library(FLHook SHARED
 	source/Features/TempBan.cpp
 	source/Features/Timers.cpp
 	source/FLHook.cpp
+	source/Helpers/Accounts.cpp
 	source/Helpers/Admin.cpp
 	source/Helpers/Client.cpp
 	source/Helpers/Error.cpp

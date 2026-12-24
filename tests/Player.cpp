@@ -55,6 +55,22 @@ void Player::Select(const std::wstring& character) const
 		GetServer().BaseEnter(base, client);
 }
 
+void Player::GoToCharacterList() const
+{
+	GetServer().CharacterInfoReq(client, false);
+}
+
+Lines Player::Buy(const std::string& good, int count) const
+{
+	(void)Read();
+	SGFGoodBuyInfo purchase {};
+	purchase.baseId = Players[client].baseId;
+	purchase.iGoodId = CreateID(good.c_str());
+	purchase.iCount = count;
+	GetServer().GFGoodBuy(purchase, client);
+	return Read();
+}
+
 void Player::Launch() const
 {
 	const auto& data = Players[client];

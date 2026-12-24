@@ -1,8 +1,5 @@
 #pragma once
 #include <FLHook.hpp>
-#include <spdlog/logger.h>
-#include <spdlog/async.h>
-#include <spdlog/sinks/basic_file_sink.h>
 
 namespace Plugins::SolarControl
 {
@@ -74,8 +71,22 @@ namespace Plugins::SolarControl
 		ReturnCode returnCode = ReturnCode::Default;
 		std::unique_ptr<Config> config = nullptr;
 		std::map<uint, uint> baseRedirects;
-		std::shared_ptr<spdlog::logger> log = nullptr;
 		SolarCommunicator* communicator = nullptr;
 		std::map<uint, uint> pendingRedirects;
 	};
+	extern const std::unique_ptr<Global> global;
+
+	// Solars.cpp
+	void HookMissionSolarCreation();
+	bool CheckSolar(const std::wstring& name);
+	uint CreateUserDefinedSolar(const std::wstring& name, Vector position, const Matrix& rotation, SystemId system, bool varyPosition, bool mission);
+	std::vector<uint> CreateUserDefinedSolarFormation(const std::wstring& formation, const Vector& position, uint system);
+
+	// Docking.cpp
+	void SetTarget(const ClientId& client, struct XSetTarget const& target);
+	void PlayerLaunch(ShipId& shipId, ClientId& client);
+	void BaseEnter(const uint& baseId, ClientId& client);
+	void ClearClientInfo(ClientId& client);
+	void RelativeHealthTimer();
+	void ClearDockingRequestsTimer();
 } // namespace Plugins::SolarControl

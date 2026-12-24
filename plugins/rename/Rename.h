@@ -57,4 +57,22 @@ namespace Plugins::Rename
 		OfflineChanges offlineChanges;
 		TagList tagList;
 	};
+	extern const std::unique_ptr<Global> global;
+
+	// Rename.cpp
+	void ThrowIfFailed(const cpp::result<void, Error>& result);
+
+	// Tags.cpp
+	void LoadTags();
+	void UserCmd_MakeTag(ClientId client, const std::wstring& tag, const std::wstring& pass, const Text& description);
+	void UserCmd_DropTag(ClientId client, const std::wstring& tag, const std::wstring& pass);
+	void UserCmd_SetTagPass(ClientId client, const std::wstring& tag, const std::wstring& masterPassword, const std::wstring& renamePassword);
+	void AdminCmd_ShowTags(CCmds* cmds);
+	void AdminCmd_AddTag(CCmds* cmds, const std::wstring& tag, const std::wstring& password, const Text& description);
+	void AdminCmd_DropTag(CCmds* cmds, const std::wstring& tag);
+
+	// MoveCharacters.cpp
+	void UserCmd_SetMoveCharCode(ClientId client, const std::wstring& code);
+	void UserCmd_MoveChar(ClientId client, const std::wstring& movingCharName, const std::wstring& code);
+	void AdminCmd_SetAccMoveCode(CCmds* cmds, const CharacterName& charname, const std::wstring& code);
 } // namespace Plugins::Rename
