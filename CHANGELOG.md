@@ -1,5 +1,180 @@
 # Changelog
 
+## 0.1.0
+
+The first version of FLHook: HD Edition. It is based on FLHook 4.0.33, but most of it has been rewritten, so the numbers start again.
+
+### Coming from FLHook 4.0
+- Set it up as if for the first time. Most settings have new names or places, and those of 4.0 are not converted. The [guide](docs/README.md) tells how.
+- Remove the old DLLs from `EXE\plugins`. Many plugins have a new file name, and FLHook refuses the old ones.
+- Characters, mail, clan tags and the credits in the bank are kept. What players have stored in the Warehouse is not.
+- Plugins of others have to be adapted and compiled again. FLHook no longer loads plugins that were made for another version.
+
+### New
+- A window to control the server, instead of the console. It shows the players and the chat, switches plugins on and off, has a form for every admin command, and explains every setting. Bases, ships, items and factions can be chosen from lists. With `openWindow` set to `false`, the console is back.
+- A guide for admins in the folder `docs`, with a page for each plugin.
+- Daily restarts at the times that you choose. Players are warned, and see with `/nextrestart` how long it is until then.
+- `.shutdown` can count down and warn the players. `.cancelshutdown` stops it.
+- `.enableplugin` and `.disableplugin` also decide whether a plugin is loaded when the server starts again.
+- `/list` shows who is online, with their ID, faction and ship. `/givecash`, `/invite` and all other commands for players accept a name, a part of it, an ID, `me` or `target`.
+- `disabledCommands` switches off any command for players.
+- The admin socket can be limited to one address with `bindAddress`.
+
+New plugins:
+- Bank: a simple bank for all characters of an account, with `/bank balance`, `/bank deposit` and `/bank withdraw`. It replaces Cash Manager.
+- Crafting: turns cargo into other items.
+- Docking Rules: tags, items or a toll for bases, jump gates and jump holes.
+- Hangar: leaves ships with their equipment and cargo at a base.
+- Hull Regeneration: slowly repairs ships and stations.
+- Jump Drive: jumps to another place in the system, or through a distant gate.
+- Repair Guns: guns that repair what they hit.
+- Reputation Rules: limits reputations by tag or by item.
+
+New in the other plugins:
+- Depot (was Warehouse) is part of the build again.
+- Dynamic Missions works as a plugin.
+- Kill Tracker: titles for the number of kills.
+- Purchase Restrictions: items can be bound to a player, who can't give them away.
+- Ship Customization (was Light Control): `/engine` changes the engine of a ship to an equal one.
+- Solar Control: `airlockDockRange` decides from how far away players can dock at an airlock.
+
+### Changed
+- All settings have been sorted, have clearer names, and are explained in the window and in the guide. Values that aren't allowed go back to the default, with a message in the console.
+- A mistake in a settings file no longer resets everything in it. The file is kept, and the console says what is wrong.
+- Answers are in plain sentences instead of `ERR` and `OK`. Only programs on the admin socket still get those.
+- `/help` lists every command that is switched on, page by page. `/help <command>` explains it.
+- The admin socket stays closed until the password `SuperSecret` has been replaced.
+- Every plugin has one name for its DLL, its settings file and in commands.
+
+These plugins have a new name:
+
+| FLHook 4.0 | Now |
+| --- | --- |
+| Advanced Startup Solars | Startup Solars |
+| Cash Manager | Bank |
+| Condata | Connection Monitor |
+| Event | Event Missions |
+| Light Control | Ship Customization |
+| Message | Chat |
+| NPC Spin Protection | Spin Protection |
+| Restarts | Character Restarts |
+| Sound Manager | Login Sound |
+| Stats | Server Status |
+| Warehouse | Depot |
+
+These commands have changed:
+
+| FLHook 4.0 | Now |
+| --- | --- |
+| `/maillist`, `/mailread`, `/maildel` | `/mail`, `/mail read`, `/mail delete` |
+| `/ids` | `/list` |
+| `/ignorelist`, `/delignore` | `/ignore`, `/unignore` |
+| `/invite$`, `/pm$` and others with `$` | The normal command, with the ID instead of the name |
+| `/lastpm`, `/showmsgs`, `/showrestarts` | `/reply`, `/setmsg`, `/restart`, each without anything after it |
+| `/acceptduel`, `/acceptffa`, `/cancel` | `/duel accept`, `/ffa accept`, `/duel cancel` or `/ffa cancel` |
+| `/bountyhunt` | `/bounty place`, and `/bounty` for the list |
+| `/showtasks`, `/resettasks` | `/tasks`, `/tasks reset` |
+| `/warehouse` | `/depot` |
+| `/groupmark`, `/groupunmark`, `/unmarkall` | `/mark group`, `/unmark group`, `/unmark all` |
+| `/ignoregroupmarks` | `/set groupmarks` |
+| `/maketag`, `/tagpass`, `/droptag` | `/tag create`, `/tag password`, `/tag delete` |
+| `/togglelights` | `/lights toggle` |
+| `/wardrobe list`, `/wardrobe change` | `/wardrobe head` or `/wardrobe body`, with a name to change it |
+| `.getplayers`, `.getplayerinfo` | `.players`. The old ones still work. |
+
+### Fixed
+
+Rights:
+- Admins without the right for it could use the commands of superadmins.
+- `.reloadbans`, `.getstats` and the `.kick` of Connection Monitor didn't check any rights.
+- `/movechar` moved characters that had no code to anybody's account.
+
+Crashes and stability:
+- The server didn't start if its folder was not writable, or if a port of the admin socket was in use.
+- One plugin with a mistake in a timer could stop the whole server.
+- The clock started again at 0 every 49.7 days. Bans, bounties and delayed kicks at that moment never ended.
+- Crash Catcher didn't catch crashes, and one of its patches had switched off a part of the NPC behaviour.
+- The server crashed after Crash Catcher or Solar Control had been unloaded.
+- Crashes in `/showscan` without a scan, and in Startup Solars if another plugin was missing.
+- FLHook wrote behind the end of its list of players when a character was created.
+- After an error while something was sent to a player, plugins were no longer called for this until the server restarted.
+- Radio messages of NPCs stopped the server for some milliseconds each time.
+- Without a console, FLHook used a whole processor core.
+- NPCs didn't come back after the load of the server had dropped below `disableNPCSpawns`.
+
+Settings, characters and credits:
+- Letters such as ü in a settings file or a clan tag were lost.
+- A failed save could delete a character.
+- Credits for characters that were offline could get lost, for example if their file was encrypted or the player was online with another character.
+- `/givecash` could double credits or lose them.
+- What plugins store for a character was forgotten at each login if characters are encrypted, for example `/autobuy` and `/setmsg`.
+- `/dp off` and what players had chosen about group marks were forgotten at each login.
+
+Admin commands:
+- `.help` printed nothing.
+- `.rename`, `.deletechar`, `.readcharfile`, `.authchar` and `.setaccmovecode` didn't work, or only for players who were online.
+- `.setcash` without an amount took all credits.
+- `.beam` could choose a base with the same name that isn't in space, and allowed 14 of the bases that damage an account.
+- `.pull` didn't work.
+- `.printminezones` was missing.
+- Messages to a system and to everyone had lost their colors.
+- Commands for the targeted player didn't work.
+- Plugins that should not be loaded at the start were loaded anyway.
+
+Admin socket:
+- Events had placeholders instead of names and IDs in them.
+- Commands got lost on the encrypted ports, and the log had the wrong port.
+- `isonserver` answers in a way that DS Process Manager understands, and `kickban`, which it sends too, works.
+
+Commands for players:
+- Amounts such as `5000m` and `5o00` were read as something else.
+- Ignoring the private messages of one player blocked those of everybody.
+- `/ignorelist` and `/maillist` showed wrong names and page numbers, and mail that had been read still counted as unread.
+- `/stuck` only noticed movement in some directions.
+- The rules for the names of new characters had no effect.
+- Players no longer stayed in their group when they changed the character, although `persistGroup` was on.
+- Dice, coins and other things that depend on chance came in the same order after every start.
+- Many commands failed without saying why.
+
+Plugins:
+- AFK: `/back` could end the status of another player.
+- Arena: characters were loaded twice.
+- Autobuy: credits could go below zero, the cargo hold could be filled with ammo, and some ammo was bought twice. Bases that belong to nobody sell too. Each character has its own choice.
+- Betting: both players pay when a duel is accepted, so nobody can avoid it. A free-for-all without opponents is paid back. A docking that is refused or cancelled no longer ends a duel.
+- Bounty Hunt: taking back a bounty removed all newer ones as well, only the first of several was paid, and the time left was wrong.
+- Cargo Drop: the container from the settings was ignored, and cargo was dropped twice after a reload.
+- Chat: messages with swear words were sent anyway. `/reply` could reach somebody else after a player had changed the character.
+- Connection Monitor: new players got the values of the player who had left, and could be kicked for them. The reason of a kick was ignored.
+- Daily Tasks: kills were forgotten after logging in again, destroying the own ship counted as a kill, and the duration in the settings was ignored.
+- Depot: gave unlimited nanobots, shield batteries and ammo, and could be used while trading.
+- Event Missions: missions for cargo could never be completed, and ships that NPCs destroyed counted too.
+- IP Ban: only the first player with each ID was checked after a start.
+- Kill Tracker: `/kills <name>` showed the own kills. Kill streaks and damage were wrong.
+- Loot Tables: the items from the settings were never dropped.
+- Mark: marks and settings were not restored, and a group mark could be on the wrong ship.
+- Mining Control: bonuses were given for the wrong guns, everything that isn't a rock gave ore as well, and zones without settings never recharged.
+- Misc Commands: `.smiteall`, `/me` and `/do` left out players if somebody was in the character selection.
+- NPC Control: about half of the values for pilots were read wrongly, so NPCs flew and fought in another way than they should.
+- Rename: the same tag could be created twice, and characters with a new name or account were only known after a restart.
+- Rename, Character Restarts and Wardrobe: one player who didn't leave held up the changes of everyone else.
+- Server Status: a letter such as ü in the name of a ship or system left the list of players empty.
+- Ship Customization: some lights could be changed without paying.
+- Solar Control: stations of missions had no loadout, solars in systems without a base could crash the server, and solars could appear again at each login.
+- System Sensor: was switched off when the player entered a trade lane or a jump gate.
+- Tax: worked only in peaceful systems instead of everywhere else. Leaving the server to avoid a tax had no consequences, and `/pay` could lose the credits.
+
+### Removed
+- `/automark`.
+- Cash Manager with its passwords and transfers. See Bank.
+- Settings that had no effect.
+
+### For programmers
+- FLHook is built with CMake and Visual Studio 2026. Libraries come from vcpkg, and the headers of the game are in this repository instead of the submodule FLHookSDK.
+- `ctest` starts the server of the game with FLHook and all plugins, and tries what players and admins do.
+- Commands and settings are defined once, with their types and explanations. Help, window, guide and checks use these.
+- The code is sorted by topic, `docs/CONTRIBUTING.md` tells where things are. Crash dumps and the log say more about errors.
+- Removed the template for Visual Studio, Doxygen and `sonar-project.properties`.
+
 ## 4.0.33
 - Changes to ensure that npc.dll can't cause a crash when attempting to spawn an invalid NPC entry.
 

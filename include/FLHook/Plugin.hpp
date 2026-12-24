@@ -24,7 +24,8 @@ struct PluginVersion
 	int major = 0; // Raise this if all plugins have to be compiled again
 	int minor = 0; // Raise this if there is something new that a plugin can use
 };
-constexpr PluginVersion CurrentVersion = {4, 0};
+// If you change this, also change CHANGELOG.md, vcpkg.json and the title in AdminConsole.cpp
+constexpr PluginVersion CurrentVersion = {0, 1};
 
 #ifndef FLHOOK
 extern "C" EXPORT inline void ExportPluginVersion(PluginVersion* version)

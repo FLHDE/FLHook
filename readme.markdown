@@ -16,7 +16,7 @@ This started as a fork of FLHook 4.0 for Freelancer: HD Edition. Since then, mos
 - **Easier for admins.** A window shows who is online, switches plugins on and off, and explains every setting. It isn't necessary anymore to edit files or to look up nicknames.
 - **Easier to change.** FLHook compiles with a few commands, and a new plugin needs only a few lines of code.
 
-Because so much is new, the settings of FLHook 4.0 don't work here, and its plugins have to be adapted first. Set it up as if for the first time.
+Because so much is new, the settings of FLHook 4.0 don't work here, and its plugins have to be adapted first. Set it up as if for the first time. The [changelog](CHANGELOG.md) has everything that is new, changed or fixed.
 
 ## Guide
 
@@ -65,7 +65,6 @@ We have changed the plugins so much that it would be unfair to the original auth
 * MadHunter
 * Nekura Mew
 * Nen (MrNen)
-* OP67
 * Raikkonen
 * Schmackbolzen
 * Shiniri

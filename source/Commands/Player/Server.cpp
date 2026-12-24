@@ -9,7 +9,7 @@ static void UserCmd_NextRestart(ClientId client)
 
 static void UserCmd_FLHookInfo(ClientId client)
 {
-	PrintUserCmdText(client, std::format(L"This server is running FLHook v{}.{}", CurrentVersion.major, CurrentVersion.minor));
+	PrintUserCmdText(client, std::format(L"This server is running FLHook: HD Edition v{}.{}", CurrentVersion.major, CurrentVersion.minor));
 	PrintUserCmdText(client, L"Running plugins:");
 
 	bool bRunning = false;
