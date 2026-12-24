@@ -79,7 +79,7 @@ namespace Plugins::NPCControl
 	}
 
 	/** @ingroup NPCControl
-	 * @brief Checks to ensure an NPC is valid before attempting to spawn it, because the game would crash otherwise. Loadout, faction and pilot are optional.
+	 * @brief Checks to ensure an NPC is valid before attempting to spawn it, because the game would crash otherwise. Loadout and faction are optional.
 	 */
 	bool CheckNpc(const std::wstring& name)
 	{
@@ -107,7 +107,7 @@ namespace Plugins::NPCControl
 		check(Archetype::GetShip(CreateID(npc.ship.c_str())), "ship", npc.ship);
 		check(npc.loadout.empty() || !loadout.equip.empty(), "loadout", npc.loadout);
 		check(npc.faction.empty() || faction != UINT_MAX, "faction", npc.faction);
-		check(npc.pilot.empty() || Hk::Personalities::GetPersonality(npc.pilot).has_value(), "pilot", npc.pilot);
+		check(Hk::Personalities::GetPersonality(npc.pilot).has_value(), "pilot", npc.pilot);
 		return isValid;
 	}
 
