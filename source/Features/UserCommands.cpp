@@ -595,7 +595,7 @@ static void UserCmd_Help(ClientId client, const std::optional<Text>& pageOrComma
 	{
 		for (const auto& command : *table)
 		{
-			// Nobody can type a name like /s<slot>, it stands for /s0 to /s9. The help of /setmsg explains these.
+			// Nobody can type a name like /s<0-9>, it stands for /s0 to /s9. The help of /setmsg explains these.
 			if (command.names.front().find(L'<') == std::wstring::npos)
 				commands.try_emplace(command.names.front(), &command);
 		}

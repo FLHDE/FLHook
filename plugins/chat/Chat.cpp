@@ -6,14 +6,14 @@
  *
  * @paragraph cmds Player Commands
  * All commands are prefixed with '/' unless explicitly specified.
- * - setmsg <slot> <message> - Sets a preset message.
- * - showmsgs - Show your preset messages.
- * - {0-9} - Send preset message from slot 0-9.
- * - s{0-9} - Send preset message to system chat from slot 0-9.
- * - l{0-9} - Send preset message to local chat from slot 0-9.
- * - g{0-9} - Send preset message to group chat from slot 0-9.
- * - t{0-9} - Send preset message to last target from slot 0-9.
- * - r{0-9} - Reply to the last person to PM you with the preset message from slot 0-9.
+ * - setmsg <0-9> <message> - Saves a message under this number.
+ * - showmsgs - Lists your saved messages.
+ * - 0 to 9 - Sends the saved message with this number.
+ * - s0 to s9 - Sends it to the system.
+ * - l0 to l9 - Sends it to players nearby.
+ * - g0 to g9 - Sends it to your group.
+ * - t0 to t9 - Sends it to your target.
+ * - r0 to r9 - Sends it to the last person who sent you a private message.
  * - target <message> - Send a message to previous/current target.
  * - reply <message> - Send a message to the last person to PM you.
  * - privatemsg <charname> <message> - Send private message to the specified player.
@@ -116,7 +116,7 @@ namespace Plugins::Chat
 	}
 
 	/** @ingroup Chat
-	 * @brief Returns the preset message in this slot. If there is none, tells the player why and returns an empty string.
+	 * @brief Returns the saved message in this slot. If there is none, tells the player why and returns an empty string.
 	 */
 	std::wstring GetPresetMessage(ClientId client, uint slot)
 	{
@@ -128,14 +128,14 @@ namespace Plugins::Chat
 
 		if (slot >= NumberOfSlots)
 		{
-			PrintUserCmdText(client, L"ERR The slots are 0 to 9");
+			PrintUserCmdText(client, L"The number has to be from 0 to 9.");
 			return L"";
 		}
 
 		const auto iter = global->info.find(client);
 		if (iter == global->info.end() || iter->second.slots[slot].empty())
 		{
-			PrintUserCmdText(client, L"ERR No message defined");
+			PrintUserCmdText(client, std::format(L"You have no message {0}. Type /setmsg {0} followed by the message to save one.", slot));
 			return L"";
 		}
 
@@ -351,7 +351,7 @@ namespace Plugins::Chat
 	}
 
 	/** @ingroup Chat
-	 * @brief Set a preset message
+	 * @brief Saves a message
 	 */
 	void UserCmd_SetMsg(ClientId client, uint slot, const Text& msg)
 	{
@@ -363,7 +363,7 @@ namespace Plugins::Chat
 
 		if (slot >= NumberOfSlots)
 		{
-			PrintUserCmdText(client, L"ERR The slots are 0 to 9");
+			PrintUserCmdText(client, L"The number has to be from 0 to 9.");
 			return;
 		}
 
@@ -371,11 +371,13 @@ namespace Plugins::Chat
 
 		// Update the character cache
 		global->info[client].slots[slot] = msg;
-		PrintUserCmdText(client, L"OK");
+		PrintUserCmdText(client, std::format(L"Saved. Type /{} to send it.", slot));
+		PrintUserCmdText(
+		    client, std::format(L"/s{0} sends it to the system, /l{0} to players nearby, /g{0} to your group, /t{0} to your target, /r{0} as a reply.", slot));
 	}
 
 	/** @ingroup Chat
-	 * @brief Show preset messages
+	 * @brief Lists the saved messages
 	 */
 	void UserCmd_ShowMsgs(ClientId client)
 	{
@@ -384,18 +386,22 @@ namespace Plugins::Chat
 			PrintUserCmdText(client, L"Set commands disabled");
 			return;
 		}
-		const auto iter = global->info.find(client);
-		if (iter == global->info.end())
-		{
-			PrintUserCmdText(client, L"ERR No messages");
-			return;
-		}
 
-		for (int i = 0; i < NumberOfSlots; i++)
+		bool hasMessages = false;
+		if (const auto info = global->info.find(client); info != global->info.end())
 		{
-			PrintUserCmdText(client, std::format(L"{}: {}", i, iter->second.slots[i]));
+			for (int slot = 0; slot < NumberOfSlots; slot++)
+			{
+				const auto& msg = info->second.slots[slot];
+				if (msg.empty())
+					continue;
+
+				PrintUserCmdText(client, std::format(L"/{} {}", slot, msg));
+				hasMessages = true;
+			}
 		}
-		PrintUserCmdText(client, L"OK");
+		if (!hasMessages)
+			PrintUserCmdText(client, L"You have no saved messages. Type for example /setmsg 5 Hello, and then /5 to send it.");
 	}
 
 	/** @ingroup Chat
@@ -469,7 +475,7 @@ namespace Plugins::Chat
 	}
 
 	/** @ingroup Chat
-	 * @brief Commands for the preset messages, e.g. /5, /s5 and /l5
+	 * @brief Commands for the saved messages, e.g. /5, /s5 and /l5
 	 */
 	void UserCmd_SMsg(ClientId client, uint slot)
 	{
@@ -644,16 +650,16 @@ namespace Plugins::Chat
 
 	// Client command processing
 	const std::vector commands = {
-	    PlayerCommand(L"/setmsg", L"<slot> <message>", UserCmd_SetMsg,
-	        L"Saves a message in a slot from 0 to 9. For slot 5, /5 sends it, /s5 sends it to the system, /l5 to players nearby, /g5 to your group, "
+	    PlayerCommand(L"/setmsg", L"<0-9> <message>", UserCmd_SetMsg,
+	        L"Saves a message under a number. Under 5, /5 sends it, /s5 sends it to the system, /l5 to players nearby, /g5 to your group, "
 	        L"/t5 to your target, and /r5 to the last person who sent you a private message."),
-	    PlayerCommand(L"/showmsgs", L"", UserCmd_ShowMsgs, L"Show your preset messages."),
-	    PlayerCommand(L"/<slot>", L"", UserCmd_Msg, L"Send the preset message from this slot, e.g. /5."),
-	    PlayerCommand(L"/s<slot>", L"", UserCmd_SMsg, L"Send the preset message from this slot to system chat, e.g. /s5."),
-	    PlayerCommand(L"/l<slot>", L"", UserCmd_LMsg, L"Send the preset message from this slot to local chat, e.g. /l5."),
-	    PlayerCommand(L"/r<slot>", L"", UserCmd_RMsg, L"Reply to the last person to PM you with the preset message from this slot, e.g. /r5."),
-	    PlayerCommand(L"/g<slot>", L"", UserCmd_GMsg, L"Send the preset message from this slot to group chat, e.g. /g5."),
-	    PlayerCommand(L"/t<slot>", L"", UserCmd_TMsg, L"Send the preset message from this slot to your target, e.g. /t5."),
+	    PlayerCommand(L"/showmsgs", L"", UserCmd_ShowMsgs, L"Lists your saved messages, and what to type to send them."),
+	    PlayerCommand(L"/<0-9>", L"", UserCmd_Msg, L"Sends your saved message with this number, e.g. /5."),
+	    PlayerCommand(L"/s<0-9>", L"", UserCmd_SMsg, L"Sends your saved message with this number to the system, e.g. /s5."),
+	    PlayerCommand(L"/l<0-9>", L"", UserCmd_LMsg, L"Sends your saved message with this number to players nearby, e.g. /l5."),
+	    PlayerCommand(L"/r<0-9>", L"", UserCmd_RMsg, L"Sends your saved message with this number to the last person who sent you a private message, e.g. /r5."),
+	    PlayerCommand(L"/g<0-9>", L"", UserCmd_GMsg, L"Sends your saved message with this number to your group, e.g. /g5."),
+	    PlayerCommand(L"/t<0-9>", L"", UserCmd_TMsg, L"Sends your saved message with this number to your target, e.g. /t5."),
 	    PlayerCommand({L"/target", L"/t"}, L"<message>", UserCmd_SendToLastTarget, L"Send a message to previous/current target."),
 	    PlayerCommand({L"/reply", L"/r"}, L"<message>", UserCmd_ReplyToLastPMSender, L"Send a message to the last person to PM you."),
 	    PlayerCommand({L"/privatemsg$", L"/pm$"}, L"<clientid> <message>", UserCmd_PrivateMsgID, L"Send private message to the specified client id."),
