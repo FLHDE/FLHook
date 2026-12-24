@@ -77,34 +77,35 @@ namespace Hk::Solar
 		return type;
 	}
 
-	cpp::result<Universe::IBase*, Error> GetBaseByWildcard(const std::wstring& targetBaseName) 
+	/** Finds a base by its nickname, or by its name or a part of it. */
+	cpp::result<Universe::IBase*, Error> GetBaseByWildcard(const std::wstring& targetBaseName)
 	{
-		// Search for an exact match at the start of the name
-		Universe::IBase* baseinfo = Universe::GetFirstBase();
-		while (baseinfo)
+		const std::wstring wanted = ToLower(targetBaseName);
+		Universe::IBase* best = nullptr;
+		int bestScore = 0;
+		for (auto* base = Universe::GetFirstBase(); base; base = Universe::GetNextBase())
 		{
-			char baseNickname[1024] = "";
-			pub::GetBaseNickname(baseNickname, sizeof(baseNickname), baseinfo->baseId);
+			char nickname[1024] = "";
+			pub::GetBaseNickname(nickname, sizeof(nickname), base->baseId);
+			if (ToLower(stows(nickname)) == wanted)
+				return base;
 
-			if (std::wstring basename = Hk::Message::GetWStringFromIdS(baseinfo->baseIdS);
-			    ToLower(stows(baseNickname)) == ToLower(targetBaseName) || ToLower(basename).starts_with(ToLower(targetBaseName)))
+			const std::wstring name = ToLower(Message::GetWStringFromIdS(base->baseIdS));
+			if (name.find(wanted) == std::wstring::npos)
+				continue;
+
+			// Several bases can have the same name. The scenes of the intro are called Planet Manhattan as well, but they are not in space.
+			const int score = (base->lSpaceObjId ? 2 : 0) + (name.starts_with(wanted) ? 2 : 1);
+			if (score > bestScore)
 			{
-				return baseinfo;
+				best = base;
+				bestScore = score;
 			}
-			baseinfo = Universe::GetNextBase();
 		}
 
-		// Exact match failed, try a for an partial match
-		baseinfo = Universe::GetFirstBase();
-		while (baseinfo)
-		{
-			if (std::wstring basename = Hk::Message::GetWStringFromIdS(baseinfo->baseIdS); ToLower(basename).find(ToLower(targetBaseName)) != -1)
-			{
-				return baseinfo;
-			}
-			baseinfo = Universe::GetNextBase();
-		}
-		return cpp::fail(Error::InvalidBase);
+		if (!best)
+			return cpp::fail(Error::InvalidBase);
+		return best;
 	}
 
 	cpp::result<uint, Error> GetAffiliation(BaseId solarId)

@@ -97,11 +97,14 @@ static void Beam(CCmds* admin, const CharacterName& player, const BaseName& base
 {
 	try
 	{
-		if (const auto base = Hk::Solar::GetBaseByWildcard(baseName); !HasFailed(admin, base))
-			HasFailed(admin, Hk::Player::Beam(player, base.value()->baseId));
+		const auto base = Hk::Solar::GetBaseByWildcard(baseName);
+		if (HasFailed(admin, base) || HasFailed(admin, Hk::Player::Beam(player, base.value()->baseId)))
+			return;
+
+		admin->Print(std::format("Moved to {}\nOK", wstos(Hk::Message::GetWStringFromIdS(base.value()->baseIdS))));
 	}
 	catch (...)
-	{ // exeption, kick player
+	{ // exception, kick player
 		Hk::Player::Kick(player);
 		admin->Print("ERR exception occured, player kicked");
 	}

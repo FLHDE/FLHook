@@ -178,7 +178,7 @@ void FLHookShutdown()
 	RemoveHooks();
 	PluginManager::i()->unloadAll();
 
-	AddLog(LogType::Normal, LogLevel::Err, "-------------------");
+	AddLog(LogType::Normal, LogLevel::Info, "FLHook stops");
 
 	// unload rest
 	CreateThread(nullptr, 0, FLHookUnload, nullptr, 0, nullptr);
