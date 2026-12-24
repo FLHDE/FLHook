@@ -1,3 +1,6 @@
 # All text files have the line endings of Linux, on every computer. Visual Studio works with them as well.
 * text=auto eol=lf
 *.lib binary
+*.dll binary
+*.exe binary
+*.3db binary
