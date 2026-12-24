@@ -164,7 +164,7 @@ namespace Plugins::DeathPenalty
 			cashOwed = std::min(cashOwed, cash.value());
 
 			// If another player has killed the player
-			if (iKillerId != client && (global->config->killerShare > 0.0f))
+			if (iKillerId && global->config->killerShare > 0.0f)
 			{
 				auto killerReward = static_cast<uint>(static_cast<float>(cashOwed) * global->config->killerShare / 100.0f);
 				if (killerReward)
@@ -190,29 +190,11 @@ namespace Plugins::DeathPenalty
 	/** @ingroup DeathPenalty
 	 * @brief Hook on ShipDestroyed to kick off PenalizeDeath
 	 */
-	void ShipDestroyed(DamageList** _dmg, const DWORD** ecx, const uint& kill)
+	void ShipDestroyed(DamageList** damage, const DWORD** ecx, const uint& kill)
 	{
-		if (kill)
-		{
-			// Get client
-			const CShip* cShip = Hk::Player::CShipFromShipDestroyed(ecx);
-			ClientId client = cShip->GetOwnerPlayer();
-
-			// Get Killer Id if there is one
-			uint killerId = 0;
-			if (client)
-			{
-				const DamageList* dmg = *_dmg;
-				const auto inflictor = dmg->get_cause() == DamageCause::Unknown ? Hk::Client::GetClientIdByShip(ClientInfo[client].dmgLast.get_inflictor_id())
-				                                                                : Hk::Client::GetClientIdByShip(dmg->get_inflictor_id());
-				if (inflictor.has_value())
-				{
-					killerId = inflictor.value();
-				}
-				// Call function to penalize player and reward killer
-				PenalizeDeath(client, killerId);
-			}
-		}
+		const CShip* ship = Hk::Player::CShipFromShipDestroyed(ecx);
+		if (const ClientId victim = ship->GetOwnerPlayer(); victim && kill)
+			PenalizeDeath(victim, Hk::Player::GetKiller(*damage, ship));
 	}
 
 	/** @ingroup DeathPenalty

@@ -51,12 +51,11 @@ namespace Plugins::EventMissions
 	/** @ingroup EventMissions
 	 * @brief Hook on ShipDestroyed to see if an NPC mission needs to be updated.
 	 */
-	void ShipDestroyed([[maybe_unused]] DamageList** _dmg, const DWORD** ecx, const uint& iKill)
+	void ShipDestroyed(DamageList** damage, const DWORD** ecx, const uint& kill)
 	{
-		if (!iKill || global->config.npcMissions.empty())
-			return;
-
 		const CShip* cShip = Hk::Player::CShipFromShipDestroyed(ecx);
+		if (!kill || !Hk::Player::GetKiller(*damage, cShip))
+			return;
 
 		int reputation = 0;
 		pub::SpaceObj::GetRep(cShip->get_id(), reputation);

@@ -99,6 +99,8 @@ namespace Hk::Player
 	DLL cpp::result<int, Error> IncrementPvpKills(const std::variant<uint, std::wstring>& player);
 	DLL cpp::result<const uint, Error> GetSystemByNickname(std::variant<std::string, std::wstring> nickname);
 	DLL CShip* CShipFromShipDestroyed(const DWORD** ecx);
+	//! For the hook ShipDestroyed: the player who has destroyed this ship. 0 if it was an NPC, a sun or the player who was in it.
+	DLL ClientId GetKiller(const DamageList* damage, const CShip* ship);
 	DLL cpp::result<int, Error> SendBestPath(
 	    const std::variant<uint, std::wstring>& player, int iStartSysId, Vector vStartPos, int iTargetSysId, Vector vTargetPos);
 } // namespace Hk::Player

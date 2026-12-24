@@ -96,19 +96,11 @@ namespace Plugins::DailyTasks
 			return;
 
 		const CShip* ship = Hk::Player::CShipFromShipDestroyed(ecx);
-		const ClientId victim = ship->GetOwnerPlayer();
-
-		// The last damage is only known for players
-		const DamageList* dmg = *damage;
-		const bool useLastDamage = victim && dmg->get_cause() == DamageCause::Unknown;
-		const ShipId killerShip = useLastDamage ? ClientInfo[victim].dmgLast.get_inflictor_id() : dmg->get_inflictor_id();
-
-		// Ships are also destroyed by NPCs, by the sun or by their own mines
-		const ClientId killer = killerShip ? Hk::Client::GetClientIdByShip(killerShip).value_or(0) : 0;
-		if (!killer || killer == victim)
+		const ClientId killer = Hk::Player::GetKiller(*damage, ship);
+		if (!killer)
 			return;
 
-		if (victim)
+		if (ship->GetOwnerPlayer())
 		{
 			CountKill(killer, TaskType::KillPlayer, 0);
 			return;

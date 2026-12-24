@@ -84,57 +84,20 @@ namespace Plugins::KillTracker
 	}
 
 	/** @ingroup KillTracker
-	 * @brief Keeps track of the kills of the player during their current session
-	 */
-	void TrackKillStreaks(ClientId& clientVictim, ClientId& clientKiller = NULL)
-	{
-		if (clientKiller != NULL)
-		{
-			if (auto killerKillStreak = global->killStreaks.find(clientKiller); killerKillStreak != global->killStreaks.end())
-			{
-				global->killStreaks[clientKiller]++;
-			}
-			else if (killerKillStreak == global->killStreaks.end())
-			{
-				global->killStreaks[clientKiller] = 1;
-			};
-		}
-
-		if (auto victimKillStreak = global->killStreaks.find(clientVictim); victimKillStreak != global->killStreaks.end())
-		{
-			global->killStreaks[clientVictim] = 0;
-		}
-	}
-
-	/** @ingroup KillTracker
 	 * @brief Hook on ShipDestroyed. Increments the number of kills of a player if there is one.
 	 */
-	void ShipDestroyed(DamageList** _dmg, const DWORD** ecx, const uint& kill)
+	void ShipDestroyed(DamageList** damage, const DWORD** ecx, const uint& kill)
 	{
-		if (kill == 1)
+		const CShip* ship = Hk::Player::CShipFromShipDestroyed(ecx);
+		const ClientId victim = ship->GetOwnerPlayer();
+		if (kill != 1 || !victim)
+			return;
+
+		global->killStreaks.erase(victim);
+		if (const ClientId killer = Hk::Player::GetKiller(*damage, ship))
 		{
-			const CShip* cShip = Hk::Player::CShipFromShipDestroyed(ecx);
-
-			if (ClientId client = cShip->GetOwnerPlayer())
-			{
-				const DamageList* dmg = *_dmg;
-				const auto killerId = Hk::Client::GetClientIdByShip(
-				    dmg->get_cause() == DamageCause::Unknown ? ClientInfo[client].dmgLast.get_inflictor_id() : dmg->get_inflictor_id());
-				const auto victimId = Hk::Client::GetClientIdByShip(cShip->get_id());
-
-				if (victimId.has_error())
-					return;
-
-				if (killerId.has_error()) // The player was not killed by another player
-				{
-					TrackKillStreaks(*victimId);
-				}
-				else if (killerId.value() != client)
-				{
-					Hk::Player::IncrementPvpKills(killerId.value());
-					TrackKillStreaks(*victimId, *killerId);
-				}
-			}
+			Hk::Player::IncrementPvpKills(killer);
+			global->killStreaks[killer]++;
 		}
 	}
 

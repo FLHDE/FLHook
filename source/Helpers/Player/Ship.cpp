@@ -35,6 +35,17 @@ namespace Hk::Player
 		return reinterpret_cast<CShip*>((*ecx)[4]); // NOLINT(performance-no-int-to-ptr)
 	}
 
+	ClientId GetKiller(const DamageList* damage, const CShip* ship)
+	{
+		// The last damage is only known for players
+		const ClientId victim = ship->GetOwnerPlayer();
+		const bool useLastDamage = victim && damage->get_cause() == DamageCause::Unknown;
+		const ShipId killerShip = useLastDamage ? ClientInfo[victim].dmgLast.get_inflictor_id() : damage->get_inflictor_id();
+
+		const ClientId killer = killerShip ? Hk::Client::GetClientIdByShip(killerShip).value_or(0) : 0;
+		return killer == victim ? 0 : killer;
+	}
+
 	cpp::result<const ShipId, Error> GetTarget(const std::variant<uint, std::wstring>& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
