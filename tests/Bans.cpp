@@ -1,15 +1,5 @@
 #include "Test.hpp"
 
-/**
- * @brief Checks whether a player is on the server.
- * @param player The player.
- * @return True if that is the case.
- */
-static bool IsOnline(const Player& player)
-{
-	return Hk::Client::IsValidClientID(player.client);
-}
-
 TEST_CASE("Banned players can't join until the ban is lifted")
 {
 	Player anna(L"Anna");

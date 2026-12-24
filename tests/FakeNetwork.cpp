@@ -8,6 +8,7 @@ namespace FakeNetwork
 {
 	static PatchList fakes;
 	static std::map<CDPClientProxy*, std::vector<Packet>> packets;
+	static std::map<CDPClientProxy*, DPN_CONNECTION_INFO> connections;
 
 	/**
 	 * @brief Replaces a function of the game.
@@ -115,6 +116,7 @@ namespace FakeNetwork
 	static bool __fastcall Close(CDPClientProxy* connection, Unused)
 	{
 		packets.erase(connection);
+		connections.erase(connection);
 		return true;
 	}
 
@@ -142,14 +144,29 @@ namespace FakeNetwork
 	}
 
 	/**
+	 * @brief Finds the values for a connection. A new one has a ping of 50 ms.
+	 * @param connection The connection of the player.
+	 * @return The values.
+	 */
+	static DPN_CONNECTION_INFO& GetValues(CDPClientProxy* connection)
+	{
+		return connections.try_emplace(connection, DPN_CONNECTION_INFO {.dwRoundTripLatencyMS = 50}).first->second;
+	}
+
+	DPN_CONNECTION_INFO& GetConnection(uint client)
+	{
+		return GetValues(clientProxyArray[client - 1]);
+	}
+
+	/**
 	 * @brief Tells the server about the connection of a player.
+	 * @param connection The connection of the player.
 	 * @param statistics Receives the values.
 	 * @return That it has worked.
 	 */
-	static bool __fastcall GetStatistics(CDPClientProxy*, Unused, DPN_CONNECTION_INFO* statistics)
+	static bool __fastcall GetStatistics(CDPClientProxy* connection, Unused, DPN_CONNECTION_INFO* statistics)
 	{
-		*statistics = {};
-		statistics->dwRoundTripLatencyMS = 50;
+		*statistics = GetValues(connection);
 		return true;
 	}
 

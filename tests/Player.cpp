@@ -260,6 +260,11 @@ Lines Player::Read() const
 	return lines;
 }
 
+bool IsOnline(const Player& player)
+{
+	return Hk::Client::IsValidClientID(player.client);
+}
+
 uint GetShip(const Player& player)
 {
 	return Players[player.client].shipId;

@@ -68,12 +68,12 @@ namespace Plugins::ConnectionMonitor
 
 REFL_AUTO(type(Plugins::ConnectionMonitor::Config),
     field(maximumPing, AttrHelp("Players with a higher average ping are kicked, for example 400. In milliseconds, 0 switches it off.")),
-    field(pingTime, AttrHelp("Over how many seconds the ping is measured.")),
+    field(pingTime, AttrMin {1u}, AttrHelp("Over how many seconds the ping is measured.")),
     field(
         maximumFluctuation, AttrHelp("Players whose ping goes up and down by more than this are kicked, for example 300. In milliseconds, 0 switches it off.")),
     field(maximumLoss, AttrHelp("Players who lose more than this percentage of their data are kicked, for example 10. 0 switches it off.")),
-    field(lossTime, AttrHelp("Over how many seconds the lost data is measured.")),
+    field(lossTime, AttrMin {static_cast<uint>(LossInterval)}, AttrHelp("Over how many seconds the lost data is measured.")),
     field(maximumLag, AttrHelp("Players are kicked if more than this percentage of their updates come late, for example 50. 0 switches it off.")),
     field(lagUpdates, AttrHelp("Over how many updates the lag is measured.")),
     field(lagThreshold, AttrHelp("How late an update has to be to count as lag, in milliseconds.")),
-    field(minimumServerLoad, AttrHelp("Players are only kicked if the load of the server is higher than this, in milliseconds.")));
+    field(minimumServerLoad, AttrHelp("Players are only kicked if the load of the server is at least this, in milliseconds.")));

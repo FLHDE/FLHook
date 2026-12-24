@@ -12,7 +12,7 @@ Nobody is kicked until you set a limit, because all of them are 0 at first. Star
 
 Players who were kicked can't come back for an hour. This needs **Allow temporary bans** in the [settings of FLHook](../reference/settings.md#general). Without it, they are not kicked at all.
 
-If the server itself is too slow, everyone seems to lag. To take that into account, players are only kicked while the load of the server is above **Minimum server load**.
+A player with a bad connection is less of a problem as long as the server has little to do. With **Minimum server load**, nobody is kicked until the load is at least that high.
 
 ## For Admins
 
@@ -43,14 +43,14 @@ These are in the file `config/connection_monitor.json`, and in the window under 
 | Setting | What it does | Default |
 | --- | --- | --- |
 | **Maximum ping**<br>`maximumPing` | Players with a higher average ping are kicked, for example 400. In milliseconds, 0 switches it off. | `0` |
-| **Ping time**<br>`pingTime` | Over how many seconds the ping is measured. | `120` |
+| **Ping time**<br>`pingTime` | Over how many seconds the ping is measured. At least 1. | `120` |
 | **Maximum fluctuation**<br>`maximumFluctuation` | Players whose ping goes up and down by more than this are kicked, for example 300. In milliseconds, 0 switches it off. | `0` |
 | **Maximum loss**<br>`maximumLoss` | Players who lose more than this percentage of their data are kicked, for example 10. 0 switches it off. | `0` |
-| **Loss time**<br>`lossTime` | Over how many seconds the lost data is measured. | `120` |
+| **Loss time**<br>`lossTime` | Over how many seconds the lost data is measured. At least 4. | `120` |
 | **Maximum lag**<br>`maximumLag` | Players are kicked if more than this percentage of their updates come late, for example 50. 0 switches it off. | `0` |
 | **Lag updates**<br>`lagUpdates` | Over how many updates the lag is measured. | `50` |
 | **Lag threshold**<br>`lagThreshold` | How late an update has to be to count as lag, in milliseconds. | `50` |
-| **Minimum server load**<br>`minimumServerLoad` | Players are only kicked if the load of the server is higher than this, in milliseconds. | `0` |
+| **Minimum server load**<br>`minimumServerLoad` | Players are only kicked if the load of the server is at least this, in milliseconds. | `0` |
 
 <details>
 <summary>The whole file with the defaults</summary>

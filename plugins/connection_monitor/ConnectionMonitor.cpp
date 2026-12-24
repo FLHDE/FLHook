@@ -28,15 +28,14 @@ namespace Plugins::ConnectionMonitor
 	 * @param client The player.
 	 * @param limit The highest value that is allowed, or 0 for no limit.
 	 * @param value The value.
-	 * @param measurements The measurements of the player, which are deleted if they are banned.
 	 * @param reason The reason.
 	 */
-	static void KickIfAbove(ClientId client, uint limit, uint value, std::list<uint>& measurements, const std::string& reason)
+	static void KickIfAbove(ClientId client, uint limit, uint value, const std::string& reason)
 	{
 		if (!limit || value <= limit)
 			return;
 
-		measurements.clear();
+		ClearConData(client); // otherwise they are banned again and again until they have left
 		AddKickLog(client, reason);
 		TempBanManager::i()->AddTempBan(client, 60, stows(reason));
 	}
@@ -44,16 +43,17 @@ namespace Plugins::ConnectionMonitor
 	/** @brief Kicks players with a bad connection, but only if the server is busy. Is called regularly. */
 	void TimerCheckKick()
 	{
-		if (CoreGlobals::c()->serverLoadInMs > global->config.minimumServerLoad)
+		// Nobody is kicked without a ban, because they would come back at once
+		if (FLHookConfig::i()->general.tempBansEnabled && CoreGlobals::c()->serverLoadInMs >= global->config.minimumServerLoad)
 		{
 			for (const ClientId client : Hk::Client::GetClients())
 			{
 				const auto& config = global->config;
-				auto& con = global->connections[client];
-				KickIfAbove(client, config.maximumLoss, con.averageLoss, con.lossList, "High loss");
-				KickIfAbove(client, config.maximumPing, con.averagePing, con.pingList, "High ping");
-				KickIfAbove(client, config.maximumFluctuation, con.pingFluctuation, con.pingList, "High ping fluctuation");
-				KickIfAbove(client, config.maximumLag, con.lags, con.objUpdateIntervalsList, "High lag");
+				const auto& con = global->connections[client];
+				KickIfAbove(client, config.maximumLoss, con.averageLoss, "High loss");
+				KickIfAbove(client, config.maximumPing, con.averagePing, "High ping");
+				KickIfAbove(client, config.maximumFluctuation, con.pingFluctuation, "High ping fluctuation");
+				KickIfAbove(client, config.maximumLag, con.lags, "High lag");
 			}
 		}
 

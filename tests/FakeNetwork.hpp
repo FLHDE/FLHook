@@ -24,6 +24,13 @@ namespace FakeNetwork
 	void Disconnect(uint client);
 
 	/**
+	 * @brief Finds what the server gets to know about the connection of a player. Tests can change it.
+	 * @param client The player.
+	 * @return The values, for example the ping.
+	 */
+	DPN_CONNECTION_INFO& GetConnection(uint client);
+
+	/**
 	 * @brief Finds what the server has sent to a player since the last time.
 	 * @param client The player.
 	 * @return The packets.

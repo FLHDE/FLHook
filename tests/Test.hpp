@@ -174,6 +174,13 @@ struct Player
 };
 
 /**
+ * @brief Checks whether a player is on the server.
+ * @param player The player.
+ * @return True if that is the case.
+ */
+bool IsOnline(const Player& player);
+
+/**
  * @brief Finds the ship of a player.
  * @param player The player.
  * @return The ship.

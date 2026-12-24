@@ -153,7 +153,7 @@ Plugins:
 - Bounty Hunt: taking back a bounty removed all newer ones as well, only the first of several was paid, the time left was wrong, and a bounty never ended if the character that got the credits had been deleted.
 - Cargo Drop: the container from the settings was ignored, and cargo was dropped twice after a reload.
 - Chat: messages with swear words were sent anyway. `/reply` could reach somebody else after a player had changed the character.
-- Connection Monitor: new players got the values of the player who had left, and could be kicked for them. The reason of a kick was ignored.
+- Connection Monitor: new players got the values of the player who had left, and could be kicked for them. The reason of a kick was ignored, and nobody was kicked while the load of the server was 0.
 - Daily Tasks: kills were forgotten after logging in again, destroying the own ship counted as a kill, and the duration in the settings was ignored.
 - Depot: gave unlimited nanobots, shield batteries and ammo, and could be used while trading.
 - Event Missions: missions for cargo could never be completed, and ships that NPCs destroyed counted too.
