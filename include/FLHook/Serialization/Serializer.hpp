@@ -12,6 +12,7 @@
 #include <nlohmann/json.hpp>
 #include <refl.hpp>
 
+#include <algorithm>
 #include <filesystem>
 #include <format>
 #include <fstream>
@@ -39,7 +40,7 @@ struct DLL Reflectable
 template<typename T>
 constexpr auto IsWString = std::is_same_v<T, std::wstring>;
 template<typename T>
-constexpr auto IsReflectable = std::is_base_of_v<Reflectable, T>;
+constexpr auto IsReflectable = std::is_base_of_v<Reflectable, T> || (std::is_aggregate_v<T> && refl::is_reflectable<T>());
 template<typename T>
 constexpr auto IsNumberOrText = std::is_arithmetic_v<T> || std::is_enum_v<T> || std::is_same_v<T, std::string>;
 
@@ -225,6 +226,25 @@ class Serializer
 		return info;
 	}
 
+	/// Lists what is in a file but is not a setting, for example because of a typo.
+	static void FindUnknown(const nlohmann::json& file, const nlohmann::json& known, const std::string& path, std::string& unknown)
+	{
+		if (file.is_array() && known.is_array())
+		{
+			for (size_t i = 0; i < std::min(file.size(), known.size()); i++)
+				FindUnknown(file[i], known[i], path, unknown);
+		}
+		if (!file.is_object() || !known.is_object())
+			return;
+		for (const auto& [name, value] : file.items())
+		{
+			if (known.contains(name))
+				FindUnknown(value, known[name], path + name + ".", unknown);
+			else
+				unknown += (unknown.empty() ? "" : ", ") + path + name;
+		}
+	}
+
 	/// Called when a file exists but its contents could not be used. The file itself is left alone, but some plugins save to it again later
 	/// (e.g. when a player changes something), so a copy is kept as well.
 	static void KeepUnreadableFile(const std::string& fileName, const std::string& problem)
@@ -359,6 +379,11 @@ class Serializer
 			{
 				ReadObject(json.get<nlohmann::json::object_t>(), ret);
 				Validate(ret);
+
+				std::string unknown;
+				FindUnknown(json, WriteValue(ret), "", unknown);
+				if (!unknown.empty())
+					Console::ConWarn(std::format("{} has settings that don't exist, so they are removed: {}", fileName, unknown));
 			}
 			else
 			{

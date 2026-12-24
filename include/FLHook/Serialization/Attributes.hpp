@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <format>
+#include <sstream>
 #include <string>
 
 template<typename T>
@@ -185,5 +186,33 @@ struct AttrPick : refl::attr::usage::field
 			SetList(info.parts.front(), list);
 		else
 			info.list = list;
+	}
+};
+
+//! Names the columns of a map, for example "Restart" and "Cost". The first one is not needed if AttrPick tells what the keys are.
+struct AttrColumns : refl::attr::usage::field
+{
+	const char* key;
+	const char* value;
+	explicit constexpr AttrColumns(const char* key, const char* value = "") noexcept : key(key), value(value) {}
+
+	void Describe(SettingInfo& info) const
+	{
+		info.keyName = key;
+		info.parts.front().name = value;
+	}
+};
+
+//! Suggestions for a text, with a space between them.
+struct AttrOptions : refl::attr::usage::field
+{
+	const char* options;
+	explicit constexpr AttrOptions(const char* options) noexcept : options(options) {}
+
+	void Describe(SettingInfo& info) const
+	{
+		std::istringstream stream(options);
+		for (std::string option; stream >> option;)
+			info.options.push_back(option);
 	}
 };

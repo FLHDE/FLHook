@@ -16,8 +16,9 @@ namespace Window
 	{
 		const auto name = wstos(nickname);
 		const auto& items = GetSnapshot().GetList(list);
-		const auto item = std::ranges::find_if(items, [&name](const auto& entry) { return _stricmp(entry.nickname.c_str(), name.c_str()) == 0; });
-		return item == items.end() ? nullptr : &*item;
+		const auto item = std::ranges::lower_bound(
+		    items, name, [](const auto& left, const auto& right) { return _stricmp(left.c_str(), right.c_str()) < 0; }, &GameListItem::nickname);
+		return item == items.end() || _stricmp(item->nickname.c_str(), name.c_str()) != 0 ? nullptr : &*item;
 	}
 
 	std::wstring AddName(GameList list, const std::wstring& nickname)
@@ -80,9 +81,11 @@ namespace Window
 					AddSearchButton();
 				break;
 			default:
-				if (!info_.isCharacter && info_.list == GameList::None)
+				if (!HasDropDown())
 				{
 					control_ = panel.AddTextField();
+					if (info_.list != GameList::None)
+						AddSearchButton();
 					break;
 				}
 
@@ -95,6 +98,14 @@ namespace Window
 				if (GetSnapshot().GetList(info_.list).size() > LONG_LIST)
 					AddSearchButton();
 		}
+	}
+
+	bool Field::HasDropDown() const
+	{
+		if (info_.kind != FieldInfo::Kind::Text && info_.kind != FieldInfo::Kind::Number)
+			return false;
+		// There are too many texts, so they can only be searched
+		return info_.isCharacter || !info_.choices.empty() || (info_.list != GameList::None && info_.list != GameList::Texts);
 	}
 
 	void Field::AddSearchButton()
@@ -138,7 +149,7 @@ namespace Window
 
 	void Field::FillList() const
 	{
-		std::vector<std::wstring> items;
+		auto items = info_.choices;
 		if (info_.isCharacter)
 		{
 			for (const auto& player : GetSnapshot().players)
@@ -167,18 +178,19 @@ namespace Window
 
 	int Field::GetWidth() const
 	{
-		if (info_.kind == FieldInfo::Kind::Switch || info_.kind == FieldInfo::Kind::Number || info_.kind == FieldInfo::Kind::Color)
+		const bool isNumber = info_.kind == FieldInfo::Kind::Number && info_.list == GameList::None;
+		if (info_.kind == FieldInfo::Kind::Switch || isNumber || info_.kind == FieldInfo::Kind::Color)
 			return 130;
 		if (info_.kind == FieldInfo::Kind::Lines)
 			return 700;
-		return info_.isOneWord || info_.isCharacter || info_.kind == FieldInfo::Kind::Choice ? 220 : 420;
+		return info_.isOneWord || info_.isCharacter || !info_.choices.empty() ? 220 : 420;
 	}
 
 	void Field::Move(int x, int y, int width, int labelWidth) const
 	{
 		const int label = Scale(HEIGHT - ROW);
 		const bool isList = info_.kind == FieldInfo::Kind::Lines;
-		const bool hasList = info_.kind == FieldInfo::Kind::Choice || info_.isCharacter || (info_.list != GameList::None && !isList);
+		const bool hasList = info_.kind == FieldInfo::Kind::Choice || HasDropDown();
 		MoveWindow(label_, x, y, std::max(width, labelWidth), label, TRUE);
 		const int gap = Scale(2);
 		const int button = search_ ? Scale(isList ? 60 : 30) : 0;

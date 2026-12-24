@@ -75,7 +75,7 @@ namespace Window
 
 	struct Column
 	{
-		const wchar_t* title = nullptr;
+		std::wstring title;
 		int width = 0;
 	};
 
@@ -103,10 +103,12 @@ namespace Window
 
 	  public:
 		void Create(Panel& parent, const std::vector<Column>& columns);
+		void SetColumns(const std::vector<Column>& columns);
 		HWND Handle() const { return control_; }
 		void SetRows(std::vector<Row> rows);
 		//! Selects the row with this key, or none.
 		void Select(const std::wstring& key);
+		void SelectFirst();
 		//! Returns nothing if no row is selected.
 		const Row* GetSelected() const;
 		void OnSelect(std::function<void()> handler) { onSelect_ = std::move(handler); }

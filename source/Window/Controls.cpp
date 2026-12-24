@@ -274,14 +274,24 @@ namespace Window
 		// LVS_OWNERDATA: the control does not keep the rows, but asks for those that it shows
 		control_ = parent.Add(WC_LISTVIEWW, L"", WS_TABSTOP | LVS_REPORT | LVS_OWNERDATA | LVS_SINGLESEL | LVS_SHOWSELALWAYS, WS_EX_CLIENTEDGE);
 		SendMessageW(control_, LVM_SETEXTENDEDLISTVIEWSTYLE, 0, LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER);
+		SetColumns(columns);
+		parent.OnNotify(control_, [this](NMHDR& message) { return Handle(message); });
+	}
+
+	void List::SetColumns(const std::vector<Column>& columns)
+	{
+		while (SendMessageW(control_, LVM_DELETECOLUMN, 0, 0))
+		{
+		}
 		for (size_t i = 0; i < columns.size(); i++)
 		{
 			LVCOLUMNW column {LVCF_TEXT | LVCF_WIDTH};
-			column.pszText = const_cast<wchar_t*>(columns[i].title);
+			column.pszText = const_cast<wchar_t*>(columns[i].title.c_str());
 			column.cx = Scale(columns[i].width);
 			SendMessageW(control_, LVM_INSERTCOLUMNW, i, reinterpret_cast<LPARAM>(&column));
 		}
-		parent.OnNotify(control_, [this](NMHDR& message) { return Handle(message); });
+		sortColumn_ = 0;
+		isDescending_ = false;
 	}
 
 	LRESULT List::Handle(NMHDR& message)
@@ -380,6 +390,11 @@ namespace Window
 		if (ShowSelected())
 			SendMessageW(control_, LVM_ENSUREVISIBLE, SendMessageW(control_, LVM_GETNEXTITEM, static_cast<WPARAM>(-1), LVNI_SELECTED), FALSE);
 		isChanging_ = false;
+	}
+
+	void List::SelectFirst()
+	{
+		Select(rows_.empty() ? L"" : rows_.front().key);
 	}
 
 	const Row* List::GetSelected() const

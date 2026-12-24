@@ -50,4 +50,28 @@ namespace Hk::Message
 			return wszBuf;
 		return L"";
 	}
+
+	void ForEachString(const std::function<void(uint id, const std::wstring& text)>& function)
+	{
+		// The texts are stored in blocks, whose names are numbers starting with 1
+		constexpr uint BLOCK_SIZE = 16;
+
+		for (uint dll = 0; dll < vDLLs.size(); dll++)
+		{
+			const auto readBlock = [&function, dll](uint block) {
+				for (uint id = (block - 1) * BLOCK_SIZE; id < block * BLOCK_SIZE; id++)
+				{
+					if (const auto text = GetWStringFromIdS(dll << 16 | id); !text.empty())
+						function(dll << 16 | id, text);
+				}
+			};
+			using ReadBlock = decltype(readBlock);
+			const auto onBlock = [](HMODULE, LPCWSTR, LPWSTR name, LONG_PTR parameter) -> BOOL {
+				if (IS_INTRESOURCE(name))
+					(*reinterpret_cast<ReadBlock*>(parameter))(reinterpret_cast<UINT_PTR>(name) & 0xFFFF);
+				return TRUE;
+			};
+			EnumResourceNamesW(vDLLs[dll], MAKEINTRESOURCEW(6), onBlock, reinterpret_cast<LONG_PTR>(&readBlock)); // 6 is RT_STRING
+		}
+	}
 } // namespace Hk::Message

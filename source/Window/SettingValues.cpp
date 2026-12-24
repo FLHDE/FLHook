@@ -52,6 +52,10 @@ namespace Window
 
 	bool IsSimple(const SettingInfo& info)
 	{
+		constexpr size_t SMALL_GROUP = 5;
+
+		if (info.kind == Kind::Group)
+			return info.parts.size() <= SMALL_GROUP && std::ranges::all_of(info.parts, IsSingle);
 		return IsSingle(info) || (info.kind == Kind::List && IsSingle(info.parts.front()));
 	}
 
@@ -71,7 +75,7 @@ namespace Window
 			case Kind::Choice:
 				field.kind = FieldInfo::Kind::Choice;
 				for (const auto& choice : info.choices)
-					field.choices.push_back(stows(choice.first));
+					field.choices.push_back(GetReadableName(choice.first));
 				break;
 			case Kind::Color:
 				field.kind = FieldInfo::Kind::Color;
@@ -81,6 +85,8 @@ namespace Window
 				break;
 			default:
 				field.kind = FieldInfo::Kind::Text;
+				for (const auto& option : info.options)
+					field.choices.push_back(stows(option));
 		}
 		return field;
 	}
@@ -97,7 +103,7 @@ namespace Window
 				return std::format(L"{}", value.get<float>()); // as a double, 0.1 would be 0.10000000149011612
 			case Kind::Choice: {
 				const auto choice = std::ranges::find(info.choices, value.get<int>(), &std::pair<std::string, int>::second);
-				return choice == info.choices.end() ? L"" : stows(choice->first);
+				return choice == info.choices.end() ? L"" : GetReadableName(choice->first);
 			}
 			case Kind::Color:
 				return std::format(L"#{:06X}", value.get<uint>());
@@ -163,7 +169,7 @@ namespace Window
 			case Kind::Decimal:
 				return ToNumber(info, text);
 			case Kind::Choice: {
-				const auto choice = std::ranges::find(info.choices, wstos(text), &std::pair<std::string, int>::first);
+				const auto choice = std::ranges::find_if(info.choices, [&text](const auto& entry) { return GetReadableName(entry.first) == text; });
 				if (choice == info.choices.end())
 					return cpp::fail(L"has to be one from the list.");
 				return json(choice->second);
@@ -182,33 +188,132 @@ namespace Window
 		}
 	}
 
+	static void AddUnknown(const SettingInfo& info, const json& value, std::wstring& unknown)
+	{
+		const auto text = ToText(info, value);
+		const bool isNothing = info.kind == Kind::Number && text == L"0";
+		if (info.list != GameList::None && !isNothing && !IsKnown(info.list, text))
+			unknown += (unknown.empty() ? L"" : L", ") + text;
+	}
+
+	std::wstring GetHelp(const SettingInfo& info, const json& value)
+	{
+		auto help = stows(info.help);
+		const auto addLine = [&help](const std::wstring& line) {
+			help += (help.empty() ? L"" : L"\n") + line;
+		};
+
+		std::wstring unknown;
+		if (info.kind == Kind::List && IsSingle(info.parts.front()))
+		{
+			for (const auto& item : value)
+				AddUnknown(info.parts.front(), item, unknown);
+		}
+		else if (info.kind == Kind::Group && IsSimple(info))
+		{
+			for (const auto& part : info.parts)
+			{
+				if (!part.help.empty())
+					addLine(GetReadableName(part.name) + L": " + stows(part.help));
+				AddUnknown(part, value.at(part.name), unknown);
+			}
+		}
+		else if (IsSingle(info))
+			AddUnknown(info, value, unknown);
+
+		if (!unknown.empty())
+			addLine(L"Not found in the files of the game: " + unknown);
+		return help;
+	}
+
 	std::wstring GetSummary(const SettingInfo& info, const json& value)
 	{
-		constexpr size_t MAX_VALUES = 4;
-
 		std::wstring summary;
-		const auto add = [&summary](const std::wstring& text) {
+		const auto add = [&summary](const std::wstring& text, const wchar_t* separator) {
 			if (!text.empty())
-				summary += (summary.empty() ? L"" : L", ") + text;
+				summary += (summary.empty() ? L"" : separator) + text;
 		};
 
 		if (info.kind == Kind::List)
 		{
-			for (const auto& item : value)
-				add(GetSummary(info.parts.front(), item));
+			const auto& item = info.parts.front();
+			for (const auto& entry : value)
+				add(GetSummary(item, entry), item.kind == Kind::Group ? L"; " : L", ");
+		}
+		else if (info.kind == Kind::Map)
+		{
+			for (const auto& [key, entry] : value.items())
+				add(std::format(L"{}: {}", AddName(info.list, Utf8ToWString(key)), GetSummary(info.parts.front(), entry)), L"; ");
 		}
 		else if (info.kind == Kind::Group)
 		{
-			size_t count = 0;
 			for (const auto& part : info.parts)
-			{
-				if (IsSingle(part) && part.kind != Kind::Switch && count++ < MAX_VALUES)
-					add(ToText(part, value.at(part.name)));
-			}
+				add(GetSummary(part, value.at(part.name)), L", ");
 		}
 		else
-			add(ToText(info, value));
+			add(AddName(info.list, ToText(info, value)), L"");
 		return summary;
+	}
+
+	std::wstring GetItemName(const SettingInfo& info, const json& value)
+	{
+		constexpr size_t MAX_LENGTH = 60;
+
+		if (info.kind != Kind::Group)
+			return GetSummary(info, value).substr(0, MAX_LENGTH);
+		for (const auto& part : info.parts)
+		{
+			if (const auto name = GetSummary(part, value.at(part.name)); part.kind == Kind::Text && !name.empty())
+				return name.substr(0, MAX_LENGTH);
+		}
+		return L"";
+	}
+
+	int GetColumnWidth(const SettingInfo& info)
+	{
+		constexpr int NARROW = 60;
+		constexpr int WIDE = 220;
+
+		if (info.kind == Kind::Switch || info.kind == Kind::Color)
+			return NARROW;
+		if ((info.kind == Kind::Number || info.kind == Kind::Decimal) && info.list == GameList::None)
+			return NARROW;
+		return info.kind == Kind::Choice || !info.options.empty() ? WIDE / 2 : WIDE;
+	}
+
+	std::string GetListName(GameList list)
+	{
+		switch (list)
+		{
+			case GameList::None:
+				return "Name";
+			case GameList::Bases:
+				return "Base";
+			case GameList::Systems:
+				return "System";
+			case GameList::Factions:
+				return "Faction";
+			case GameList::Ships:
+				return "Ship";
+			case GameList::Loadouts:
+				return "Loadout";
+			case GameList::Equipment:
+				return "Equipment";
+			case GameList::Goods:
+				return "Item";
+			case GameList::SolarArchetypes:
+				return "Archetype";
+			case GameList::Sounds:
+				return "Sound";
+			case GameList::Pilots:
+				return "Pilot";
+			case GameList::BodyParts:
+				return "Body part";
+			case GameList::Texts:
+				return "Text";
+			default:
+				return "Nickname";
+		}
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////

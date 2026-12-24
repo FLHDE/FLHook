@@ -48,7 +48,7 @@ namespace Window
 				if (event == EN_CHANGE)
 					ShowMatches();
 			});
-			list_.Create(*this, {{L"Name", 280}, {L"Nickname", 280}});
+			list_.Create(*this, {{type_ == GameList::Texts ? L"Text" : L"Name", 280}, {type_ == GameList::Texts ? L"Number" : L"Nickname", 280}});
 			list_.OnSelect([this] { EnableWindow(choose_, list_.GetSelected() != nullptr); });
 			list_.OnDoubleClick([this] { Choose(); });
 			choose_ = AddButton(L"Choose", [this] { Choose(); });

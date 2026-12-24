@@ -22,7 +22,7 @@ namespace Window
 		bool isOneWord = false;
 		bool isCharacter = false; // offers the players who are online
 		GameList list = GameList::None;
-		std::vector<std::wstring> choices;
+		std::vector<std::wstring> choices; // for a text, these are only suggestions
 	};
 
 	//! Adds the name that players see, if there is one: "li01 - New York"
@@ -39,6 +39,7 @@ namespace Window
 		HWND control_ = nullptr;
 		HWND search_ = nullptr; // only for long lists
 
+		bool HasDropDown() const;
 		void FillList() const;
 		void AddSearchButton();
 		void ChooseColor() const;

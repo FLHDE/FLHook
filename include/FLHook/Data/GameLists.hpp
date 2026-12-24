@@ -17,4 +17,5 @@ enum class GameList
 	Sounds,
 	Pilots,
 	BodyParts,
+	Texts, // everything that the game can show, for example the names of ships. These have a number instead of a nickname.
 };

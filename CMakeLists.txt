@@ -148,13 +148,16 @@ add_library(FLHook SHARED
 	source/Window/CommandsPage.cpp
 	source/Window/Controls.cpp
 	source/Window/Field.cpp
+	source/Window/ItemsEditor.cpp
 	source/Window/Picker.cpp
 	source/Window/PlayersPage.cpp
 	source/Window/PluginsPage.cpp
 	source/Window/ServerPage.cpp
-	source/Window/SettingValues.cpp
+	source/Window/SettingsForm.cpp
 	source/Window/SettingsPage.cpp
+	source/Window/SettingValues.cpp
 	source/Window/Snapshot.cpp
+	source/Window/ValueEditor.cpp
 	source/Window/Window.cpp
 	source/Window/Window.rc)
 source_group(TREE "${CMAKE_SOURCE_DIR}" FILES ${public_headers} ${other_headers})

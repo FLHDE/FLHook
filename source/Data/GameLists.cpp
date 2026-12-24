@@ -85,6 +85,9 @@ void GameLists::ReadFiles()
 		ReadFile(std::format("{}\\{}", folder, file), source->list, source->headers);
 	ReadFile(folder + "\\initialworld.ini", GameList::Factions, {"Group"});
 	ReadFile(folder + "\\missions\\pilots_population.ini", GameList::Pilots, {"Pilot"});
+
+	// The long descriptions in the infocards are not among these texts
+	Hk::Message::ForEachString([this](uint id, const std::wstring& text) { Get(GameList::Texts).push_back({std::to_string(id), text}); });
 }
 
 //! Gives things the name of what they belong to, if they have none of their own.
