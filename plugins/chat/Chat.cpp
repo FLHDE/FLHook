@@ -644,7 +644,9 @@ namespace Plugins::Chat
 
 	// Client command processing
 	const std::vector commands = {
-	    PlayerCommand(L"/setmsg", L"<slot> <message>", UserCmd_SetMsg, L"Sets a preset message. The slots are 0 to 9."),
+	    PlayerCommand(L"/setmsg", L"<slot> <message>", UserCmd_SetMsg,
+	        L"Saves a message in a slot from 0 to 9. For slot 5, /5 sends it, /s5 sends it to the system, /l5 to players nearby, /g5 to your group, "
+	        L"/t5 to your target, and /r5 to the last person who sent you a private message."),
 	    PlayerCommand(L"/showmsgs", L"", UserCmd_ShowMsgs, L"Show your preset messages."),
 	    PlayerCommand(L"/<slot>", L"", UserCmd_Msg, L"Send the preset message from this slot, e.g. /5."),
 	    PlayerCommand(L"/s<slot>", L"", UserCmd_SMsg, L"Send the preset message from this slot to system chat, e.g. /s5."),

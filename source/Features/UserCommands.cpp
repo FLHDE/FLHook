@@ -594,7 +594,11 @@ static void UserCmd_Help(ClientId client, const std::optional<Text>& pageOrComma
 	for (const auto* table : tables)
 	{
 		for (const auto& command : *table)
-			commands.try_emplace(command.names.front(), &command);
+		{
+			// Nobody can type a name like /s<slot>, it stands for /s0 to /s9. The help of /setmsg explains these.
+			if (command.names.front().find(L'<') == std::wstring::npos)
+				commands.try_emplace(command.names.front(), &command);
+		}
 	}
 
 	const uint pageCount = (commands.size() + commandsPerPage - 1) / commandsPerPage;
