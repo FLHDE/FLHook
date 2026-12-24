@@ -27,8 +27,6 @@ namespace Plugins::Arena
 	struct Global
 	{
 		std::array<ClientState, MaxClientId + 1> transferFlags {};
-		//! This plugin can communicate with the base plugin if loaded.
-		// BaseCommunicator* baseCommunicator = nullptr;
 		//! Return code for the plugin
 		ReturnCode returnCode = ReturnCode::Default;
 		Config config;

@@ -254,17 +254,6 @@ namespace Plugins::ConnectionMonitor
 	};
 
 	/** @ingroup ConnectionMonitor
-	 * @brief Receive Exception from inter-plugin communication.
-	 */
-	void ReceiveExceptionData(const ConnectionDataException& exc)
-	{
-		global->connections[exc.client].exception = exc.isException;
-		global->connections[exc.client].exceptionReason = exc.reason;
-		if (!global->connections[exc.client].exception)
-			ClearConData(exc.client);
-	}
-
-	/** @ingroup ConnectionMonitor
 	 * @brief Receive Connection data from inter-plugin communication.
 	 */
 	void ReceiveConnectionData(ConnectionData& cd)
@@ -349,7 +338,6 @@ namespace Plugins::ConnectionMonitor
 	ConnectionMonitorCommunicator::ConnectionMonitorCommunicator(const std::string& plug) : PluginCommunicator(plug)
 	{
 		this->ReceiveData = ReceiveConnectionData;
-		this->ReceiveException = ReceiveExceptionData;
 	}
 
 	void LoadSettings()

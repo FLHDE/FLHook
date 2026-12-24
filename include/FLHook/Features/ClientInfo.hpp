@@ -50,7 +50,6 @@ struct CLIENT_INFO
 {
 	// kill msgs
 	uint ship = 0;
-	uint shipOld = 0;
 	mstime tmSpawnTime = 0;
 
 	DamageList dmgLast;
@@ -102,7 +101,6 @@ struct CLIENT_INFO
 	std::wstring wscHostname;
 
 	bool bSpawnProtected = false;
-	bool bUseServersideHitDetection = false; // used by AC Plugin
 
 	// Your randomly assigned formation tag, e.g. Navy Lambda 1-6
 	uint formationNumber1 = 0;

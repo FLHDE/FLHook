@@ -33,8 +33,6 @@ namespace Plugins::Arena
 
 		// The server owner can choose the name of the first command.
 		commands[0].names = {L"/" + ToLower(stows(global->config.command))};
-
-		// global->baseCommunicator = static_cast<BaseCommunicator*>(PluginCommunicator::ImportPluginCommunicator(BaseCommunicator::pluginName));
 	}
 
 	/** @ingroup Arena
@@ -104,11 +102,6 @@ namespace Plugins::Arena
 	 */
 	void MoveClient(unsigned int client, unsigned int targetBase)
 	{
-		// Ask that another plugin handle the beam.
-		// if (global->baseCommunicator && global->baseCommunicator->CustomBaseBeam(client, targetBase))
-		//	return;
-
-		// No plugin handled it, do it ourselves.
 		Hk::Player::Beam(client, targetBase);
 	}
 

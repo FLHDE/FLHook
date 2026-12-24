@@ -54,13 +54,10 @@ namespace Plugins::Tax
 			return;
 		}
 
-		for (const auto& [targetId, initiatorId, target, initiator, cash, f1] : global->lsttax)
+		if (std::ranges::find(global->lsttax, clientTarget, &Tax::targetId) != global->lsttax.end())
 		{
-			if (targetId == clientTarget)
-			{
-				PrintUserCmdText(client, L"Somebody already demands a tax from this player.");
-				return;
-			}
+			PrintUserCmdText(client, L"Somebody already demands a tax from this player.");
+			return;
 		}
 
 		Tax tax;

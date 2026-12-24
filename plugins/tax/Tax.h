@@ -11,9 +11,7 @@ namespace Plugins::Tax
 		uint targetId = 0;
 		uint initiatorId = 0;
 		std::wstring target;
-		std::wstring initiator;
 		uint cash = 0;
-		bool f1 = false;
 	};
 
 	struct Config final : Reflectable
@@ -35,6 +33,5 @@ namespace Plugins::Tax
 		Config config;
 		ReturnCode returnCode = ReturnCode::Default;
 		std::list<Tax> lsttax;
-		std::vector<uint> excludedsystemsIds;
 	};
 } // namespace Plugins::Tax

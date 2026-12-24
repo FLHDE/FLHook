@@ -17,26 +17,14 @@ namespace Plugins::ConnectionMonitor
 		//! Variation in minimal and maximum ping between client and server.
 		uint pingFluctuation = 0;
 		uint lastPacketsSent = 0;
-		uint lastPacketsReceived = 0;
 		uint lastPacketsDropped = 0;
 		uint lags = 0;
 		std::list<uint> objUpdateIntervalsList;
 		mstime lastObjUpdate = 0;
 		mstime lastObjTimestamp = 0;
 
-		// exception
-		bool exception = false;
-		std::string exceptionReason;
-
 		// Client Id (for when receiving data)
 		uint client = 0;
-	};
-
-	struct ConnectionDataException final
-	{
-		ClientId client;
-		bool isException;
-		std::string reason;
 	};
 
 	// Inter plugin comms
@@ -47,15 +35,7 @@ namespace Plugins::ConnectionMonitor
 		inline static const char* pluginName = "Connection Monitor";
 		explicit ConnectionMonitorCommunicator(const std::string& plug);
 
-		void PluginCall(ReceiveException, const ConnectionDataException&);
 		void PluginCall(ReceiveData, ConnectionData&);
-	};
-
-	//! The struct that holds client info for this plugin
-	struct MiscClientInfo final
-	{
-		bool lightsOn = false;
-		bool shieldsDown = false;
 	};
 
 	struct Config final : Reflectable

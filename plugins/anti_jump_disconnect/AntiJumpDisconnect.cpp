@@ -19,7 +19,7 @@ namespace Plugins::AntiJumpDisconnect
 	}
 
 	/** @ingroup AntiJumpDisconnect
-	 * @brief Kills and possibly bans the player. This depends on if the Temp Ban plugin is active.
+	 * @brief Kills the player, and bans them for some minutes if the settings of FLHook allow that.
 	 */
 	void KillBan(ClientId& client)
 	{

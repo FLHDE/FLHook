@@ -9,7 +9,6 @@ void ClearClientInfo(ClientId client)
 
 	info->dieMsg = DIEMSG_ALL;
 	info->ship = 0;
-	info->shipOld = 0;
 	info->tmSpawnTime = 0;
 	info->lstMoneyFix.clear();
 	info->iTradePartner = 0;

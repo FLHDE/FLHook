@@ -33,7 +33,6 @@ namespace IEngineHook
 					AnnounceDeath(client, dmg);
 				}
 
-				ClientInfo[client].shipOld = ClientInfo[client].ship;
 				ClientInfo[client].ship = 0;
 			}
 		}
