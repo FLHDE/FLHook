@@ -37,6 +37,10 @@ The window can only be minimised, so that nobody stops the server by accident. T
 
 The settings of FLHook are in `.\EXE\FLHook.json`, and those of the plugins in `.\EXE\config`. The `Settings` tab of the window explains them. If you edit a file yourself, type `.reloadplugin <name>` in the console to make the plugin read it again.
 
+## Daily Restarts
+
+FLHook can restart the server every day, at the times in the setting `Daily restarts`. It warns the players, saves them and closes the server, but it can't start it again. A script or a service has to do that, for example a loop that runs `FLServer.exe` again whenever it ends.
+
 ## User Commands
 
 User commands may be entered in game by every player in chat and can be enabled or disabled in the JSON config. Use `/help` to list all of them, and `/help <command>` to see what a command does.
