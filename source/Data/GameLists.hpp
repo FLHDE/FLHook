@@ -14,7 +14,8 @@ class GameLists
 
 	std::vector<GameListItem>& Get(GameList list) { return lists_[static_cast<size_t>(list)]; }
 	void ReadFile(const std::string& path, GameList list, std::initializer_list<const char*> headers);
-	void ReadAsteroidFields(const std::string& folder);
+	void ReadSystem(const std::string& path);
+	void ReadSystems(const std::string& folder);
 	void ReadFiles();
 	void Finish();
 

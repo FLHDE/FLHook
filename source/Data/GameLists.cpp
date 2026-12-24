@@ -57,8 +57,47 @@ void GameLists::ReadFile(const std::string& path, GameList list, std::initialize
 	ini.close();
 }
 
-//! The systems have many zones, but only those with asteroids are something to choose.
-void GameLists::ReadAsteroidFields(const std::string& folder)
+//! The systems have many zones and objects, but only those with asteroids and those that lead to another system are something to choose.
+void GameLists::ReadSystem(const std::string& path)
+{
+	INI_Reader ini;
+	if (!ini.open(path.c_str(), false))
+		return;
+
+	std::set<std::string> withAsteroids;
+	std::vector<GameListItem> zones;
+	while (ini.read_header())
+	{
+		const bool isZone = ini.is_header("Zone");
+		const bool isObject = ini.is_header("Object");
+		const bool isAsteroids = ini.is_header("Asteroids");
+		GameListItem item;
+		bool isJump = false;
+		while (ini.read_value())
+		{
+			if (isAsteroids && ini.is_value("zone"))
+				withAsteroids.insert(ToLower(std::string(ini.get_value_string())));
+			else if (!isZone && !isObject)
+				continue;
+			else if (ini.is_value("nickname"))
+				item.nickname = ini.get_value_string();
+			else if (ini.is_value("ids_name"))
+				item.name = Hk::Message::GetWStringFromIdS(ini.get_value_int(0));
+			else if (ini.is_value("goto"))
+				isJump = true;
+		}
+		if (isZone)
+			zones.push_back(std::move(item));
+		else if (isJump)
+			Get(GameList::Jumps).push_back(std::move(item));
+	}
+	ini.close();
+	std::ranges::copy_if(zones, std::back_inserter(Get(GameList::AsteroidFields)), [&withAsteroids](const auto& zone) {
+		return withAsteroids.contains(ToLower(zone.nickname));
+	});
+}
+
+void GameLists::ReadSystems(const std::string& folder)
 {
 	INI_Reader ini;
 	if (!ini.open((folder + "\\universe\\universe.ini").c_str(), false))
@@ -75,34 +114,8 @@ void GameLists::ReadAsteroidFields(const std::string& folder)
 	}
 	ini.close();
 
-	auto& fields = Get(GameList::AsteroidFields);
 	for (const auto& system : systems)
-	{
-		if (!ini.open(std::format("{}\\universe\\{}", folder, system).c_str(), false))
-			continue;
-
-		std::set<std::string> withAsteroids;
-		std::vector<GameListItem> zones;
-		while (ini.read_header())
-		{
-			const bool isZone = ini.is_header("Zone");
-			const bool isAsteroids = ini.is_header("Asteroids");
-			GameListItem zone;
-			while (ini.read_value())
-			{
-				if (isAsteroids && ini.is_value("zone"))
-					withAsteroids.insert(ToLower(std::string(ini.get_value_string())));
-				else if (isZone && ini.is_value("nickname"))
-					zone.nickname = ini.get_value_string();
-				else if (isZone && ini.is_value("ids_name"))
-					zone.name = Hk::Message::GetWStringFromIdS(ini.get_value_int(0));
-			}
-			if (isZone)
-				zones.push_back(std::move(zone));
-		}
-		ini.close();
-		std::ranges::copy_if(zones, std::back_inserter(fields), [&withAsteroids](const auto& zone) { return withAsteroids.contains(ToLower(zone.nickname)); });
-	}
+		ReadSystem(std::format("{}\\universe\\{}", folder, system));
 }
 
 void GameLists::ReadFiles()
@@ -133,7 +146,7 @@ void GameLists::ReadFiles()
 		ReadFile(std::format("{}\\{}", folder, file), source->list, source->headers);
 	ReadFile(folder + "\\initialworld.ini", GameList::Factions, {"Group"});
 	ReadFile(folder + "\\missions\\pilots_population.ini", GameList::Pilots, {"Pilot"});
-	ReadAsteroidFields(folder);
+	ReadSystems(folder);
 
 	constexpr uint FIRST_FORMATION_NAME = 197808;
 	constexpr uint FORMATIONS = 29;

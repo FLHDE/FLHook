@@ -194,7 +194,7 @@ namespace Hk::Player
 		pub::SpaceObj::Relocate(ClientInfo[client].ship, iSystem, vDestination, mOrientation);
 	}
 
-	/** Dock the client immediately */
+	/** Dock the client immediately. Plugins can forbid this, the same as when players dock by themselves. */
 	cpp::result<void, Error> InstantDock(ClientId client, uint iDockObj)
 	{
 		RETURN_IF_OFFLINE(client);
@@ -212,6 +212,11 @@ namespace Hk::Player
 		{
 			return cpp::fail(Error::PlayerNotInSpace);
 		}
+
+		int dockPortIndex = 0;
+		DOCK_HOST_RESPONSE response = PROCEED_DOCK;
+		if (CallPluginsBefore(HookedCall::IEngine__DockCall, std::as_const(ship), std::as_const(iDockObj), dockPortIndex, response))
+			return cpp::fail(Error::DockingDenied);
 
 		try
 		{

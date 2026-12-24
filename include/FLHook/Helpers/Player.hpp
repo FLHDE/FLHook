@@ -69,6 +69,7 @@ namespace Hk::Player
 	DLL cpp::result<std::wstring, Error> GetAffiliation(const std::variant<uint, std::wstring>& player);
 	DLL cpp::result<const uint, Error> GetShipValue(const std::variant<uint, std::wstring>& player);
 	DLL void RelocateClient(ClientId client, Vector vDestination, const Matrix& mOrientation);
+	DLL cpp::result<void, Error> InstantDock(ClientId client, uint iDockObj);
 	DLL void SaveChar(ClientId client);
 	DLL cpp::result<const ShipId, Error> GetTarget(const std::variant<uint, std::wstring>& player);
 	DLL cpp::result<ClientId, Error> GetTargetClientID(const std::variant<uint, std::wstring>& player);

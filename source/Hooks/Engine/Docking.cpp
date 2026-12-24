@@ -9,7 +9,8 @@ namespace IEngineHook
 		//	dockPortIndex != -1, response -> 4 --> Dock ok, proceed (dockPortIndex starts from 0 for docking point 1)
 		//	dockPortIndex == -1, response -> 5 --> now DOCK!
 
-		CallPluginsBefore(HookedCall::IEngine__DockCall, shipId, spaceId, dockPortIndex, response);
+		if (CallPluginsBefore(HookedCall::IEngine__DockCall, shipId, spaceId, dockPortIndex, response))
+			return 0;
 
 		int retVal = 0;
 		TRY_HOOK

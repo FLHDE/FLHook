@@ -43,6 +43,7 @@ enum class Error
 	PluginNotFound,
 	InvalidIdType,
 	InvalidSpaceObjId,
+	DockingDenied,
 	UnknownError = 1000,
 };
 

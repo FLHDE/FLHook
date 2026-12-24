@@ -325,6 +325,8 @@ namespace Window
 				return "Body part";
 			case GameList::AsteroidFields:
 				return "Zone";
+			case GameList::Jumps:
+				return "Gate or hole";
 			case GameList::Formations:
 				return "Formation";
 			case GameList::Texts:
