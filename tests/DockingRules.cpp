@@ -2,7 +2,7 @@
 
 constexpr auto SETTINGS = R"({"rules": [
 	{"bases": ["li01_02_base"], "tags": ["[LN]"], "message": "Only for the Liberty Navy."},
-	{"gatesAndHoles": ["li01_to_li03_hole"], "item": "commodity_h_fuel", "itemUse": 2, "amount": 5, "message": "You need %amount %item."}
+	{"gatesAndHoles": ["li01_to_li03_hole"], "item": "commodity_h_fuel", "itemUse": "Pay", "amount": 5, "message": "You need %amount %item."}
 ]})";
 
 const std::wstring ALLOWED = L"Traffic control alert: Anna has requested to dock";
