@@ -32,7 +32,10 @@ namespace Plugins::BountyHunt
 		for (auto const& [targetId, target, initiator, cash, end] : global->bountyHunt)
 		{
 			PrintUserCmdText(client,
-			    std::format(L"Kill {} and earn {} credits ({} minutes left)", target, cash, (end - std::min(end, Hk::Time::GetUnixMiliseconds())) / 60000));
+			    std::format(L"Kill {} and earn {} credits ({} minutes left)",
+			        target,
+			        cash,
+			        (end - std::min(end, Hk::Time::GetUnixMiliseconds()) + 59999) / 60000)); // rounded up
 		}
 	}
 

@@ -15,7 +15,7 @@ TEST_CASE("Bounty Hunt: whoever kills the player gets the credits")
 	CHECK(anna.Say(L"/bounty place Bob 400 10") == Lines {L"CONSOLE: Anna offers 400 credits for killing Bob in 10 minutes."});
 	CHECK(anna.Say(L"/bounty place Bob 100") == Lines {L"You already have a bounty on this player."});
 	CHECK(GetCash(anna) == 600);
-	CHECK(bob.Say(L"/bounty") == Lines {L"You can earn these bounties:", L"Kill Bob and earn 400 credits (9 minutes left)"});
+	CHECK(bob.Say(L"/bounty") == Lines {L"You can earn these bounties:", L"Kill Bob and earn 400 credits (10 minutes left)"});
 
 	(void)cleo.Read();
 	cleo.Shoot(GetShip(bob), 1000);
