@@ -37,6 +37,7 @@ To work in Visual Studio, run the first command and then open the solution that 
 - `source\Data`: what FLHook reads from the files of the game.
 - `source\Diagnostics`: logs, crash dumps and measuring.
 - `tests`: the tests of FLHook itself, and what all tests need. See [Running the Tests](#running-the-tests).
+- `watcher`: FLWatcher, the small program that starts the server again. It doesn't use anything of FLHook except the name of the event in `source\Features\Heartbeat.hpp`, which FLHook sets once a second to show that the server doesn't hang.
 - `docs`: the guide for admins, see [Updating the Guide](#updating-the-guide).
 
 ## Checking the Code

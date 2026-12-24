@@ -1,6 +1,6 @@
 # FLHook: HD Edition - Guide
 
-FLHook adds to the server of Freelancer what it lacks: commands for players and admins, bans, daily restarts, protection against known crashes, and a window to control all of this. Plugins add even more, such as banks, bounties, missions and new rules.
+FLHook adds to the server of Freelancer what it lacks: commands for players and admins, bans, daily restarts, protection against known crashes, a program that starts the server again if it crashes or hangs, and a window to control all of this. Plugins add even more, such as banks, bounties, missions and new rules.
 
 This guide is for everyone who runs a server. If you want to change FLHook itself or write a plugin, see [CONTRIBUTING](CONTRIBUTING.md).
 

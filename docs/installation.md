@@ -12,7 +12,7 @@ In this guide, `EXE` is the folder of the game that contains `FLServer.exe`, for
 ## Installing It on Windows
 
 1. Install the Visual C++ Redistributable.
-2. Copy `FLHook.dll` to `EXE`.
+2. Copy `FLHook.dll` and `FLWatcher.exe` to `EXE`.
 3. Create the folder `EXE\plugins`, and copy the plugins that you want into it. See [below](#which-plugins-to-start-with).
 4. Open `EXE\dacomsrv.ini` with a text editor, and add `FLHook.dll` at the end of the section `[Libraries]`:
 
@@ -24,7 +24,7 @@ In this guide, `EXE` is the folder of the game that contains `FLServer.exe`, for
    FLHook.dll
    ```
 
-5. Start `FLServer.exe`.
+5. Start `FLWatcher.exe`. It starts the server, and [starts it again](operating.md#flwatcher) after a crash.
 
 If everything is right, the [window of FLHook](window.md) opens next to the one of FLServer. The first start creates these:
 

@@ -12,59 +12,40 @@ The players are warned now, and again 10, 5, 2 and 1 minutes and 30 and 10 secon
 
 Don't end the process in the task manager. What players have done since the last save would be lost.
 
-## Daily Restarts
+## Restarts
 
-FLServer gets slower and less reliable if it runs for a long time, so most servers restart once a day. Add the times under *Settings* > *FLHook* > *Daily restarts*. They are in the time zone of the computer.
+FLServer gets slower and less reliable if it runs for a long time, so most servers restart once a day. Add the times under *Settings* > *FLHook* > *Restarts*. They are in the time zone of the computer.
 
 Players are warned like with `.shutdown`, by default from 10 minutes before. They can also ask with `/nextrestart`. `.cancelshutdown` skips a restart that has already been announced.
 
-**FLHook can only stop the server, not start it again.** You need one of the ways below for that.
+The server also restarts if it uses more than 1200 MB of memory for a minute, or if its load is higher than 3000 ms for that long. Players are warned a minute before. You can change both limits in the same place. A healthy server only needs a few hundred MB, and FLServer crashes at about 2000 MB.
 
-## Starting the Server Again
+**FLHook can only stop the server, not start it again.** That is what FLWatcher is for.
 
-Something has to start the server again after a restart or a crash.
+## FLWatcher
 
-### DS Process Manager
+`FLWatcher.exe` is a small program that starts the server, and starts it again whenever that is necessary:
 
-[DS Process Manager](https://github.com/TheStarport/DS-Process-Manager/) (DSPM) is a program that watches FLServer. If the server isn't running, it starts it. If the server no longer answers, uses too much memory or is too slow, it restarts it.
+| What happens | What FLWatcher does |
+| --- | --- |
+| The server crashes or is closed, for example by a daily restart | It starts the server again after 10 seconds. |
+| The server hangs, so it doesn't react for a minute | It ends the server, and starts it again. |
+| The server isn't ready after 5 minutes | The same. |
+| The server keeps crashing | It waits longer each time, up to 5 minutes. |
 
-1. Set a password for the [admin socket](admin-socket.md#switching-it-on), and switch it on. DSPM runs on the same computer, so use `127.0.0.1` as the address.
-2. Start `DSProcessManager.exe` and press **Settings**.
-3. Choose `FLServer.exe`, and enter the port and the password. The normal port is 1919. If you tick the option for Unicode, use 1920.
-4. Look at the log. It has to say `Server is running: connected to flhook` after a while.
+Copy `FLWatcher.exe` to `EXE`, and start it instead of `FLServer.exe`. There is nothing to set up. If the server already runs, FLWatcher takes over from there.
 
-If DSPM can't connect, it restarts the server every 15 minutes. So if your server does that, check the port and the password.
+- **To keep the server off**, close FLWatcher first, and then shut down the server. The server runs on if you only close FLWatcher.
+- `EXE\logs\FLWatcher.log` says when the server was started again, and why.
+- If the server hangs, players lose what they have done since the last save, because FLServer can't save anything then. FLWatcher writes a file `EXE\logs\debug\flserver_hangs_<date>.dmp`, which shows programmers where it was stuck.
+- If FLServer needs other arguments, such as `/p2302` for the port, start FLWatcher with them. It adds `-c` itself. Without that, FLServer would wait until somebody presses *OK*.
+- `FLWatcher.exe` and `FLHook.dll` have to be from the same version.
 
-DSPM has daily restarts of its own. Use those or the ones of FLHook, but not both. It can also run commands every day, for example for a [backup](#backups).
+### Starting It with the Computer
 
-### A Script
+On Windows, put a shortcut to `FLWatcher.exe` into the folder that opens if you enter `shell:startup` in *Run* (Windows key + R). The user has to be logged in, because FLServer has a window.
 
-If you only want the server to start again whenever it ends, a file such as `start.bat` in `EXE` is enough on Windows:
-
-```bat
-:start
-start /wait FLServer.exe
-timeout /t 10
-goto start
-```
-
-This doesn't help if the server is still running but no longer answers.
-
-### Linux
-
-DSPM also works in Wine, with Wine Mono instead of .NET. Install it in the same Wine prefix as the server.
-
-If it doesn't start and says `Window class name is not valid`, that is because of the `riched30` that FLServer needs. These commands let only DSPM use the one of Wine:
-
-```sh
-for dll in riched20 riched32 msftedit; do
-  wine reg add 'HKCU\Software\Wine\AppDefaults\DSProcessManager.exe\DllOverrides' /v "*$dll" /t REG_SZ /d builtin /f
-done
-```
-
-Don't use the variable `WINEDLLOVERRIDES` for this. FLServer would get it as well when DSPM starts it.
-
-To start all of this with the computer, use a service of systemd. Here is an example for DSPM:
+On Linux, FLWatcher runs in Wine like the server. Use a service of systemd, for example this one:
 
 ```ini
 [Unit]
@@ -75,8 +56,8 @@ After=network-online.target
 User=freelancer
 Environment=WINEPREFIX=/home/freelancer/.wine
 Environment=DISPLAY=:1
-WorkingDirectory=/home/freelancer/dspm
-ExecStart=/usr/bin/wine DSProcessManager.exe
+WorkingDirectory=/home/freelancer/server/EXE
+ExecStart=/usr/bin/wine FLWatcher.exe
 Restart=always
 RestartSec=15
 KillMode=process
@@ -86,8 +67,7 @@ WantedBy=multi-user.target
 ```
 
 - `DISPLAY` has to be a display that exists before the service starts, for example one of Xvfb or VNC. A display of remote desktop only exists after somebody has logged in.
-- With `KillMode=process`, stopping the service only ends DSPM. Otherwise systemd would also kill FLServer, without saving the characters.
-- To run FLServer without DSPM, start `FLServer.exe` in its `EXE` folder instead, and leave out `KillMode`. Use `.shutdown` instead of stopping the service, for the same reason.
+- With `KillMode=process`, stopping the service only ends FLWatcher. Otherwise systemd would also kill FLServer, without saving the characters. So to stop the server, stop the service first, and then use `.shutdown`.
 
 ## Backups
 
@@ -113,8 +93,8 @@ The best time is while the server is stopped, because then nothing changes durin
 ## Updating
 
 1. Make a backup.
-2. Stop the server. If DSPM or a service would start it again, stop that first.
-3. Replace `FLHook.dll` and the plugins that you use. They have to be from the same version, because plugins of another one may not work.
-4. Start the server, and look for red lines in the console.
+2. Close FLWatcher, and then stop the server.
+3. Replace `FLHook.dll`, `FLWatcher.exe` and the plugins that you use. They have to be from the same version, because plugins of another one may not work.
+4. Start FLWatcher, and look for red lines in the console of FLHook.
 
 Settings files stay as they are. New settings are added with their default values, and those that no longer exist are removed.

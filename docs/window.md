@@ -58,7 +58,7 @@ This has a form for each command for admins, so you don't have to know what to t
 ![The tab Server](images/window-server.png)
 
 - **Shut down** saves all characters, disconnects the players and stops the server. With a number of minutes, players are warned first.
-- Below that is how long it is until the next [daily restart](operating.md#daily-restarts).
+- Below that is how long it is until the next [daily restart](operating.md#restarts).
 - **Accounts** and **Server news** open the windows that FLServer has for this. **Show main window** brings the window of FLServer to the front.
 
 ## Without the Window

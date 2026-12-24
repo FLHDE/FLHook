@@ -1,6 +1,6 @@
 # Admin Socket
 
-With the admin socket, other programs can control the server. For example, [DS Process Manager](operating.md#ds-process-manager) uses it to find out whether the server is still running, and a website could use it to show who is online.
+With the admin socket, other programs can control the server. For example, a website could use it to show who is online. [FLWatcher](operating.md#flwatcher) doesn't need it.
 
 If you only want to control the server yourself, you don't need this. Use [the window](window.md) or [the chat of the game](admins.md#where-commands-can-be-typed).
 

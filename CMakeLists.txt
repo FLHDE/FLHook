@@ -54,10 +54,10 @@ set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT FLHook)
 # The dist folder has the same layout as the EXE folder of a server.
 set(dist "${CMAKE_SOURCE_DIR}/dist/$<CONFIG>")
 
-# Copies a DLL to the server that FLHOOK_COPY_PATH or FL_PATH points to, if any, after each build.
+# Copies a DLL or program to the server that FLHOOK_COPY_PATH or FL_PATH points to, if any, after each build.
 function(copy_to_server target folder)
 	add_custom_command(TARGET ${target} POST_BUILD VERBATIM
-		COMMAND "${CMAKE_COMMAND}" "-DDLL=$<TARGET_FILE:${target}>" "-DPDB=$<TARGET_PDB_FILE:${target}>" "-DFOLDER=${folder}" -DCONFIG=$<CONFIG>
+		COMMAND "${CMAKE_COMMAND}" "-DFILE=$<TARGET_FILE:${target}>" "-DPDB=$<TARGET_PDB_FILE:${target}>" "-DFOLDER=${folder}" -DCONFIG=$<CONFIG>
 			-P "${CMAKE_SOURCE_DIR}/cmake/CopyToServer.cmake")
 endfunction()
 
@@ -103,6 +103,7 @@ add_library(FLHook SHARED
 	source/Features/AddressBans.cpp
 	source/Features/ClientInfo.cpp
 	source/Features/DeathMessages.cpp
+	source/Features/Heartbeat.cpp
 	source/Features/Mail.cpp
 	source/Features/OfflineChanges.cpp
 	source/Features/PlayerDamage.cpp
@@ -278,6 +279,18 @@ foreach(plugin IN LISTS plugins)
 	copy_to_server(${plugin} plugins)
 endforeach()
 
+# FLWatcher.exe starts the server, and again if it crashes or hangs. It contains the C++ runtime, so that it runs everywhere.
+
+add_executable(FLWatcher watcher/Main.cpp watcher/Watcher.cpp watcher/Watcher.hpp)
+target_include_directories(FLWatcher PRIVATE source)
+target_compile_definitions(FLWatcher PRIVATE NOMINMAX)
+target_link_libraries(FLWatcher PRIVATE shlwapi)
+set_target_properties(FLWatcher PROPERTIES
+	MSVC_RUNTIME_LIBRARY MultiThreaded
+	RUNTIME_OUTPUT_DIRECTORY "${dist}"
+	PDB_OUTPUT_DIRECTORY "${dist}")
+copy_to_server(FLWatcher .)
+
 # Tests. This is FLHook as a program, which uses the real DLLs of the game in tests/game. See "Running the Tests" in docs/CONTRIBUTING.md.
 
 find_package(doctest CONFIG REQUIRED)
@@ -285,8 +298,8 @@ set(tests_folder "${PROJECT_BINARY_DIR}/tests/$<CONFIG>") # like the folder of t
 enable_testing()
 
 file(GLOB tests CONFIGURE_DEPENDS tests/*.cpp tests/*.hpp)
-add_executable(tests EXCLUDE_FROM_ALL ${tests} ${plugin_tests} $<TARGET_OBJECTS:FLHook>)
-target_include_directories(tests PRIVATE source tests)
+add_executable(tests EXCLUDE_FROM_ALL ${tests} ${plugin_tests} watcher/Watcher.cpp watcher/WatcherTests.cpp $<TARGET_OBJECTS:FLHook>)
+target_include_directories(tests PRIVATE source tests watcher)
 target_compile_definitions(tests PRIVATE FLHOOK DOCS_FOLDER="${PROJECT_SOURCE_DIR}/docs")
 target_compile_options(tests PRIVATE /EHa)
 target_link_directories(tests PUBLIC external/FLCore)
@@ -315,11 +328,16 @@ add_library(test_names MODULE EXCLUDE_FROM_ALL tests/world/names.rc)
 set_target_properties(test_names PROPERTIES FOLDER Tests OUTPUT_NAME resources LINKER_LANGUAGE CXX LINK_FLAGS /NOENTRY
 	LIBRARY_OUTPUT_DIRECTORY "${tests_folder}/EXE")
 
+# What FLWatcher starts in the tests
+add_executable(fake_server EXCLUDE_FROM_ALL watcher/FakeServer.cpp)
+target_include_directories(fake_server PRIVATE source)
+set_target_properties(fake_server PROPERTIES FOLDER Tests OUTPUT_NAME FLServer RUNTIME_OUTPUT_DIRECTORY "${tests_folder}/watcher")
+
 add_custom_target(all_tests
 	COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different tests/game "${tests_folder}/EXE"
 	COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different tests/world "${tests_folder}"
 	WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
-	DEPENDS tests test_names ${tested_plugins})
+	DEPENDS tests test_names fake_server ${tested_plugins})
 set_target_properties(all_tests PROPERTIES FOLDER Tests)
 
 # Creates the tables in docs again. See "Updating the Guide" in docs/CONTRIBUTING.md.

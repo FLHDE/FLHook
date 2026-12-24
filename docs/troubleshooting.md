@@ -73,15 +73,19 @@ The firewall and the router have to let UDP port 2302 through to the server. Thi
 - Does the program use the right port? A program that sends normal text doesn't get far on the port for Unicode or on the encrypted ones.
 - With the address `127.0.0.1`, only programs on the same computer can connect.
 
-### The server restarts every 15 minutes
-
-This is DS Process Manager, which can't connect to FLHook. See [Operating a Server](operating.md#ds-process-manager).
-
 ## The Server Is Slow or Crashes
 
 - The load is at the top of the window, and in `.serverinfo`. More than 100 ms is too much. Fewer NPCs help the most. With **Maximum load for NPCs** in the [settings of FLHook](reference/settings.md#general), no new ones appear while the load is too high.
 - **Log what is slow** in the [settings of FLHook](reference/settings.md#general) writes what takes long to `flhook_perftimers.log`.
 - Use [Crash Catcher](plugins/crash_catcher.md), which prevents known crashes.
-- Add [daily restarts](operating.md#daily-restarts), and something that [starts the server again](operating.md#starting-the-server-again).
+- Add [daily restarts](operating.md#restarts), and use [FLWatcher](operating.md#flwatcher), which starts the server again after a crash.
 
 If the server crashes, FLHook writes a file `EXE\logs\debug\flserver_<date>.dmp`. Whoever wants to find the mistake needs this file, `FLHook.log`, and the exact version of FLHook and of the plugins.
+
+### The server restarts again and again
+
+`EXE\logs\FLWatcher.log` says why:
+
+- *was not ready*: FLHook doesn't start, see [above](#flhook-does-not-start), or `FLHook.dll` and `FLWatcher.exe` are not from the same version.
+- *has ended with the error*: the server has crashed. Try it without the plugins that you have added last.
+- *was closed*: if nobody has done that, the console and `FLHook.log` say which [limit](operating.md#restarts) the server has reached.

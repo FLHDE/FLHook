@@ -151,7 +151,7 @@ TEST_CASE("Admin socket: no port is open as long as the password is the one that
 	CHECK(console[0].ends_with("socket: change the password SuperSecret in the settings first, because everybody knows it. No port is open"));
 }
 
-TEST_CASE("Admin socket: DS Process Manager and DS Account Manager get the answers that they know")
+TEST_CASE("Admin socket: programs get the answers that they know")
 {
 	const Player anna(L"Anna");
 	const Player bob(L"Bob");

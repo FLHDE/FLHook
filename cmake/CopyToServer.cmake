@@ -1,4 +1,4 @@
-# Runs after each build, for each DLL. FOLDER is the place of the DLL inside the EXE folder of a server.
+# Runs after each build, for each DLL and for FLWatcher.exe. FOLDER is the place of the file inside the EXE folder of a server.
 
 function(copy exe_folder)
 	file(TO_CMAKE_PATH "${exe_folder}/${FOLDER}" destination)
@@ -7,9 +7,9 @@ function(copy exe_folder)
 endfunction()
 
 if(NOT "$ENV{FLHOOK_COPY_PATH}" STREQUAL "")
-	copy("$ENV{FLHOOK_COPY_PATH}" "${DLL}" "${PDB}")
+	copy("$ENV{FLHOOK_COPY_PATH}" "${FILE}" "${PDB}")
 endif()
 
 if(CONFIG STREQUAL "Release" AND NOT "$ENV{FL_PATH}" STREQUAL "")
-	copy("$ENV{FL_PATH}/EXE" "${DLL}")
+	copy("$ENV{FL_PATH}/EXE" "${FILE}")
 endif()

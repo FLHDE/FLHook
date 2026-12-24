@@ -13,7 +13,9 @@ The first version of FLHook: HD Edition. It is based on FLHook 4.0.33, but most 
 ### New
 - A window to control the server, instead of the console. It shows the players and the chat, switches plugins on and off, has a form for every admin command, and explains every setting. Bases, ships, items and factions can be chosen from lists. With `openWindow` set to `false`, the console is back.
 - A guide for admins in the folder `docs`, with a page for each plugin.
+- FLWatcher: a small program that starts the server, and starts it again if it crashes or hangs. It works on Windows and Linux, and has nothing to set up.
 - Daily restarts at the times that you choose. Players are warned, and see with `/nextrestart` how long it is until then.
+- The server also restarts if it uses too much memory or gets too slow.
 - `.shutdown` can count down and warn the players. `.cancelshutdown` stops it.
 - `.enableplugin` and `.disableplugin` also decide whether a plugin is loaded when the server starts again.
 - `/list` shows who is online, with their ID, faction and ship. `/givecash`, `/invite` and all other commands for players accept a name, a part of it, an ID, `me` or `target`.
@@ -131,7 +133,7 @@ Admin commands:
 Admin socket:
 - Events had placeholders instead of names and IDs in them.
 - Commands got lost on the encrypted ports, and the log had the wrong port.
-- `isonserver` answers in a way that DS Process Manager understands, and `kickban`, which it sends too, works.
+- `isonserver` answers in the way that other programs expect, and `kickban` works.
 
 For players:
 - Deaths that nobody has caused, such as flying into a sun, had no message, and no event on the admin socket.
