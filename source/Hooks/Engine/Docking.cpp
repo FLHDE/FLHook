@@ -7,7 +7,7 @@ namespace IEngineHook
 		//	dockPortIndex == -1, response -> 2 --> Dock Denied!
 		//	dockPortIndex == -1, response -> 3 --> Dock in Use
 		//	dockPortIndex != -1, response -> 4 --> Dock ok, proceed (dockPortIndex starts from 0 for docking point 1)
-		//	dockPortIndex == -1, response -> 5 --> now DOCK!
+		//	dockPortIndex == -1, response -> 5 --> The ship is not docking anymore, for example because the player has cancelled it
 
 		if (CallPluginsBefore(HookedCall::IEngine__DockCall, shipId, spaceId, dockPortIndex, response))
 			return 0;

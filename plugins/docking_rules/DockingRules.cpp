@@ -149,8 +149,6 @@ namespace Plugins::DockingRules
 
 		if (response == PROCEED_DOCK && !MayDock(client.value(), target))
 			global->returnCode = ReturnCode::SkipAll;
-		else if (response == DOCK)
-			global->tolls[client.value()] = {}; // it is too late to turn back
 	}
 
 	/** @ingroup DockingRules
