@@ -1,5 +1,5 @@
 #include "Hooks/Install.hpp"
-#include "Hooks/PatchList.hpp"
+#include <FLHook/Hooks/PatchList.hpp>
 #include "Diagnostics/Exceptions.hpp"
 #include "Diagnostics/HashLog.hpp"
 #include "Hooks/Engine/Engine.hpp"

@@ -85,21 +85,12 @@ namespace Plugins::SolarControl
 	 */
 	int __cdecl CreateSolar(uint& spaceId, pub::SpaceObj::SolarInfo& solarInfo)
 	{
-		// Hack server.dll so it does not call create solar packet send
-		char* serverHackAddress = reinterpret_cast<char*>(hModServer) + 0x2A62A;
-		constexpr char serverHack[] = {'\xEB'};
-		WriteProcMem(serverHackAddress, &serverHack, 1);
+		// Meanwhile, the server does not send the solar to the players. It would do so without the loadout.
+		PatchList doNotSend;
+		doNotSend.Write(SRV_ADDR(0x2A62A), {0xEB});
 
-		// Create the Solar
 		const int result = pub::SpaceObj::CreateSolar(spaceId, solarInfo);
-
-		// Send solar creation packet
 		SendSolarPacket(spaceId, solarInfo);
-
-		// Undo the server.dll hack
-		constexpr char serverUnHack[] = {'\x74'};
-		WriteProcMem(serverHackAddress, &serverUnHack, 1);
-
 		return result;
 	}
 
@@ -109,16 +100,8 @@ namespace Plugins::SolarControl
 	 */
 	void HookMissionSolarCreation()
 	{
-		const HMODULE content = GetModuleHandle("content.dll");
-		if (!content)
-		{
-			Console::ConWarn("content.dll is not loaded. Mission solars will be sent to clients without their loadout");
-			return;
-		}
-
-		std::byte* addressCreateSolar = (reinterpret_cast<std::byte*>(content) + 0x1134D4);
-		auto const createSolar = reinterpret_cast<FARPROC>(CreateSolar);
-		WriteProcMem(addressCreateSolar, &createSolar, 4);
+		static PatchList patches;
+		patches.ReplacePointer(CONTENT_ADDR(0x1134D4), CreateSolar);
 	}
 
 	/** @ingroup SolarControl

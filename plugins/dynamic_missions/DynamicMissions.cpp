@@ -125,12 +125,6 @@ namespace Plugins::DynamicMissions
 		pub::Controller::Destroy(controllerId);
 	}
 
-	void WriteJump(DWORD address, const void* target)
-	{
-		WriteProcMem(CONTENT_ADDR(address), "\xE9", 1);
-		PatchCallAddr(hModContent, address, target);
-	}
-
 	/** @ingroup DynamicMissions
 	 * @brief Changes content.dll. This happens when the first mission is started, so a server that does not use this plugin is not affected by it.
 	 */
@@ -140,15 +134,12 @@ namespace Plugins::DynamicMissions
 		if (std::exchange(installed, true))
 			return;
 
+		static PatchList patches;
 		activateTriggerRest = reinterpret_cast<DWORD>(CONTENT_ADDR(0x182C7));
-		WriteJump(0x182C0, ActivateTrigger);
-		WriteJump(0xD3B05, FindPlayer);
-
-		const void* debugMessage = DebugMessage;
-		WriteProcMem(CONTENT_ADDR(0x115BC4), &debugMessage, sizeof(debugMessage));
-
-		const void* destroyController = DestroyController;
-		WriteProcMem(CONTENT_ADDR(0x113610), &destroyController, sizeof(destroyController));
+		patches.Jump(CONTENT_ADDR(0x182C0), ActivateTrigger);
+		patches.Jump(CONTENT_ADDR(0xD3B05), FindPlayer);
+		patches.ReplacePointer(CONTENT_ADDR(0x115BC4), DebugMessage);
+		patches.ReplacePointer(CONTENT_ADDR(0x113610), DestroyController);
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////

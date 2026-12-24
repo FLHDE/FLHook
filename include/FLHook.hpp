@@ -41,6 +41,7 @@
 #include <FLHook/Helpers/Time.hpp>
 #include <FLHook/Hooks/Detour.hpp>
 #include <FLHook/Hooks/HookedCall.hpp>
+#include <FLHook/Hooks/PatchList.hpp>
 #include <FLHook/Plugin.hpp>
 #include <FLHook/Serialization/Attributes.hpp>
 #include <FLHook/Serialization/Serializer.hpp>

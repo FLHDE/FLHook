@@ -1,4 +1,4 @@
-#include "Hooks/PatchList.hpp"
+#include <FLHook/Hooks/PatchList.hpp>
 
 void PatchList::Write(void* address, const void* bytes, size_t size)
 {

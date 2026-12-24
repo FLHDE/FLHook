@@ -4,7 +4,6 @@
 
 namespace Plugins::CrashCatcher
 {
-
 	//! Config data for this plugin
 	struct Config final : Reflectable
 	{
@@ -14,24 +13,6 @@ namespace Plugins::CrashCatcher
 		float npcSpawnDistance = 6500.f;
 	};
 
-	//! Global data for this plugin
-	struct Global final
-	{
-		ReturnCode returncode = ReturnCode::Default;
-
-		bool bPatchInstalled = false;
-		FARPROC fpOldTimingSeconds = nullptr;
-
-		HMODULE hModServerAC {};
-		HMODULE hEngBase {};
-		HMODULE hModContentAC {};
-
-		std::map<uint, mstime> mapSaveTimes;
-	};
-
-#define LOG_EXCEPTION_INTERNAL()                               \
-	{                                                          \
-		AddLogInternal("ERROR Exception in %s", __FUNCTION__); \
-		AddExceptionInfoLog();                                 \
-	};
+	//! Changes the code of the game until the plugin is unloaded. This can be called again with other settings.
+	void InstallPatches(const Config& config);
 } // namespace Plugins::CrashCatcher

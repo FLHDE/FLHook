@@ -1,4 +1,4 @@
-#include "Hooks/PatchList.hpp"
+#include <FLHook/Hooks/PatchList.hpp>
 #include "Helpers/Helpers.hpp"
 
 namespace Hk::Admin

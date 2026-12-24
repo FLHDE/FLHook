@@ -1,14 +1,21 @@
 #pragma once
-#include "Global.hpp"
 
-/* Changes the code of the game, and remembers what was there before.
+#include <FLHook/Export.hpp>
+#include <FLHook/Helpers/Memory.hpp>
+#include <FLHook/Hooks/Detour.hpp>
+
+#include <functional>
+#include <vector>
+
+/* Changes the code of the game, and remembers what was there before. All of it is undone when the list is destroyed. In a plugin, that is when the plugin is
+ * unloaded if the list is static.
  *
- * Everything that stays until FLHook unloads is in Hooks/Install.cpp. Changes that end earlier have a list of their own. */
+ * What FLHook changes until it is unloaded is in source/Hooks/Install.cpp. Changes that end earlier have a list of their own, and so does each plugin. */
 class PatchList
 {
 	std::vector<std::function<void()>> undo;
 
-	void Write(void* address, const void* bytes, size_t size);
+	DLL void Write(void* address, const void* bytes, size_t size);
 
 	// Calls and jumps contain the distance from the next instruction
 	template<typename Function>
@@ -18,6 +25,11 @@ class PatchList
 	}
 
   public:
+	PatchList() = default;
+	~PatchList() { Undo(); }
+	PatchList(const PatchList&) = delete;
+	PatchList& operator=(const PatchList&) = delete;
+
 	void Write(void* address, const std::vector<byte>& bytes) { Write(address, bytes.data(), bytes.size()); }
 
 	template<typename T>
@@ -49,6 +61,14 @@ class PatchList
 		WriteDistance(distance, function);
 	}
 
+	/// Replaces what is at the address with a call of the function
+	template<typename Function>
+	void Call(void* address, Function function)
+	{
+		Write(address, {0xE8});
+		WriteDistance(static_cast<char*>(address) + 1, function);
+	}
+
 	/// Replaces what is at the address with a jump to the function
 	template<typename Function>
 	void Jump(void* address, Function function)
@@ -66,5 +86,5 @@ class PatchList
 	}
 
 	/// Puts back what was there before, the last change first
-	void Undo();
+	DLL void Undo();
 };
