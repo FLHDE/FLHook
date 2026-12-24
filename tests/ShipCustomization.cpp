@@ -1,0 +1,56 @@
+#include "Test.hpp"
+
+static uint GetCash(const Player& player)
+{
+	return Hk::Player::GetCash(player.client).value();
+}
+
+TEST_CASE("Ship Customization: players can change the lights")
+{
+	const LoadedPlugin plugin("ship_customization", R"({"lights": {"cost": 100}})");
+	const Player anna(L"Anna");
+	CHECK(anna.Say(L"/lights") == Lines {L"1 = Small White", L"2 = Small White"});
+	CHECK(anna.Say(L"/lights options") == Lines {L"Lights (page 1 of 1):", L"Small Red", L"Small White", L"Changing a light costs 100 credits."});
+
+	CHECK(anna.Say(L"/lights change 1 Purple") == Lines {L"There is no light Purple. Type /lights options to see them all."});
+	CHECK(anna.Say(L"/lights change 3 small red") == Lines {L"Your ship only has the lights 1 to 2."});
+	CHECK(anna.Say(L"/lights change 2-2 Small Red") == Lines {L"The lights are changed. Log out for this to take effect."});
+	CHECK(GetCash(anna) == 900);
+	CHECK(anna.Say(L"/lights") == Lines {L"1 = Small White", L"2 = Small Red"});
+	anna.Say(L"/lights change all SmallRed");
+	CHECK(GetCash(anna) == 700);
+	CHECK(anna.Say(L"/lights") == Lines {L"1 = Small Red", L"2 = Small Red"});
+}
+
+TEST_CASE("Ship Customization: players can change the engine to another one of its group")
+{
+	const LoadedPlugin plugin("ship_customization",
+	    R"({"engines": {"cost": 600, "groups": {"Fighters": ["engine", "engine_red", "engine_blue", "not_in_the_game"], "Freighters": ["power"]}}})");
+	Player anna(L"Anna");
+	const Lines engines = {L"Your ship has this engine: Engine. You can change it to:",
+	    L"1 = Red Engine",
+	    L"2 = Blue Engine",
+	    L"Type /engine change and a number to change it. This costs 600 credits."};
+	CHECK(anna.Say(L"/engine") == engines);
+	CHECK(anna.Say(L"/engine change 3") == Lines {L"There is no number 3 in the list. Type /engine to see it."});
+	CHECK(anna.Say(L"/engine change 2") == Lines {L"Your ship now has this engine: Blue Engine. Log out for this to take effect."});
+	CHECK(GetCash(anna) == 400);
+	CHECK(anna.Say(L"/engine change 1") == Lines {L"This costs 600 credits, but you only have 400."});
+
+	anna.Leave();
+	anna.ComeBack();
+	anna.Select(L"Anna");
+	(void)anna.Read();
+	CHECK(anna.Say(L"/engine").front() == L"Your ship has this engine: Blue Engine. You can change it to:");
+
+	anna.Launch();
+	CHECK(anna.Say(L"/engine change 1") == Lines {L"You have to be docked at a base."});
+}
+
+TEST_CASE("Ship Customization: ships can only be changed at the bases in the settings")
+{
+	const LoadedPlugin plugin("ship_customization", R"({"bases": ["li01_02_base"]})");
+	const Player anna(L"Anna");
+	CHECK(anna.Say(L"/lights change all SmallRed") == Lines {L"You can't change your ship at this base."});
+	CHECK(anna.Say(L"/engine") == Lines {L"The engine of your ship can't be changed."}); // it is not in the default groups
+}

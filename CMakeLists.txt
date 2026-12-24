@@ -238,7 +238,7 @@ set(plugins
 	repair_guns
 	reputation_rules
 	server_status
-	ship_lights
+	ship_customization
 	solar_control
 	spin_protection
 	startup_solars

@@ -36,4 +36,6 @@ BEGIN
 	302 "Liberty Rogues"
 	1210 "Power Plant"
 	1211 "Engine"
+	1212 "Red Engine"
+	1213 "Blue Engine"
 END
