@@ -165,3 +165,11 @@ TEST_CASE("Every error has a text")
 	for (const auto error : magic_enum::enum_values<Error>())
 		CHECK_MESSAGE(Hk::Err::ErrGetText(error) != Hk::Err::ErrGetText(Error::UnknownError), magic_enum::enum_name(error));
 }
+
+TEST_CASE("Only bases and systems that exist have a nickname")
+{
+	CHECK(Hk::Client::GetBaseNickByID(CreateID("li01_01_base")).value() == L"li01_01_base");
+	CHECK(Hk::Client::GetBaseNickByID(CreateID("no_such_base")).has_error());
+	CHECK(Hk::Client::GetSystemNickByID(CreateID("li01")).value() == L"li01");
+	CHECK(Hk::Client::GetSystemNickByID(CreateID("no_such_system")).has_error());
+}

@@ -130,28 +130,22 @@ namespace Hk::Client
 
 	cpp::result<const std::wstring, Error> GetBaseNickByID(uint baseId)
 	{
-		std::string base;
-		base.resize(1024);
-		pub::GetBaseNickname(base.data(), base.capacity(), baseId);
-		base.resize(1024); // room for the text, whose length is only known later
-
-		if (base.empty())
+		char nickname[1024] = "";
+		pub::GetBaseNickname(nickname, sizeof(nickname), baseId);
+		if (!*nickname)
 			return cpp::fail(Error::InvalidBase);
 
-		return stows(base);
+		return stows(nickname);
 	}
 
 	cpp::result<const std::wstring, Error> GetSystemNickByID(uint systemId)
 	{
-		std::string system;
-		system.resize(1024);
-		pub::GetSystemNickname(system.data(), system.capacity(), systemId);
-		system.resize(1024); // room for the text, whose length is only known later
-
-		if (system.empty())
+		char nickname[1024] = "";
+		pub::GetSystemNickname(nickname, sizeof(nickname), systemId);
+		if (!*nickname)
 			return cpp::fail(Error::InvalidSystem);
 
-		return stows(system);
+		return stows(nickname);
 	}
 
 	cpp::result<const std::wstring, Error> GetPlayerSystem(ClientId client)
