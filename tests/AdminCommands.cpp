@@ -63,6 +63,27 @@ TEST_CASE("Programs can beam a player to a base by its name")
 	CHECK(RunAsProgram(L"beam Anna Manhattan") == Lines {L"Moved to Planet Manhattan\nOK"});
 }
 
+TEST_CASE("The server does not crash if a player has gone before they have landed")
+{
+	const Player bob(L"Bob");
+	bob.Launch();
+	{
+		const Player anna(L"Anna");
+		anna.Launch();
+		RunAsProgram(L"beam Anna Newark");
+		SUBCASE("because they have left")
+		{
+		}
+		SUBCASE("because they have died")
+		{
+			RunAsProgram(L"kill Anna");
+			Wait(1);
+		}
+	}
+	Wait(1);
+	CHECK(GetShip(bob) != 0);
+}
+
 TEST_CASE("Programs can change the cargo of a player")
 {
 	const Player anna(L"Anna");
