@@ -57,28 +57,6 @@ namespace Plugins::Depot
 	}
 
 	/** @ingroup Depot
-	 * @brief How many of an item a ship may have on board. Nanobots, shield batteries and ammo take up no cargo space, and the server accepts
-	 * any amount of them when it adds cargo, so without this a player could withdraw thousands at once.
-	 */
-	int64 GetItemLimit(uint client, const Archetype::Equipment* item)
-	{
-		const auto* ship = Archetype::GetShip(Players[client].shipArchetype);
-		switch (item->get_class_type())
-		{
-			case Archetype::REPAIR_KIT:
-				return ship ? ship->iMaxNanobots : 0;
-			case Archetype::SHIELD_BATTERY:
-				return ship ? ship->iMaxShieldBats : 0;
-			case Archetype::MUNITION:
-			case Archetype::MINE:
-			case Archetype::COUNTER_MEASURE:
-				return MAX_PLAYER_AMMO;
-			default:
-				return std::numeric_limits<int64>::max();
-		}
-	}
-
-	/** @ingroup Depot
 	 * @brief Returns the base that the player is docked at. If they cannot use the depot there, tells them why and returns 0.
 	 */
 	uint GetDepotBase(ClientId client)
@@ -273,7 +251,7 @@ namespace Plugins::Depot
 				carriedCount += info.iCount;
 		}
 
-		if (const int64 limit = GetItemLimit(client, itemArch); itemCount > limit - carriedCount)
+		if (const int64 limit = Hk::Player::GetCargoLimit(client, depotItem.equipArchId); itemCount > limit - carriedCount)
 		{
 			PrintUserCmdText(
 			    client, std::format(L"Withdraw request denied. Your ship can only carry {} of this item, and has {} on board.", limit, carriedCount));

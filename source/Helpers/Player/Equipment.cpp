@@ -152,6 +152,76 @@ namespace Hk::Player
 		return AddCargo(player, iGoodId, iCount, bMission);
 	}
 
+	static bool IsInHold(const CARGO_INFO& item, uint archId)
+	{
+		return item.iArchId == archId && !item.bMounted && !item.bMission;
+	}
+
+	int CountCargo(ClientId client, uint archId)
+	{
+		int remainingHoldSize = 0;
+		const auto cargo = EnumCargo(client, remainingHoldSize);
+		if (cargo.has_error())
+			return 0;
+
+		int count = 0;
+		for (const auto& item : cargo.value())
+		{
+			if (IsInHold(item, archId))
+				count += item.iCount;
+		}
+		return count;
+	}
+
+	bool TakeCargo(ClientId client, uint archId, int count)
+	{
+		if (CountCargo(client, archId) < count)
+			return false;
+
+		int remainingHoldSize = 0;
+		const auto cargo = EnumCargo(client, remainingHoldSize);
+		for (const auto& item : cargo.value())
+		{
+			if (count <= 0)
+				break;
+			if (!IsInHold(item, archId))
+				continue;
+
+			RemoveCargo(client, static_cast<ushort>(item.iId), std::min(item.iCount, count));
+			count -= item.iCount;
+		}
+		return true;
+	}
+
+	int64 GetCargoLimit(ClientId client, uint archId)
+	{
+		const auto* ship = Archetype::GetShip(Players[client].shipArchetype);
+		const auto* item = Archetype::GetEquipment(archId);
+		if (!item)
+			return 0;
+
+		switch (item->get_class_type())
+		{
+			case Archetype::REPAIR_KIT:
+				return ship ? ship->iMaxNanobots : 0;
+			case Archetype::SHIELD_BATTERY:
+				return ship ? ship->iMaxShieldBats : 0;
+			case Archetype::MUNITION:
+			case Archetype::MINE:
+			case Archetype::COUNTER_MEASURE:
+				return MAX_PLAYER_AMMO;
+			default:
+				return std::numeric_limits<int64>::max();
+		}
+	}
+
+	bool HasMounted(ClientId client, uint archId)
+	{
+		int remainingHoldSize = 0;
+		const auto cargo = EnumCargo(client, remainingHoldSize);
+		return cargo.has_value() && std::ranges::any_of(cargo.value(), [archId](const CARGO_INFO& item) { return item.bMounted && item.iArchId == archId; });
+	}
+
 	cpp::result<void, Error> SetEquip(const std::variant<uint, std::wstring>& player, const st6::list<EquipDesc>& equip)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);

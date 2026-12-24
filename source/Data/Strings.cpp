@@ -51,6 +51,12 @@ namespace Hk::Message
 		return L"";
 	}
 
+	std::wstring GetItemName(uint archId)
+	{
+		const auto* item = Archetype::GetEquipment(archId);
+		return item ? GetWStringFromIdS(item->iIdsName) : L"";
+	}
+
 	void ForEachString(const std::function<void(uint id, const std::wstring& text)>& function)
 	{
 		// The texts are stored in blocks, whose names are numbers starting with 1

@@ -44,6 +44,14 @@ namespace Hk::Player
 	DLL cpp::result<void, Error> RemoveCargo(const std::variant<uint, std::wstring>& player, ushort cargoId, int count);
 	DLL cpp::result<void, Error> AddCargo(const std::variant<uint, std::wstring>& player, uint iGoodId, int iCount, bool bMission);
 	DLL cpp::result<void, Error> AddCargo(const std::variant<uint, std::wstring>& player, const std::wstring& wscGood, int iCount, bool bMission);
+	//! How many of an item are in the cargo hold. Mounted equipment and items for a mission don't count.
+	DLL int CountCargo(ClientId client, uint archId);
+	//! Removes some of an item from the cargo hold. Returns false, and removes nothing, if there are not enough.
+	DLL bool TakeCargo(ClientId client, uint archId, int count);
+	//! How many of an item a ship can have, apart from the size of its cargo hold. Nanobots, shield batteries and ammo take up no space, and the server
+	//! accepts any amount of them when it adds cargo.
+	DLL int64 GetCargoLimit(ClientId client, uint archId);
+	DLL bool HasMounted(ClientId client, uint archId);
 	DLL cpp::result<void, Error> Rename(const std::variant<uint, std::wstring>& player, const std::wstring& wscNewCharname, bool bOnlyDelete);
 	DLL cpp::result<void, Error> MsgAndKick(ClientId client, const std::wstring& wscReason, uint iIntervall);
 	DLL cpp::result<void, Error> Kill(const std::variant<uint, std::wstring>& player);
