@@ -91,7 +91,15 @@ namespace Plugins::MiscCommands
 
 		Vector erot = Hk::Math::MatrixToEuler(rot);
 
-		PrintUserCmdText(client, std::format(L"Position {:.0f} {:.0f} {:.0f}, orientation {:.0f} {:.0f} {:.0f}", pos.x, pos.y, pos.z, erot.x, erot.y, erot.z));
+		// Whole numbers, because small negative ones would be shown as "-0"
+		PrintUserCmdText(client,
+		    std::format(L"Position {} {} {}, orientation {} {} {}",
+		        std::lround(pos.x),
+		        std::lround(pos.y),
+		        std::lround(pos.z),
+		        std::lround(erot.x),
+		        std::lround(erot.y),
+		        std::lround(erot.z)));
 	}
 
 	/**
@@ -143,7 +151,7 @@ namespace Plugins::MiscCommands
 		auto repGroupNick = Hk::Player::GetAffiliation(client);
 		if (repGroupNick.has_error())
 		{
-			PrintUserCmdText(client, Hk::Err::ErrGetText(repGroupNick.error()));
+			PrintUserCmdText(client, L"You don't belong to a faction.");
 			return;
 		}
 
