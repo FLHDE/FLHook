@@ -104,49 +104,53 @@ class Serializer
 	/**
 	 * @brief Reads a value. Throws an exception of nlohmann::json if the file has something else than what is expected, or InvalidText.
 	 * @param json The value in the file.
+	 * @param value Receives the value. In a group, the settings that are not in the file keep what they had.
 	 * @param mistakes Receives what is wrong with values that are not allowed. These are not used.
-	 * @return The value.
 	 */
 	template<typename T>
-	static T ReadValue(const nlohmann::json& json, std::vector<std::string>& mistakes)
+	static void ReadValue(const nlohmann::json& json, T& value, std::vector<std::string>& mistakes)
 	{
 		static_assert(IsWString<T> || IsReflectable<T> || IsVector<T> || IsMap<T> || IsNumberOrText<T>, "This type can't be stored in a file.");
 
 		if constexpr (IsWString<T>)
 		{
-			return Utf8ToWString(json.get<std::string>());
+			value = Utf8ToWString(json.get<std::string>());
 		}
 		else if constexpr (std::is_same_v<T, MessageColor>)
 		{
-			return ReadColor(json);
+			value = ReadColor(json);
 		}
 		else if constexpr (std::is_enum_v<T>)
 		{
-			return ReadChoice<T>(json);
+			value = ReadChoice<T>(json);
 		}
 		else if constexpr (IsReflectable<T>)
 		{
-			T object {};
-			ReadObject(json.get<nlohmann::json::object_t>(), object, mistakes);
-			return object;
+			ReadObject(json.get<nlohmann::json::object_t>(), value, mistakes);
 		}
 		else if constexpr (IsVector<T>)
 		{
-			T list;
-			for (const auto& item : json.get<nlohmann::json::array_t>())
-				list.emplace_back(ReadValue<typename T::value_type>(item, mistakes));
-			return list;
+			value.clear();
+			for (const auto& itemInFile : json.get<nlohmann::json::array_t>())
+			{
+				typename T::value_type item {};
+				ReadValue(itemInFile, item, mistakes);
+				value.push_back(std::move(item));
+			}
 		}
 		else if constexpr (IsMap<T>)
 		{
-			T map;
-			for (const auto& [key, item] : json.get<nlohmann::json::object_t>())
-				map[ReadValue<typename T::key_type>(key, mistakes)] = ReadValue<typename T::mapped_type>(item, mistakes);
-			return map;
+			value.clear();
+			for (const auto& [keyInFile, itemInFile] : json.get<nlohmann::json::object_t>())
+			{
+				typename T::key_type key;
+				ReadValue(keyInFile, key, mistakes);
+				ReadValue(itemInFile, value[key], mistakes);
+			}
 		}
 		else
 		{
-			return json.get<T>();
+			value = json.get<T>();
 		}
 	}
 
@@ -186,7 +190,8 @@ class Serializer
 				std::string problem;
 				try
 				{
-					auto value = ReadValue<std::remove_cvref_t<decltype(member(object))>>(field->second, mistakes);
+					auto value = member(object);
+					ReadValue(field->second, value, mistakes);
 					std::apply(
 					    [&](const auto&... attributes) { (problem.append(GetProblem(attributes, value)), ...); }, refl::descriptor::get_attributes(member));
 					if (problem.empty())

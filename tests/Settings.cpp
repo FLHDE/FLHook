@@ -24,12 +24,13 @@ struct Example final : Reflectable
 	float speed = 1.5f;
 	Size size = Size::Small;
 	MessageColor color = MessageColor::Red;
+	TextStyle style = {MessageColor::Orange, MessageFormat::Big};
 	std::vector<std::wstring> tags = {L"[LN]"};
 	std::map<std::string, Freighter> ships = {{"li_freighter", {}}};
 };
 
 REFL_AUTO(type(Freighter), field(name), field(guns, AttrMin {1}), field(turrets))
-REFL_AUTO(type(Example), field(hour, AttrMax {23u}), field(speed), field(size), field(color), field(tags), field(ships))
+REFL_AUTO(type(Example), field(hour, AttrMax {23u}), field(speed), field(size), field(color), field(style), field(tags), field(ships))
 
 /**
  * @brief Reads settings as if they were in a file.
@@ -62,6 +63,11 @@ TEST_CASE("Settings that are missing have their defaults")
 	const auto settings = Read("{}");
 	CHECK(settings.hour == 4);
 	CHECK(settings.ships.contains("li_freighter"));
+
+	const auto style = Read(R"({"style": {"format": "Small"}})").style;
+	CHECK(style.color == MessageColor::Orange);
+	CHECK(style.format == MessageFormat::Small);
+	CHECK(Read(R"({"style": {"color": "orange"}})").style.color == MessageColor::Orange);
 }
 
 TEST_CASE("Choices and colors are words in the file")
@@ -94,8 +100,8 @@ TEST_CASE("The window changes settings in the way that they are in the file")
 	const auto info = Serializer::Describe<Example>();
 	for (const auto& setting : info.parts)
 	{
-		if (setting.kind == SettingInfo::Kind::Map)
-			continue; // has a form of its own
+		if (setting.kind == SettingInfo::Kind::Map || setting.kind == SettingInfo::Kind::Group)
+			continue; // have forms of their own
 		INFO("setting: ", setting.name);
 		CHECK(Window::FromText(setting, Window::ToText(setting, setting.initial)).value() == setting.initial);
 	}
