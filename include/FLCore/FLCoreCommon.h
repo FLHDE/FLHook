@@ -3617,7 +3617,8 @@ struct IMPORT CollisionGroupDesc
 	bool operator>(struct CollisionGroupDesc const &)const ;
 
 public:
-	unsigned char data[OBJECT_DATA_SIZE];
+	ushort id;
+	float health;
 };
 
 struct IMPORT CommReferrable

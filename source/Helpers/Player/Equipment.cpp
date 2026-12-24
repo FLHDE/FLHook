@@ -241,6 +241,29 @@ namespace Hk::Player
 		return cpp::fail(Error::UnknownError);
 	}
 
+	cpp::result<void, Error> SetShip(ClientId client, uint shipArchetype, const EquipDescVector& equipment, const std::string& weaponGroups)
+	{
+		if (Hk::Client::IsInCharSelectMenu(client))
+			return cpp::fail(Error::CharacterNotSelected);
+
+		auto& data = Players[client];
+		if (!data.baseId)
+			return cpp::fail(Error::PlayerNotDocked);
+
+		if (!Archetype::GetShip(shipArchetype) || pub::Player::SetShipAndLoadout(client, shipArchetype, equipment) != 0)
+			return cpp::fail(Error::InvalidShip);
+
+		data.fRelativeHealth = 1.0f;
+		HookClient->Send_FLPACKET_SERVER_SETHULLSTATUS(client, data.fRelativeHealth);
+
+		data.weaponGroup.value = weaponGroups.c_str();
+		HookClient->Send_FLPACKET_COMMON_SET_WEAPON_GROUP(client, reinterpret_cast<uint>(weaponGroups.c_str()), static_cast<int>(weaponGroups.size()));
+
+		// The server compares the ship and its equipment with what the player had when they docked, and doesn't save if they can't be bought at the base.
+		CallMember<void>(SRV_ADDR(0x6FC30), &data);
+		return PlayerRecalculateCRC(client);
+	}
+
 	cpp::result<void, Error> AddEquip(const std::variant<uint, std::wstring>& player, uint iGoodId, const std::string& scHardpoint)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);

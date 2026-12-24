@@ -157,11 +157,10 @@ namespace Plugins::Autobuy
 			return;
 
 		st6::list<XCollision> componentList;
-		for (auto& colGrp : playerCollision)
+		for (auto& group : playerCollision)
 		{
-			auto* newColGrp = reinterpret_cast<XCollision*>(colGrp.data);
-			newColGrp->componentHP = 1.0f;
-			componentList.push_back(*newColGrp);
+			group.health = 1.0f;
+			componentList.push_back({group.id, group.health});
 		}
 		HookClient->Send_FLPACKET_SERVER_SETCOLLISIONGROUPS(client, componentList);
 	}

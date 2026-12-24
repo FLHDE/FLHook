@@ -223,6 +223,7 @@ set(plugins
 	docking_rules
 	dynamic_missions
 	event_missions
+	hangar
 	hull_regeneration
 	ip_ban
 	jump_drive

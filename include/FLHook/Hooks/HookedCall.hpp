@@ -32,6 +32,7 @@ enum class HookedCall
 	FLHook__LoadCharacterSettings,
 	FLHook__ClearClientInfo,
 	FLHook__ProcessEvent,
+	FLHook__MoveCharacter,
 	IChat__SendChat,
 	IClientImpl__Send_FLPACKET_COMMON_FIREWEAPON,
 	IClientImpl__Send_FLPACKET_COMMON_ACTIVATEEQUIP,

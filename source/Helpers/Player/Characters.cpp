@@ -105,6 +105,7 @@ namespace Hk::Player
 		for (const wchar_t character : newName)
 			encodedName += std::format("{:04X}", static_cast<ushort>(character));
 		OfflineChanges::EditCharFile(newFile, [&] { IniWrite(newFile, "Player", "Name", encodedName); });
+		CallPluginsAfter(HookedCall::FLHook__MoveCharacter, oldAcc, oldName, newAcc, newName);
 		return {};
 	}
 

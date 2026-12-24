@@ -69,6 +69,8 @@ namespace Hk::Player
 	DLL cpp::result<void, Error> PlayerRecalculateCRC(ClientId client);
 	DLL std::string GetPlayerSystemS(ClientId client);
 	DLL bool IsInRange(ClientId client, float fDistance);
+	//! Replaces the ship of a docked player and everything in it. The new ship is not damaged.
+	DLL cpp::result<void, Error> SetShip(ClientId client, uint shipArchetype, const EquipDescVector& equipment, const std::string& weaponGroups = "");
 	DLL cpp::result<void, Error> SetEquip(const std::variant<uint, std::wstring>& player, const st6::list<EquipDesc>& equip);
 	DLL cpp::result<void, Error> AddEquip(const std::variant<uint, std::wstring>& player, uint iGoodId, const std::string& scHardpoint);
 	DLL cpp::result<void, Error> AntiCheat(ClientId client);

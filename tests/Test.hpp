@@ -41,6 +41,8 @@ struct Player
 	//! Plays with this character. A new one is on Planet Manhattan.
 	void Select(const std::wstring& character) const;
 	void GoToCharacterList() const;
+	//! Adds another character to the account.
+	void CreateCharacter(const std::wstring& character) const;
 	void Launch() const;
 	//! Selects the ship of another player.
 	void Target(const Player& other) const;

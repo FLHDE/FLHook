@@ -26,15 +26,7 @@ static std::wstring GetNewAccount()
 Player::Player(const std::wstring& name) : name(name), account(GetNewAccount())
 {
 	client = Login(account);
-
-	SCreateCharacterInfo character {};
-	wcscpy_s(character.wszCharname, name.c_str());
-	character.iNickName = CreateID("new_player");
-	character.iBase = CreateID("li01_01_base");
-	character.iPackage = CreateID("ge_fighter");
-	character.iPilot = CreateID("pilot");
-	GetServer().CreateNewCharacter(character, client);
-
+	CreateCharacter(name);
 	Select(name);
 	(void)Read(); // the welcome message
 }
@@ -53,6 +45,17 @@ void Player::Select(const std::wstring& character) const
 	GetServer().CharacterSelect(file, client);
 	if (const uint base = Players[client].baseId)
 		GetServer().BaseEnter(base, client);
+}
+
+void Player::CreateCharacter(const std::wstring& character) const
+{
+	SCreateCharacterInfo info {};
+	wcscpy_s(info.wszCharname, character.c_str());
+	info.iNickName = CreateID("new_player");
+	info.iBase = CreateID("li01_01_base");
+	info.iPackage = CreateID("ge_fighter");
+	info.iPilot = CreateID("pilot");
+	GetServer().CreateNewCharacter(info, client);
 }
 
 void Player::GoToCharacterList() const
