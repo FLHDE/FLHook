@@ -2,21 +2,6 @@
 
 namespace Hk::Player
 {
-	struct EQ_ITEM
-	{
-		EQ_ITEM* next;
-		uint i2;
-		ushort s1;
-		ushort sId;
-		uint iGoodId;
-		CacheString hardpoint;
-		bool bMounted;
-		char sz[3];
-		float fStatus;
-		uint iCount;
-		bool bMission;
-	};
-
 	cpp::result<const std::list<CARGO_INFO>, Error> EnumCargo(const std::variant<uint, std::wstring>& player, int& iRemainingHoldSize)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -26,21 +11,8 @@ namespace Hk::Player
 
 		std::list<CARGO_INFO> cargo;
 
-		char* szClassPtr = nullptr;
-		memcpy(&szClassPtr, &Players, 4);
-		szClassPtr += 0x418 * (client - 1);
-
-		EQ_ITEM* eqLst = nullptr;
-		memcpy(&eqLst, szClassPtr + 0x27C, 4);
-		EQ_ITEM* eq = nullptr;
-		eq = eqLst->next;
-		while (eq != eqLst)
-		{
-			CARGO_INFO ci = {eq->sId, (int)eq->iCount, eq->iGoodId, eq->fStatus, eq->bMission, eq->bMounted, eq->hardpoint};
-			cargo.push_back(ci);
-
-			eq = eq->next;
-		}
+		for (const auto& item : Players[client].equipDescList.equip)
+			cargo.push_back({item.sId, static_cast<int>(item.iCount), item.iArchId, item.fHealth, item.bMission, item.bMounted, item.szHardPoint});
 
 		float fRemHold = 0;
 		pub::Player::GetRemainingHoldSize(client, fRemHold);
@@ -294,55 +266,6 @@ namespace Hk::Player
 		ed.iCount = 1;
 		ed.iArchId = iGoodId;
 		Players[client].lShadowEquipDescList.add_equipment_item(ed, false);
-
-		return {};
-	}
-
-	cpp::result<void, Error> AddEquip(const std::variant<uint, std::wstring>& player, uint iGoodId, const std::string& scHardpoint, bool bMounted)
-	{
-		using _AddCargoDocked = bool(__stdcall*)(uint iGoodId, CacheString * &hardpoint, int iNumItems, float fHealth, int bMounted, int bMission, uint iOne);
-		static const auto AddCargoDocked = reinterpret_cast<_AddCargoDocked>(SRV_ADDR(0x6EFC0));
-
-		ClientId client = Hk::Client::ExtractClientID(player);
-		if (client == UINT_MAX || Hk::Client::IsInCharSelectMenu(client))
-			return cpp::fail(Error::PlayerNotLoggedIn);
-
-		uint iBase = 0;
-		pub::Player::GetBase(client, iBase);
-		uint iLocation = 0;
-		pub::Player::GetLocation(client, iLocation);
-
-		if (iLocation)
-			Server.LocationExit(iLocation, client);
-		if (iBase)
-			Server.BaseExit(iBase, client);
-		if (!Hk::Client::IsValidClientID(client))
-			return cpp::fail(Error::PlayerNotLoggedIn);
-
-		PlayerData* pd = &Players[client];
-		const char* p = scHardpoint.c_str();
-		CacheString hardpoint {};
-		hardpoint.value = StringAlloc(p, false);
-
-		int iOne = 1;
-		int iMounted = bMounted;
-		float fHealth = 1;
-		CacheString* pHP = &hardpoint;
-		__asm {
-		push iOne
-		push iMounted
-		push iOne
-		push fHealth
-		push iOne
-		push pHP
-		push iGoodId
-		mov ecx, pd
-		call AddCargoDocked
-		}
-
-		if (iBase) Server.BaseEnter(iBase, client);
-		if (iLocation)
-			Server.LocationEnter(iLocation, client);
 
 		return {};
 	}

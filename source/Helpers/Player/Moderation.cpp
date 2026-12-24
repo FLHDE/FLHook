@@ -2,13 +2,6 @@
 
 namespace Hk::Player
 {
-	using _FLPossibleCheatingDetected = void(__stdcall*)(int iReason);
-	constexpr auto AddrAntiCheat1 = 0x70120;
-	constexpr auto AddrAntiCheat2 = 0x6FD20;
-	constexpr auto AddrAntiCheat3 = 0x6FAF0;
-	constexpr auto AddrAntiCheat4 = 0x6FAA0;
-	constexpr auto PossibleCheatingDetectedAddr = 0x6F570;
-
 	cpp::result<void, Error> Kick(const std::variant<uint, std::wstring>& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -134,75 +127,17 @@ namespace Hk::Player
 	// Anti cheat checking code by mc_horst. Will always return okay if the user is in space.
 	cpp::result<void, Error> AntiCheat(ClientId client)
 	{
-		const char* AntiCheat1 = SRV_ADDR(AddrAntiCheat1);
-		const char* AntiCheat2 = SRV_ADDR(AddrAntiCheat2);
-		const char* AntiCheat3 = SRV_ADDR(AddrAntiCheat3);
-		const char* AntiCheat4 = SRV_ADDR(AddrAntiCheat4);
-
-		// Check if ship in space
-		if (const auto ship = Hk::Player::GetShip(client); ship.has_value())
-		{
+		if (Hk::Player::GetShip(client).has_value())
 			return {};
-		}
 
-		char* szObjPtr = nullptr;
-		memcpy(&szObjPtr, &Players, 4);
-		szObjPtr += 0x418 * (client - 1);
+		// These are the checks that the server makes when a player leaves a base
+		const PlayerData* data = &Players[client];
+		const bool isCheating = CallMember<bool>(SRV_ADDR(0x70120), data) || CallMember<bool>(SRV_ADDR(0x6FD20), data) ||
+		    CallMember<int>(SRV_ADDR(0x6FAF0), data) > data->iWorth || CallMember<bool>(SRV_ADDR(0x6FAA0), data);
+		if (!isCheating)
+			return {};
 
-		char cRes = 0;
-
-		__asm {
-			mov ecx, [szObjPtr]
-			call [AntiCheat1]
-			mov [cRes], al
-		}
-
-		if (cRes != 0)
-		{ // kick
-			Kick(client);
-			return cpp::fail(Error::UnknownError);
-		}
-
-		__asm {
-			mov ecx, [szObjPtr]
-			call [AntiCheat2]
-			mov [cRes], al
-		}
-
-		if (cRes != 0)
-		{
-			Kick(client);
-			return cpp::fail(Error::UnknownError);
-		}
-
-		ulong lRet = 0;
-		ulong lCompare = 0;
-		__asm {
-			mov ecx, [szObjPtr]
-			mov eax, [ecx+0x320]
-			mov [lCompare], eax
-			call [AntiCheat3]
-			mov [lRet], eax
-		}
-
-		if (lRet > lCompare)
-		{
-			Kick(client);
-			return cpp::fail(Error::UnknownError);
-		}
-
-		__asm {
-			mov ecx, [szObjPtr]
-			call [AntiCheat4]
-			mov [cRes], al
-		}
-
-		if (cRes != 0)
-		{
-			Kick(client);
-			return cpp::fail(Error::UnknownError);
-		}
-
-		return {};
+		Kick(client);
+		return cpp::fail(Error::UnknownError);
 	}
 } // namespace Hk::Player

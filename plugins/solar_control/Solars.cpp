@@ -14,38 +14,19 @@ namespace Plugins::SolarControl
 
 			solar->launch_pos(solarInfo.vPos, solarInfo.mOrientation, 1);
 
-			struct SolarStruct
-			{
-				std::byte unknown[0x100];
-			};
+			// The game creates and fills the packet
+			std::array<std::byte, 0x100> packet {};
+			CallMember<void*>(SRV_ADDR(0x163F0), packet.data());
+			using FillPacket = void(__cdecl*)(void*, const CSolar*);
+			reinterpret_cast<FillPacket>(SRV_ADDR(0x27950))(packet.data(), solar);
 
-			SolarStruct solarPacket {};
-
-			const std::byte* address1 = reinterpret_cast<std::byte*>(hModServer) + 0x163F0;
-			const std::byte* address2 = reinterpret_cast<std::byte*>(hModServer) + 0x27950;
-
-			// fill struct
-			// clang-format off
-			__asm
-			{
-				lea ecx, solarPacket
-				mov eax, address1
-				call eax
-				push solar
-				lea ecx, solarPacket
-				push ecx
-				mov eax, address2
-				call eax
-				add esp, 8
-			}
-			// clang-format on
 			// Send packet to every client in the system
 			PlayerData* playerData = nullptr;
 			while ((playerData = Players.traverse_active(playerData)))
 			{
 				if (playerData->systemId == solarInfo.systemId)
 				{
-					GetClientInterface()->Send_FLPACKET_SERVER_CREATESOLAR(playerData->iOnlineId, reinterpret_cast<FLPACKET_CREATESOLAR&>(solarPacket));
+					GetClientInterface()->Send_FLPACKET_SERVER_CREATESOLAR(playerData->iOnlineId, reinterpret_cast<FLPACKET_CREATESOLAR&>(packet));
 				}
 			}
 		}

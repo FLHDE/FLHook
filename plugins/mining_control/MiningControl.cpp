@@ -21,6 +21,8 @@
  */
 #include "MiningControl.h"
 
+#include <FLHook/Hooks/PatchList.hpp>
+
 namespace Plugins::MiningControl
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
@@ -79,7 +81,12 @@ namespace Plugins::MiningControl
 		if (debug)
 			Console::ConInfo(std::format("generic_factor={:.2f} debug={}", global->config->multiplier, global->config->debugLevel));
 
-		ShowArchetypeWarnings(false);
+		// Archetype::GetEquipment and the similar functions write a warning into flserver-errors.log for every ID that does not exist. Not while this checks
+		// the settings.
+		std::optional<PatchList> noWarnings {std::in_place};
+		for (const DWORD address : {0x9327E, 0x9944E, 0x9123E})
+			noWarnings->Write(COMMON_ADDR(address), {0x90, 0x90});
+
 		for (auto bonus : global->config->playerBonuses)
 		{
 			if (!ReadPlayerBonus(bonus))
@@ -89,7 +96,7 @@ namespace Plugins::MiningControl
 			if (debug)
 				Console::ConInfo(std::format("mining player bonus LootId: {} Bonus: {:.2f} Rep: {}", bonus.lootId, bonus.multiplier, bonus.faction));
 		}
-		ShowArchetypeWarnings(true);
+		noWarnings.reset();
 
 		for (auto bonus : global->config->zoneBonuses)
 		{

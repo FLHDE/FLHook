@@ -9,19 +9,8 @@ void LoadBases()
 		BaseInfo bi;
 		bi.bDestroyed = false;
 		bi.iObjectId = base->lSpaceObjId;
-		char const* szBaseName = "";
-		__asm {
-            pushad
-            mov ecx, [base]
-            mov eax, [base]
-            mov eax, [eax]
-            call [eax+4]
-            mov [szBaseName], eax
-            popad
-		}
-
-		bi.scBasename = szBaseName;
-		bi.baseId = CreateID(szBaseName);
+		bi.scBasename = CallVirtual<const char*>(4, base);
+		bi.baseId = CreateID(bi.scBasename.c_str());
 		CoreGlobals::i()->allBases.push_back(bi);
 		pub::System::LoadSystem(base->systemId);
 

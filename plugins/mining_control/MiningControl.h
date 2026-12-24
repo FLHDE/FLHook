@@ -98,7 +98,6 @@ namespace Plugins::MiningControl
 	extern const std::unique_ptr<Global> global;
 
 	// Bonuses.cpp
-	void ShowArchetypeWarnings(bool show);
 	bool ReadPlayerBonus(PlayerBonus& bonus);
 	bool ReadZoneBonus(ZoneBonus& bonus);
 

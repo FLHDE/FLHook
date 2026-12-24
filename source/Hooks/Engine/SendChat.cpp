@@ -3,12 +3,15 @@
 
 _RCSendChatMsg RCSendChatMsg;
 
+void IEngineHook::SendChatPacket(ClientId client, ClientId clientTo, uint size, const void* rdl)
+{
+	CallMember<void>(RCSendChatMsg, reinterpret_cast<char*>(&Client) + 4, client, clientTo, size, rdl);
+}
+
 /**************************************************************************************************************
 called when chat-text is being sent to a player, we reformat it(/set chatfont)
 **************************************************************************************************************/
 
-#pragma warning(push)
-#pragma warning(disable : 4731) // popad changes a register that the compiler uses, but only back to what it was
 void __stdcall IEngineHook::SendChat(ClientId client, ClientId clientTo, uint size, void* rdl)
 {
 	CallPluginsBefore(HookedCall::IChat__SendChat, client, clientTo, size, rdl);
@@ -41,28 +44,15 @@ void __stdcall IEngineHook::SendChat(ClientId client, ClientId clientTo, uint si
 				traDataColor = L"E6C684"; // system chat color
 
 			std::wstringstream wos;
-			wos << L"<TRA data=\"0x" << traDataSenderColor + traDataFormat << L"\" mask=\"-1\"/><TEXT>"
-			    << XMLText(sender) << L": </TEXT>" << L"<TRA data =\"0x" << traDataColor + traDataFormat
-			    << L"\" mask=\"-1\"/>" << "<TEXT>" << XMLText(text) + L"</TEXT>";
+			wos << L"<TRA data=\"0x" << traDataSenderColor + traDataFormat << L"\" mask=\"-1\"/><TEXT>" << XMLText(sender) << L": </TEXT>" << L"<TRA data =\"0x"
+			    << traDataColor + traDataFormat << L"\" mask=\"-1\"/>" << "<TEXT>" << XMLText(text) + L"</TEXT>";
 
 			Hk::Message::FMsg(client, wos.str());
 		}
 		else
 		{
-			uint sz = size;
-			__asm {
-                pushad
-                push [rdl]
-                push [sz]
-                push [clientTo]
-                push [client]
-                mov ecx, [Client]
-                add ecx, 4
-                call [RCSendChatMsg]
-                popad
-			}
+			SendChatPacket(client, clientTo, size, rdl);
 		}
 	}
 	CATCH_HOOK({})
 }
-#pragma warning(pop)

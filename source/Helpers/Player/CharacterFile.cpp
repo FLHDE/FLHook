@@ -1,3 +1,4 @@
+#include <FLHook/Hooks/PatchList.hpp>
 #include "Helpers/Player/Player.hpp"
 
 namespace Hk::Player
@@ -81,21 +82,10 @@ namespace Hk::Player
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
 
-		void* pJmp = SRV_ADDR(0x7EFA8);
-		char szNop[2] = {'\x90', '\x90'};
-		char szTestAlAl[2] = {'\x74', '\x44'};
-		WriteProcMem(pJmp, szNop, sizeof(szNop)); // nop the SinglePlayer() check
-		try
-		{
-			pub::Save(client, 1);
-		}
-		catch (...)
-		{
-			WriteProcMem(pJmp, szTestAlAl, sizeof(szTestAlAl)); // restore
-			throw;
-		}
-		WriteProcMem(pJmp, szTestAlAl, sizeof(szTestAlAl)); // restore
-
+		// Meanwhile, the server saves although this is not single player
+		PatchList alwaysSave;
+		alwaysSave.Write(SRV_ADDR(0x7EFA8), {0x90, 0x90});
+		pub::Save(client, 1);
 		return {};
 	}
 
@@ -106,24 +96,11 @@ namespace Hk::Player
 
 	cpp::result<void, Error> PlayerRecalculateCRC(ClientId client)
 	{
-		try
-		{
-			const PlayerData* pd = &Players[client];
-			char* ACCalcCRC = SRV_ADDR(0x6FAF0);
-			__asm {
-			pushad
-			mov ecx, [pd]
-			call[ACCalcCRC]
-			mov ecx, [pd]
-			mov[ecx + 320h], eax
-			popad
-			}
-		}
-		catch (...)
-		{
+		if (!Hk::Client::IsValidClientID(client))
 			return cpp::fail(Error::InvalidClientId);
-		}
 
+		// Stores in iWorth what the ship and the equipment are worth
+		CallMember<void>(SRV_ADDR(0x6F560), &Players[client]);
 		return {};
 	}
 } // namespace Hk::Player

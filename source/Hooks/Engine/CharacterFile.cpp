@@ -4,27 +4,15 @@
 /* The game writes the character files itself. This adds the [flhook] section with what FLHook and the plugins have stored. */
 namespace IEngineHook
 {
-	static PlayerData* CurrPlayer;
 	FARPROC g_OldUpdateFile;
 
-	int __stdcall UpdateFile(char* filename, const wchar_t* savetime, int b)
+	int __fastcall UpdateFile(PlayerData* player, void*, char* filename, const wchar_t* savetime, int b)
 	{
-		// Call the original save charfile function
-		int retv = 0;
-		if (!CurrPlayer || !filename || !g_OldUpdateFile)
+		if (!player || !filename || !g_OldUpdateFile)
 			return 0;
 
-		__asm {
-			pushad
-			mov ecx, [CurrPlayer]
-			push b
-			push savetime
-			push filename
-			mov eax, g_OldUpdateFile
-			call eax
-			mov retv, eax
-			popad
-		}
+		// Call the original save charfile function
+		const int retv = CallMember<int>(g_OldUpdateFile, player, filename, savetime, b);
 
 		// Readd the flhook section.
 		// This runs inside a native FLServer callback, so nothing may escape here.
@@ -32,7 +20,7 @@ namespace IEngineHook
 		{
 			try
 			{
-				ClientId client = CurrPlayer->iOnlineId;
+				ClientId client = player->iOnlineId;
 				if (!Hk::Client::IsValidClientID(client))
 					return retv;
 
@@ -86,13 +74,5 @@ namespace IEngineHook
 		}
 
 		return retv;
-	}
-
-	__declspec(naked) void Naked__UpdateFile()
-	{
-		__asm {
-        mov CurrPlayer, ecx
-        jmp UpdateFile
-		}
 	}
 } // namespace IEngineHook

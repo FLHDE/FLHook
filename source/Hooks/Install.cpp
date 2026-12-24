@@ -41,8 +41,8 @@ void InstallHooksBeforeStartup()
 	patches.ReplacePointer(&Client, *reinterpret_cast<void**>(FakeClient), &OldClient);
 
 	// Save the [flhook] section of character files
-	patches.ReplaceCall(SRV_ADDR(0x6C547), Naked__UpdateFile, &g_OldUpdateFile);
-	patches.ReplaceCall(SRV_ADDR(0x6C9CD), Naked__UpdateFile);
+	patches.ReplaceCall(SRV_ADDR(0x6C547), UpdateFile, &g_OldUpdateFile);
+	patches.ReplaceCall(SRV_ADDR(0x6C9CD), UpdateFile);
 
 	// Room for as many players as possible, and one more to allow renames: mov ecx, MaxClientId + 1. How many can join is set after the start.
 	patches.Write(SRV_ADDR(0x64BC3), {0xB9, MaxClientId + 1, 0, 0, 0, 0x90});
@@ -60,26 +60,26 @@ void InstallHooksBeforeFirstUpdate()
 	patches.ReplacePointer(FLSERVER_ADDR(0x1BAB0), ElapseTime);
 
 	// Ships
-	patches.ReplacePointer(COMMON_ADDR(0x13C138), Naked__CShip__Init, &g_OldInitCShip);
-	patches.ReplacePointer(COMMON_ADDR(0x13C064), Naked__CShip__Destroy, &g_OldDestroyCShip);
+	patches.ReplacePointer(COMMON_ADDR(0x13C138), CShip__Init, &g_OldInitCShip);
+	patches.ReplacePointer(COMMON_ADDR(0x13C064), CShip__Destroy, &g_OldDestroyCShip);
 	patches.ReplacePointer(SRV_ADDR(0x87274), Naked__ShipDestroyed, &g_OldShipDestroyed);
 
 	// Damage. Three kinds of objects each have a table with these functions.
-	patches.ReplacePointer(SRV_ADDR(0x841EC), Naked__AddDamageEntry);
-	patches.ReplacePointer(SRV_ADDR(0x87320), Naked__GuidedHit, &g_OldGuidedHit);
-	patches.ReplacePointer(SRV_ADDR(0x85448), Naked__GuidedHit);
-	patches.ReplacePointer(SRV_ADDR(0x87670), Naked__GuidedHit);
-	patches.ReplacePointer(SRV_ADDR(0x853F4), Naked__DamageHit, &g_OldDamageHit);
-	patches.ReplacePointer(SRV_ADDR(0x872CC), Naked__DamageHit);
-	patches.ReplacePointer(SRV_ADDR(0x8761C), Naked__DamageHit);
-	patches.ReplacePointer(SRV_ADDR(0x85458), Naked__DamageHit2, &g_OldDamageHit2);
-	patches.ReplacePointer(SRV_ADDR(0x87330), Naked__DamageHit2);
-	patches.ReplacePointer(SRV_ADDR(0x87680), Naked__DamageHit2);
-	patches.ReplacePointer(SRV_ADDR(0x87668), Naked__NonGunWeaponHitsBase, &g_OldNonGunWeaponHitsBase);
+	patches.ReplacePointer(SRV_ADDR(0x841EC), AddDamageEntry);
+	patches.ReplacePointer(SRV_ADDR(0x87320), GuidedHit, &g_OldGuidedHit);
+	patches.ReplacePointer(SRV_ADDR(0x85448), GuidedHit);
+	patches.ReplacePointer(SRV_ADDR(0x87670), GuidedHit);
+	patches.ReplacePointer(SRV_ADDR(0x853F4), DamageHit, &g_OldDamageHit);
+	patches.ReplacePointer(SRV_ADDR(0x872CC), DamageHit);
+	patches.ReplacePointer(SRV_ADDR(0x8761C), DamageHit);
+	patches.ReplacePointer(SRV_ADDR(0x85458), DamageHit2, &g_OldDamageHit2);
+	patches.ReplacePointer(SRV_ADDR(0x87330), DamageHit2);
+	patches.ReplacePointer(SRV_ADDR(0x87680), DamageHit2);
+	patches.ReplacePointer(SRV_ADDR(0x87668), NonGunWeaponHitsBase, &g_OldNonGunWeaponHitsBase);
 
 	// Docking
 	patches.ReplacePointer(CONTENT_ADDR(0x11358C), DockCall);
-	patches.ReplacePointer(SRV_ADDR(0x8420C), Naked__LaunchPosition, &g_OldLaunchPosition);
+	patches.ReplacePointer(SRV_ADDR(0x8420C), LaunchPosition);
 
 	// Messages and connections
 	patches.ReplacePointer(RC_ADDR(0x3BB80), SendChat, &RCSendChatMsg);

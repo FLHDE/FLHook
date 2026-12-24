@@ -7,15 +7,8 @@ namespace IEngineHook
 	// Frees the memory that the server forgets
 	int __cdecl FreeReputationVibe(int const& p1)
 	{
-		__asm {
-        mov eax, p1
-        push eax
-        mov eax, [hModServer]
-        add eax, 0x65C20
-        call eax
-        add esp, 4
-		}
-
+		using FreeMemory = void(__cdecl*)(const int&);
+		reinterpret_cast<FreeMemory>(SRV_ADDR(0x65C20))(p1);
 		return Reputation::Vibe::Free(p1);
 	}
 

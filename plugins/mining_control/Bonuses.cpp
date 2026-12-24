@@ -3,20 +3,6 @@
 namespace Plugins::MiningControl
 {
 	/** @ingroup MiningControl
-	 * @brief Archetype::GetEquipment and the similar functions write a warning into flserver-errors.log for every ID that does not exist. Switch that off
-	 * while we check the configuration.
-	 */
-	void ShowArchetypeWarnings(bool show)
-	{
-		std::array<unsigned char, 2> code = {0x90, 0x90};
-		if (show)
-			code = {0xFF, 0x12};
-
-		for (const uint address : {0x62F327E, 0x62F944E, 0x62F123E})
-			WriteProcMem(reinterpret_cast<char*>(address), code.data(), code.size());
-	}
-
-	/** @ingroup MiningControl
 	 * @brief Return the ID of the ammo of a gun, or 0 if it is not a gun.
 	 */
 	static uint GetAmmoId(const std::string& nickname)

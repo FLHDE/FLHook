@@ -22,6 +22,10 @@ static void Write([[maybe_unused]] AdminConsole::Color color, const std::string&
 {
 	console.push_back(text);
 	consoleOfTest += text + "\n";
+
+	// FLHook goes on after most crashes, but a test must not hide them
+	if (doctest::is_running_in_test && text.find("Exception in ") != std::string::npos)
+		FAIL_CHECK(text);
 }
 
 //! Shows what FLHook has written to its console if a test fails

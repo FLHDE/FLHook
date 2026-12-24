@@ -3,56 +3,36 @@
 
 namespace Hk::Admin
 {
+	/// The function of an interface of DirectPlay that has this number
+	template<typename Function>
+	static Function GetFunction(void* interfacePointer, int number)
+	{
+		return (*static_cast<Function**>(interfacePointer))[number];
+	}
+
 	std::wstring GetPlayerIP(ClientId client)
 	{
-		CDPClientProxy const* cdpClient = clientProxyArray[client - 1];
-		if (!cdpClient)
+		const auto* connection = reinterpret_cast<const char*>(clientProxyArray[client - 1]);
+		if (!connection)
 			return L"";
 
-		// get ip
-		char* szP1 = nullptr;
-		char* szIdirectPlay8Address = nullptr;
-		wchar_t wszHostname[] = L"hostname";
-		memcpy(&szP1, reinterpret_cast<const char*>(cdpSrv) + 4, 4);
+		void* server = *reinterpret_cast<void**>(reinterpret_cast<char*>(cdpSrv) + 4);
+		const DWORD player = *reinterpret_cast<const DWORD*>(connection + 8);
 
-		wchar_t wszIP[1024] = L"";
-		long lSize = sizeof(wszIP);
-		long lDataType = 1;
-		__asm {
-        push 0                          ; dwFlags
-        lea edx, szIdirectPlay8Address
-        push edx                        ; pAddress 
-        mov edx, [cdpClient]
-        mov edx, [edx+8]
-        push edx                        ; dpnid
-        mov eax, [szP1]
-        push eax
-        mov ecx, [eax]
-        call dword ptr[ecx + 0x28]      ; GetClientAddress
-        cmp eax, 0
-        jnz some_error
+		using GetClientAddress = HRESULT(__stdcall*)(void*, DWORD, void**, DWORD);
+		void* address = nullptr;
+		if (FAILED(GetFunction<GetClientAddress>(server, 10)(server, player, &address, 0)))
+			return L"";
 
-        lea eax, lDataType
-        push eax
-        lea eax, lSize
-        push eax
-        lea eax, wszIP
-        push eax
-        lea eax, wszHostname
-        push eax
-        mov ecx, [szIdirectPlay8Address]
-        push ecx
-        mov ecx, [ecx]
-        call dword ptr[ecx+0x40]        ; GetComponentByName
+		using GetComponentByName = HRESULT(__stdcall*)(void*, const wchar_t*, void*, DWORD*, DWORD*);
+		std::array<wchar_t, 512> ip {};
+		DWORD size = sizeof(ip);
+		DWORD type = 0;
+		GetFunction<GetComponentByName>(address, 16)(address, L"hostname", ip.data(), &size, &type);
 
-        mov ecx, [szIdirectPlay8Address]
-        push ecx
-        mov ecx, [ecx]
-        call dword ptr[ecx+0x08]        ; Release
-some_error:
-		}
-
-		return wszIP;
+		using Release = ULONG(__stdcall*)(void*);
+		GetFunction<Release>(address, 2)(address);
+		return ip.data();
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -236,88 +216,32 @@ some_error:
 
 	Fuse* GetFuseFromID(uint iFuseId)
 	{
-		int iDunno = 0;
-		Fuse* fuse = nullptr;
-		__asm {
-        mov edx, 0x6CFD390
-        call edx
+		using GetFuses = void*(__cdecl*)();
+		void* fuses = reinterpret_cast<GetFuses>(SRV_ADDR(0x1D390))();
 
-        lea ecx, iFuseId
-        push ecx
-        lea ecx, iDunno
-        push ecx
-        mov ecx, eax
-        mov edx, 0x6D15D10
-        call edx
-        mov edx, [iDunno]
-        mov edi, [edx+0x10]
-        mov fuse, edi
-		}
-		return fuse;
+		const char* entry = nullptr;
+		CallMember<void*>(SRV_ADDR(0x35D10), fuses, &entry, &iFuseId);
+		return *reinterpret_cast<Fuse* const*>(entry + 0x10);
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	/// Return the CEqObj from the IObjRW
-	__declspec(naked) CEqObj* __stdcall GetEqObjFromObjRW_(struct IObjRW* /*objRW*/)
+	CEqObj* GetEqObjFromObjRW(IObjRW* objRW)
 	{
-		__asm {
-        push ecx
-        push edx
-        mov ecx, [esp+12]
-        mov edx, [ecx]
-        call dword ptr[edx+0x150]
-        pop edx
-        pop ecx
-        ret 4
-		}
-	}
-
-	CEqObj* GetEqObjFromObjRW(struct IObjRW* objRW)
-	{
-		return GetEqObjFromObjRW_(objRW);
-	}
-
-	__declspec(naked) bool __stdcall LightFuse_(IObjRW* /*ship*/, uint /*iFuseId*/, float /*fDelay*/, float /*fLifetime*/, float /*fSkip*/)
-	{
-		__asm {
-        lea eax, [esp+8] // iFuseId
-        push [esp+20] // fSkip
-        push [esp+16] // fDelay
-        push 0 // SUBOBJ_Id_NONE
-        push eax
-        push [esp+32] // fLifetime
-        mov ecx, [esp+24]
-        mov eax, [ecx]
-        call [eax+0x1E4]
-        ret 20
-		}
+		return CallVirtual<CEqObj*>(0x150, objRW);
 	}
 
 	bool LightFuse(IObjRW* ship, uint iFuseId, float fDelay, float fLifetime, float fSkip)
 	{
-		return LightFuse_(ship, iFuseId, fDelay, fLifetime, fSkip);
+		constexpr uint wholeShip = 0;
+		return CallVirtual<bool>(0x1E4, ship, fLifetime, &iFuseId, wholeShip, fDelay, fSkip);
 	}
-
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	// Returns true if a fuse was unlit
-	__declspec(naked) bool __stdcall UnLightFuse_(IObjRW* /*ship*/, uint /*iFuseId*/, float /*fDunno*/)
-	{
-		__asm {
-        mov ecx, [esp+4]
-        lea eax, [esp+8] // iFuseId
-        push [esp+12] // fDunno
-        push 0 // SUBOBJ_Id_NONE
-        push eax // iFuseId
-        mov eax, [ecx]
-        call [eax+0x1E8]
-        ret 12
-		}
-	}
-
 	bool UnLightFuse(IObjRW* ship, uint iFuseId)
 	{
-		return UnLightFuse_(ship, iFuseId, 0.f);
+		constexpr uint wholeShip = 0;
+		return CallVirtual<bool>(0x1E8, ship, &iFuseId, wholeShip, 0.0f);
 	}
 } // namespace Hk::Admin

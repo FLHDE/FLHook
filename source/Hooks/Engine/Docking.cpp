@@ -36,29 +36,13 @@ namespace IEngineHook
 		return retVal;
 	}
 
-	FARPROC g_OldLaunchPosition;
-
-	bool __stdcall LaunchPosition(uint spaceId, struct CEqObj& obj, Vector& position, Matrix& orientation, int dock)
+	bool __fastcall LaunchPosition(CEqObj& obj, void*, Vector& position, Matrix& orientation, int dock)
 	{
+		uint spaceId = obj.get_id();
 		auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IEngine__LaunchPosition, spaceId, obj, position, orientation, dock);
 		if (skip)
 			return retVal;
 
 		return obj.launch_pos(position, orientation, dock);
-	}
-
-	__declspec(naked) void Naked__LaunchPosition()
-	{
-		__asm { 
-        push ecx // 4
-        push [esp+8+8] // 8
-        push [esp+12+4] // 12
-        push [esp+16+0] // 16
-        push ecx
-        push [ecx+176]
-        call LaunchPosition	
-        pop ecx
-        ret 0x0C
-		}
 	}
 } // namespace IEngineHook

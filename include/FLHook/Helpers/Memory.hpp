@@ -23,6 +23,21 @@ inline char* ModuleAddress(void* module, DWORD offset)
 	return static_cast<char*>(module) + offset;
 }
 
+/// Calls a function of the game that belongs to an object, for example one that has no name.
+template<typename Return, typename... Arguments>
+Return CallMember(const void* function, const void* object, Arguments... arguments)
+{
+	return reinterpret_cast<Return(__thiscall*)(const void*, Arguments...)>(function)(object, arguments...);
+}
+
+/// The same for a virtual function. The offset is its place in the table of functions.
+template<typename Return, typename... Arguments>
+Return CallVirtual(DWORD offset, const void* object, Arguments... arguments)
+{
+	const char* table = *static_cast<const char* const*>(object);
+	return CallMember<Return>(*reinterpret_cast<const void* const*>(table + offset), object, arguments...);
+}
+
 inline void WriteProcMem(void* pAddress, const void* pMem, int iSize)
 {
 	HANDLE hProc = OpenProcess(PROCESS_VM_OPERATION | PROCESS_VM_WRITE | PROCESS_VM_READ, FALSE, GetCurrentProcessId());

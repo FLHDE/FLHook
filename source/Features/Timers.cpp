@@ -118,16 +118,9 @@ void TimerNPCAndF1Check()
 			}
 			else if (ClientInfo[client].tmF1TimeDisconnect && (Hk::Time::GetUnixMiliseconds() >= ClientInfo[client].tmF1TimeDisconnect))
 			{
-				ulong dataArray[64] = { 0 };
-				dataArray[26] = client;
-				const auto* disconnect = RC_ADDR(0x93E0);
-
-				__asm {
-                    pushad
-                    lea ecx, dataArray
-                    call [disconnect]
-                    popad
-				}
+				std::array<ulong, 64> data {};
+				data[26] = client;
+				CallMember<void>(RC_ADDR(0x93E0), data.data());
 
 				ClientInfo[client].tmF1TimeDisconnect = 0;
 				continue;

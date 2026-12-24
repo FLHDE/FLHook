@@ -12,21 +12,17 @@ namespace IEngineHook
 	/// Stores who is hit, because AddDamageEntry cannot find that out.
 	static void SetTarget(const char* inspect)
 	{
-		const char* target = nullptr;
-		memcpy(&target, inspect + 0x10, 4);
-		memcpy(&g_DmgTo, target + 0xB4, 4);
-		memcpy(&g_DmgToSpaceId, target + 0xB0, 4);
+		const auto* target = GetObjectOf(inspect);
+		g_DmgTo = target->GetOwnerPlayer();
+		g_DmgToSpaceId = target->get_id();
 	}
 
 	/**************************************************************************************************************
 	Called when a torp/missile/mine/wasp hits a ship
-	return 0 -> pass on to server.dll
-	return 1 -> suppress
 	**************************************************************************************************************/
 
-	FARPROC g_OldGuidedHit;
-
-	int __stdcall GuidedHit(char* ecx, char* p1, DamageList* dmgList)
+	/// Returns 1 if the hit has no effect
+	static int CheckGuidedHit(char* ecx, char* p1, DamageList* dmgList)
 	{
 		auto [rval, skip] = CallPluginsBefore<int>(HookedCall::IEngine__GuidedHit, ecx, p1, dmgList);
 		if (skip)
@@ -59,25 +55,13 @@ namespace IEngineHook
 		return 0;
 	}
 
-	__declspec(naked) void Naked__GuidedHit()
+	FARPROC g_OldGuidedHit;
+
+	int __fastcall GuidedHit(char* inspect, void*, char* missile, DamageList* damage)
 	{
-		__asm {
-        mov eax, [esp+4]
-        mov edx, [esp+8]
-        push ecx
-        push edx
-        push eax
-        push ecx
-        call GuidedHit
-        pop ecx
-        cmp eax, 1
-        jnz go_ahead
-        mov edx, [esp] ; suppress
-        add esp, 0Ch
-        jmp edx
-go_ahead:
-        jmp [g_OldGuidedHit]
-		}
+		if (CheckGuidedHit(inspect, missile, damage) == 1)
+			return 1;
+		return CallMember<int>(g_OldGuidedHit, inspect, missile, damage);
 	}
 
 	/**************************************************************************************************************
@@ -85,7 +69,7 @@ go_ahead:
 	The game doesn't tell here which ship it is, so the functions that are called before this one store it in g_DmgTo.
 	**************************************************************************************************************/
 
-	void __stdcall AddDamageEntry(DamageList* dmgList, unsigned short subObjId, float hitPts, enum DamageEntry::SubObjFate fate)
+	void __fastcall AddDamageEntry(DamageList* dmgList, void*, unsigned short subObjId, float hitPts, enum DamageEntry::SubObjFate fate)
 	{
 		if (CallPluginsBefore(HookedCall::IEngine__AddDamageEntry, dmgList, subObjId, hitPts, fate))
 			return;
@@ -146,104 +130,49 @@ go_ahead:
 		g_DmgToSpaceId = 0;
 	}
 
-	__declspec(naked) void Naked__AddDamageEntry()
-	{
-		__asm {
-        push [esp+0Ch]
-        push [esp+0Ch]
-        push [esp+0Ch]
-        push ecx
-        call AddDamageEntry
-        mov eax, [esp]
-        add esp, 10h
-        jmp eax
-		}
-	}
-
 	/**************************************************************************************************************
 	Called when ship was damaged
 	**************************************************************************************************************/
 
-	FARPROC g_OldDamageHit;
-	FARPROC g_OldDamageHit2;
-
-	void __stdcall DamageHit(char* ecx)
+	static void BeforeDamage(char* inspect)
 	{
-		CallPluginsBefore(HookedCall::IEngine__DamageHit, ecx);
+		CallPluginsBefore(HookedCall::IEngine__DamageHit, inspect);
 
 		TRY_HOOK
 		{
-			SetTarget(ecx);
+			SetTarget(inspect);
 		}
 		CATCH_HOOK({})
 	}
 
-	__declspec(naked) void Naked__DamageHit()
+	FARPROC g_OldDamageHit;
+	FARPROC g_OldDamageHit2;
+
+	int __fastcall DamageHit(char* inspect, void*, uint hitPoints, DamageList* damage)
 	{
-		__asm {
-        push ecx
-        push ecx
-        call DamageHit
-        pop ecx
-        jmp [g_OldDamageHit]
-		}
+		BeforeDamage(inspect);
+		return CallMember<int>(g_OldDamageHit, inspect, hitPoints, damage);
 	}
 
-	__declspec(naked) void Naked__DamageHit2()
+	int __fastcall DamageHit2(char* inspect, void*, void* equipment, uint hitPoints, DamageList* damage)
 	{
-		__asm {
-        push ecx
-        push ecx
-        call DamageHit
-        pop ecx
-        jmp [g_OldDamageHit2]
-		}
+		BeforeDamage(inspect);
+		return CallMember<int>(g_OldDamageHit2, inspect, equipment, hitPoints, damage);
 	}
 
 	/**************************************************************************************************************
+	Called when a missile, torpedo or mine hits a base
 	**************************************************************************************************************/
 
 	FARPROC g_OldNonGunWeaponHitsBase;
 
-	void __stdcall NonGunWeaponHitsBaseBefore(const char* ECX, [[maybe_unused]] const char* p1, const DamageList* /*dmg*/)
+	int __fastcall NonGunWeaponHitsBase(char* inspect, void*, char* missile, DamageList* damage)
 	{
-		CSimple* simple = nullptr;
-		memcpy(&simple, ECX + 0x10, 4);
-		g_LastHitPts = simple->get_hit_pts();
+		g_LastHitPts = GetObjectOf(inspect)->get_hit_pts();
 
 		g_NonGunHitsBase = true;
-	}
-
-	void NonGunWeaponHitsBaseAfter()
-	{
+		const int result = CallMember<int>(g_OldNonGunWeaponHitsBase, inspect, missile, damage);
 		g_NonGunHitsBase = false;
+		return result;
 	}
-
-	ulong g_NonGunWeaponHitsBaseRetAddress;
-
-	__declspec(naked) void Naked__NonGunWeaponHitsBase()
-	{
-		__asm {
-        mov eax, [esp+4]
-        mov edx, [esp+8]
-        push ecx
-        push edx
-        push eax
-        push ecx
-        call NonGunWeaponHitsBaseBefore
-        pop ecx
-
-        mov eax, [esp]
-        mov [g_NonGunWeaponHitsBaseRetAddress], eax
-        lea eax, return_here
-        mov [esp], eax
-        jmp [g_OldNonGunWeaponHitsBase]
-return_here:
-        pushad
-        call NonGunWeaponHitsBaseAfter
-        popad
-        jmp [g_NonGunWeaponHitsBaseRetAddress]
-		}
-	}
-
 } // namespace IEngineHook

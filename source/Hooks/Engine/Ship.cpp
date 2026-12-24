@@ -4,37 +4,18 @@ namespace IEngineHook
 {
 	FARPROC g_OldInitCShip;
 
-	void __stdcall CShip__Init(CShip* ship)
+	int __fastcall CShip__Init(CShip* ship, void*, const void* parameters)
 	{
+		const int result = CallMember<int>(g_OldInitCShip, ship, parameters);
 		CallPluginsAfter(HookedCall::IEngine__CShip__Init, ship);
-	}
-
-	__declspec(naked) void Naked__CShip__Init()
-	{
-		__asm {
-        push ecx
-        push [esp+8]
-        call g_OldInitCShip
-        call CShip__Init
-        ret 4
-		}
+		return result;
 	}
 
 	FARPROC g_OldDestroyCShip;
 
-	void __stdcall CShip__Destroy(CShip* ship)
+	void* __fastcall CShip__Destroy(CShip* ship, void*, uint flags)
 	{
 		CallPluginsBefore(HookedCall::IEngine__CShip__Destroy, ship);
-	}
-
-	__declspec(naked) void Naked__CShip__Destroy()
-	{
-		__asm {
-        push ecx
-        push ecx
-        call CShip__Destroy
-        pop ecx
-        jmp g_OldDestroyCShip
-		}
+		return CallMember<void*>(g_OldDestroyCShip, ship, flags);
 	}
 } // namespace IEngineHook

@@ -1,4 +1,5 @@
 #include "Global.hpp"
+#include <FLHook/Hooks/PatchList.hpp>
 #include "Helpers/Helpers.hpp"
 
 namespace Hk::Client
@@ -101,23 +102,17 @@ namespace Hk::Client
 
 	cpp::result<void, Error> LockAccountAccess(CAccount* acc, bool bKick)
 	{
-		const std::array<char, 1> jmp = {'\xEB'};
-		const std::array<char, 1> jbe = {'\x76'};
-
 		const auto accountId = GetAccountID(acc);
 		if (accountId.has_error())
 			return cpp::fail(accountId.error());
 
 		st6::wstring flStr(ToUShort(accountId.value().c_str()));
 
-		auto* pJump = reinterpret_cast<void*>(0x06D52A6A);
+		// The server also kicks the player, except if this is changed
+		PatchList doNotKick;
 		if (!bKick)
-			WriteProcMem(pJump, jmp.data(), 1);
-
-		Players.LockAccountAccess(flStr); // also kicks player on this account
-		if (!bKick)
-			WriteProcMem(pJump, jbe.data(), 1);
-
+			doNotKick.Write(SRV_ADDR(0x72A6A), {0xEB});
+		Players.LockAccountAccess(flStr);
 		return {};
 	}
 

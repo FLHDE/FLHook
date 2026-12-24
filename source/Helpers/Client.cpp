@@ -1,4 +1,5 @@
 #include "Global.hpp"
+#include <FLHook/Hooks/PatchList.hpp>
 #include "Helpers/Helpers.hpp"
 
 namespace Hk::Client
@@ -167,15 +168,15 @@ namespace Hk::Client
 	void GetItemsForSale(uint baseId, std::list<uint>& lstItems)
 	{
 		lstItems.clear();
-		const std::array<char, 2> nop = {'\x90', '\x90'};
-		const std::array<char, 2> jnz = {'\x75', '\x1D'};
-		char* checkForCommodity = SRV_ADDR(0x32EC2);
-		WriteProcMem(checkForCommodity, nop.data(), 2); // patch, else we only get commodities
 
 		std::array<int, 1024> arr {};
 		int size = 256;
-		pub::Market::GetCommoditiesForSale(baseId, reinterpret_cast<uint* const>(arr.data()), &size);
-		WriteProcMem(checkForCommodity, jnz.data(), 2);
+		{
+			// Meanwhile, the server does not leave out what isn't a commodity
+			PatchList everything;
+			everything.Write(SRV_ADDR(0x32EC2), {0x90, 0x90});
+			pub::Market::GetCommoditiesForSale(baseId, reinterpret_cast<uint* const>(arr.data()), &size);
+		}
 
 		for (int i = 0; (i < size); i++)
 			lstItems.push_back(arr[i]);

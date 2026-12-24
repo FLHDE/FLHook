@@ -15,7 +15,7 @@ namespace IEngineHook
 		{
 			if (kill == 1)
 			{
-				auto* cship = reinterpret_cast<CShip*>(ecx[4]);
+				auto* cship = GetObjectOf(ecx);
 				ClientId client = cship->GetOwnerPlayer();
 
 				if (client)
@@ -42,10 +42,11 @@ namespace IEngineHook
 
 	FARPROC g_OldShipDestroyed;
 
+	/// The game gives this function only two arguments. The damage is what its caller has on the stack behind them.
 	__declspec(naked) void Naked__ShipDestroyed()
 	{
 		__asm {
-        mov eax, [esp+0Ch] ; +4
+        mov eax, [esp+0Ch]
         mov edx, [esp+4]
         push ecx
         push edx
