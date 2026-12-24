@@ -7,6 +7,7 @@ namespace Window
 {
 	//! "cashThreshold" becomes "Cash threshold".
 	std::wstring GetReadableName(const std::string& name);
+	std::wstring GetName(const SettingInfo& info);
 
 	//! Whether it fits into a form: a value, a list of values, or a small group of values. All others get their own place in the tree.
 	bool IsSimple(const SettingInfo& info);

@@ -27,7 +27,7 @@ FLHook opens its own window next to the one of FLServer. It has the console at t
 - `Players`: who is online, and what admins can do with them, such as beaming or kicking.
 - `Chat`: what players write, and a way to write to them.
 - `Plugins`: switches plugins on and off, also for the next start of the server.
-- `Settings`: the settings of FLHook and of all plugins that are switched on, each with an explanation. Bases, ships and other things of the game can be chosen from lists.
+- `Settings`: the settings of FLHook and of all plugins that are switched on, each with an explanation and most with an example. Lists, for example of NPCs, are tables with a form for the chosen row. Bases, ships and other things of the game can be chosen from lists.
 - `Commands`: a form for each admin command.
 - `Server`: shuts the server down after a countdown, and opens the windows of FLServer.
 
@@ -97,7 +97,7 @@ cmake --build build --config Release --target FLHook_verify_interface_header_set
 
 Copy `plugins\_plugin_template`, give the copy the name of your plugin, and add that name to the list of plugins in `CMakeLists.txt`. All `.cpp` files in the folder are compiled, and the name of the folder is the name of the DLL. Use the same name for `shortName` and for the configuration file.
 
-The template shows how to add settings and commands for players and admins. The window offers both without more work: `AttrHelp` explains a setting, and `AttrPick` tells which list of the game it is chosen from. `include\FLHook\Features\Commands.hpp` explains what they can take as arguments.
+The template shows how to add settings and commands for players and admins. The window offers both without more work: `AttrHelp` explains a setting, and `AttrPick` tells which list of the game it is chosen from. `include\FLHook\Serialization\Attributes.hpp` has more of these, and `SettingTypes.hpp` next to it has types that many settings need, for example for a colored line of text. `include\FLHook\Features\Commands.hpp` explains what they can take as arguments.
 
 ### Copying to a Server
 

@@ -47,17 +47,34 @@ namespace Window
 		return row;
 	}
 
-	std::vector<Column> ItemsEditor::GetColumns() const
+	//! Columns for texts get wider if there is space for it.
+	std::vector<Column> ItemsEditor::GetColumns(int width) const
 	{
-		constexpr int LETTER = 7;
+		constexpr int LETTER = 8;
+		constexpr int SCROLL_BAR = 25;
+		constexpr int WIDE = 100;
+		constexpr int MOST = 250;
 
 		std::vector<Column> columns;
 		if (!IsMap())
 			columns.push_back({L"#", 35});
 		for (const auto& part : row_.parts)
 		{
-			const auto name = GetReadableName(part.name);
+			const auto name = GetName(part);
 			columns.push_back({name, std::max(GetColumnWidth(part), static_cast<int>(name.size() + 2) * LETTER)});
+		}
+
+		int left = width - SCROLL_BAR;
+		for (const auto& column : columns)
+			left -= column.width;
+		const auto isText = [](const Column& column) {
+			return column.width > WIDE;
+		};
+		const auto texts = std::ranges::count_if(columns, isText);
+		for (auto& column : columns)
+		{
+			if (left > 0 && isText(column))
+				column.width += std::min(left / static_cast<int>(texts), MOST);
 		}
 		return columns;
 	}
@@ -290,6 +307,12 @@ namespace Window
 		const int row = Scale(ROW);
 		const int button = Scale(90);
 
+		if (info_ && !hasColumns_ && width > 0)
+		{
+			list_.SetColumns(GetColumns(MulDiv(width, 100, Scale(100))));
+			hasColumns_ = true;
+		}
+
 		// The table gets what the form does not need, but at least two fifths
 		const int available = std::max(height - row - 2 * gap, 0);
 		int form = available * 3 / 5;
@@ -320,7 +343,7 @@ namespace Window
 		if (isOther)
 		{
 			list_.SetRows({});
-			list_.SetColumns(GetColumns());
+			hasColumns_ = false;
 		}
 		ShowRows();
 		if (!list_.GetSelected())

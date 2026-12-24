@@ -26,6 +26,7 @@ namespace Window
 			Document* document = nullptr;
 			const SettingInfo* info = nullptr;
 			json::json_pointer path;
+			bool isDocument = false;
 
 			std::string GetKey() const { return document->view->file + path.to_string(); }
 		};
@@ -66,6 +67,13 @@ namespace Window
 
 		void AddNode(HTREEITEM parent, const std::wstring& text, Node node)
 		{
+			// If there is nothing but one list, it is shown at once
+			while (node.info->kind == Kind::Group && node.info->parts.size() == 1 && !IsSimple(node.info->parts.front()))
+			{
+				node.info = &node.info->parts.front();
+				node.path /= node.info->name;
+			}
+
 			HTREEITEM item = AddItem(parent, text);
 			const auto& info = *node.info;
 			auto* document = node.document;
@@ -79,7 +87,7 @@ namespace Window
 				for (const auto& part : info.parts)
 				{
 					if (!IsSimple(part))
-						AddNode(item, GetReadableName(part.name), {document, &part, path / part.name});
+						AddNode(item, GetName(part), {document, &part, path / part.name});
 				}
 			}
 			else if (HasOwnPlace(info.parts.front()))
@@ -125,7 +133,7 @@ namespace Window
 			nodes_.clear();
 			current_ = nullptr;
 			for (const auto& document : documents_)
-				AddNode(TVI_ROOT, GetTitle(*document), {document.get(), &document->view->info, json::json_pointer()});
+				AddNode(TVI_ROOT, GetTitle(*document), {document.get(), &document->view->info, json::json_pointer(), true});
 			for (const auto& [item, node] : nodes_)
 			{
 				if (open.contains(node.GetKey()))
@@ -141,7 +149,7 @@ namespace Window
 		{
 			for (const auto& [item, node] : nodes_)
 			{
-				if (!node.path.empty())
+				if (!node.isDocument)
 					continue;
 				auto title = GetTitle(*node.document);
 				TVITEMW entry {TVIF_TEXT, item};
@@ -204,6 +212,19 @@ namespace Window
 			OnSize(area.right, area.bottom);
 		}
 
+		static std::vector<std::string> SplitPath(json::json_pointer path)
+		{
+			std::vector<std::string> parts;
+			for (; !path.empty(); path.pop_back())
+				parts.insert(parts.begin(), path.back());
+			return parts;
+		}
+
+		static const SettingInfo* GetPart(const SettingInfo& group, const std::string& name)
+		{
+			return &*std::ranges::find(group.parts, name, &SettingInfo::name);
+		}
+
 		std::wstring GetPartName(const json::json_pointer& path) const
 		{
 			const auto& parent = current_->document->edited.at(path.parent_pointer());
@@ -211,10 +232,10 @@ namespace Window
 				return std::to_wstring(std::stoul(path.back()) + 1);
 
 			// The names in maps were chosen by someone, those of settings were not
-			const auto node = std::ranges::find_if(
-			    nodes_, [&](const auto& entry) { return entry.second.document == current_->document && entry.second.path == path.parent_pointer(); });
-			const bool isSetting = node == nodes_.end() || node->second.info->kind == Kind::Group;
-			return isSetting ? GetReadableName(path.back()) : Utf8ToWString(path.back());
+			const SettingInfo* info = &current_->document->view->info;
+			for (const auto& part : SplitPath(path.parent_pointer()))
+				info = info->kind == Kind::Group ? GetPart(*info, part) : &info->parts.front();
+			return info->kind == Kind::Group ? GetName(*GetPart(*info, path.back())) : Utf8ToWString(path.back());
 		}
 
 		//! Suggests names from the same settings, or from those of another plugin.

@@ -231,7 +231,7 @@ class Serializer
 	{
 		if (file.is_array() && known.is_array())
 		{
-			for (size_t i = 0; i < std::min(file.size(), known.size()); i++)
+			for (size_t i = 0; i < (std::min)(file.size(), known.size()); i++)
 				FindUnknown(file[i], known[i], path, unknown);
 		}
 		if (!file.is_object() || !known.is_object())

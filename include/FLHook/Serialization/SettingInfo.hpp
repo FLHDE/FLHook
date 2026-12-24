@@ -27,6 +27,7 @@ struct SettingInfo
 
 	Kind kind = Kind::Text;
 	std::string name;
+	std::string title; // what the window calls it, if not by its name
 	std::string help;
 	double minimum = 0; // of numbers
 	double maximum = 0;

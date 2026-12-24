@@ -11,12 +11,13 @@ namespace Window
 			return;
 		}
 		for (const auto& part : info.parts)
-			parts_.push_back({&part, std::make_unique<Field>(panel, ToField(part, GetReadableName(part.name))), L""});
+			parts_.push_back({&part, std::make_unique<Field>(panel, ToField(part, GetName(part))), L""});
 	}
 
 	int ValueEditor::Move(int x, int y, int width) const
 	{
 		constexpr int LONGEST_IN_GROUP = 300;
+		constexpr int MESSAGE = 640;
 
 		const int gap = Scale(GAP);
 		int left = x;
@@ -24,7 +25,9 @@ namespace Window
 		int height = 0;
 		for (const auto& part : parts_)
 		{
-			const int wanted = isGroup_ ? std::min(part.field->GetWidth(), LONGEST_IN_GROUP) : part.field->GetWidth();
+			const bool isMessage = part.info->kind == SettingInfo::Kind::Text && part.info->list == GameList::None && part.info->options.empty();
+			const int alone = isMessage ? MESSAGE : part.field->GetWidth();
+			const int wanted = isGroup_ ? std::min(part.field->GetWidth(), LONGEST_IN_GROUP) : alone;
 			const int fieldWidth = std::min(Scale(wanted), width);
 			if (left > x && left + fieldWidth > x + width)
 			{

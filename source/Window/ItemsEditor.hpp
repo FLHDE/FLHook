@@ -11,8 +11,9 @@ namespace Window
 		std::string key_; // which map or list this is
 		const SettingInfo* info_ = nullptr;
 		nlohmann::json* items_ = nullptr;
-		SettingInfo row_;    // describes a row as a group. In a map, the name belongs to it too.
-		std::wstring shown_; // the key of the row that is in the form, which is its path
+		bool hasColumns_ = false; // whether the table already has the columns for it
+		SettingInfo row_;         // describes a row as a group. In a map, the name belongs to it too.
+		std::wstring shown_;      // the key of the row that is in the form, which is its path
 		std::function<void(const std::string&)> open_;
 		std::function<void(const std::wstring&)> report_;
 		std::function<void()> onChange_;
@@ -30,7 +31,7 @@ namespace Window
 		std::string GetKeyName() const { return row_.parts.front().name; }
 		nlohmann::json ToRow(const Path& path) const;
 		void DescribeRow();
-		std::vector<Column> GetColumns() const;
+		std::vector<Column> GetColumns(int width) const;
 
 		void ShowRows();
 		void ShowSelected();

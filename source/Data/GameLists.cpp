@@ -135,8 +135,16 @@ void GameLists::ReadFiles()
 	ReadFile(folder + "\\missions\\pilots_population.ini", GameList::Pilots, {"Pilot"});
 	ReadAsteroidFields(folder);
 
+	constexpr uint FIRST_FORMATION_NAME = 197808;
+	constexpr uint FORMATIONS = 29;
+	for (uint i = 0; i < FORMATIONS; i++)
+		Get(GameList::Formations).push_back({std::to_string(i + 1), Hk::Message::GetWStringFromIdS(FIRST_FORMATION_NAME + i)});
+
 	// The long descriptions in the infocards are not among these texts
-	Hk::Message::ForEachString([this](uint id, const std::wstring& text) { Get(GameList::Texts).push_back({std::to_string(id), text}); });
+	Hk::Message::ForEachString([this](uint id, const std::wstring& text) {
+		if (id != 0) // which stands for no text
+			Get(GameList::Texts).push_back({std::to_string(id), text});
+	});
 }
 
 //! Gives things the name of what they belong to, if they have none of their own.

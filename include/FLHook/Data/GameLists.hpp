@@ -18,5 +18,6 @@ enum class GameList
 	Pilots,
 	BodyParts,
 	AsteroidFields, // the zones with asteroids
-	Texts,          // everything that the game can show, for example the names of ships. These have a number instead of a nickname.
+	Formations,     // the names that players get on the radio, for example Alpha. These have a number instead of a nickname.
+	Texts,          // everything that the game can show, for example the names of ships. These have a number too.
 };

@@ -116,24 +116,29 @@ namespace Window
 
 	void SettingsForm::OnSize(int width, int /*height*/)
 	{
+		using Kind = SettingInfo::Kind;
+
 		const int gap = Scale(GAP);
 		const int columns = hasColumns_ ? std::max(width / Scale(COLUMN_WIDTH), 1) : 1;
 		const int columnWidth = width / columns;
-		int column = 0;
+		int x = 0;
 		int y = -scroll_;
 		int highest = 0;
 		const auto startLine = [&] {
 			y += highest ? highest + 2 * gap : 0;
-			column = 0;
+			x = 0;
 			highest = 0;
 		};
 		for (const auto& entry : entries_)
 		{
-			const bool isWide = entry.info->kind == SettingInfo::Kind::Group || entry.info->kind == SettingInfo::Kind::List;
-			if (column == columns || isWide)
+			const auto kind = entry.info->kind;
+			const bool isWide = kind == Kind::Group || kind == Kind::List;
+			const bool isNarrow = hasColumns_ && !entry.help && (kind == Kind::Switch || kind == Kind::Number || kind == Kind::Decimal);
+			const int entryWidth = isWide ? width : columnWidth / (isNarrow ? 2 : 1);
+			if (x + entryWidth > width)
 				startLine();
-			highest = std::max(highest, Place(entry, column * columnWidth, y, (isWide ? width : columnWidth) - gap));
-			column = isWide ? columns : column + 1;
+			highest = std::max(highest, Place(entry, x, y, entryWidth - gap));
+			x += entryWidth;
 		}
 		startLine();
 		height_ = y + scroll_;
@@ -157,12 +162,11 @@ namespace Window
 			Entry entry {&part};
 			if (IsSimple(part))
 			{
-				entry.editor = std::make_unique<ValueEditor>(*this, part, GetReadableName(part.name));
+				entry.editor = std::make_unique<ValueEditor>(*this, part, GetName(part));
 				entry.editor->Show(values.at(part.name));
 			}
 			if (!entry.editor || entry.editor->IsGroup())
-				entry.title =
-				    AddTitle(entry.editor ? GetReadableName(part.name) : std::format(L"{} ({})", GetReadableName(part.name), values.at(part.name).size()));
+				entry.title = AddTitle(entry.editor ? GetName(part) : std::format(L"{} ({})", GetName(part), values.at(part.name).size()));
 			if (const auto help = GetHelp(part, values.at(part.name)); !help.empty())
 				entry.help = AddLabel(help);
 			if (!entry.editor)

@@ -33,7 +33,7 @@ namespace Window
 		}
 
 		static const std::map<std::string, std::string> replacements = {
-		    {"npc", "NPC"}, {"npcs", "NPCs"}, {"iff", "IFF"}, {"id", "ID"}, {"ids", "IDs"}, {"msg", "message"}, {"cmd", "command"}};
+		    {"npc", "NPC"}, {"npcs", "NPCs"}, {"iff", "IFF"}, {"id", "ID"}, {"ids", "IDs"}, {"ips", "IPs"}, {"msg", "message"}, {"cmd", "command"}};
 		std::string result;
 		for (const auto& word : words)
 		{
@@ -48,6 +48,11 @@ namespace Window
 	static bool IsSingle(const SettingInfo& info)
 	{
 		return info.kind != Kind::Group && info.kind != Kind::List && info.kind != Kind::Map;
+	}
+
+	std::wstring GetName(const SettingInfo& info)
+	{
+		return info.title.empty() ? GetReadableName(info.name) : stows(info.title);
 	}
 
 	bool IsSimple(const SettingInfo& info)
@@ -99,8 +104,12 @@ namespace Window
 				return value.get<bool>() ? L"on" : L"off";
 			case Kind::Number:
 				return std::to_wstring(value.get<int64_t>());
-			case Kind::Decimal:
-				return std::format(L"{}", value.get<float>()); // as a double, 0.1 would be 0.10000000149011612
+			case Kind::Decimal: {
+				// As a double, 0.1 would be 0.10000000149011612
+				std::array<char, 64> digits {};
+				const auto end = std::to_chars(digits.data(), digits.data() + digits.size(), value.get<float>(), std::chars_format::fixed).ptr;
+				return stows(std::string(digits.data(), end));
+			}
 			case Kind::Choice: {
 				const auto choice = std::ranges::find(info.choices, value.get<int>(), &std::pair<std::string, int>::second);
 				return choice == info.choices.end() ? L"" : GetReadableName(choice->first);
@@ -216,7 +225,7 @@ namespace Window
 			for (const auto& part : info.parts)
 			{
 				if (!part.help.empty())
-					addLine(GetReadableName(part.name) + L": " + stows(part.help));
+					addLine(GetName(part) + L": " + stows(part.help));
 				AddUnknown(part, value.at(part.name), unknown);
 			}
 		}
@@ -240,7 +249,7 @@ namespace Window
 		{
 			const auto& item = info.parts.front();
 			for (const auto& entry : value)
-				add(GetSummary(item, entry), item.kind == Kind::Group ? L"; " : L", ");
+				add(GetItemName(item, entry), L", ");
 		}
 		else if (info.kind == Kind::Map)
 		{
@@ -268,15 +277,18 @@ namespace Window
 			if (const auto name = GetSummary(part, value.at(part.name)); part.kind == Kind::Text && !name.empty())
 				return name.substr(0, MAX_LENGTH);
 		}
-		return L"";
+		return GetSummary(info, value).substr(0, MAX_LENGTH);
 	}
 
 	int GetColumnWidth(const SettingInfo& info)
 	{
 		constexpr int NARROW = 60;
+		constexpr int COLOR = 80;
 		constexpr int WIDE = 220;
 
-		if (info.kind == Kind::Switch || info.kind == Kind::Color)
+		if (info.kind == Kind::Color)
+			return COLOR;
+		if (info.kind == Kind::Switch)
 			return NARROW;
 		if ((info.kind == Kind::Number || info.kind == Kind::Decimal) && info.list == GameList::None)
 			return NARROW;
@@ -313,6 +325,8 @@ namespace Window
 				return "Body part";
 			case GameList::AsteroidFields:
 				return "Zone";
+			case GameList::Formations:
+				return "Formation";
 			case GameList::Texts:
 				return "Text";
 			default:

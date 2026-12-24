@@ -154,6 +154,15 @@ struct AttrNotEmpty : refl::attr::usage::field
 	}
 };
 
+//! What the window calls the setting, if its name in the file is not clear enough.
+struct AttrName : refl::attr::usage::field
+{
+	const char* name;
+	explicit constexpr AttrName(const char* name) noexcept : name(name) {}
+
+	void Describe(SettingInfo& info) const { info.title = name; }
+};
+
 //! Explains the setting to the admins of the server.
 struct AttrHelp : refl::attr::usage::field
 {

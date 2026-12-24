@@ -18,7 +18,7 @@ struct Range
 	int maximum = 0;
 
 	//! Returns a random number between these two, or one of them.
-	int GetRandom() const { return Hk::Math::RandomInt(minimum, std::max(minimum, maximum)); }
+	int GetRandom() const { return Hk::Math::RandomInt(minimum, (std::max)(minimum, maximum)); }
 };
 
 //! What a message looks like
