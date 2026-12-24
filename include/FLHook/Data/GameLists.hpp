@@ -1,0 +1,20 @@
+#pragma once
+
+// The things of the game that have a nickname, e.g. for the lists that the window of the server offers
+
+//! What a nickname can be the name of
+enum class GameList
+{
+	None,
+	Bases,
+	Systems,
+	Factions,
+	Ships,
+	Loadouts, // of ships and of solars
+	Equipment,
+	Goods, // everything that can be in a cargo hold
+	SolarArchetypes,
+	Sounds,
+	Pilots,
+	BodyParts,
+};

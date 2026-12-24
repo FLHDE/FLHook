@@ -1,5 +1,6 @@
 #include "Hooks/Interface.hpp"
 #include "Features/Commands.hpp"
+#include "Window/Window.hpp"
 
 namespace IServerImplHook
 {
@@ -66,25 +67,36 @@ namespace IServerImplHook
 
 	static void SendChatEvent(CHAT_ID cidFrom, CHAT_ID cidTo, const std::wstring& text)
 	{
+		using Kind = Window::ChatMessage::Kind;
+
 		std::wstring type;
+		Window::ChatMessage message;
 		switch (cidTo.iId)
 		{
 			case SpecialChatIds::UNIVERSE:
 				type = L"universe";
+				message = {Kind::Universe, L"everyone"};
 				break;
 			case SpecialChatIds::GROUP:
 				type = std::format(L"group grpidto={}", Players.GetGroupID(cidFrom.iId));
+				message = {Kind::Private, L"the group"};
 				break;
 			case SpecialChatIds::SYSTEM:
 				type = L"system";
+				message = {Kind::System, Hk::Client::GetPlayerSystem(cidFrom.iId).value_or(L"the system")};
 				break;
 			case SpecialChatIds::LOCAL:
 				type = L"local";
+				message = {Kind::Local, L"ships nearby"};
 				break;
 			default:
 				type = std::format(L"player to={} idto={}", GetNameForEvent(cidTo.iId), cidTo.iId);
+				message = {Kind::Private, GetNameForEvent(cidTo.iId)};
 		}
 
+		message.from = GetNameForEvent(cidFrom.iId);
+		message.text = text;
+		Window::ShowChat(message);
 		ProcessEvent(std::format(L"chat from={} id={} type={} text={}", GetNameForEvent(cidFrom.iId), cidFrom.iId, type, text));
 	}
 

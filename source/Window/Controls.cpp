@@ -32,6 +32,17 @@ namespace Window
 		return font;
 	}
 
+	HFONT GetTitleFont()
+	{
+		static HFONT font = [] {
+			LOGFONTW description {};
+			GetObjectW(GetFont(), sizeof(description), &description);
+			description.lfWeight = FW_BOLD;
+			return CreateFontIndirectW(&description);
+		}();
+		return font;
+	}
+
 	HFONT GetConsoleFont()
 	{
 		static HFONT font = [] {
@@ -44,17 +55,6 @@ namespace Window
 			return CreateFontIndirectW(&description);
 		}();
 		return font;
-	}
-
-	int GetTextWidth(const std::wstring& text)
-	{
-		HDC screen = GetDC(nullptr);
-		HGDIOBJ previous = SelectObject(screen, GetFont());
-		SIZE size {};
-		GetTextExtentPoint32W(screen, text.c_str(), static_cast<int>(text.size()), &size);
-		SelectObject(screen, previous);
-		ReleaseDC(nullptr, screen);
-		return size.cx;
 	}
 
 	std::wstring GetText(HWND control)
@@ -161,6 +161,13 @@ namespace Window
 		return Add(L"STATIC", text, SS_NOPREFIX);
 	}
 
+	HWND Panel::AddTitle(const std::wstring& text)
+	{
+		HWND title = AddLabel(text);
+		SendMessageW(title, WM_SETFONT, reinterpret_cast<WPARAM>(GetTitleFont()), FALSE);
+		return title;
+	}
+
 	HWND Panel::AddButton(const std::wstring& text, std::function<void()> onClick)
 	{
 		HWND button = Add(L"BUTTON", text, WS_TABSTOP | BS_PUSHBUTTON);
@@ -194,6 +201,126 @@ namespace Window
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	// List
+	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+	//! Compares numbers by their value, so 9 comes before 10.
+	static bool IsBefore(const std::wstring& left, const std::wstring& right)
+	{
+		wchar_t* leftEnd = nullptr;
+		wchar_t* rightEnd = nullptr;
+		const double leftNumber = wcstod(left.c_str(), &leftEnd);
+		const double rightNumber = wcstod(right.c_str(), &rightEnd);
+		if (!left.empty() && !right.empty() && !*leftEnd && !*rightEnd)
+			return leftNumber < rightNumber;
+		return _wcsicmp(left.c_str(), right.c_str()) < 0;
+	}
+
+	void List::Create(Panel& parent, const std::vector<Column>& columns)
+	{
+		// LVS_OWNERDATA: the control does not keep the rows, but asks for those that it shows
+		control_ = parent.Add(WC_LISTVIEWW, L"", WS_TABSTOP | LVS_REPORT | LVS_OWNERDATA | LVS_SINGLESEL | LVS_SHOWSELALWAYS, WS_EX_CLIENTEDGE);
+		SendMessageW(control_, LVM_SETEXTENDEDLISTVIEWSTYLE, 0, LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER);
+		for (size_t i = 0; i < columns.size(); i++)
+		{
+			LVCOLUMNW column {LVCF_TEXT | LVCF_WIDTH};
+			column.pszText = const_cast<wchar_t*>(columns[i].title);
+			column.cx = Scale(columns[i].width);
+			SendMessageW(control_, LVM_INSERTCOLUMNW, i, reinterpret_cast<LPARAM>(&column));
+		}
+		parent.OnNotify(control_, [this](NMHDR& message) { return Handle(message); });
+	}
+
+	LRESULT List::Handle(NMHDR& message)
+	{
+		switch (message.code)
+		{
+			case LVN_GETDISPINFOW: {
+				auto& item = reinterpret_cast<NMLVDISPINFOW&>(message).item;
+				if (item.mask & LVIF_TEXT && static_cast<size_t>(item.iItem) < rows_.size())
+				{
+					const auto& cells = rows_[item.iItem].cells;
+					wcsncpy_s(item.pszText, item.cchTextMax, static_cast<size_t>(item.iSubItem) < cells.size() ? cells[item.iSubItem].c_str() : L"", _TRUNCATE);
+				}
+				return 0;
+			}
+			case LVN_ITEMCHANGED:
+			case LVN_ODSTATECHANGED: {
+				if (isChanging_)
+					return 0;
+				const auto index = static_cast<size_t>(SendMessageW(control_, LVM_GETNEXTITEM, static_cast<WPARAM>(-1), LVNI_SELECTED));
+				const auto key = index < rows_.size() ? rows_[index].key : L"";
+				if (key == selected_)
+					return 0;
+				selected_ = key;
+				if (onSelect_)
+					onSelect_();
+				return 0;
+			}
+			case LVN_COLUMNCLICK: {
+				const int column = reinterpret_cast<NMLISTVIEW&>(message).iSubItem;
+				isDescending_ = column == sortColumn_ && !isDescending_;
+				sortColumn_ = column;
+				SetRows(rows_);
+				return 0;
+			}
+			case NM_DBLCLK:
+				if (onDoubleClick_ && GetSelected())
+					onDoubleClick_();
+				return 0;
+			default:
+				return 0;
+		}
+	}
+
+	void List::Sort(std::vector<Row>& rows) const
+	{
+		std::ranges::stable_sort(rows, [this](const Row& left, const Row& right) {
+			const auto& first = isDescending_ ? right : left;
+			const auto& second = isDescending_ ? left : right;
+			return IsBefore(first.cells[sortColumn_], second.cells[sortColumn_]);
+		});
+	}
+
+	void List::SetRows(std::vector<Row> rows)
+	{
+		Sort(rows);
+		const bool isSame =
+		    std::ranges::equal(rows, rows_, [](const Row& left, const Row& right) { return left.key == right.key && left.cells == right.cells; });
+		if (isSame)
+			return;
+
+		// The control only knows the number of the selected row, which can have become that of another one
+		isChanging_ = true;
+		rows_ = std::move(rows);
+		SendMessageW(control_, LVM_SETITEMCOUNT, rows_.size(), LVSICF_NOSCROLL);
+		LVITEMW state {};
+		state.stateMask = LVIS_SELECTED | LVIS_FOCUSED;
+		SendMessageW(control_, LVM_SETITEMSTATE, static_cast<WPARAM>(-1), reinterpret_cast<LPARAM>(&state));
+		const auto selected = std::ranges::find(rows_, selected_, &Row::key);
+		if (selected != rows_.end())
+		{
+			state.state = LVIS_SELECTED | LVIS_FOCUSED;
+			SendMessageW(control_, LVM_SETITEMSTATE, selected - rows_.begin(), reinterpret_cast<LPARAM>(&state));
+		}
+		isChanging_ = false;
+		InvalidateRect(control_, nullptr, FALSE);
+
+		if (selected == rows_.end() && !selected_.empty())
+		{
+			selected_.clear();
+			if (onSelect_)
+				onSelect_();
+		}
+	}
+
+	const Row* List::GetSelected() const
+	{
+		const auto selected = std::ranges::find(rows_, selected_, &Row::key);
+		return selected == rows_.end() || selected_.empty() ? nullptr : &*selected;
+	}
+
+	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	// LineView
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -204,7 +331,8 @@ namespace Window
 		if (!library)
 			throw std::runtime_error("Riched20.dll is missing");
 
-		control_ = parent.Add(RICHEDIT_CLASSW, L"", WS_TABSTOP | WS_VSCROLL | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | ES_DISABLENOSCROLL, WS_EX_CLIENTEDGE);
+		control_ =
+		    parent.Add(RICHEDIT_CLASSW, L"", WS_TABSTOP | WS_VSCROLL | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | ES_DISABLENOSCROLL, WS_EX_CLIENTEDGE);
 		SendMessageW(control_, WM_SETFONT, reinterpret_cast<WPARAM>(font), FALSE);
 		SendMessageW(control_, EM_SETBKGNDCOLOR, 0, static_cast<LPARAM>(background));
 		SendMessageW(control_, EM_EXLIMITTEXT, 0, 0x2000000);

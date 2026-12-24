@@ -8,6 +8,7 @@
 #include <FLHook/CoreGlobals.hpp>
 #include <FLHook/Data/Bases.hpp>
 #include <FLHook/Data/DataManager.hpp>
+#include <FLHook/Data/GameLists.hpp>
 #include <FLHook/Data/PilotPersonalities.hpp>
 #include <FLHook/Data/Strings.hpp>
 #include <FLHook/Data/ZoneUtilities.hpp>

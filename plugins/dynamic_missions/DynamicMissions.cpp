@@ -260,8 +260,8 @@ namespace Plugins::DynamicMissions
 	}
 
 	const std::vector adminCommands = {
-	    AdminCommand(RIGHT_SUPERADMIN, L"startmission", L"<charname> <mission>", AdminCmdStartMission),
-	    AdminCommand(RIGHT_SUPERADMIN, L"endmission", L"", AdminCmdEndMission),
+	    AdminCommand(RIGHT_SUPERADMIN, L"startmission", L"<charname> <mission>", AdminCmdStartMission, L"Starts a mission of the story for a player and their group."),
+	    AdminCommand(RIGHT_SUPERADMIN, L"endmission", L"", AdminCmdEndMission, L"Ends the mission that is running."),
 	};
 
 	void LoadSettings()

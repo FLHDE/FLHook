@@ -1,6 +1,7 @@
 #include "Window/Window.hpp"
 #include "Admin/AdminConsole.hpp"
 #include "Window/Controls.hpp"
+#include "Window/Pages.hpp"
 #include "Window/Snapshot.hpp"
 
 #include <atomic>
@@ -10,7 +11,8 @@ namespace Window
 {
 	constexpr UINT SHOW_LINES = WM_APP + 1;
 	constexpr UINT SHOW_SNAPSHOT = WM_APP + 2;
-	constexpr UINT CLOSE = WM_APP + 3;
+	constexpr UINT SHOW_CHAT = WM_APP + 3;
+	constexpr UINT CLOSE = WM_APP + 4;
 
 	static HANDLE thread = nullptr;
 	static std::atomic<HWND> window = nullptr;
@@ -18,11 +20,29 @@ namespace Window
 	// What the other threads have left for the window
 	static std::mutex lock;
 	static std::vector<Line> newLines;
+	static std::vector<ChatMessage> newMessages;
 	static std::shared_ptr<const Snapshot> newSnapshot;
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	// The window. All of this runs on its own thread.
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+	static std::shared_ptr<const Snapshot> currentSnapshot = std::make_shared<Snapshot>();
+
+	const Snapshot& GetSnapshot()
+	{
+		return *currentSnapshot;
+	}
+
+	//! Takes what the other threads have left there.
+	template<typename T>
+	static T Take(T& value)
+	{
+		T result;
+		const std::scoped_lock guard(lock);
+		std::swap(result, value);
+		return result;
+	}
 
 	//! The console: what FLHook writes, and a line to type commands
 	class ConsolePanel final : public Panel
@@ -103,65 +123,141 @@ namespace Window
 		return std::format(L"{} min", minutes);
 	}
 
+	std::wstring GetTimeLeft(uint seconds)
+	{
+		return std::format(L"{}:{:02}", seconds / 60, seconds % 60);
+	}
+
 	class MainWindow final : public Panel
 	{
 		HWND status_ = nullptr;
+		HWND tabs_ = nullptr;
+		std::vector<std::unique_ptr<Page>> pages_;
+		size_t current_ = 0;
 		ConsolePanel console_;
+		double consoleShare_ = 0.35; // of the height
 
 		void OnCreate() override
 		{
 			status_ = AddLabel(L"The server is starting...");
+			tabs_ = Add(WC_TABCONTROLW, L"", WS_TABSTOP | WS_CLIPSIBLINGS);
+			OnNotify(tabs_, [this](const NMHDR& message) {
+				if (message.code == TCN_SELCHANGE)
+					ShowPage(SendMessageW(tabs_, TCM_GETCURSEL, 0, 0));
+				return 0;
+			});
+
+			pages_.push_back(CreatePlayersPage());
+			pages_.push_back(CreateChatPage());
+			pages_.push_back(CreateServerPage());
+			for (size_t i = 0; i < pages_.size(); i++)
+			{
+				TCITEMW tab {TCIF_TEXT};
+				tab.pszText = const_cast<wchar_t*>(pages_[i]->GetTitle());
+				SendMessageW(tabs_, TCM_INSERTITEMW, i, reinterpret_cast<LPARAM>(&tab));
+				pages_[i]->Create(Handle());
+			}
+
 			console_.Create(Handle());
 			ShowWindow(console_.Handle(), SW_SHOW);
+			ShowPage(0);
+		}
+
+		void ShowPage(size_t index)
+		{
+			if (index >= pages_.size())
+				return;
+
+			current_ = index;
+			pages_[index]->Refresh();
+			for (size_t i = 0; i < pages_.size(); i++)
+				ShowWindow(pages_[i]->Handle(), i == index ? SW_SHOW : SW_HIDE);
+			SetWindowPos(pages_[index]->Handle(), HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
 		}
 
 		void OnSize(int width, int height) override
 		{
 			const int gap = Scale(GAP);
 			const int row = Scale(ROW);
-			MoveWindow(status_, gap, gap, width - 2 * gap, row - gap / 2, TRUE);
-			MoveWindow(console_.Handle(), gap, row + gap, width - 2 * gap, height - row - 2 * gap, TRUE);
+			const int top = row + gap / 2;
+			const int console = std::clamp(static_cast<int>(height * consoleShare_), Scale(80), std::max(height - top - Scale(250), Scale(80)));
+			const int tabs = height - top - console - 2 * gap;
+
+			MoveWindow(status_, gap, gap, width - 2 * gap, row - gap, TRUE);
+			MoveWindow(tabs_, gap, top, width - 2 * gap, tabs, TRUE);
+			MoveWindow(console_.Handle(), gap, top + tabs + gap, width - 2 * gap, console, TRUE);
+
+			RECT area {gap, top, width - gap, top + tabs};
+			SendMessageW(tabs_, TCM_ADJUSTRECT, FALSE, reinterpret_cast<LPARAM>(&area));
+			InflateRect(&area, -gap / 2, -gap / 2);
+			for (const auto& page : pages_)
+				MoveWindow(page->Handle(), area.left, area.top, area.right - area.left, area.bottom - area.top, TRUE);
 		}
 
-		void ShowStatus(const Snapshot& snapshot) const
+		void ShowStatus() const
 		{
-			SetText(status_,
-			    std::format(L"{} of {} players      Load {} ms      NPCs {}      Running for {}",
-			        snapshot.playerCount,
-			        snapshot.maxPlayers,
-			        snapshot.loadInMs,
-			        snapshot.npcsDisabled ? L"off" : L"on",
-			        GetUptime(snapshot.uptimeInSeconds)));
+			const auto& snapshot = GetSnapshot();
+			auto status = std::format(L"{} of {} players      Load {} ms      NPCs {}      Running for {}",
+			    snapshot.playerCount,
+			    snapshot.maxPlayers,
+			    snapshot.loadInMs,
+			    snapshot.npcsDisabled ? L"off" : L"on",
+			    GetUptime(snapshot.uptimeInSeconds));
+			if (snapshot.secondsUntilShutdown)
+				status += std::format(L"      Shuts down in {}", GetTimeLeft(*snapshot.secondsUntilShutdown));
+			SetText(status_, status);
 		}
 
-		std::optional<LRESULT> OnMessage(UINT message, WPARAM /*wParam*/, LPARAM lParam) override
+		//! The space between the tabs and the console can be moved up and down.
+		void MoveConsole(int y)
+		{
+			RECT area {};
+			GetClientRect(Handle(), &area);
+			consoleShare_ = std::clamp(1.0 - static_cast<double>(y) / std::max(area.bottom, 1L), 0.1, 0.9);
+			OnSize(area.right, area.bottom);
+		}
+
+		std::optional<LRESULT> OnMessage(UINT message, WPARAM wParam, LPARAM lParam) override
 		{
 			switch (message)
 			{
-				case SHOW_LINES: {
-					std::vector<Line> lines;
-					{
-						const std::scoped_lock guard(lock);
-						lines.swap(newLines);
-					}
-					console_.Show(lines);
+				case SHOW_LINES:
+					console_.Show(Take(newLines));
+					return 0;
+				case SHOW_CHAT: {
+					const auto messages = Take(newMessages);
+					for (const auto& page : pages_)
+						page->Show(messages);
 					return 0;
 				}
-				case SHOW_SNAPSHOT: {
-					std::shared_ptr<const Snapshot> snapshot;
+				case SHOW_SNAPSHOT:
+					if (auto snapshot = Take(newSnapshot))
 					{
-						const std::scoped_lock guard(lock);
-						snapshot.swap(newSnapshot);
+						currentSnapshot = std::move(snapshot);
+						ShowStatus();
+						pages_[current_]->Refresh();
 					}
-					if (snapshot)
-						ShowStatus(*snapshot);
 					return 0;
-				}
 				case WM_SETFOCUS:
 					console_.Focus();
 					return 0;
+				case WM_SETCURSOR:
+					if (reinterpret_cast<HWND>(wParam) != Handle() || LOWORD(lParam) != HTCLIENT)
+						return std::nullopt;
+					SetCursor(LoadCursor(nullptr, IDC_SIZENS));
+					return TRUE;
+				case WM_LBUTTONDOWN:
+					SetCapture(Handle());
+					return 0;
+				case WM_LBUTTONUP:
+					ReleaseCapture();
+					return 0;
+				case WM_MOUSEMOVE:
+					if (GetCapture() == Handle())
+						MoveConsole(static_cast<short>(HIWORD(lParam)));
+					return 0;
 				case WM_GETMINMAXINFO:
-					reinterpret_cast<MINMAXINFO*>(lParam)->ptMinTrackSize = {Scale(700), Scale(450)};
+					reinterpret_cast<MINMAXINFO*>(lParam)->ptMinTrackSize = {Scale(850), Scale(600)};
 					return 0;
 				case WM_CLOSE:
 					// The server has to be shut down on purpose, not by accident
@@ -179,7 +275,7 @@ namespace Window
 		}
 
 	  public:
-		bool OnKey(HWND control, WPARAM key) override { return console_.OnKey(control, key); }
+		bool OnKey(HWND control, WPARAM key) override { return console_.OnKey(control, key) || pages_[current_]->OnKey(control, key); }
 	};
 
 	//! Without this, the controls look as in Windows 95. It has to be asked for, because FLServer is older than their newer look.
@@ -269,16 +365,32 @@ namespace Window
 		CloseHandle(thread);
 	}
 
-	void Print(COLORREF color, const std::wstring& text)
+	//! Leaves something for the window. It only gets a message if it does not already have one about earlier things.
+	template<typename T>
+	static void Leave(std::vector<T>& list, T value, UINT message)
 	{
 		bool isFirst = false;
 		{
 			const std::scoped_lock guard(lock);
-			isFirst = newLines.empty();
-			newLines.push_back({color, text});
+			isFirst = list.empty();
+			list.push_back(std::move(value));
 		}
 		if (isFirst)
-			PostMessageW(window, SHOW_LINES, 0, 0);
+			PostMessageW(window, message, 0, 0);
+	}
+
+	void Print(COLORREF color, const std::wstring& text)
+	{
+		Leave(newLines, {color, text}, SHOW_LINES);
+	}
+
+	void ShowChat(ChatMessage message)
+	{
+		if (!window)
+			return;
+
+		message.time = GetTimeString(FLHookConfig::c()->general.localTime).substr(11, 5); // only the hour and the minute
+		Leave(newMessages, std::move(message), SHOW_CHAT);
 	}
 
 	void Update()

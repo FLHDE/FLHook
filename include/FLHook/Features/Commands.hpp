@@ -13,7 +13,7 @@
 //     void SetCash(CCmds* admin, const CharacterName& player, Credits amount);
 //
 //     const std::vector adminCommands = {
-//         AdminCommand(RIGHT_CASH, L"setcash", L"<charname> <amount>", SetCash),
+//         AdminCommand(RIGHT_CASH, L"setcash", L"<charname> <amount>", SetCash, L"Sets how many credits a character has."),
 //     };
 //
 // The arguments of the function decide what may be typed. FLHook reads them, and only calls the function if all of them are right. Otherwise it
@@ -27,14 +27,19 @@
 //     an enum                           the name of one of its values, in upper or lower case
 //     OnlinePlayer, OnlinePlayerById    a player who is online, found by the name of the character or by the client ID
 //     CharacterName                     any character. Admins can also use shortcuts for it, e.g. "setcash! 5k" for themselves
+//     Nickname<GameList::Systems>       the nickname of something of the game, e.g. of a system
+//     BaseName                          the name or the nickname of a base, only as the last argument
 //     std::optional of any of these     an argument that may be left out, only after those that may not
 //
 // The usage is what /help shows. It has <> around arguments that are needed, and [] around those that can be left out. FLHook reports it when the
 // plugin is loaded if that does not match the function.
 //
+// The window of the server has a form for each admin command, made of the same types: it offers a list of all systems for Nickname<GameList::Systems>.
+//
 // If only the first word of commands like "/bank deposit" and "/bank withdraw" is typed, FLHook lists them.
 
 #include <FLHook/Admin/AdminInterface.hpp>
+#include <FLHook/Data/GameLists.hpp>
 #include <FLHook/Export.hpp>
 #include <FLHook/Helpers/Text.hpp>
 #include <FLHook/Types.hpp>
@@ -53,6 +58,16 @@ struct Text : std::wstring
 };
 
 struct CharacterName : std::wstring
+{
+};
+
+//! FLHook does not check whether it exists, because each command has its own answer for that.
+template<GameList List>
+struct Nickname : std::wstring
+{
+};
+
+struct BaseName : Text
 {
 };
 
@@ -116,12 +131,40 @@ void ReadArgument(CommandInput& input, size_t index, T& value)
 	input.Reject(std::format(L"'{}' is not one of these: {}.", word, names));
 }
 
+template<GameList List>
+void ReadArgument(CommandInput& input, size_t index, Nickname<List>& value)
+{
+	ReadArgument(input, index, static_cast<std::wstring&>(value));
+}
+
 template<typename T>
 void ReadArgument(CommandInput& input, size_t index, std::optional<T>& value)
 {
 	if (index < input.words.size())
 		ReadArgument(input, index, value.emplace());
 }
+
+//! Describes an argument for the window of the server.
+struct ArgumentInfo
+{
+	enum class Kind
+	{
+		Word,
+		Text,
+		Number,
+		Credits,
+		Switch, // "on" or "off"
+		Choice, // one of the choices
+		Character,
+		OnlinePlayer,
+		OnlinePlayerId,
+	};
+
+	Kind kind = Kind::Word;
+	bool isOptional = false;
+	GameList list = GameList::None; // if it is a nickname
+	std::vector<std::wstring> choices;
+};
 
 struct Command
 {
@@ -133,6 +176,9 @@ struct Command
 	size_t maximum = 0;     // how many arguments it can have
 	bool takesText = false; // whether the last argument is the rest of the line
 	std::function<void(CommandInput&)> run;
+	std::vector<ArgumentInfo> arguments;
+	bool needsConfirmation = false;
+	bool isOnlyInGame = false;
 
 	//! The first name and the usage, e.g. "/bank deposit <amount>".
 	std::wstring Syntax() const { return usage.empty() ? names.front() : names.front() + L" " + usage; }
@@ -152,7 +198,58 @@ constexpr bool IsOptionalArgument = false;
 template<typename T>
 constexpr bool IsOptionalArgument<std::optional<T>> = true;
 template<typename T>
-constexpr bool IsTextArgument = std::is_same_v<T, Text> || std::is_same_v<T, std::optional<Text>>;
+constexpr bool IsTextArgument = std::is_base_of_v<Text, T>;
+template<typename T>
+constexpr bool IsTextArgument<std::optional<T>> = IsTextArgument<T>;
+template<typename T>
+constexpr auto ListOfArgument = GameList::None;
+template<GameList List>
+constexpr auto ListOfArgument<Nickname<List>> = List;
+template<>
+constexpr inline auto ListOfArgument<BaseName> = GameList::Bases;
+
+template<typename T>
+struct ArgumentWithout
+{
+	using Type = T;
+};
+template<typename T>
+struct ArgumentWithout<std::optional<T>>
+{
+	using Type = T;
+};
+
+template<typename Argument>
+ArgumentInfo DescribeArgument()
+{
+	using T = ArgumentWithout<Argument>::Type;
+	using Kind = ArgumentInfo::Kind;
+
+	ArgumentInfo info;
+	info.isOptional = IsOptionalArgument<Argument>;
+	info.list = ListOfArgument<T>;
+	if constexpr (IsTextArgument<T>)
+		info.kind = Kind::Text;
+	else if constexpr (std::is_same_v<T, bool>)
+		info.kind = Kind::Switch;
+	else if constexpr (std::is_arithmetic_v<T>)
+		info.kind = Kind::Number;
+	else if constexpr (std::is_same_v<T, Credits>)
+		info.kind = Kind::Credits;
+	else if constexpr (std::is_same_v<T, CharacterName>)
+		info.kind = Kind::Character;
+	else if constexpr (std::is_same_v<T, OnlinePlayer>)
+		info.kind = Kind::OnlinePlayer;
+	else if constexpr (std::is_same_v<T, OnlinePlayerById>)
+		info.kind = Kind::OnlinePlayerId;
+	else if constexpr (std::is_enum_v<T>)
+	{
+		info.kind = Kind::Choice;
+		for (const auto name : magic_enum::enum_names<T>())
+			info.choices.push_back(ToLower(stows(std::string(name))));
+	}
+	return info;
+}
 
 template<typename... Args>
 constexpr bool IsArgumentOrderValid()
@@ -180,6 +277,7 @@ Command CreateCommand(uint right, const CommandNames& names, const std::wstring&
 	command.required = (size_t {0} + ... + (IsOptionalArgument<Args> ? 0 : 1));
 	command.maximum = sizeof...(Args);
 	command.takesText = (false || ... || IsTextArgument<Args>);
+	command.arguments = {DescribeArgument<Args>()...};
 	command.run = [function](CommandInput& input) {
 		std::tuple<Args...> arguments;
 		std::apply(
@@ -202,8 +300,22 @@ Command PlayerCommand(const CommandNames& names, const std::wstring& usage, void
 }
 
 template<typename... Args>
-Command AdminCommand(uint right, const CommandNames& names, const std::wstring& usage, void (*function)(CCmds* admin, Args...))
+Command AdminCommand(uint right, const CommandNames& names, const std::wstring& usage, void (*function)(CCmds* admin, Args...), const std::wstring& description)
 {
 	return CreateCommand<std::decay_t<Args>...>(
-	    right, names, usage, L"", [function](const CommandInput& input, const auto&... arguments) { function(input.admin, arguments...); });
+	    right, names, usage, description, [function](const CommandInput& input, const auto&... arguments) { function(input.admin, arguments...); });
+}
+
+//! For an admin command that can't be undone. The window of the server asks before it runs it.
+inline Command WithConfirmation(Command command)
+{
+	command.needsConfirmation = true;
+	return command;
+}
+
+//! For an admin command that needs the ship of the admin, so the window of the server does not offer it.
+inline Command OnlyInGame(Command command)
+{
+	command.isOnlyInGame = true;
+	return command;
 }

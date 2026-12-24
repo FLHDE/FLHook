@@ -412,7 +412,7 @@ namespace Plugins::ConnectionMonitor
 	}
 
 	const std::vector adminCommands = {
-	    AdminCommand(RIGHT_OTHER, L"getstats", L"", AdminCmdGetStats),
+	    AdminCommand(RIGHT_OTHER, L"getstats", L"", AdminCmdGetStats, L"Shows the ping, the loss and the lag of all players."),
 	};
 
 	/** @ingroup ConnectionMonitor

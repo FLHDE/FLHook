@@ -553,14 +553,14 @@ namespace Plugins::NPCControl
 	}
 
 	const std::vector adminCommands = {
-	    AdminCommand(RIGHT_SUPERADMIN, L"aicreate", L"<count> <npc name>", AdminCmdAIMake),
-	    AdminCommand(RIGHT_SUPERADMIN, L"aidestroy", L"", AdminCmdAIKill),
-	    AdminCommand(RIGHT_SUPERADMIN, L"aicancel", L"", AdminCmdAICancel),
-	    AdminCommand(RIGHT_SUPERADMIN, L"aifollow", L"[charname]", AdminCmdAIFollow),
-	    AdminCommand(RIGHT_SUPERADMIN, L"aicome", L"", AdminCmdAICome),
-	    AdminCommand(RIGHT_SUPERADMIN, L"aifleet", L"<fleet name>", AdminCmdAIFleet),
-	    AdminCommand(RIGHT_SUPERADMIN, L"fleetlist", L"", AdminCmdListNPCFleets),
-	    AdminCommand(RIGHT_SUPERADMIN, L"npclist", L"", AdminCmdListNPCs),
+	    OnlyInGame(AdminCommand(RIGHT_SUPERADMIN, L"aicreate", L"<count> <npc name>", AdminCmdAIMake, L"Creates NPCs next to you.")),
+	    WithConfirmation(AdminCommand(RIGHT_SUPERADMIN, L"aidestroy", L"", AdminCmdAIKill, L"Destroys the NPC that you have targeted, or all that were created.")),
+	    AdminCommand(RIGHT_SUPERADMIN, L"aicancel", L"", AdminCmdAICancel, L"Takes back the orders of the NPC that you have targeted, or of all that were created."),
+	    AdminCommand(RIGHT_SUPERADMIN, L"aifollow", L"[charname]", AdminCmdAIFollow, L"Lets the NPCs that were created follow a player."),
+	    OnlyInGame(AdminCommand(RIGHT_SUPERADMIN, L"aicome", L"", AdminCmdAICome, L"Calls the NPCs that were created to you.")),
+	    OnlyInGame(AdminCommand(RIGHT_SUPERADMIN, L"aifleet", L"<fleet name>", AdminCmdAIFleet, L"Creates a fleet of NPCs next to you.")),
+	    AdminCommand(RIGHT_SUPERADMIN, L"fleetlist", L"", AdminCmdListNPCFleets, L"Lists the fleets that can be created."),
+	    AdminCommand(RIGHT_SUPERADMIN, L"npclist", L"", AdminCmdListNPCs, L"Lists the NPCs that can be created."),
 	};
 
 	NpcCommunicator::NpcCommunicator(const std::string& plug) : PluginCommunicator(plug)

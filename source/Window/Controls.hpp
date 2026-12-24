@@ -17,8 +17,8 @@ namespace Window
 	constexpr int ROW = 24; // the height of a button or of a text field
 
 	HFONT GetFont();
+	HFONT GetTitleFont();
 	HFONT GetConsoleFont();
-	int GetTextWidth(const std::wstring& text);
 
 	std::wstring GetText(HWND control);
 	void SetText(HWND control, const std::wstring& text);
@@ -45,6 +45,7 @@ namespace Window
 
 		HWND Add(const wchar_t* type, const std::wstring& text, DWORD style, DWORD exStyle = 0);
 		HWND AddLabel(const std::wstring& text);
+		HWND AddTitle(const std::wstring& text);
 		HWND AddButton(const std::wstring& text, std::function<void()> onClick);
 		HWND AddTextField(DWORD style = ES_AUTOHSCROLL);
 		void Remove(HWND control);
@@ -62,6 +63,43 @@ namespace Window
 		virtual void OnSize(int /*width*/, int /*height*/) {}
 		//! Returns nothing if Windows should do what it usually does.
 		virtual std::optional<LRESULT> OnMessage(UINT /*message*/, WPARAM /*wParam*/, LPARAM /*lParam*/) { return std::nullopt; }
+	};
+
+	struct Column
+	{
+		const wchar_t* title = nullptr;
+		int width = 0;
+	};
+
+	struct Row
+	{
+		std::wstring key; // the row stays selected as long as there is one with this key
+		std::vector<std::wstring> cells;
+	};
+
+	//! A table. A click on the title of a column sorts it.
+	class List
+	{
+		HWND control_ = nullptr;
+		std::vector<Row> rows_;
+		std::wstring selected_;
+		int sortColumn_ = 0;
+		bool isDescending_ = false;
+		bool isChanging_ = false;
+		std::function<void()> onSelect_;
+		std::function<void()> onDoubleClick_;
+
+		LRESULT Handle(NMHDR& message);
+		void Sort(std::vector<Row>& rows) const;
+
+	  public:
+		void Create(Panel& parent, const std::vector<Column>& columns);
+		HWND Handle() const { return control_; }
+		void SetRows(std::vector<Row> rows);
+		//! Returns nothing if no row is selected.
+		const Row* GetSelected() const;
+		void OnSelect(std::function<void()> handler) { onSelect_ = std::move(handler); }
+		void OnDoubleClick(std::function<void()> handler) { onDoubleClick_ = std::move(handler); }
 	};
 
 	struct Line

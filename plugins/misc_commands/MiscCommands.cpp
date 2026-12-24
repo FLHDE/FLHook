@@ -350,7 +350,7 @@ namespace Plugins::MiscCommands
 	}
 
 	const std::vector adminCommands = {
-	    AdminCommand(RIGHT_SUPERADMIN, L"smiteall", L"[die]", AdminCmdSmiteAll),
+	    OnlyInGame(AdminCommand(RIGHT_SUPERADMIN, L"smiteall", L"[die]", AdminCmdSmiteAll, L"Takes the shields of all players near you, or destroys their ships as well.")),
 	};
 } // namespace Plugins::MiscCommands
 

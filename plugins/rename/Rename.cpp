@@ -629,10 +629,10 @@ namespace Plugins::Rename
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	const std::vector adminCommands = {
-	    AdminCommand(RIGHT_SUPERADMIN, L"setaccmovecode", L"<charname> <code>", AdminCmd_SetAccMoveCode),
-	    AdminCommand(RIGHT_SUPERADMIN, L"showtags", L"", AdminCmd_ShowTags),
-	    AdminCommand(RIGHT_SUPERADMIN, L"addtag", L"<tag> <master password> <description>", AdminCmd_AddTag),
-	    AdminCommand(RIGHT_SUPERADMIN, L"droptag", L"<tag>", AdminCmd_DropTag),
+	    AdminCommand(RIGHT_SUPERADMIN, L"setaccmovecode", L"<charname> <code>", AdminCmd_SetAccMoveCode, L"Sets the code with which a character can be moved to another account."),
+	    AdminCommand(RIGHT_SUPERADMIN, L"showtags", L"", AdminCmd_ShowTags, L"Lists the tags that are reserved for clans."),
+	    AdminCommand(RIGHT_SUPERADMIN, L"addtag", L"<tag> <master password> <description>", AdminCmd_AddTag, L"Reserves a tag for a clan."),
+	    WithConfirmation(AdminCommand(RIGHT_SUPERADMIN, L"droptag", L"<tag>", AdminCmd_DropTag, L"Gives a reserved tag free again.")),
 	};
 
 	std::vector<TagData>::iterator TagList::FindTag(const std::wstring& tag)

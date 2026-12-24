@@ -116,6 +116,7 @@ cpp::result<std::wstring, Error> PluginManager::unload(const std::string& name)
 	}
 
 	plugins_.erase(pluginIterator);
+	version_++;
 
 	FreeLibrary(dllAddr);
 	return unloadedPluginDll;
@@ -255,6 +256,7 @@ void PluginManager::load(const std::wstring& fileName, CCmds* adminInterface, bo
 	}
 
 	plugins_.emplace_back(plugin);
+	version_++;
 
 	std::ranges::sort(plugins_, [](const std::shared_ptr<PluginData>& a, const std::shared_ptr<PluginData>& b) { return a->name < b->name; });
 

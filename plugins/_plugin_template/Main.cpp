@@ -53,7 +53,7 @@ namespace Plugins::Template
 
 	// Define usable admin commands here, with the right that an admin needs for each
 	const std::vector adminCommands = {
-	    AdminCommand(RIGHT_SUPERADMIN, L"template", L"<number>", AdminCmdTemplate),
+	    AdminCommand(RIGHT_SUPERADMIN, L"template", L"<number>", AdminCmdTemplate, L"An example of a command for admins."),
 	};
 } // namespace Plugins::Template
 

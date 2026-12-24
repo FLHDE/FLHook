@@ -40,6 +40,7 @@ class PluginManager : public Singleton<PluginManager>
 {
 	std::array<std::vector<PluginHookData>, GetHookIndex(HookedCall::Count, HookStep::Before)> pluginHooks_;
 	std::vector<std::shared_ptr<PluginData>> plugins_;
+	uint version_ = 0;
 
 	void clearData(bool free);
 	void addHooks(const std::shared_ptr<PluginData>& plugin, CCmds* adminInterface);
@@ -53,6 +54,9 @@ class PluginManager : public Singleton<PluginManager>
 
 	void load(const std::wstring& fileName, CCmds*, bool);
 	cpp::result<std::wstring, Error> unload(const std::string& shortName);
+
+	//! Is another one each time a plugin was loaded or unloaded.
+	uint GetVersion() const { return version_; }
 
 	auto begin() { return plugins_.begin(); }
 	auto end() { return plugins_.end(); }

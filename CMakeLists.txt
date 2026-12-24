@@ -91,6 +91,7 @@ add_library(FLHook SHARED
 	source/Features/OfflineChanges.cpp
 	source/Features/PlayerDamage.cpp
 	source/Features/PluginManager.cpp
+	source/Features/ShutdownTimer.cpp
 	source/Features/StartupCache.cpp
 	source/Features/TempBan.cpp
 	source/Features/Timers.cpp
@@ -141,7 +142,12 @@ add_library(FLHook SHARED
 	source/Hooks/Server/ServerInterface.cpp
 	source/Hooks/Server/Trade.cpp
 	source/Settings.cpp
+	source/Window/ChatPage.cpp
+	source/Window/CommandForm.cpp
 	source/Window/Controls.cpp
+	source/Window/Field.cpp
+	source/Window/PlayersPage.cpp
+	source/Window/ServerPage.cpp
 	source/Window/Snapshot.cpp
 	source/Window/Window.cpp
 	source/Window/Window.rc)

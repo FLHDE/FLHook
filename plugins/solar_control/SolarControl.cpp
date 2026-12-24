@@ -485,9 +485,9 @@ namespace Plugins::SolarControl
 	}
 
 	const std::vector adminCommands = {
-	    AdminCommand(RIGHT_SUPERADMIN, L"solarcreate", L"<count> <solar name>", AdminCommandSolarCreate),
-	    AdminCommand(RIGHT_SUPERADMIN, L"solarformationcreate", L"<formation name>", AdminCommandSolarFormationCreate),
-	    AdminCommand(RIGHT_SUPERADMIN, L"solardestroy", L"", AdminCommandSolarKill),
+	    OnlyInGame(AdminCommand(RIGHT_SUPERADMIN, L"solarcreate", L"<count> <solar name>", AdminCommandSolarCreate, L"Creates solars next to you.")),
+	    OnlyInGame(AdminCommand(RIGHT_SUPERADMIN, L"solarformationcreate", L"<formation name>", AdminCommandSolarFormationCreate, L"Creates a formation of solars next to you.")),
+	    WithConfirmation(AdminCommand(RIGHT_SUPERADMIN, L"solardestroy", L"", AdminCommandSolarKill, L"Destroys all solars that were created.")),
 	};
 
 	/** @ingroup SolarControl

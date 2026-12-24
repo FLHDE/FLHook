@@ -1,9 +1,86 @@
 #include "Window/Snapshot.hpp"
+#include "Features/Commands.hpp"
+#include "Features/ShutdownTimer.hpp"
 
 namespace Window
 {
+	const CommandView* Snapshot::FindCommand(const std::wstring& name) const
+	{
+		if (!catalog)
+			return nullptr;
+		const auto command = std::ranges::find(catalog->commands, name, &CommandView::name);
+		return command == catalog->commands.end() ? nullptr : &*command;
+	}
+
+	const std::vector<NicknameView>& Snapshot::GetList(GameList /*list*/) const
+	{
+		static const std::vector<NicknameView> empty;
+		return empty;
+	}
+
+	std::wstring Snapshot::GetName(GameList list, const std::wstring& nickname) const
+	{
+		for (const auto& item : GetList(list))
+		{
+			if (!item.name.empty() && _wcsicmp(stows(item.nickname).c_str(), nickname.c_str()) == 0)
+				return std::format(L"{} ({})", item.name, nickname);
+		}
+		return nickname;
+	}
+
+	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	// Taking it. All of this runs on the thread of the game.
+	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+	//! Takes the names of the arguments from the usage, e.g. "<charname> <amount>".
+	static std::vector<ArgumentView> GetArguments(const Command& command)
+	{
+		std::vector<ArgumentView> arguments;
+		size_t position = 0;
+		for (const auto& info : command.arguments)
+		{
+			const auto start = command.usage.find_first_of(L"<[", position);
+			position = command.usage.find_first_of(L">]", start);
+			arguments.push_back({start < position ? command.usage.substr(start + 1, position - start - 1) : L"", info});
+		}
+		return arguments;
+	}
+
+	static void AddCommands(Catalog& catalog, const std::string& owner, const std::vector<Command>& commands)
+	{
+		for (const auto& command : commands)
+		{
+			const auto& name = command.names.front();
+			// Plugins come first, because they can replace a command of FLHook
+			if (command.isOnlyInGame || std::ranges::find(catalog.commands, name, &CommandView::name) != catalog.commands.end())
+				continue;
+			catalog.commands.push_back({owner, name, command.description, GetArguments(command), command.needsConfirmation});
+		}
+	}
+
+	static std::shared_ptr<const Catalog> TakeCatalog()
+	{
+		auto catalog = std::make_shared<Catalog>();
+		for (const auto& plugin : PluginManager::ir())
+		{
+			if (plugin->adminCommands)
+				AddCommands(*catalog, plugin->name, *plugin->adminCommands);
+		}
+		AddCommands(*catalog, "FLHook", coreAdminCommands);
+		return catalog;
+	}
+
 	std::shared_ptr<const Snapshot> TakeSnapshot()
 	{
+		// It is only taken again if plugins were loaded or unloaded since the last time
+		static std::shared_ptr<const Catalog> catalog;
+		static uint catalogVersion = 0;
+		if (const auto version = PluginManager::i()->GetVersion(); !catalog || catalogVersion != version)
+		{
+			catalog = TakeCatalog();
+			catalogVersion = version;
+		}
+
 		const auto* globals = CoreGlobals::c();
 
 		auto snapshot = std::make_shared<Snapshot>();
@@ -12,6 +89,13 @@ namespace Window
 		snapshot->maxPlayers = Players.GetMaxPlayerCount();
 		snapshot->npcsDisabled = globals->disableNpcs;
 		snapshot->uptimeInSeconds = Hk::Time::GetUptimeInSeconds();
+		snapshot->secondsUntilShutdown = ShutdownTimer::GetSecondsLeft();
+		snapshot->catalog = catalog;
+		for (const auto& player : Hk::Admin::GetPlayers())
+		{
+			snapshot->players.push_back(
+			    {player.client, player.character, player.wscSystem, player.wscBase, player.wscIP, player.connectionInfo.dwRoundTripLatencyMS});
+		}
 		return snapshot;
 	}
 } // namespace Window
