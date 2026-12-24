@@ -262,13 +262,37 @@ static void UserCmd_DelIgnore(ClientId client, const Text& ids)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-static void UserCmd_Ids(ClientId client)
+//! The name of the faction that the player belongs to, or nothing if there is none.
+static std::wstring GetFactionName(ClientId client)
 {
-	for (auto& player : Hk::Admin::GetPlayers())
+	const auto nickname = Hk::Player::GetAffiliation(client);
+	if (nickname.has_error())
+		return L"";
+
+	uint faction = 0;
+	uint name = 0;
+	pub::Reputation::GetReputationGroup(faction, wstos(nickname.value()).c_str());
+	pub::Reputation::GetGroupName(faction, name);
+	return Hk::Message::GetWStringFromIdS(name);
+}
+
+static void UserCmd_List(ClientId client, const std::optional<Text>& name)
+{
+	uint count = 0;
+	for (const auto& player : Hk::Admin::GetPlayers())
 	{
-		PrintUserCmdText(client, std::format(L"{} = {} | ", player.character, player.client));
+		if (name && ToLower(player.character).find(ToLower(*name)) == std::wstring::npos)
+			continue;
+
+		auto line = std::format(L"{} = {}", player.client, player.character);
+		if (const auto faction = GetFactionName(player.client); !faction.empty())
+			line += std::format(L" [{}]", faction);
+		if (const auto* ship = Archetype::GetShip(Players[player.client].shipArchetype))
+			line += L" " + Hk::Message::GetWStringFromIdS(ship->iIdsName);
+		PrintUserCmdText(client, line);
+		count++;
 	}
-	PrintUserCmdText(client, L"OK");
+	PrintUserCmdText(client, count == 1 ? L"1 player" : std::format(L"{} players", count));
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -593,7 +617,8 @@ const std::vector<Command> corePlayerCommands = {
         L"Suppresses chat messages from the specified player. Flag 'p' only suppresses private chat, 'i' allows for partial match."),
     PlayerCommand(
         L"/ignoreid", L"<client-id> [p]", UserCmd_IgnoreID, L"Suppresses chat messages from the specified player. Flag 'p' only suppresses private chat."),
-    PlayerCommand(L"/ids", L"", UserCmd_Ids, L"List all player IDs."),
+    PlayerCommand(L"/list", L"[name]", UserCmd_List,
+        L"Lists the players who are online, with their ID, faction and ship. With a part of a name, only those with that name."),
     PlayerCommand(L"/id", L"", UserCmd_ID, L"Lists your player ID."),
     PlayerCommand(
         {L"/invite", L"/i"}, L"[name]", UserCmd_Invite, L"Sends a group invite to a player with the specified name, or target, if no name is provided."),

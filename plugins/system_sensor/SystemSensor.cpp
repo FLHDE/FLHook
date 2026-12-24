@@ -254,7 +254,7 @@ namespace Plugins::SystemSensor
 	// Client command processing
 	const std::vector commands = {
 	    PlayerCommand(L"/showscan", L"<charname>", UserCmd_ShowScan, L"Shows equipment and cargo carried by the specified player."),
-	    PlayerCommand(L"/showscan$", L"<playerID>", UserCmd_ShowScanID, L"Same as /showscan, but with the ID of the player. Use /ids to see it."),
+	    PlayerCommand(L"/showscan$", L"<playerID>", UserCmd_ShowScanID, L"Same as /showscan, but with the ID of the player. Use /list to see it."),
 	    PlayerCommand(L"/net", L"<all/jumponly/off>", UserCmd_Net, L"Toggles your scanner between off, jump gates only, and both tradelanes and jump gates"),
 	};
 } // namespace Plugins::SystemSensor
