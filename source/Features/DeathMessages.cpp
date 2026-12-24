@@ -1,32 +1,26 @@
 #include "Features/DeathMessages.hpp"
 
 /// The message the way the game sends it, or nothing if it cannot be encoded.
-static std::vector<char> EncodeDeathMessage(const std::wstring& style, const std::wstring& msg)
+static std::vector<char> EncodeDeathMessage(const TextStyle& style, const std::wstring& msg)
 {
 	std::vector<char> encoded(0xFFFF);
 	uint length = 0;
-	if (Hk::Message::FMsgEncodeXML(L"<TRA data=\"" + style + L"\" mask=\"-1\"/> <TEXT>" + XMLText(msg) + L"</TEXT>", encoded.data(), encoded.size(), length)
-	        .has_error())
+	if (Hk::Message::FMsgEncodeXML(style.Apply(msg), encoded.data(), encoded.size(), length).has_error())
 		return {};
 
 	encoded.resize(length);
 	return encoded;
 }
 
-static std::wstring SetSizeToSmall(const std::wstring& style)
-{
-	return style.substr(0, 8) + L"90";
-}
-
 static void SendDeathMessage(const std::wstring& msg, uint systemId, ClientId clientVictim, ClientId clientKiller)
 {
 	CallPluginsBefore(HookedCall::IEngine__SendDeathMessage, msg, systemId, clientVictim, clientKiller);
 
-	const auto& styles = FLHookConfig::i()->messages.msgStyle;
-	const auto normal = EncodeDeathMessage(styles.deathMsgStyle, msg);
-	const auto normalSmall = EncodeDeathMessage(SetSizeToSmall(styles.deathMsgStyle), msg);
-	const auto sameSystem = EncodeDeathMessage(styles.deathMsgStyleSys, msg); // for players in the system where it happened
-	const auto sameSystemSmall = EncodeDeathMessage(SetSizeToSmall(styles.deathMsgStyleSys), msg);
+	const auto& styles = FLHookConfig::i()->messages.styles;
+	const auto normal = EncodeDeathMessage(styles.deaths, msg);
+	const auto normalSmall = EncodeDeathMessage({styles.deaths.color, MessageFormat::Small}, msg);
+	const auto sameSystem = EncodeDeathMessage(styles.deathsInSystem, msg); // for players in the system where it happened
+	const auto sameSystemSmall = EncodeDeathMessage({styles.deathsInSystem.color, MessageFormat::Small}, msg);
 	if (normal.empty() || normalSmall.empty() || sameSystem.empty() || sameSystemSmall.empty())
 		return;
 
@@ -84,7 +78,7 @@ void AnnounceDeath(ClientId client, DamageList dmg)
 	const DamageCause cause = dmg.get_cause();
 	const auto clientKiller = Hk::Client::GetClientIdByShip(dmg.get_inflictor_id());
 	const std::wstring victimName = ToWChar(Players.GetActiveCharacterName(client));
-	const auto& texts = FLHookConfig::i()->messages.msgStyle;
+	const auto& texts = FLHookConfig::i()->messages.deaths;
 
 	std::wstring text;
 	std::wstring eventType; // there is no event if this is empty
@@ -93,33 +87,33 @@ void AnnounceDeath(ClientId client, DamageList dmg)
 		if (client == clientKiller.value() || cause == DamageCause::Suicide)
 		{
 			eventType = L"selfkill";
-			text = ReplaceStr(texts.deathMsgTextSelfKill, L"%victim", victimName);
+			text = ReplaceStr(texts.killedByOwnWeapon, L"%victim", victimName);
 		}
 		else if (cause == DamageCause::Admin)
 		{
 			eventType = L"admin";
-			text = ReplaceStr(texts.deathMsgTextAdminKill, L"%victim", victimName);
+			text = ReplaceStr(texts.killedByAdmin, L"%victim", victimName);
 		}
 		else
 		{
 			const std::wstring killerName = ToWChar(Players.GetActiveCharacterName(clientKiller.value()));
 			eventType = L"player by=" + killerName;
-			text = ReplaceStr(ReplaceStr(texts.deathMsgTextPlayerKill, L"%victim", victimName), L"%killer", killerName);
+			text = ReplaceStr(ReplaceStr(texts.killedByPlayer, L"%victim", victimName), L"%killer", killerName);
 		}
 		text = ReplaceStr(text, L"%type", GetKillType(cause, L"Somehow"));
 	}
 	else if (dmg.get_inflictor_id())
 	{
 		eventType = L"npc";
-		text = ReplaceStr(ReplaceStr(texts.deathMsgTextNPC, L"%victim", victimName), L"%type", GetKillType(cause, L"Gun"));
+		text = ReplaceStr(ReplaceStr(texts.killedByNpc, L"%victim", victimName), L"%type", GetKillType(cause, L"Gun"));
 	}
 	else if (cause == DamageCause::Suicide)
 	{
 		eventType = L"suicide";
-		text = ReplaceStr(texts.deathMsgTextSuicide, L"%victim", victimName);
+		text = ReplaceStr(texts.suicide, L"%victim", victimName);
 	}
 	else if (cause == DamageCause::Admin)
-		text = ReplaceStr(texts.deathMsgTextAdminKill, L"%victim", victimName);
+		text = ReplaceStr(texts.killedByAdmin, L"%victim", victimName);
 	else
 		text = L"Death: " + victimName + L" has died";
 

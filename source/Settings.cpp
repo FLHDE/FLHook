@@ -71,22 +71,21 @@ REFL_AUTO(type(FLHookConfig::Socket), field(activated, AttrHelp("Lets other prog
     field(ePort, AttrHelp("The port for programs that send encrypted text in ASCII.")),
     field(eWPort, AttrHelp("The port for programs that send encrypted text in Unicode.")), field(encryptionKey, AttrHelp("The key for the encrypted ports.")),
     field(passRightsMap, AttrHelp("The passwords, and what each allows, for example superadmin.")));
-REFL_AUTO(type(FLHookConfig::MsgStyle), field(msgEchoStyle, AttrHelp("How commands look that players have typed, as a number for the TRA tag.")),
-    field(deathMsgStyle, AttrHelp("How messages about deaths look, as a number for the TRA tag.")),
-    field(deathMsgStyleSys, AttrHelp("How messages about deaths look in the system where they happened, as a number for the TRA tag.")),
-    field(kickMsgPeriod, AttrHelp("How long players see why they are kicked, in milliseconds.")),
-    field(kickMsg, AttrHelp("What players see before they are kicked. %reason is replaced.")),
-    field(userCmdStyle, AttrHelp("How answers to commands of players look, as a number for the TRA tag.")),
-    field(adminCmdStyle, AttrHelp("How answers to commands of admins look, as a number for the TRA tag.")),
-    field(deathMsgTextAdminKill, AttrHelp("The message if an admin killed the player.")),
-    field(deathMsgTextPlayerKill, AttrHelp("The message if another player did it. %victim, %killer and %type are replaced.")),
-    field(deathMsgTextSelfKill, AttrHelp("The message if it was the player's own weapon.")), field(deathMsgTextNPC, AttrHelp("The message if an NPC did it.")),
-    field(deathMsgTextSuicide, AttrHelp("The message for everything else, such as flying into a sun.")));
-REFL_AUTO(type(FLHookConfig::Message), field(msgStyle, AttrHelp("What messages say and how they look.")),
-    field(defaultLocalChat, AttrHelp("What players write goes to those nearby instead of to the whole system.")),
+REFL_AUTO(type(FLHookConfig::MessageStyles), field(echo, AttrHelp("The commands that players have typed.")),
+    field(userCommands, AttrHelp("The answers to commands of players.")), field(adminCommands, AttrHelp("The answers to commands of admins in the game.")),
+    field(deaths, AttrHelp("Messages about deaths.")), field(deathsInSystem, AttrHelp("Messages about deaths for the players in the same system.")),
+    field(kick, AttrHelp("What players see before they are kicked.")));
+REFL_AUTO(type(FLHookConfig::DeathMessages), field(killedByAdmin, AttrHelp("%victim is replaced with the name of the player.")),
+    field(killedByPlayer, AttrHelp("%victim, %killer and %type, which is for example Gun or Mine, are replaced.")),
+    field(killedByNpc, AttrHelp("%victim and %type are replaced.")), field(killedByOwnWeapon, AttrHelp("%victim and %type are replaced.")),
+    field(suicide, AttrHelp("For everything else, such as flying into a sun. %victim is replaced.")));
+REFL_AUTO(type(FLHookConfig::Message), field(defaultLocalChat, AttrHelp("What players write goes to those nearby instead of to the whole system.")),
     field(echoCommands, AttrHelp("Players see the commands that they have typed.")),
     field(suppressInvalidCommands, AttrHelp("Commands that don't exist are not shown to the other players.")),
-    field(dieMsg, AttrHelp("Shows a message when a player dies.")), field(dockingMessages, AttrHelp("Tells players within 15K that someone is docking.")));
+    field(dieMsg, AttrHelp("Shows a message when a player dies.")), field(dockingMessages, AttrHelp("Tells players within 15K that someone is docking.")),
+    field(kickMessage, AttrHelp("What players see before they are kicked. %reason is replaced.")),
+    field(kickDelay, AttrHelp("How long they see it, in milliseconds.")), field(styles, AttrHelp("What messages look like.")),
+    field(deaths, AttrHelp("What messages about deaths say. An empty text switches the message off.")));
 REFL_AUTO(type(FLHookConfig::UserCommands), field(userCmdSetDieMsg, AttrHelp("Lets players choose which messages about deaths they see, with /set diemsg.")),
     field(userCmdSetDieMsgSize, AttrHelp("Lets players choose the size of these messages, with /set diemsgsize.")),
     field(userCmdSetChatFont, AttrHelp("Lets players choose the font of the chat, with /set chatfont.")),

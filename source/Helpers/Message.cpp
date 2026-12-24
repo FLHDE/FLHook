@@ -250,8 +250,8 @@ namespace Hk::Message
 		const std::wstring wscTRADataFormat = GetChatFormat(toClientId);
 		const std::wstring wscTRADataSenderColor = L"FFFFFF"; // white
 
-		const std::wstring wscXML = L"<TRA data=\"0x" + wscTRADataSenderColor + wscTRADataFormat + L"\" mask=\"-1\"/><TEXT>" + XMLText(sender) +
-		    L": </TEXT>" + L"<TRA data=\"0x" + textColor + wscTRADataFormat + L"\" mask=\"-1\"/><TEXT>" + XMLText(text) + L"</TEXT>";
+		const std::wstring wscXML = L"<TRA data=\"0x" + wscTRADataSenderColor + wscTRADataFormat + L"\" mask=\"-1\"/><TEXT>" + XMLText(sender) + L": </TEXT>" +
+		    L"<TRA data=\"0x" + textColor + wscTRADataFormat + L"\" mask=\"-1\"/><TEXT>" + XMLText(text) + L"</TEXT>";
 
 		if (const auto err = FMsg(toClientId, wscXML); err.has_error())
 			return cpp::fail(err.error());
@@ -374,8 +374,7 @@ void PrintUserCmdText(ClientId client, const std::wstring& text)
 	auto newLineChar = text.find(L'\n');
 	if (newLineChar == std::wstring::npos)
 	{
-		std::wstring xml = std::format(L"<TRA data=\"{}\" mask=\"-1\"/><TEXT>{}</TEXT>", FLHookConfig::i()->messages.msgStyle.userCmdStyle, XMLText(text));
-		Hk::Message::FMsg(client, xml);
+		Hk::Message::FMsg(client, FLHookConfig::i()->messages.styles.userCommands.Apply(text));
 	}
 	else
 	{

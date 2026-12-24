@@ -5,6 +5,7 @@
 #include <FLHook/Admin/Blowfish.hpp>
 #include <FLHook/Export.hpp>
 #include <FLHook/Serialization/Serializer.hpp>
+#include <FLHook/Serialization/SettingTypes.hpp>
 #include <FLHook/Singleton.hpp>
 #include <FLHook/Types.hpp>
 
@@ -75,30 +76,36 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		std::vector<std::string> plugins;
 	};
 
-	struct MsgStyle final : Reflectable
+	struct MessageStyles final : Reflectable
 	{
-		std::wstring msgEchoStyle = L"0x00AA0090";
-		std::wstring deathMsgStyle = L"0x19198C01";
-		std::wstring deathMsgStyleSys = L"0x1919BD01";
-		uint kickMsgPeriod = 5000;
-		std::wstring kickMsg = LR"(<TRA data=" 0x0000FF10 " mask=" - 1 "/><TEXT>You will be kicked. Reason: %reason</TEXT>)";
-		std::wstring userCmdStyle = L"0x00FF0090";
-		std::wstring adminCmdStyle = L"0x00FF0090";
-		std::wstring deathMsgTextAdminKill = L"Death: %victim was killed by an admin";
-		std::wstring deathMsgTextPlayerKill = L"Death: %victim was killed by %killer (%type)";
-		std::wstring deathMsgTextSelfKill = L"Death: %victim killed himself (%type)";
-		std::wstring deathMsgTextNPC = L"Death: %victim was killed by an NPC";
-		std::wstring deathMsgTextSuicide = L"Death: %victim committed suicide";
+		TextStyle echo = {static_cast<MessageColor>(0x00AA00), MessageFormat::Small};
+		TextStyle userCommands = {MessageColor::Lime, MessageFormat::Small};
+		TextStyle adminCommands = {MessageColor::Lime, MessageFormat::Small};
+		TextStyle deaths = {static_cast<MessageColor>(0x8C1919), MessageFormat::Bold};
+		TextStyle deathsInSystem = {static_cast<MessageColor>(0xBD1919), MessageFormat::Bold};
+		TextStyle kick = {MessageColor::Red, MessageFormat::BigAndWide};
+	};
+
+	struct DeathMessages final : Reflectable
+	{
+		std::wstring killedByAdmin = L"Death: %victim was killed by an admin";
+		std::wstring killedByPlayer = L"Death: %victim was killed by %killer (%type)";
+		std::wstring killedByNpc = L"Death: %victim was killed by an NPC";
+		std::wstring killedByOwnWeapon = L"Death: %victim killed himself (%type)";
+		std::wstring suicide = L"Death: %victim committed suicide";
 	};
 
 	struct Message final : Reflectable
 	{
-		MsgStyle msgStyle;
 		bool defaultLocalChat = false;
 		bool echoCommands = true;
 		bool suppressInvalidCommands = true;
 		bool dieMsg = true;
 		bool dockingMessages = true;
+		std::wstring kickMessage = L"You will be kicked. Reason: %reason";
+		uint kickDelay = 5000;
+		MessageStyles styles;
+		DeathMessages deaths;
 	};
 
 	struct Socket final : Reflectable

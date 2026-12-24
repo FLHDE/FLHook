@@ -12,7 +12,7 @@ namespace IServerImplHook
 	{
 		const auto& messages = FLHookConfig::c()->messages;
 		if (messages.echoCommands)
-			Hk::Message::FMsg(client, L"<TRA data=\"" + messages.msgStyle.msgEchoStyle + L"\" mask=\"-1\"/><TEXT>" + XMLText(text) + L"</TEXT>");
+			Hk::Message::FMsg(client, messages.styles.echo.Apply(text));
 	}
 
 	// The commands of the game that choose who gets the message: /g, /s and /l. Returns false if the text starts with none of them.

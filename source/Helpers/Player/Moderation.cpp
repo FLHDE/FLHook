@@ -25,7 +25,7 @@ namespace Hk::Player
 		RETURN_IF_OFFLINE(client);
 
 		if (!wscReason.empty())
-			MsgAndKick(client, wscReason, FLHookConfig::i()->messages.msgStyle.kickMsgPeriod);
+			MsgAndKick(client, wscReason, FLHookConfig::i()->messages.kickDelay);
 		else
 			Players.FindAccountFromClientID(client)->ForceLogout();
 
@@ -36,8 +36,8 @@ namespace Hk::Player
 	{
 		if (!ClientInfo[client].tmKickTime)
 		{
-			std::wstring wscMsg = ReplaceStr(FLHookConfig::i()->messages.msgStyle.kickMsg, L"%reason", XMLText(wscReason));
-			Hk::Message::FMsg(client, wscMsg);
+			const auto& messages = FLHookConfig::i()->messages;
+			Hk::Message::FMsg(client, messages.styles.kick.Apply(ReplaceStr(messages.kickMessage, L"%reason", wscReason)));
 			ClientInfo[client].tmKickTime = Hk::Time::GetUnixMiliseconds() + iIntervall;
 		}
 
