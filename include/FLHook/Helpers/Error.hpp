@@ -20,6 +20,7 @@ enum class Error
 	MpNewCharacterFileNotFoundOrInvalid,
 	NoTargetSelected,
 	TargetIsNotPlayer,
+	TooManyCredits,
 	CouldNotDecodeCharFile,
 	CouldNotEncodeCharFile,
 	NoAdmin,

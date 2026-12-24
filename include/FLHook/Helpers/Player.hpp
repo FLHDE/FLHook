@@ -31,6 +31,7 @@ namespace Hk::Player
 	DLL cpp::result<void, Error> AddToGroup(ClientId client, uint iGroupId);
 	DLL cpp::result<const uint, Error> GetGroupID(ClientId client);
 	DLL cpp::result<const uint, Error> GetCash(const std::variant<uint, std::wstring>& player);
+	//! Adds all of it, or nothing if the character would have more than the server allows.
 	DLL cpp::result<void, Error> AddCash(const std::variant<uint, std::wstring>& player, uint uAmount);
 	DLL cpp::result<void, Error> RemoveCash(const std::variant<uint, std::wstring>& player, uint uAmount);
 	DLL cpp::result<void, Error> AdjustCash(const std::variant<uint, std::wstring>& player, int iAmount);

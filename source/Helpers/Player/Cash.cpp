@@ -62,7 +62,20 @@ namespace Hk::Player
 
 	cpp::result<void, Error> AddCash(const std::variant<uint, std::wstring>& player, uint uAmount)
 	{
-		return AdjustCash(player, static_cast<int>(uAmount));
+		const auto cashBefore = GetCash(player);
+		if (cashBefore.has_error())
+			return cpp::fail(cashBefore.error());
+
+		if (const auto addition = AdjustCash(player, static_cast<int>(uAmount)); addition.has_error())
+			return addition;
+
+		// The server silently drops what is above its limit.
+		if (const uint added = GetCash(player).value() - cashBefore.value(); added != uAmount)
+		{
+			AdjustCash(player, -static_cast<int>(added));
+			return cpp::fail(Error::TooManyCredits);
+		}
+		return {};
 	}
 
 	cpp::result<void, Error> RemoveCash(const std::variant<uint, std::wstring>& player, uint uAmount)

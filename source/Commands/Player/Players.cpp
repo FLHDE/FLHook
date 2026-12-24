@@ -160,7 +160,8 @@ static void UserCmdGiveCash(ClientId client, const OnlinePlayer& target, Credits
 
 	if (addition.has_error())
 	{
-		PrintUserCmdText(client, Hk::Err::ErrGetText(addition.error()));
+		Hk::Player::AddCash(client, cash);
+		PrintUserCmdText(client, std::format(L"{} You still have your credits.", Hk::Err::ErrGetText(addition.error())));
 		return;
 	}
 
