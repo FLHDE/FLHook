@@ -274,7 +274,7 @@ foreach(plugin IN LISTS plugins)
 	copy_to_server(${plugin} plugins)
 endforeach()
 
-# Tests. This is FLHook as a program, which uses the real DLLs of the game in tests/game. See "Running the Tests" in the readme.
+# Tests. This is FLHook as a program, which uses the real DLLs of the game in tests/game. See "Running the Tests" in CONTRIBUTING.md.
 
 find_package(doctest CONFIG REQUIRED)
 set(tests_folder "${PROJECT_BINARY_DIR}/tests/$<CONFIG>") # like the folder of the game, with EXE and DATA
@@ -283,7 +283,7 @@ enable_testing()
 file(GLOB tests CONFIGURE_DEPENDS tests/*.cpp tests/*.hpp)
 add_executable(tests EXCLUDE_FROM_ALL ${tests} $<TARGET_OBJECTS:FLHook>)
 target_include_directories(tests PRIVATE source)
-target_compile_definitions(tests PRIVATE FLHOOK)
+target_compile_definitions(tests PRIVATE FLHOOK DOCS_FOLDER="${PROJECT_SOURCE_DIR}/docs")
 target_compile_options(tests PRIVATE /EHa)
 target_link_directories(tests PUBLIC lib)
 target_link_libraries(tests PUBLIC FLCoreCommon FLCoreDACom FLCoreDALib FLCoreFLServerEXE FLCoreRemoteClient FLCoreServer spdlog::spdlog SQLiteCpp
@@ -316,3 +316,8 @@ add_custom_target(all_tests
 	WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
 	DEPENDS tests test_names ${tested_plugins})
 set_target_properties(all_tests PROPERTIES FOLDER Tests)
+
+# Creates the tables in docs again. See "Updating the Guide" in CONTRIBUTING.md.
+add_custom_target(update_docs COMMAND "${CMAKE_COMMAND}" -E env UPDATE_DOCS=1 $<TARGET_FILE:tests> -tc=Guide*)
+add_dependencies(update_docs all_tests)
+set_target_properties(update_docs PROPERTIES FOLDER Tests)

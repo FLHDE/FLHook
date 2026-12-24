@@ -1,0 +1,97 @@
+# Changing FLHook
+
+This is for everyone who wants to compile FLHook, change it, or write a plugin. If you only want to run a server, see the [guide](docs/README.md).
+
+## Compiling
+
+FLHook is built with CMake and Visual Studio 2026. The finished build ends up in `dist`, everything else that the build creates is in `build`.
+
+1. Install Visual Studio with the `Desktop development with C++` workload and these components: `MSVC Build Tools for x64/x86 (Latest)`, `C++ CMake tools for Windows`, `vcpkg package manager` and a Windows SDK.
+2. Clone this repository (`git clone https://github.com/FLHDE/FLHook.git`)
+3. Open `Developer PowerShell for VS` from the start menu, go to the folder of the repository, and run:
+
+```
+cmake --preset default
+cmake --build --preset release
+```
+
+The first command downloads and builds the libraries that FLHook needs, which takes a while the first time only. Use `release-with-debug` instead of `release` to build without optimisation, which makes debugging easier.
+
+Other terminals don't know where the CMake and vcpkg of Visual Studio are. To use one, put `cmake` on the `PATH` and either set the `VCPKG_ROOT` environment variable to the folder of a vcpkg you installed yourself, or run `vcpkg integrate install` once.
+
+To work in Visual Studio, run the first command and then open the solution that it creates in `build`, or open the folder of the repository directly. Don't change settings or add files in the solution itself, because it is created again whenever `CMakeLists.txt` changes.
+
+## Where Things Are
+
+- `include\FLHook`: what FLHook offers to plugins, in the same folders as in `source`. A plugin only needs to include `FLHook.hpp`, which includes everything.
+- `include\FLCore` and `lib`: what the game offers. The headers describe the functions in the files of the game, such as `server.dll`, and the `.lib` files tell the linker in which of them each one is. They are only for compiling, so a server doesn't need them.
+- `external`: code from other projects that is not in vcpkg.
+- `plugins`: one folder for each plugin.
+- `source`: FLHook itself. Headers in here are only for FLHook. If one has the same name as a header for plugins, it has what plugins do not need.
+- `source\Hooks`: the functions that the game calls instead of its own ones. `Install.cpp` lists everything that FLHook changes in the game.
+- `source\Features`: what FLHook does by itself, such as commands, bans, mail and loading plugins.
+- `source\Admin`: the console, the admin socket and admins in the game.
+- `source\Window`: the window of FLHook. It runs on its own thread, so it only sees copies of what is in the game (`Snapshot`), and everything it does runs later on the thread of the game (`AdminConsole::RunLater`).
+- `source\Helpers`: the functions of the namespace `Hk`, which plugins use as well.
+- `source\Data`: what FLHook reads from the files of the game.
+- `source\Diagnostics`: logs, crash dumps and measuring.
+- `tests`: see [Running the Tests](#running-the-tests).
+- `docs`: the guide for admins, see [Updating the Guide](#updating-the-guide).
+
+## Checking the Code
+
+`.clang-tidy` lists checks that find likely bugs and needless code. To run them on everything, which takes a few minutes, use this command after `cmake --preset default`:
+
+```
+msbuild build\FLHook.slnx -t:ClangTidy -p:Configuration=Release -p:ClangTidyChecks=-clang-analyzer-* -m
+```
+
+To check a single plugin, use its project instead, such as `build\arena.vcxproj`, and add `-p:Platform=Win32`.
+
+To check that each header for plugins works on its own, which it has to, use this command:
+
+```
+cmake --build build --config Release --target FLHook_verify_interface_header_sets
+```
+
+## Running the Tests
+
+The tests start the real server of the game inside a program, together with FLHook and all plugins. Then they do what players and admins do, and check the answers. You don't need the game for this, and nobody else can connect to that server. These commands build and run them:
+
+```
+cmake --build --preset tests
+ctest --preset tests
+```
+
+To run only some of them, start the program yourself, for example `build\tests\ReleaseWithDebug\EXE\tests.exe -tc=Rename*`.
+
+- `tests\*.cpp`: the tests. `Rename.cpp` is a good example, and `Test.hpp` lists what a test can do. New files are found by themselves.
+- `tests\world`: a tiny world with three systems. If a test needs something that is not in there, add it.
+- `tests\game`: the DLLs of the game that the server consists of.
+
+`AllCommands.cpp` runs every command of FLHook and of all plugins, including new ones, and finds those that fail or don't answer.
+
+## Adding a Plugin
+
+Copy `plugins\_plugin_template`, give the copy the name of your plugin, and add that name to the list of plugins in `CMakeLists.txt`. All `.cpp` files in the folder are compiled, and the name of the folder is the name of the DLL. Use the same name for `shortName` and for the configuration file.
+
+The template shows how to add settings and commands for players and admins. The window offers both without more work: `AttrHelp` explains a setting, and `AttrPick` tells which list of the game it is chosen from. `include\FLHook\Serialization\Attributes.hpp` has more of these, and `SettingTypes.hpp` next to it has types that many settings need, for example for a colored line of text. `include\FLHook\Features\Commands.hpp` explains what they can take as arguments.
+
+## Updating the Guide
+
+The guide in `docs` is written by hand, except the tables of settings, commands and plugins. Those are made from the code, so change the texts there. This command updates the tables:
+
+```
+cmake --build build --config ReleaseWithDebug --target update_docs
+```
+
+A test fails if you forget it, or if a page has a link to a file that doesn't exist.
+
+The tables are between two comments, for example `<!-- settings of bank -->` and `<!-- end -->`. A new plugin needs a page `docs\plugins\<short name>.md` with a description, settings and commands like this, and a place in one of the lists in `docs\plugins\README.md`.
+
+## Copying to a Server
+
+The build can also copy new DLLs to a server. Set one of these environment variables for that:
+
+- `FLHOOK_COPY_PATH`: the `.\EXE` directory of the server. Copies the DLLs and their `.pdb` files. `Release` and `ReleaseWithDebug` builds will overwrite one another.
+- `FL_PATH`: the directory that contains `EXE`. Copies the DLLs of `Release` builds only.

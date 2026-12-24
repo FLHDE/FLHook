@@ -1,0 +1,49 @@
+# Moderation
+
+## Kicking Players
+
+`.kick Bob Please stop shooting new players` shows Bob the reason, and disconnects them after some seconds. They can join again right away. The text and the time are in the [settings](reference/settings.md#messages).
+
+## Bans
+
+| Command | What it does |
+| --- | --- |
+| `.tempban Bob 60` | Bans the account of Bob for 60 minutes. These bans also end when the server restarts. |
+| `.ban Bob` | Bans the account of Bob until you lift the ban. |
+| `.unban Bob` | Lifts the ban. Type the complete name of one of the characters. |
+
+A ban is for the account, with all of its characters. Players can create a new account, though. To keep them out as well, there are these ways:
+
+- **Banned IPs** in the [settings of FLHook](reference/settings.md#bans) are addresses that can't join. `203.0.113.*` stands for all addresses that start like this. Such a range often has other players too, so use it with care.
+- The plugin [IP Ban](plugins/ip_ban.md) has the same, and also knows the login ID that Freelancer keeps on the computer of a player. It can make exceptions for single accounts.
+
+FLHook also bans accounts by itself if they are certain to have cheated, for example if somebody sells more of a good than they have. This is announced to everyone, and written to `flhook_cheaters.log`.
+
+## Swear Words
+
+The plugin [Chat](plugins/chat.md#swear-words) has a list of words that can't be written. Players get two warnings, and the third time they are kicked and banned for some minutes.
+
+To hide messages that start with certain words, without a punishment, use **Hidden chat messages** in the [settings of FLHook](reference/settings.md#general).
+
+## Following the Chat
+
+The tab [Chat](window.md#chat) of the window shows what players write. Players can use `/ignore` themselves if they don't want to read what somebody writes.
+
+## Logs
+
+They are in `EXE\logs`:
+
+| File | What it has |
+| --- | --- |
+| `FLHook.log` | Everything that isn't in one of the others, such as errors and what plugins have to say |
+| `flhook_admincmds.log` | Commands of admins |
+| `flhook_usercmds.log` | Commands of players |
+| `flhook_socketcmds.log` | Commands of programs on the [admin socket](admin-socket.md) |
+| `flhook_connects.log` | Who has joined, and from where |
+| `flhook_kicks.log` | Who was kicked, and why |
+| `flhook_cheaters.log` | Who has probably cheated, and how |
+| `flhook_perftimers.log` | What was slow, if **Log what is slow** is switched on |
+| `crashes.log` | Crashes that [Crash Catcher](plugins/crash_catcher.md) has prevented |
+| `debug` | A folder for debug logs and crash dumps |
+
+FLHook adds to these files and never deletes them, so clean up from time to time. They have IP addresses of players, so don't give them to others.

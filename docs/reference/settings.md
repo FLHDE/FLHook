@@ -1,0 +1,295 @@
+# Settings of FLHook
+
+[Configuration](../configuration.md) tells how to change them. The settings of the plugins are on [their own pages](../plugins/README.md).
+
+<!-- settings of FLHook -->
+These are in the file `FLHook.json`, and in the window under *Settings* > *FLHook*.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **General**<br>`general` | Settings of FLHook itself. | see below |
+| **Plugins**<br>`plugins` | Which plugins are loaded when the server starts. | see below |
+| **Socket**<br>`socket` | For programs that control the server from outside. | see below |
+| **Messages**<br>`messages` | Chat and messages. | see below |
+| **Bans**<br>`bans` | Who can't join the server. | see below |
+| **Callsign**<br>`callsign` | What NPCs call the players on the radio. | see below |
+| **Daily restarts**<br>`restarts` | When the server restarts by itself. | see below |
+
+## General
+
+`general`: Settings of FLHook itself.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Use this window**<br>`openWindow` | Opens this window to control the server. Without it, FLHook opens a console, where commands can be typed. | `true` |
+| **Protection after undocking**<br>`antiDockKill` | How long players can't be hurt after undocking, in milliseconds. They can't hurt others during this time either. | `4000` |
+| **Delay after F1**<br>`antiF1` | How long ships stay in space when players press F1 to leave, in milliseconds. | `0` |
+| **Cruise disruptors only stop cruise**<br>`changeCruiseDisruptorBehaviour` | Cruise disruptors only have an effect on ships that are in cruise. | `false` |
+| **Debug mode**<br>`debugMode` | Writes more to the console and to the log, to find mistakes. | `false` |
+| **Don't encrypt characters**<br>`disableCharfileEncryption` | Saves characters so that they can be read with a text editor. | `false` |
+| **Delay after disconnecting**<br>`disconnectDelay` | How long ships stay in space when players disconnect, in milliseconds. | `0` |
+| **Maximum load for NPCs**<br>`disableNPCSpawns` | No new NPCs appear while the load of the server is higher than this, in milliseconds. 0 switches it off. | `0` |
+| **Local time**<br>`localTime` | Shows players the time of the server's clock instead of UTC. | `false` |
+| **Maximum group size**<br>`maxGroupSize` | The most players in a group. | `8` |
+| **Keep groups**<br>`persistGroup` | Players stay in their group when they switch to another character. | `false` |
+| **Reserved slots**<br>`reservedSlots` | How many places on the server are only for players with a reserved slot. | `0` |
+| **Damage of missiles to bases**<br>`torpMissileBaseDamageMultiplier` | The damage that missiles and torpedoes do to bases is multiplied by this. | `1` |
+| **Log what is slow**<br>`logPerformanceTimers` | Writes to the log if something in FLHook takes too long. | `false` |
+| **Switched-off commands**<br>`disabledCommands` | Players can't use these commands, and /help doesn't show them. For example, /bank stands for all commands that start with it. | nothing |
+| **Allow temporary bans**<br>`tempBansEnabled` | Allows bans that end after some time. | `true` |
+| **Hidden chat messages**<br>`chatSuppressList` | Messages that start with one of these are not sent to the other players. | nothing |
+| **Peaceful systems**<br>`noPVPSystems` | Players can't hurt each other in these systems. | nothing |
+| **Maximum idle time on bases**<br>`antiBaseIdle` | Players who do nothing on a base for this long are kicked, in seconds. 0 switches it off. | `600` |
+| **Maximum time in character selection**<br>`antiCharMenuIdle` | Players who stay in the character selection for this long are kicked, in seconds. 0 switches it off. | `600` |
+| **No beaming to bases**<br>`noBeamBases` | Players can't be beamed to these bases. | `br_m_beryllium_miner`, `br_m_hydrocarbon_miner`, `br_m_niobium_miner`, `co_khc_copper_miner`, `co_khc_cobalt_miner`, `co_kt_hydrocarbon_miner` and 19 more |
+
+## Plugins
+
+`plugins`: Which plugins are loaded when the server starts.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Load all plugins**<br>`loadAllPlugins` | Loads all plugins when the server starts, except those in the list. Without this, only those in the list are loaded. | `true` |
+| **Plugins**<br>`plugins` | The files of the plugins, without .dll. The Plugins tab changes this list for you. | nothing |
+
+## Socket
+
+`socket`: For programs that control the server from outside.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Activated**<br>`activated` | Lets other programs control the server through the ports below. | `false` |
+| **Address**<br>`bindAddress` | With 0.0.0.0, programs on other computers can connect too. With 127.0.0.1, only those on this computer can. The address of one of the networks of this computer allows only that network. | `0.0.0.0` |
+| **Port for text**<br>`port` | The port for programs that send text in ASCII. 0 switches a port off. | `1919` |
+| **Port for Unicode text**<br>`wPort` | The port for programs that send text in Unicode. | `1920` |
+| **Port for encrypted text**<br>`ePort` | The port for programs that send encrypted text in ASCII. | `1921` |
+| **Port for encrypted Unicode text**<br>`eWPort` | The port for programs that send encrypted text in Unicode. | `1922` |
+| **Encryption key**<br>`encryptionKey` | The key for the encrypted ports. Change it if you use them, because everybody knows this one. | `SomeRandomKey000` |
+| **Passwords**<br>`passRightsMap` | The passwords for this, and what each allows. These are the same rights as with .setadmin, for example superadmin. The ports stay closed until you have replaced the password SuperSecret. It has a list with these two columns: Password, Rights. | `SuperSecret`: `superadmin` |
+
+## Messages
+
+`messages`: Chat and messages.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Chat is local**<br>`defaultLocalChat` | What players write goes to those nearby instead of to the whole system. | `false` |
+| **Echo commands**<br>`echoCommands` | Players see the commands that they have typed. | `true` |
+| **Hide unknown commands**<br>`suppressInvalidCommands` | Commands that don't exist are not shown to the other players. | `true` |
+| **Death messages**<br>`dieMsg` | Shows a message when a player dies. | `true` |
+| **Docking messages**<br>`dockingMessages` | Tells players within 15K that someone is docking. | `true` |
+| **Kick message**<br>`kickMessage` | What players see before they are kicked. %reason is replaced. | `You will be kicked. Reason: %reason` |
+| **Kick delay**<br>`kickDelay` | How long they see it, in milliseconds. | `5000` |
+| **Styles**<br>`styles` | What messages look like. | see below |
+| **Death message texts**<br>`deaths` | What messages about deaths say. An empty text switches the message off. Killed by admin: %victim is replaced with the name of the player. Killed by player: %victim, %killer and %type, which is for example Gun or Mine, are replaced. Killed by NPC: %victim and %type are replaced. Killed by own weapon: %victim and %type are replaced. Suicide: For everything else, such as flying into a sun. %victim is replaced. | Killed by admin: `Death: %victim was killed by an admin`<br>Killed by player: `Death: %victim was killed by %killer (%type)`<br>Killed by NPC: `Death: %victim was killed by an NPC`<br>Killed by own weapon: `Death: %victim killed himself (%type)`<br>Suicide: `Death: %victim committed suicide` |
+
+## Messages > Styles
+
+`styles`: What messages look like.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Echo**<br>`echo` | The commands that players have typed. | Color: `#00AA00`<br>Format: `Small` |
+| **User commands**<br>`userCommands` | The answers to commands of players. | Color: `#00FF00`<br>Format: `Small` |
+| **Admin commands**<br>`adminCommands` | The answers to commands of admins in the game. | Color: `#00FF00`<br>Format: `Small` |
+| **Deaths**<br>`deaths` | Messages about deaths. | Color: `#8C1919`<br>Format: `Bold` |
+| **Deaths in system**<br>`deathsInSystem` | Messages about deaths for the players in the same system. | Color: `#BD1919`<br>Format: `Bold` |
+| **Kick**<br>`kick` | What players see before they are kicked. | Color: `#FF0000`<br>Format: `Big and wide` |
+
+## Bans
+
+`bans`: Who can't join the server.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Also ban the account**<br>`banAccountOnMatch` | Bans the account too if the IP address is in the list below, and doesn't only kick the player. | `false` |
+| **Banned IPs**<br>`banWildcardsAndIPs` | Players with one of these IP addresses are kicked. \* stands for anything, for example 10.0.\*. | nothing |
+
+## Callsign
+
+`callsign`: What NPCs call the players on the radio.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Allowed formations**<br>`allowedFormations` | The names of formations that players can get. | `1`, `2`, `3`, `4`, `5`, `6` and 23 more |
+| **Always Alpha 1-1**<br>`disableRandomisedFormations` | NPCs call every player Alpha 1-1. | `false` |
+| **Always Freelancer**<br>`disableUsingAffiliationForCallsign` | NPCs call all players Freelancer instead of using the name of their faction. | `false` |
+
+## Daily restarts
+
+`restarts`: When the server restarts by itself.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Times**<br>`times` | By the clock of the computer. FLHook only closes the server, so a script or a service has to start it again. | see below |
+| **Warning time**<br>`warningTime` | How long before a restart the players are warned for the first time, in minutes. At least 1. | `10` |
+
+## Daily restarts > Times
+
+`times`: By the clock of the computer. FLHook only closes the server, so a script or a service has to start it again. Each entry has these settings:
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Hour**<br>`hour` | From 0 to 23. | `4` |
+| **Minute**<br>`minute` | From 0 to 59. | `0` |
+
+<details>
+<summary>The whole file with the defaults</summary>
+
+```json
+{
+    "bans": {
+        "banAccountOnMatch": false,
+        "banWildcardsAndIPs": []
+    },
+    "callsign": {
+        "allowedFormations": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29
+        ],
+        "disableRandomisedFormations": false,
+        "disableUsingAffiliationForCallsign": false
+    },
+    "general": {
+        "antiBaseIdle": 600,
+        "antiCharMenuIdle": 600,
+        "antiDockKill": 4000,
+        "antiF1": 0,
+        "changeCruiseDisruptorBehaviour": false,
+        "chatSuppressList": [],
+        "debugMode": false,
+        "disableCharfileEncryption": false,
+        "disableNPCSpawns": 0,
+        "disabledCommands": [],
+        "disconnectDelay": 0,
+        "localTime": false,
+        "logPerformanceTimers": false,
+        "maxGroupSize": 8,
+        "noBeamBases": [
+            "br_m_beryllium_miner",
+            "br_m_hydrocarbon_miner",
+            "br_m_niobium_miner",
+            "co_khc_copper_miner",
+            "co_khc_cobalt_miner",
+            "co_kt_hydrocarbon_miner",
+            "co_shi_h-fuel_miner",
+            "co_shi_water_miner",
+            "co_ti_water_miner",
+            "gd_gm_h-fuel_miner",
+            "gd_im_oxygen_miner",
+            "gd_im_copper_miner",
+            "gd_im_silver_miner",
+            "gd_im_water_miner",
+            "rh_m_diamond_miner",
+            "intro3_base",
+            "intro2_base",
+            "intro1_base",
+            "st03b_01_base",
+            "st02_01_base",
+            "st01_02_base",
+            "iw02_03_base",
+            "rh02_07_base",
+            "li04_06_base",
+            "li01_15_base"
+        ],
+        "noPVPSystems": [],
+        "openWindow": true,
+        "persistGroup": false,
+        "reservedSlots": 0,
+        "tempBansEnabled": true,
+        "torpMissileBaseDamageMultiplier": 1.0
+    },
+    "messages": {
+        "deaths": {
+            "killedByAdmin": "Death: %victim was killed by an admin",
+            "killedByNpc": "Death: %victim was killed by an NPC",
+            "killedByOwnWeapon": "Death: %victim killed himself (%type)",
+            "killedByPlayer": "Death: %victim was killed by %killer (%type)",
+            "suicide": "Death: %victim committed suicide"
+        },
+        "defaultLocalChat": false,
+        "dieMsg": true,
+        "dockingMessages": true,
+        "echoCommands": true,
+        "kickDelay": 5000,
+        "kickMessage": "You will be kicked. Reason: %reason",
+        "styles": {
+            "adminCommands": {
+                "color": 65280,
+                "format": 144
+            },
+            "deaths": {
+                "color": 9181465,
+                "format": 1
+            },
+            "deathsInSystem": {
+                "color": 12392729,
+                "format": 1
+            },
+            "echo": {
+                "color": 43520,
+                "format": 144
+            },
+            "kick": {
+                "color": 16711680,
+                "format": 16
+            },
+            "userCommands": {
+                "color": 65280,
+                "format": 144
+            }
+        },
+        "suppressInvalidCommands": true
+    },
+    "plugins": {
+        "loadAllPlugins": true,
+        "plugins": []
+    },
+    "restarts": {
+        "times": [],
+        "warningTime": 10
+    },
+    "socket": {
+        "activated": false,
+        "bindAddress": "0.0.0.0",
+        "ePort": 1921,
+        "eWPort": 1922,
+        "encryptionKey": "SomeRandomKey000",
+        "passRightsMap": {
+            "SuperSecret": "superadmin"
+        },
+        "port": 1919,
+        "wPort": 1920
+    }
+}
+```
+
+</details>
+<!-- end -->

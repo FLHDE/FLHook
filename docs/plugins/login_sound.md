@@ -1,0 +1,32 @@
+# Login Sound
+
+<!-- description of login_sound -->
+Plays a sound when a player logs in. It is a random one from your list.
+<!-- end -->
+
+The sounds have to be ones that the players have, because only the name is sent to them. In the window, you can choose from all sounds in the files of the game. For a sound of your own, every player needs your mod.
+
+## Settings
+
+<!-- settings of login_sound -->
+These are in the file `config/login_sound.json`, and in the window under *Settings* > *Login Sound*.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Sounds**<br>`sounds` | One of these is played when a player logs in. | `dx_s075x_03a03_or_pilot_03`, `dx_s003x_0801_trent`, `dx_s004x_1302_juni` |
+
+<details>
+<summary>The whole file with the defaults</summary>
+
+```json
+{
+    "sounds": [
+        "dx_s075x_03a03_or_pilot_03",
+        "dx_s003x_0801_trent",
+        "dx_s004x_1302_juni"
+    ]
+}
+```
+
+</details>
+<!-- end -->
