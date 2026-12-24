@@ -103,7 +103,7 @@ namespace Plugins::Depot
 		SQLite::Statement itemQuery(global->sql, "SELECT quantity FROM items WHERE playerId = ? AND id = ?;");
 		itemQuery.bind(1, playerId);
 		itemQuery.bind(2, sqlId);
-		if(!itemQuery.executeStep())
+		if (!itemQuery.executeStep())
 		{
 			return 0;
 		}
@@ -123,8 +123,9 @@ namespace Plugins::Depot
 	std::vector<DepotItem> GetAllItemsOnBase(int64 sqlPlayerId, int64 sqlBaseId)
 	{
 		std::vector<DepotItem> itemList;
-		SQLite::Statement query(global->sql, "SELECT items.id, itemId, quantity FROM items INNER JOIN players "
-									   "ON items.playerId = players.id WHERE players.id = ? AND baseId = ? ;");
+		SQLite::Statement query(global->sql,
+		    "SELECT items.id, itemId, quantity FROM items INNER JOIN players "
+		    "ON items.playerId = players.id WHERE players.id = ? AND baseId = ? ;");
 		query.bind(1, sqlPlayerId);
 		query.bind(2, sqlBaseId);
 		while (query.executeStep())
@@ -140,8 +141,9 @@ namespace Plugins::Depot
 		std::map<uint, std::vector<DepotItem>> basesWithItems;
 
 		// An account has a separate entry in players for each base it has used.
-		SQLite::Statement query(global->sql, "SELECT bases.baseId, bases.id, players.id FROM bases INNER JOIN "
-									   "players ON players.baseId = bases.id WHERE players.accountId = ?;");
+		SQLite::Statement query(global->sql,
+		    "SELECT bases.baseId, bases.id, players.id FROM bases INNER JOIN "
+		    "players ON players.baseId = bases.id WHERE players.accountId = ?;");
 		query.bind(1, wstos(acc->wszAccId));
 
 		while (query.executeStep())
