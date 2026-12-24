@@ -84,5 +84,19 @@ namespace Plugins::DynamicMissions
 		std::wstring characterName;
 		StoryMission mission {};
 		std::map<uint, std::string> triggerNames;
+
+		// The changes to content.dll. They are made when the first mission is started.
+		std::optional<PatchList> patches;
+
+		Global() = default;
+		Global(const Global&) = delete;
+		Global& operator=(const Global&) = delete;
+
+		/** @brief Ends the mission before the plugin is unloaded, because content.dll must not call it afterwards. */
+		~Global()
+		{
+			if (controllerId)
+				pub::Controller::Destroy(controllerId);
+		}
 	};
 } // namespace Plugins::DynamicMissions

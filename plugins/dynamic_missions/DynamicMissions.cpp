@@ -112,11 +112,10 @@ namespace Plugins::DynamicMissions
 	/** @brief Changes content.dll. This happens when the first mission is started, so a server that does not use this plugin is not affected by it. */
 	void InstallHooks()
 	{
-		static bool installed = false;
-		if (std::exchange(installed, true))
+		if (global->patches)
 			return;
 
-		static PatchList patches;
+		auto& patches = global->patches.emplace();
 		activateTriggerRest = reinterpret_cast<DWORD>(CONTENT_ADDR(0x182C7));
 		patches.Jump(CONTENT_ADDR(0x182C0), ActivateTrigger);
 		patches.Jump(CONTENT_ADDR(0xD3B05), FindPlayer);
@@ -261,7 +260,6 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("Dynamic Missions");
 	pi->shortName("dynamic_missions");
 	pi->description("Admins can start a mission of the single player story for a player.");
-	pi->mayUnload(false);
 	pi->settings<Config>();
 	pi->adminCommands(&adminCommands);
 	pi->returnCode(&global->returnCode);

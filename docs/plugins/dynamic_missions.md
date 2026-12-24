@@ -4,11 +4,11 @@
 Admins can start a mission of the single player story for a player.
 <!-- end -->
 
-For example, `.startmission Bob Mission_01` starts the first mission of the story. Only one mission can run at a time, and `.endmission` ends it. The missions are those from the files of the game, in `DATA\MISSIONS`.
+For example, `.startmission Bob Mission_01a` starts the first mission of the story. Only one mission can run at a time, and `.endmission` ends it. The missions are those from the files of the game, in `DATA\MISSIONS`.
 
 This is for events and for trying things out. The missions were made for a single player, so don't expect all of them to work well on a server. With **Show triggers** you can see how far the mission is.
 
-The plugin can only be loaded when the server starts.
+The mission also ends if its player leaves, or if the plugin is unloaded.
 
 ## Commands
 
