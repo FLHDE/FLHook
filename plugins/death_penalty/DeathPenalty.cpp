@@ -1,6 +1,5 @@
 /**
  * @date August, 2022
- * @author Ported from 88Flak by Raikkonen
  * @defgroup DeathPenalty Death Penalty
  */
 

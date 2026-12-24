@@ -1,6 +1,5 @@
 ﻿/**
  * @date Unknown
- * @author M0tah (Ported by Raikkonen)
  * @defgroup Mark Mark
  */
 

@@ -1,6 +1,5 @@
 /**
  * @date Feb, 2010
- * @author Cannon. Ported by Raikkonen, Nen and Laz
  * @defgroup PurchaseRestrictions Purchase Restrictions
  */
 

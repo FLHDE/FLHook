@@ -1,6 +1,5 @@
 ﻿/**
  * @date August, 2022
- * @author w0dk4
  * @defgroup ConnectionMonitor Connection Monitor
  */
 

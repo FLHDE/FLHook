@@ -1,6 +1,5 @@
 /**
  * @date Feb, 2010
- * @author Cannon (Ported by Nen)
  * @defgroup ShipCustomization Ship Customization
  */
 #include "ShipCustomization.h"

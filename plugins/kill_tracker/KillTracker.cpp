@@ -1,6 +1,5 @@
 ﻿/**
  * @date Unknown
- * @author ||KOS||Acid (Ported by Raikkonen)
  * @defgroup KillTracker Kill Tracker
  */
 

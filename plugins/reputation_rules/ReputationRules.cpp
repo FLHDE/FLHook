@@ -1,6 +1,5 @@
 /**
  * @date Dec, 2026
- * @author Based on RepFixer by Cannon, and repbytag and repbyitem by ||KOS||Acid
  * @defgroup ReputationRules Reputation Rules
  */
 

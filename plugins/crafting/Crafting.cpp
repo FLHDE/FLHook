@@ -1,6 +1,5 @@
 /**
  * @date Dec, 2026
- * @author Based on build by ||KOS||Acid
  * @defgroup Crafting Crafting
  */
 

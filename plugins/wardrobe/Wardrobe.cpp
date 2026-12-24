@@ -1,6 +1,5 @@
 /**
  * @date Jan, 2023
- * @author Raikkonen, ported by Nen
  * @defgroup Wardrobe Wardrobe
  */
 

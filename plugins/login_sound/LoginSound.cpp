@@ -1,6 +1,5 @@
 /**
  * @date 2022
- * @author Raikkonen
  * @defgroup LoginSound Login Sound
  */
 

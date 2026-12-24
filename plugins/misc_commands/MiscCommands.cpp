@@ -1,6 +1,5 @@
 /**
  * @date Feb, 2010
- * @author Cannon (Ported by Raikkonen 2022)
  * @defgroup MiscCommands Misc Commands
  */
 

@@ -1,6 +1,5 @@
 ﻿/**
  * @date Dec, 2015
- * @author Discovery Devs, Raikkonen
  * @defgroup NPCControl NPC Control
  */
 

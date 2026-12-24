@@ -1,6 +1,5 @@
 /**
  * @date July 2022
- * @author Lazrius & MrNen
  * @defgroup Bank Bank
  */
 

@@ -5,7 +5,7 @@
 - Freelancer with the **1.1 patch**. Freelancer: HD Edition already has it. With version 1.0, the server crashes.
 - Windows 10, Windows Server 2016 or newer. Linux works too, with Wine.
 - The [Visual C++ Redistributable](https://aka.ms/vc14/vc_redist.x86.exe) for x86, also on a 64-bit Windows.
-- The files of FLHook. If you don't have them, see [CONTRIBUTING](../CONTRIBUTING.md) for how to compile them.
+- The files of FLHook. If you don't have them, see [CONTRIBUTING](CONTRIBUTING.md) for how to compile them.
 
 In this guide, `EXE` is the folder of the game that contains `FLServer.exe`, for example `C:\Program Files (x86)\Microsoft Games\Freelancer\EXE`.
 

@@ -1,6 +1,5 @@
 /**
  * @date Feb, 2010
- * @author Cannon (Ported by Laz 2022)
  * @defgroup CrashCatcher Crash Catcher
  */
 

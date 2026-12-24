@@ -1,6 +1,5 @@
 /**
  * @date Unknown
- * @author ||KOS||Acid (Ported by Raikkonen 2022)
  * @defgroup BountyHunt Bounty Hunt
  */
 

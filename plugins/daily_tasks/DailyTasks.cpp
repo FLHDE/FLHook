@@ -1,6 +1,5 @@
 /**
  * @date 2024
- * @author IrateRedKite
  * @defgroup DailyTasks Daily Tasks
  */
 

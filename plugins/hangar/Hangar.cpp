@@ -1,7 +1,6 @@
 /**
  * @date Dec, 2026
  * @defgroup Hangar Hangar
- * The idea is from the Console plugin of adoxa for single player.
  */
 
 #include "Hangar.h"

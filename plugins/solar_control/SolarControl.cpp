@@ -1,6 +1,5 @@
 /**
  * @date August, 2023
- * @author Raikkonen
  * @defgroup SolarControl Solar Control
  */
 

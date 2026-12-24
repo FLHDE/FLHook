@@ -1,6 +1,5 @@
 /**
  * @date July, 2022
- * @author Nekura Mew
  * @defgroup Tax Tax
  */
 

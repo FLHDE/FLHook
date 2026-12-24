@@ -1,6 +1,5 @@
 ﻿/**
  * @date 23/07/2023
- * @author Shiniri
  * @defgroup LootTables Loot Tables
  */
 

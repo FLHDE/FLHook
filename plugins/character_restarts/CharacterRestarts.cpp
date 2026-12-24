@@ -1,6 +1,5 @@
 /**
  * @date Feb 2010
- * @author Cannon, ported by Raikkonen and Nen
  * @defgroup CharacterRestarts Character Restarts
  */
 

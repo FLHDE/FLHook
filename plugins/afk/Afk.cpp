@@ -1,6 +1,5 @@
 ﻿/**
  * @date August, 2022
- * @author Raikkonen
  * @defgroup AwayFromKeyboard Away from Keyboard
  */
 

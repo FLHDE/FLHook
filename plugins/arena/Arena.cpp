@@ -1,6 +1,5 @@
 ﻿/**
  * @date August, 2022
- * @author MadHunter (Ported by Raikkonen 2022)
  * @defgroup Arena Arena
  */
 

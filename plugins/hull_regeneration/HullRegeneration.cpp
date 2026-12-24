@@ -1,6 +1,5 @@
 /**
  * @date Dec, 2026
- * @author Based on regarmour and NPCHeal by ||KOS||Acid
  * @defgroup HullRegeneration Hull Regeneration
  */
 

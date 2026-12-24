@@ -1,6 +1,5 @@
 ﻿/**
  * @date June, 2022
- * @author Cannon (Ported by Raikkonen)
  * @defgroup EventMissions Event Missions
  */
 

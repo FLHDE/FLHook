@@ -7,7 +7,7 @@
 
 // The guide for admins in the folder docs. Its tables of settings, commands and plugins are made from the code. They are between two comments that
 // GitHub does not show, for example "<!-- settings of bank -->" and "<!-- end -->". These tests fail if they are out of date. "Updating the Guide" in
-// CONTRIBUTING.md tells how to update them.
+// docs/CONTRIBUTING.md tells how to update them.
 
 using nlohmann::json;
 using Kind = SettingInfo::Kind;
@@ -406,7 +406,7 @@ TEST_CASE("Guide: the tables fit the code")
 		const auto updated = Update(page);
 		if (isUpdate && page != updated)
 			std::ofstream(path, std::ios::binary) << updated;
-		CHECK_MESSAGE((isUpdate || page == updated), path.string(), " is out of date. CONTRIBUTING.md tells how to update it.");
+		CHECK_MESSAGE((isUpdate || page == updated), path.string(), " is out of date. docs/CONTRIBUTING.md tells how to update it.");
 	}
 }
 

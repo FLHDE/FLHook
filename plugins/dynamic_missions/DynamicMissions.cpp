@@ -1,6 +1,5 @@
 /**
  * @date January, 2014
- * @author w0dk4
  * @defgroup DynamicMissions Dynamic Missions
  */
 

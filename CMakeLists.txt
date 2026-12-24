@@ -274,7 +274,7 @@ foreach(plugin IN LISTS plugins)
 	copy_to_server(${plugin} plugins)
 endforeach()
 
-# Tests. This is FLHook as a program, which uses the real DLLs of the game in tests/game. See "Running the Tests" in CONTRIBUTING.md.
+# Tests. This is FLHook as a program, which uses the real DLLs of the game in tests/game. See "Running the Tests" in docs/CONTRIBUTING.md.
 
 find_package(doctest CONFIG REQUIRED)
 set(tests_folder "${PROJECT_BINARY_DIR}/tests/$<CONFIG>") # like the folder of the game, with EXE and DATA
@@ -317,7 +317,7 @@ add_custom_target(all_tests
 	DEPENDS tests test_names ${tested_plugins})
 set_target_properties(all_tests PROPERTIES FOLDER Tests)
 
-# Creates the tables in docs again. See "Updating the Guide" in CONTRIBUTING.md.
+# Creates the tables in docs again. See "Updating the Guide" in docs/CONTRIBUTING.md.
 add_custom_target(update_docs COMMAND "${CMAKE_COMMAND}" -E env UPDATE_DOCS=1 $<TARGET_FILE:tests> -tc=Guide*)
 add_dependencies(update_docs all_tests)
 set_target_properties(update_docs PROPERTIES FOLDER Tests)

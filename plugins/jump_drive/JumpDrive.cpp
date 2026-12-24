@@ -1,6 +1,5 @@
 /**
  * @date Dec, 2026
- * @author Based on ftl by ||KOS||Acid
  * @defgroup JumpDrive Jump Drive
  */
 

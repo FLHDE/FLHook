@@ -1,6 +1,5 @@
 /**
  * @date Dec, 2026
- * @author Based on DockRestrict and docktag by ||KOS||Acid
  * @defgroup DockingRules Docking Rules
  */
 

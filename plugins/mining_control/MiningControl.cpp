@@ -1,6 +1,5 @@
 /**
  * @date Feb, 2010
- * @author Cannon (Ported by Raikkonen)
  * @defgroup MiningControl Mining Control
  */
 #include "MiningControl.h"

@@ -1,6 +1,5 @@
 /**
  * @date Feb, 2010
- * @author Cannon (Ported by Raikkonen)
  * @defgroup IPBan IP Ban
  */
 #include "IPBan.h"

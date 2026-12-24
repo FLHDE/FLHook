@@ -249,7 +249,7 @@ will_crash:
 
 		patches.ReplaceCall(CONTENT_ADDR(0xC608D), CallC4800, &originalC4800);
 
-		// By adoxa: The server crashes if something has the wrong destructible archetype (for example Newark is fuchu_core with hit_pts = 0), and a player
+		// The server crashes if something has the wrong destructible archetype (for example Newark is fuchu_core with hit_pts = 0), and a player
 		// starts from the nearest base with this archetype (Manhattan). It also happens if several players die in the death zone of a planet, or if stations in
 		// a zone do not have the same reputation as on the client.
 		patches.Write(CONTENT_ADDR(0xC457F), {0x74, 0x11, 0xEB, 0x05});

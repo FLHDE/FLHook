@@ -1,6 +1,5 @@
 /**
  * @date Dec, 2026
- * @author Based on RepairGun by ||KOS||Acid
  * @defgroup RepairGuns Repair Guns
  */
 

@@ -1,6 +1,5 @@
 ﻿/**
  * @date April, 2024
- * @author IrateRedKite
  * @defgroup StartupSolars Startup Solars
  */
 

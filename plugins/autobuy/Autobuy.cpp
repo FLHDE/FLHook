@@ -1,6 +1,5 @@
 ﻿/**
  * @date Unknown
- * @author unknown (Ported by Aingar 2023)
  * @defgroup Autobuy Autobuy
  */
 

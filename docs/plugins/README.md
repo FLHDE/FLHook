@@ -113,4 +113,4 @@ See [Installation](../installation.md#which-plugins-to-start-with) for which one
 
 ## Plugins by Others
 
-You can also use plugins that are not in this list. They have to be made for the same version of FLHook. Copy the DLL to `EXE\plugins`, and read what comes with it. To write one yourself, see [CONTRIBUTING](../../CONTRIBUTING.md#adding-a-plugin).
+You can also use plugins that are not in this list. They have to be made for the same version of FLHook. Copy the DLL to `EXE\plugins`, and read what comes with it. To write one yourself, see [CONTRIBUTING](../CONTRIBUTING.md#adding-a-plugin).

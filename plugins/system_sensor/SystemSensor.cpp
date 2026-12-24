@@ -1,6 +1,5 @@
 /**
  * @date Feb, 2010
- * @author Cannon, ported by Raikkonen
  * @defgroup SystemSensor System Sensor
  */
 

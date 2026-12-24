@@ -1,6 +1,5 @@
 ﻿/**
  * @date Jan, 2023
- * @author Raikkonen
  * @defgroup Betting Betting
  */
 

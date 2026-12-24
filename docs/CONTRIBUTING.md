@@ -1,6 +1,6 @@
 # Changing FLHook
 
-This is for everyone who wants to compile FLHook, change it, or write a plugin. If you only want to run a server, see the [guide](docs/README.md).
+This is for everyone who wants to compile FLHook, change it, or write a plugin. If you only want to run a server, see the [guide](README.md).
 
 ## Compiling
 
