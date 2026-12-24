@@ -39,6 +39,7 @@ namespace Window
 		HWND tree_ = nullptr;
 		HWND title_ = nullptr;
 		HWND help_ = nullptr;
+		SettingInfo info_; // of what is chosen in the tree, with the names that can be chosen
 		SettingsForm form_;
 		ItemsEditor items_;
 		HWND save_ = nullptr;
@@ -180,15 +181,20 @@ namespace Window
 				SetText(help_, isReadable ? stows(current_->info->help) : current_->document->problem);
 			}
 
+			if (isReadable)
+			{
+				info_ = *current_->info;
+				AddSuggestions(info_);
+			}
 			if (isGroup)
 			{
-				form_.ShowGroup(current_->GetKey(), *current_->info, current_->document->edited.at(current_->path), [this](const std::string& name) {
+				form_.ShowGroup(current_->GetKey(), info_, current_->document->edited.at(current_->path), [this](const std::string& name) {
 					OpenPart(json::json_pointer() / name);
 				});
 			}
 			else if (isReadable)
 			{
-				items_.ShowItems(current_->GetKey(), *current_->info, current_->document->edited.at(current_->path));
+				items_.ShowItems(current_->GetKey(), info_, current_->document->edited.at(current_->path));
 			}
 			ShowWindow(form_.Handle(), isGroup ? SW_SHOW : SW_HIDE);
 			ShowWindow(items_.Handle(), isReadable && !isGroup ? SW_SHOW : SW_HIDE);
@@ -209,6 +215,28 @@ namespace Window
 			    nodes_, [&](const auto& entry) { return entry.second.document == current_->document && entry.second.path == path.parent_pointer(); });
 			const bool isSetting = node == nodes_.end() || node->second.info->kind == Kind::Group;
 			return isSetting ? GetReadableName(path.back()) : Utf8ToWString(path.back());
+		}
+
+		//! Suggests names from the same settings, or from those of another plugin.
+		void AddSuggestions(SettingInfo& info) const
+		{
+			if (!info.source.empty())
+			{
+				const auto separator = info.source.find('#');
+				const bool isOther = separator != std::string::npos;
+				const auto file = isOther ? info.source.substr(0, separator) : current_->document->view->file;
+				const auto name = isOther ? info.source.substr(separator + 1) : info.source;
+				const auto document = std::ranges::find_if(documents_, [&file](const auto& entry) { return entry->view->file == file; });
+				if (document != documents_.end() && (*document)->problem.empty())
+				{
+					for (const auto& entry : (*document)->edited.at(name).items())
+						info.options.push_back(entry.key());
+				}
+				else
+					info.source.clear(); // the other plugin is not there, so nothing is known about its names
+			}
+			for (auto& part : info.parts)
+				AddSuggestions(part);
 		}
 
 		void OpenPart(const json::json_pointer& path)

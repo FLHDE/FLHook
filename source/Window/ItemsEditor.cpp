@@ -22,6 +22,8 @@ namespace Window
 			SettingInfo name;
 			name.name = info_->keyName.empty() ? GetListName(info_->list) : info_->keyName;
 			name.list = info_->list;
+			name.options = info_->options;
+			name.source = info_->source;
 			row_.parts.push_back(std::move(name));
 		}
 		if (item.kind == Kind::Group)

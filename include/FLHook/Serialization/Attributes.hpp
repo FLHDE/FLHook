@@ -216,3 +216,13 @@ struct AttrOptions : refl::attr::usage::field
 			info.options.push_back(option);
 	}
 };
+
+//! Suggests the names in a map of the settings, for example "npcs". For another plugin, it is "config/npc_control.json#npcs". For a map, this is about its
+//! keys.
+struct AttrPickFrom : refl::attr::usage::field
+{
+	const char* source;
+	explicit constexpr AttrPickFrom(const char* source) noexcept : source(source) {}
+
+	void Describe(SettingInfo& info) const { info.source = source; }
+};

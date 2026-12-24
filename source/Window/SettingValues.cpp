@@ -86,7 +86,7 @@ namespace Window
 			default:
 				field.kind = FieldInfo::Kind::Text;
 				for (const auto& option : info.options)
-					field.choices.push_back(stows(option));
+					field.choices.push_back(Utf8ToWString(option));
 		}
 		return field;
 	}
@@ -191,8 +191,10 @@ namespace Window
 	static void AddUnknown(const SettingInfo& info, const json& value, std::wstring& unknown)
 	{
 		const auto text = ToText(info, value);
-		const bool isNothing = info.kind == Kind::Number && text == L"0";
-		if (info.list != GameList::None && !isNothing && !IsKnown(info.list, text))
+		const bool isNothing = text.empty() || (info.kind == Kind::Number && text == L"0");
+		const bool isInList = info.list == GameList::None || IsKnown(info.list, text);
+		const bool isInSettings = info.source.empty() || std::ranges::find(info.options, WStringToUtf8(text)) != info.options.end();
+		if (!isNothing && !(isInList && isInSettings))
 			unknown += (unknown.empty() ? L"" : L", ") + text;
 	}
 
@@ -222,7 +224,7 @@ namespace Window
 			AddUnknown(info, value, unknown);
 
 		if (!unknown.empty())
-			addLine(L"Not found in the files of the game: " + unknown);
+			addLine(L"This does not exist: " + unknown);
 		return help;
 	}
 
@@ -309,6 +311,8 @@ namespace Window
 				return "Pilot";
 			case GameList::BodyParts:
 				return "Body part";
+			case GameList::AsteroidFields:
+				return "Zone";
 			case GameList::Texts:
 				return "Text";
 			default:
