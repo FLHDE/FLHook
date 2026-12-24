@@ -77,7 +77,7 @@ namespace Plugins::Autobuy
 	    {ET_GUN, L"Shells", &AutobuyInfo::shells},
 	};
 
-	void LoadPlayerAutobuy(ClientId client)
+	void LoadPlayerAutobuy(ClientId& client)
 	{
 		AutobuyInfo playerAutobuyInfo {};
 		for (const auto& setting : settings)
@@ -253,21 +253,12 @@ namespace Plugins::Autobuy
 		if (available == base.lstMarketMisc.end())
 			return false;
 
-		const auto baseRep = Hk::Solar::GetAffiliation(base.iObjectId);
-		if (baseRep.has_error())
-		{
-			PrintUserCmdText(client, Hk::Err::ErrGetText(baseRep.error()));
-			return false;
-		}
+		const auto faction = Hk::Solar::GetAffiliation(base.iObjectId);
+		if (faction.has_error()) // nobody owns the base, so it sells to everybody
+			return true;
 
-		const auto playerRep = Hk::Player::GetRep(client, baseRep.value());
-		if (playerRep.has_error())
-		{
-			PrintUserCmdText(client, Hk::Err::ErrGetText(playerRep.error()));
-			return false;
-		}
-
-		return playerRep.value() >= available->fRep;
+		const auto reputation = Hk::Player::GetRep(client, faction.value());
+		return reputation.has_value() && reputation.value() >= available->fRep;
 	}
 
 	/// Buys the item, or as much of it as there is room for.
@@ -463,5 +454,6 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->returnCode(&global->returnCode);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	pi->emplaceHook(HookedCall::FLHook__LoadCharacterSettings, &LoadPlayerAutobuy, HookStep::After);
 	pi->emplaceHook(HookedCall::IServerImpl__BaseEnter, &OnBaseEnter, HookStep::After);
 }
