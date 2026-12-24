@@ -218,6 +218,7 @@ set(plugins
 	npc_control
 	purchase_restrictions
 	rename
+	repair_guns
 	server_status
 	ship_lights
 	solar_control
