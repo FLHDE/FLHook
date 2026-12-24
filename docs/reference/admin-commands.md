@@ -102,8 +102,8 @@
 | `.aicreate <count> <npc name>` | Creates NPCs next to you. Only works in the game. | superadmin |
 | `.aidestroy` | Destroys the NPC that you have targeted, or all that were created. | superadmin |
 | `.aicancel` | Takes back the orders of the NPC that you have targeted, or of all that were created. | superadmin |
-| `.aifollow [player]` | Lets the NPCs that were created follow a player. | superadmin |
-| `.aicome` | Calls the NPCs that were created to you. Only works in the game. | superadmin |
+| `.aifollow [player]` | Lets the NPC that you have targeted, or all that were created, follow you or another player in the same system. | superadmin |
+| `.aicome` | Calls the NPC that you have targeted, or all that were created, to you. They have to be in the same system. Only works in the game. | superadmin |
 | `.aifleet <fleet name>` | Creates a fleet of NPCs next to you. Only works in the game. | superadmin |
 | `.fleetlist` | Lists the fleets that can be created. | superadmin |
 | `.npclist` | Lists the NPCs that can be created. | superadmin |

@@ -213,6 +213,32 @@ namespace Plugins::NPCControl
 	}
 
 	/**
+	 * @brief Creates NPCs at the ship of an admin, and tells the admin if it does not work.
+	 * @param cmds The admin.
+	 * @param amount How many.
+	 * @param npc The name of the NPC in the settings.
+	 * @return True if it has worked.
+	 */
+	static bool CreateNextToAdmin(CCmds* cmds, uint amount, const std::wstring& npc)
+	{
+		if (!global->config.npcs.contains(npc))
+		{
+			cmds->Fail(std::format("There is no NPC {}. npclist shows them all.", wstos(npc)));
+			return false;
+		}
+
+		const auto ship = Hk::Player::GetShip(cmds->GetAdminName());
+		if (cmds->HasFailed(ship))
+			return false;
+
+		const SystemId system = Hk::Player::GetSystem(cmds->GetAdminName()).value();
+		const auto [position, rotation] = Hk::Solar::GetLocation(ship.value(), IdType::Ship).value();
+		for (uint i = 0; i < std::max(amount, 1u); i++)
+			CreateNPC(npc, position, rotation, system, true);
+		return true;
+	}
+
+	/**
 	 * @brief The admin command "aicreate": creates NPCs at the ship of the admin.
 	 * @param cmds Who has typed the command.
 	 * @param amount How many.
@@ -220,33 +246,13 @@ namespace Plugins::NPCControl
 	 */
 	void AdminCmdAIMake(CCmds* cmds, uint amount, const std::wstring& NpcType)
 	{
-		if (!amount)
-			amount = 1;
-
-		if (!global->config.npcs.contains(NpcType))
-		{
-			cmds->Fail(std::format("There is no NPC {}. npclist shows them all.", wstos(NpcType)));
-			return;
-		}
-
-		const auto ship = Hk::Player::GetShip(cmds->GetAdminName());
-		if (cmds->HasFailed(ship))
-			return;
-
-		SystemId system = Hk::Player::GetSystem(cmds->GetAdminName()).value();
-
-		auto [position, rotation] = Hk::Solar::GetLocation(ship.value(), IdType::Ship).value();
-
-		for (uint i = 0; i < amount; i++)
-		{
-			CreateNPC(NpcType, position, rotation, system, true);
-		}
-		cmds->Ok();
+		if (CreateNextToAdmin(cmds, amount, NpcType))
+			cmds->Ok();
 	}
 
 	/**
-	 * @brief Finds the NPCs that an order is for: the one that a player targets, or all of them if the target is something else.
-	 * @param characterName The name of the character.
+	 * @brief Finds the NPCs that an order is for: the one that an admin targets, or all of them if the target is something else.
+	 * @param characterName The name of the admin.
 	 * @return The ships of the NPCs.
 	 */
 	std::vector<uint> GetNpcsToOrder(const std::wstring& characterName)
@@ -256,6 +262,24 @@ namespace Plugins::NPCControl
 			return {target.value()};
 
 		return global->spawnedNpcs;
+	}
+
+	/**
+	 * @brief Finds the NPCs that an order is for, if they have to fly to a ship. Those in other systems can't get there.
+	 * @param characterName The name of the admin.
+	 * @param ship The ship.
+	 * @return The ships of the NPCs.
+	 */
+	static std::vector<uint> GetNpcsToSend(const std::wstring& characterName, uint ship)
+	{
+		const auto getSystem = [](uint object) {
+			uint system = 0;
+			pub::SpaceObj::GetSystem(object, system);
+			return system;
+		};
+		auto npcs = GetNpcsToOrder(characterName);
+		std::erase_if(npcs, [&](uint npc) { return getSystem(npc) != getSystem(ship); });
+		return npcs;
 	}
 
 	/**
@@ -283,7 +307,7 @@ namespace Plugins::NPCControl
 
 		auto [pos, rot] = Hk::Solar::GetLocation(ship.value(), IdType::Ship).value();
 
-		for (const auto& npc : global->spawnedNpcs)
+		for (const auto& npc : GetNpcsToSend(commands->GetAdminName(), ship.value()))
 		{
 			pub::AI::DirectiveCancelOp cancelOP;
 			pub::AI::SubmitDirective(npc, &cancelOP);
@@ -328,7 +352,7 @@ namespace Plugins::NPCControl
 		if (commands->HasFailed(ship))
 			return;
 
-		for (const auto& npc : GetNpcsToOrder(characterName))
+		for (const auto& npc : GetNpcsToSend(commands->GetAdminName(), ship.value()))
 			AiFollow(ship.value(), npc);
 
 		commands->Print(std::format("Following {}", wstos(characterName)));
@@ -388,7 +412,11 @@ namespace Plugins::NPCControl
 		}
 
 		for (const auto& [name, amount] : fleet->second.npcs)
-			AdminCmdAIMake(commands, static_cast<uint>(std::max(amount, 1)), name);
+		{
+			if (!CreateNextToAdmin(commands, static_cast<uint>(std::max(amount, 1)), name))
+				return;
+		}
+		commands->Ok();
 	}
 
 	const std::vector adminCommands = {
@@ -397,8 +425,10 @@ namespace Plugins::NPCControl
 	        AdminCommand(RIGHT_SUPERADMIN, L"aidestroy", L"", AdminCmdAIKill, L"Destroys the NPC that you have targeted, or all that were created.")),
 	    AdminCommand(
 	        RIGHT_SUPERADMIN, L"aicancel", L"", AdminCmdAICancel, L"Takes back the orders of the NPC that you have targeted, or of all that were created."),
-	    AdminCommand(RIGHT_SUPERADMIN, L"aifollow", L"[player]", AdminCmdAIFollow, L"Lets the NPCs that were created follow a player."),
-	    OnlyInGame(AdminCommand(RIGHT_SUPERADMIN, L"aicome", L"", AdminCmdAICome, L"Calls the NPCs that were created to you.")),
+	    AdminCommand(RIGHT_SUPERADMIN, L"aifollow", L"[player]", AdminCmdAIFollow,
+	        L"Lets the NPC that you have targeted, or all that were created, follow you or another player in the same system."),
+	    OnlyInGame(AdminCommand(RIGHT_SUPERADMIN, L"aicome", L"", AdminCmdAICome,
+	        L"Calls the NPC that you have targeted, or all that were created, to you. They have to be in the same system.")),
 	    OnlyInGame(AdminCommand(RIGHT_SUPERADMIN, L"aifleet", L"<fleet name>", AdminCmdAIFleet, L"Creates a fleet of NPCs next to you.")),
 	    AdminCommand(RIGHT_SUPERADMIN, L"fleetlist", L"", AdminCmdListNPCFleets, L"Lists the fleets that can be created."),
 	    AdminCommand(RIGHT_SUPERADMIN, L"npclist", L"", AdminCmdListNPCs, L"Lists the NPCs that can be created."),
