@@ -76,6 +76,7 @@ constexpr HookedCall hooksWithoutBefore[] = {
     HookedCall::FLHook__LoadCharacterSettings,
     HookedCall::FLHook__ClearClientInfo,
     HookedCall::FLHook__MoveCharacter,
+    HookedCall::FLHook__SendPrivateChat,
 };
 
 /**

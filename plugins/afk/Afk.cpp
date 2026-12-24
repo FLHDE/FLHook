@@ -5,13 +5,27 @@ namespace Plugins::Afk
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
 	/**
+	 * @brief Checks whether a player is away.
+	 * @param client The player.
+	 * @return True if that is the case.
+	 */
+	static bool IsAway(ClientId client)
+	{
+		return std::ranges::find(global->awayClients, client) != global->awayClients.end();
+	}
+
+	/**
 	 * @brief The command /afk: tells the players nearby that this player is away.
 	 * @param client The player.
 	 */
 	void UserCmdAfk(ClientId client)
 	{
-		if (std::ranges::find(global->awayClients, client) == global->awayClients.end())
-			global->awayClients.emplace_back(client);
+		if (IsAway(client))
+		{
+			PrintUserCmdText(client, L"You are already marked as AFK.");
+			return;
+		}
+		global->awayClients.emplace_back(client);
 
 		const std::wstring playerName = ToWChar(Players.GetActiveCharacterName(client));
 		const auto message = Hk::Message::FormatMsg(MessageColor::Red, MessageFormat::Normal, playerName + L" is now away from keyboard.");
@@ -66,29 +80,35 @@ namespace Plugins::Afk
 	}
 
 	/**
-	 * @brief Tells a player who writes to somebody that they are away.
+	 * @brief Tells a player who writes to somebody with /pm and similar commands that they are away.
 	 * @param client The player who has written the message.
 	 * @param to The player who receives it.
-	 * @param size The size of the message.
-	 * @param rdl The message.
 	 */
-	void Cb_SendChat(ClientId& client, ClientId& to, [[maybe_unused]] const uint& size, [[maybe_unused]] void** rdl)
+	void SendPrivateChat(const ClientId& client, const ClientId& to, [[maybe_unused]] const std::wstring& text)
 	{
-		if (std::ranges::find(global->awayClients, to) != global->awayClients.end())
+		if (IsAway(to))
 			PrintUserCmdText(client, L"This user is away from keyboard.");
 	}
 
 	/**
-	 * @brief Players who write something are no longer away.
+	 * @brief The same for messages that are written in the chat window of the game.
+	 * @param client The player who has written the message.
+	 * @param to The player who receives it.
+	 */
+	void SendChat(const ClientId& client, const ClientId& to, [[maybe_unused]] const uint& size, [[maybe_unused]] void* const& rdl)
+	{
+		SendPrivateChat(client, to, L"");
+	}
+
+	/**
+	 * @brief Players who have written something to the others are no longer away. This is not called for commands.
 	 * @param client The player.
-	 * @param rdlReader The message.
 	 * @param to Who it is for.
 	 */
-	void SubmitChat(ClientId& client, [[maybe_unused]] const unsigned long& lP1, [[maybe_unused]] void const** rdlReader, [[maybe_unused]] ClientId& to,
-	    [[maybe_unused]] const int& iP2)
+	void SubmitChat(const ClientId& client, [[maybe_unused]] const ulong& size, [[maybe_unused]] void const* const& rdl, const ClientId& to,
+	    [[maybe_unused]] const int& unknown)
 	{
-		if (const auto it = global->awayClients.begin();
-		    Hk::Client::IsValidClientID(client) && std::find(it, global->awayClients.end(), client) != global->awayClients.end())
+		if (to != SpecialChatIds::GROUP_EVENT && IsAway(client))
 			UserCmdBack(client);
 	}
 
@@ -114,6 +134,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->commands(&commands);
 	pi->returnCode(&global->returnCode);
 	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	pi->emplaceHook(HookedCall::IChat__SendChat, &Cb_SendChat);
-	pi->emplaceHook(HookedCall::IServerImpl__SubmitChat, &SubmitChat);
+	pi->emplaceHook(HookedCall::IChat__SendChat, &SendChat);
+	pi->emplaceHook(HookedCall::FLHook__SendPrivateChat, &SendPrivateChat, HookStep::After);
+	pi->emplaceHook(HookedCall::IServerImpl__SubmitChat, &SubmitChat, HookStep::After);
 }

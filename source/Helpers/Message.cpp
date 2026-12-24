@@ -226,7 +226,9 @@ namespace Hk::Message
 		}
 
 		// The sender sees the message even if the receiver ignores it, and doesn't find out about that
-		return FormatSendChat(fromClientId, wscSender.value(), text, L"19BD3A");
+		const auto sent = FormatSendChat(fromClientId, wscSender.value(), text, L"19BD3A");
+		CallPluginsAfter(HookedCall::FLHook__SendPrivateChat, fromClientId, toClientId, text);
+		return sent;
 	}
 
 	void SendSystemChat(uint fromClientId, const std::wstring& text)
