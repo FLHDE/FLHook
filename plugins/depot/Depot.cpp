@@ -74,6 +74,12 @@ namespace Plugins::Depot
 			return 0;
 		}
 
+		if (ClientInfo[client].iTradePartner)
+		{
+			PrintUserCmdText(client, L"Error: You cannot use the depot while trading.");
+			return 0;
+		}
+
 		if (std::ranges::find(global->blockedBases, base.value()) != global->blockedBases.end())
 		{
 			PrintUserCmdText(client, L"Error: The base you're attempting to use depot on is restricted.");
