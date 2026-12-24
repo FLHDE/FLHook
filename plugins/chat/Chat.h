@@ -37,44 +37,18 @@ namespace Plugins::Chat
 	{
 		//! The json file we load out of
 		std::string File() override { return "config/chat.json"; }
-
-		//! Greetings text for when user logins in
 		std::vector<std::wstring> greetingBannerLines;
-
-		//! special banner text, on timer
 		std::vector<std::wstring> specialBannerLines;
-
-		//! standard banner text, on timer
 		std::vector<std::wstring> standardBannerLines;
-
-		//! Time in second to repeat display of special banner
 		int specialBannerTimeout = 5;
-
-		//! Time in second to repeat display of standard banner
 		int standardBannerTimeout = 60;
-
-		//! true if we don't echo mistyped user and admin commands to other players.
 		bool suppressMistypedCommands = true;
-
-		//! if true support the /showmsg and /setmsg commands. This needs a client hook
 		bool enableSetMessage = false;
-
-		//! Enable /me command
 		bool enableMe = true;
-
-		//! Enable /do command
 		bool enableDo = true;
-
-		//! String that stores the disconnect message for swearing in space
 		std::wstring disconnectSwearingInSpaceMsg = L"%player has been kicked for swearing";
-
-		//! Amount of time in minutes for which to tempban a player in case of swearing
 		uint swearingTempBanDuration = 10;
-
-		//! What radius around the player the message should be broadcasted to
 		float disconnectSwearingInSpaceRange = 5000.0f;
-
-		//! Vector of swear words
 		std::vector<std::wstring> swearWords;
 	};
 

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <magic_enum/magic_enum.hpp>
+
 // Colours and formats for Hk::Message::FormatMsg
 
 enum class MessageColor
@@ -164,4 +166,11 @@ enum class MessageFormat
 	BoldAndUnderline = Bold | Underline,
 	ItalicAndUnderline = Italic | Underline,
 	BigAndBold = Big | Bold,
+};
+
+template<>
+struct magic_enum::customize::enum_range<MessageFormat>
+{
+	static constexpr int min = 0;
+	static constexpr int max = 0xFF;
 };

@@ -23,18 +23,10 @@ namespace Plugins::ShipLights
 		//! Vector of Available equipment
 		std::vector<uint> lightsHashed;
 		std::vector<std::wstring> lights;
-
-		//! cost per changed item.
 		uint cost = 0;
-
-		//! For options command, how many items to display.
 		uint itemsPerPage = 24;
-
-		//! Map of bases who offer LightControl
 		std::vector<std::string> bases;
 		std::vector<uint> baseIdHashes;
-
-		//! Intro messages when entering the base.
 		std::wstring introMessage1 = L"Light customization facilities are available here.";
 		std::wstring introMessage2 = L"Type /lights on your console to see options.";
 		bool notifyAvailabilityOnEnter = false;

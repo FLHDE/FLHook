@@ -339,8 +339,10 @@ namespace Plugins::Depot
 
 using namespace Plugins::Depot;
 
-REFL_AUTO(type(Config), field(restrictedBases), field(restrictedItems), field(costPerStackWithdraw, AttrMin {0u}, AttrMax {100000u}),
-    field(costPerStackStore, AttrMin {0u}, AttrMax {100000u}))
+REFL_AUTO(type(Config), field(restrictedBases, AttrPick(GameList::Bases), AttrHelp("The depot can't be used on these bases.")),
+    field(restrictedItems, AttrPick(GameList::Goods), AttrHelp("These items can't be put into the depot.")),
+    field(costPerStackWithdraw, AttrMin {0u}, AttrMax {100000u}, AttrHelp("What it costs to take one kind of item out of the depot, in credits.")),
+    field(costPerStackStore, AttrMin {0u}, AttrMax {100000u}, AttrHelp("What it costs to put one kind of item into the depot, in credits.")));
 
 // Do things when the dll is loaded
 BOOL WINAPI DllMain([[maybe_unused]] const HINSTANCE& hinstDLL, [[maybe_unused]] const DWORD fdwReason, [[maybe_unused]] const LPVOID& lpvReserved)
@@ -354,6 +356,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("Depot");
 	pi->shortName("depot");
 	pi->mayUnload(true);
+	pi->settings<Config>();
 	pi->returnCode(&global->returnCode);
 	pi->commands(&commands);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);

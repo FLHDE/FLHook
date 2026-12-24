@@ -59,7 +59,7 @@ namespace Plugins::Template
 
 using namespace Plugins::Template;
 
-REFL_AUTO(type(Config), field(overrideUserNumber));
+REFL_AUTO(type(Config), field(overrideUserNumber, AttrHelp("Changes what the example command of the template shows.")));
 
 DefaultDllMainSettings(LoadSettings);
 
@@ -70,6 +70,8 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	// Shortened name, all lower case, no spaces. Abbreviation when possible.
 	pi->shortName("template");
 	pi->mayUnload(true);
+	// Shows the settings in the window of the server
+	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->adminCommands(&adminCommands);
 	pi->returnCode(&global->returnCode);

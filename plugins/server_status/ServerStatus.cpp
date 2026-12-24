@@ -191,7 +191,8 @@ namespace Plugins::ServerStatus
 } // namespace Plugins::ServerStatus
 
 using namespace Plugins::ServerStatus;
-REFL_AUTO(type(FileName), field(FilePath, AttrNotEmptyNotWhiteSpace<std::string> {}), field(StatsFile, AttrNotEmptyNotWhiteSpace<std::string> {}))
+REFL_AUTO(type(FileName), field(FilePath, AttrNotEmptyNotWhiteSpace<std::string> {}, AttrHelp("The folder for the file.")),
+    field(StatsFile, AttrNotEmptyNotWhiteSpace<std::string> {}, AttrHelp("The name of the file with the players who are online.")));
 
 DefaultDllMainSettings(LoadSettings);
 
@@ -201,6 +202,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("Server Status");
 	pi->shortName("server_status");
 	pi->mayUnload(true);
+	pi->settings<FileName>();
 	pi->returnCode(&global->returncode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);
 	pi->versionMinor(PluginMinorVersion::VERSION_00);

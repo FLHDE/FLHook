@@ -487,6 +487,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name(ConnectionMonitorCommunicator::pluginName);
 	pi->shortName("connection_monitor");
 	pi->mayUnload(true);
+	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->adminCommands(&adminCommands);
 	pi->timers(&timers);

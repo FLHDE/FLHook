@@ -3,19 +3,25 @@
 #include <FLHook/Diagnostics/Logging.hpp>
 #include <FLHook/Export.hpp>
 #include <FLHook/Helpers/Error.hpp>
+#include <FLHook/Helpers/MessageStyle.hpp>
 #include <FLHook/Helpers/Text.hpp>
+#include <FLHook/Serialization/SettingInfo.hpp>
 #include <FLHook/Windows.hpp>
 
+#include <magic_enum/magic_enum.hpp>
 #include <nlohmann/json.hpp>
 #include <refl.hpp>
 
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <limits>
 #include <map>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <tuple>
+#include <type_traits>
 #include <vector>
 
 // A base class/struct used for denoting that a class can be scanned.
@@ -139,42 +145,84 @@ class Serializer
 		}
 	}
 
-	template<std::size_t I = 0, typename FuncT, typename... Tp>
-	static std::enable_if<I == sizeof...(Tp), void>::type for_each(const std::tuple<Tp...>&, const FuncT&) // Unused arguments are given no names.
+	template<typename Attribute, typename T>
+	static void Validate(const Attribute& attribute, const T& value, const char* name)
 	{
-	}
-
-	template<std::size_t I = 0, typename FuncT, typename... Tp>
-	    static std::enable_if < I<sizeof...(Tp), void>::type for_each(std::tuple<Tp...> t, const FuncT& f)
-	{
-		f(std::get<I>(t));
-		for_each<I + 1, FuncT, Tp...>(t, f);
+		if constexpr (requires { attribute.Validate(value); })
+		{
+			if (const auto valid = attribute.Validate(value); valid.has_error())
+				Console::ConErr(std::format("While trying to create reflectable. Failed to validate {} (reason: {})", name, valid.error()));
+		}
 	}
 
 	template<typename T>
-	static void Validate(T& obj)
+	static void Validate(const T& object)
 	{
-		constexpr auto type = refl::reflect<T>();
-		refl::util::for_each(type.members, [&type, &obj](auto member) {
-			if (member.is_static || !member.is_writable)
-				return;
-
-			const auto attrs = refl::descriptor::get_attributes(member);
-
-			for_each(attrs, [obj, member](const auto val) {
-				using DeclType = std::remove_reference_t<decltype(val)>;
-				constexpr auto memberType = refl::reflect<DeclType>();
-				constexpr auto members = refl::descriptor::get_members(memberType);
-				refl::util::apply(members, [val, member, obj](auto func) {
-					cpp::result<void, std::string> valid = refl::descriptor::invoke(func, val, member(obj));
-					if (valid.has_error())
-					{
-						Console::ConErr(std::format(
-						    "While trying to create reflectable. Failed to validate {} (reason: {})", std::string(member.name.c_str()), valid.error()));
-					}
-				});
-			});
+		refl::util::for_each(refl::reflect<T>().members, [&object](auto member) {
+			if constexpr (!member.is_static && member.is_writable)
+			{
+				std::apply([&](const auto&... attributes) { (Validate(attributes, member(object), member.name.c_str()), ...); },
+				    refl::descriptor::get_attributes(member));
+			}
 		});
+	}
+
+	template<typename Attribute>
+	static void AddAttribute(const Attribute& attribute, SettingInfo& info)
+	{
+		if constexpr (requires { attribute.Describe(info); })
+			attribute.Describe(info);
+	}
+
+	template<typename T>
+	static SettingInfo DescribeValue(const T& value)
+	{
+		SettingInfo info;
+		info.initial = WriteValue(value);
+		if constexpr (IsReflectable<T>)
+		{
+			info.kind = SettingInfo::Kind::Group;
+			refl::util::for_each(refl::reflect<T>().members, [&info, &value](auto member) {
+				if constexpr (!member.is_static && member.is_writable)
+				{
+					auto setting = DescribeValue(member(value));
+					setting.name = member.name.c_str();
+					std::apply([&setting](const auto&... attributes) { (AddAttribute(attributes, setting), ...); }, refl::descriptor::get_attributes(member));
+					info.parts.push_back(std::move(setting));
+				}
+			});
+		}
+		else if constexpr (IsVector<T>)
+		{
+			info.kind = SettingInfo::Kind::List;
+			info.parts.push_back(DescribeValue(typename T::value_type()));
+		}
+		else if constexpr (IsMap<T>)
+		{
+			info.kind = SettingInfo::Kind::Map;
+			info.parts.push_back(DescribeValue(typename T::mapped_type()));
+		}
+		else if constexpr (std::is_same_v<T, bool>)
+		{
+			info.kind = SettingInfo::Kind::Switch;
+		}
+		else if constexpr (std::is_same_v<T, MessageColor>)
+		{
+			info.kind = SettingInfo::Kind::Color;
+		}
+		else if constexpr (std::is_enum_v<T>)
+		{
+			info.kind = SettingInfo::Kind::Choice;
+			for (const auto& [choice, name] : magic_enum::enum_entries<T>())
+				info.choices.emplace_back(name, static_cast<int>(choice));
+		}
+		else if constexpr (std::is_arithmetic_v<T>)
+		{
+			info.kind = std::is_floating_point_v<T> ? SettingInfo::Kind::Decimal : SettingInfo::Kind::Number;
+			info.minimum = static_cast<double>((std::numeric_limits<T>::lowest)());
+			info.maximum = static_cast<double>((std::numeric_limits<T>::max)());
+		}
+		return info;
 	}
 
 	/// Called when a file exists but its contents could not be used. The file itself is left alone, but some plugins save to it again later
@@ -194,6 +242,13 @@ class Serializer
 	}
 
   public:
+	//! Describes a class with settings, with their default values.
+	template<typename T>
+	static SettingInfo Describe()
+	{
+		return DescribeValue(T());
+	}
+
 	/// <summary>
 	/// Save an instance of a class/struct to a JSON file.
 	/// Exceptions will be thrown for invalid file names.

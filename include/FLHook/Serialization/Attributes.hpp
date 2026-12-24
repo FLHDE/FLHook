@@ -1,9 +1,10 @@
 #pragma once
 
-// Limits for the settings of plugins, which are checked when the file is loaded
+// Limits for the settings of plugins, which are checked when the file is loaded, and what the window of the server shows about them
 
 #include <FLHook/Helpers/Concepts.hpp>
 #include <FLHook/Helpers/Error.hpp>
+#include <FLHook/Serialization/SettingInfo.hpp>
 #include <FLHook/Types.hpp>
 
 #include <refl.hpp>
@@ -30,9 +31,9 @@ struct AttrMin : refl::attr::usage::field
 		}
 		return cpp::fail(std::string("Value was below minimum threshold"));
 	}
-};
 
-REFL_AUTO(template((typename T), (AttrMin<T>)), func(Validate));
+	void Describe(SettingInfo& info) const { info.minimum = static_cast<double>(val); }
+};
 
 template<typename T>
     requires IsNumeric<T>
@@ -53,9 +54,9 @@ struct AttrMax : refl::attr::usage::field
 		}
 		return cpp::fail(std::string("Value was above maximum threshold"));
 	}
-};
 
-REFL_AUTO(template((typename T), (AttrMax<T>)), func(Validate));
+	void Describe(SettingInfo& info) const { info.maximum = static_cast<double>(val); }
+};
 
 template<typename T>
     requires StringRestriction<T>
@@ -75,8 +76,6 @@ struct AttrNotEmptyNotWhiteSpace : refl::attr::usage::field
 		return {};
 	}
 };
-
-REFL_AUTO(template((typename T), (AttrNotEmptyNotWhiteSpace<T>)), func(Validate));
 
 template<typename T>
     requires StringRestriction<T>
@@ -98,8 +97,6 @@ struct AttrMaxLength : refl::attr::usage::field
 	}
 };
 
-REFL_AUTO(template((typename T), (AttrMaxLength<T>)), func(Validate));
-
 template<typename T>
     requires StringRestriction<T>
 struct AttrMinLength : refl::attr::usage::field
@@ -120,8 +117,6 @@ struct AttrMinLength : refl::attr::usage::field
 	}
 };
 
-REFL_AUTO(template((typename T), (AttrMinLength<T>)), func(Validate));
-
 template<typename T>
 using AttrLambda = cpp::result<void, std::string> (*)(T);
 
@@ -139,8 +134,6 @@ struct AttrCustom : refl::attr::usage::field
 
 	cpp::result<void, std::string> Validate(const T& comp) const { return func(comp); }
 };
-
-REFL_AUTO(template((typename T, typename Lambda), (AttrCustom<T, Lambda>)), func(Validate));
 
 template<typename T>
 struct AttrNotEmpty : refl::attr::usage::field
@@ -160,4 +153,37 @@ struct AttrNotEmpty : refl::attr::usage::field
 	}
 };
 
-REFL_AUTO(template((typename T), (AttrNotEmpty<T>)), func(Validate));
+//! Explains the setting to the admins of the server.
+struct AttrHelp : refl::attr::usage::field
+{
+	const char* text;
+	explicit constexpr AttrHelp(const char* text) noexcept : text(text) {}
+
+	void Describe(SettingInfo& info) const { info.help = text; }
+};
+
+//! Tells what a text, or each text in a list, is the nickname of, so that it can be chosen. For a map, the first one is for its keys.
+struct AttrPick : refl::attr::usage::field
+{
+	GameList list;
+	GameList mapValues;
+	explicit constexpr AttrPick(GameList list, GameList mapValues = GameList::None) noexcept : list(list), mapValues(mapValues) {}
+
+	void Describe(SettingInfo& info) const
+	{
+		if (info.kind != SettingInfo::Kind::Map)
+			return SetList(info, list);
+
+		info.list = list;
+		SetList(info.parts.front(), mapValues);
+	}
+
+  private:
+	static void SetList(SettingInfo& info, GameList list)
+	{
+		if (info.kind == SettingInfo::Kind::List)
+			SetList(info.parts.front(), list);
+		else
+			info.list = list;
+	}
+};

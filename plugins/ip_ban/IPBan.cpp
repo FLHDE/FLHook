@@ -239,7 +239,8 @@ namespace Plugins::IPBan
 	}
 
 	const std::vector adminCommands = {
-	    AdminCommand(RIGHT_SUPERADMIN, L"authchar", L"<charname>", AdminCmd_AuthenticateChar, L"Lets the account of a character join even if its IP address or login ID is banned."),
+	    AdminCommand(RIGHT_SUPERADMIN, L"authchar", L"<charname>", AdminCmd_AuthenticateChar,
+	        L"Lets the account of a character join even if its IP address or login ID is banned."),
 	    AdminCommand(RIGHT_SUPERADMIN, L"reloadbans", L"", AdminCmd_ReloadBans, L"Reads the lists of banned IP addresses and login IDs again."),
 	};
 } // namespace Plugins::IPBan
@@ -252,7 +253,7 @@ using namespace Plugins::IPBan;
 REFL_AUTO(type(IPBans), field(Bans))
 REFL_AUTO(type(LoginIdBans), field(Bans))
 REFL_AUTO(type(AuthenticatedAccounts), field(Accounts))
-REFL_AUTO(type(Config), field(BanMessage))
+REFL_AUTO(type(Config), field(BanMessage, AttrHelp("What banned players see before they are kicked.")));
 
 DefaultDllMainSettings(LoadSettings);
 
@@ -262,6 +263,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("IP Ban");
 	pi->shortName("ip_ban");
 	pi->mayUnload(true);
+	pi->settings<Config>();
 	pi->adminCommands(&adminCommands);
 	pi->returnCode(&global->returncode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);

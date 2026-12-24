@@ -149,9 +149,15 @@ namespace Plugins::EventMissions
 
 using namespace Plugins::EventMissions;
 
-REFL_AUTO(type(Config::CargoMission), field(base), field(item), field(required_amount))
-REFL_AUTO(type(Config::NpcMission), field(system), field(sector), field(reputation), field(required_amount))
-REFL_AUTO(type(Config), field(CargoMissions), field(NpcMissions))
+REFL_AUTO(type(Config::CargoMission), field(base, AttrPick(GameList::Bases), AttrHelp("Where the cargo has to be brought.")),
+    field(item, AttrPick(GameList::Goods), AttrHelp("What has to be brought.")),
+    field(required_amount, AttrHelp("How much of it all players together have to bring.")));
+REFL_AUTO(type(Config::NpcMission), field(system, AttrPick(GameList::Systems), AttrHelp("Where the ships have to be destroyed.")),
+    field(sector, AttrHelp("The sector in the system, for example D-6. If this is empty, the whole system counts.")),
+    field(reputation, AttrPick(GameList::Factions), AttrHelp("The faction of the ships.")),
+    field(required_amount, AttrHelp("How many of them all players together have to destroy.")));
+REFL_AUTO(type(Config), field(CargoMissions, AttrHelp("Missions to bring cargo to a base. Missions with the name Example are ignored.")),
+    field(NpcMissions, AttrHelp("Missions to destroy ships of a faction. Missions with the name Example are ignored.")));
 REFL_AUTO(type(Progress), field(CargoMissions), field(NpcMissions))
 
 DefaultDllMainSettings(LoadSettings);
@@ -162,6 +168,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("Event Missions");
 	pi->shortName("event_missions");
 	pi->mayUnload(true);
+	pi->settings<Config>();
 	pi->returnCode(&global->returncode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);
 	pi->versionMinor(PluginMinorVersion::VERSION_00);

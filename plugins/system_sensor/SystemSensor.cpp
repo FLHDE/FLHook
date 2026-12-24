@@ -273,8 +273,11 @@ namespace Plugins::SystemSensor
 
 using namespace Plugins::SystemSensor;
 
-REFL_AUTO(type(ReflectableSensor), field(equipId), field(systemId), field(networkId));
-REFL_AUTO(type(Config), field(sensors, AttrNotEmpty<std::vector<ReflectableSensor>> {}));
+REFL_AUTO(type(ReflectableSensor), field(equipId, AttrPick(GameList::Equipment), AttrHelp("The equipment that players need for this sensor.")),
+    field(systemId, AttrPick(GameList::Systems), AttrHelp("The system that it works in.")),
+    field(networkId, AttrHelp("Sensors with the same number work together.")));
+REFL_AUTO(type(Config),
+    field(sensors, AttrNotEmpty<std::vector<ReflectableSensor>> {}, AttrHelp("The sensors that show players who uses jump gates and trade lanes.")));
 
 DefaultDllMainSettings(LoadSettings);
 
@@ -283,6 +286,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("System Sensor");
 	pi->shortName("system_sensor");
 	pi->mayUnload(true);
+	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->returnCode(&global->returnCode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);

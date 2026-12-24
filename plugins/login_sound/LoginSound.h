@@ -9,8 +9,6 @@ namespace Plugins::LoginSound
 	{
 		//! This json file should contain a "sounds" array containing a list of sounds for e.g. dx_s032a_01a01_hvis_xtr_1
 		std::string File() override { return "config/login_sound.json"; }
-
-		//! A vector of sounds in their Freelancer name format
 		std::vector<std::string> sounds;
 
 		//! A vector of sounds converted to their ids

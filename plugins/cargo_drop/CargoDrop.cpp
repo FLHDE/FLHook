@@ -225,9 +225,17 @@ namespace Plugins::CargoDrop
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 using namespace Plugins::CargoDrop;
-REFL_AUTO(type(Config), field(reportDisconnectingPlayers), field(killDisconnectingPlayers), field(lootDisconnectingPlayers), field(disconnectingPlayersRange),
-    field(hullDropFactor), field(disconnectMsg), field(cargoDropContainer), field(playerOnDeathCargo), field(noLootItems), field(enablePlayerCargoDropOnDeath),
-    field(maxPlayerCargoDropCount))
+REFL_AUTO(type(Config), field(reportDisconnectingPlayers, AttrHelp("Tells everyone nearby when a player disconnects in space.")),
+    field(killDisconnectingPlayers, AttrHelp("Kills players who disconnect in space while another player is nearby.")),
+    field(lootDisconnectingPlayers, AttrHelp("Drops the cargo of players who disconnect in space while another player is nearby.")),
+    field(disconnectingPlayersRange, AttrHelp("What counts as nearby for the settings above, in metres.")),
+    field(hullDropFactor, AttrHelp("How many ship parts a destroyed ship leaves behind: its mass multiplied by this. With 0 it leaves none.")),
+    field(disconnectMsg, AttrHelp("What players nearby are told when someone disconnects. %player is replaced with the name.")),
+    field(cargoDropContainer, AttrPick(GameList::Equipment), AttrHelp("The container that floats in space with the dropped cargo.")),
+    field(playerOnDeathCargo, AttrPick(GameList::Goods), AttrHelp("The ship parts that a destroyed ship leaves behind.")),
+    field(noLootItems, AttrPick(GameList::Goods), AttrHelp("These items are never dropped.")),
+    field(enablePlayerCargoDropOnDeath, AttrHelp("Makes players drop their cargo and all equipment that isn't mounted when they die.")),
+    field(maxPlayerCargoDropCount, AttrHelp("The most that is dropped of each kind of cargo.")));
 
 DefaultDllMainSettings(LoadSettings);
 
@@ -236,6 +244,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("Cargo Drop");
 	pi->shortName("cargo_drop");
 	pi->mayUnload(true);
+	pi->settings<Config>();
 	pi->timers(&timers);
 	pi->returnCode(&global->returnCode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);

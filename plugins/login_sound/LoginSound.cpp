@@ -54,7 +54,7 @@ namespace Plugins::LoginSound
 
 using namespace Plugins::LoginSound;
 // REFL_AUTO must be global namespace
-REFL_AUTO(type(Config), field(sounds))
+REFL_AUTO(type(Config), field(sounds, AttrPick(GameList::Sounds), AttrHelp("One of these is played when a player logs in.")));
 
 DefaultDllMainSettings(LoadSettings);
 
@@ -63,6 +63,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("Login Sound");
 	pi->shortName("login_sound");
 	pi->mayUnload(true);
+	pi->settings<Config>();
 	pi->returnCode(&global->returncode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);
 	pi->versionMinor(PluginMinorVersion::VERSION_00);

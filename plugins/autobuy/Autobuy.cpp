@@ -101,7 +101,7 @@ namespace Plugins::Autobuy
 	int PlayerGetAmmoCount(const std::list<CARGO_INFO>& cargoList, uint itemArchId)
 	{
 		if (auto foundCargo = std::ranges::find_if(cargoList, [itemArchId](const CARGO_INFO& cargo) { return cargo.iArchId == itemArchId; });
-		foundCargo != cargoList.end())
+		    foundCargo != cargoList.end())
 		{
 			return foundCargo->iCount;
 		}
@@ -428,7 +428,9 @@ namespace Plugins::Autobuy
 
 using namespace Plugins::Autobuy;
 
-REFL_AUTO(type(Config), field(nanobot_nickname), field(shield_battery_nickname), field(ammoIniPaths))
+REFL_AUTO(type(Config), field(nanobot_nickname, AttrPick(GameList::Goods), AttrHelp("What is bought as nanobots.")),
+    field(shield_battery_nickname, AttrPick(GameList::Goods), AttrHelp("What is bought as shield batteries.")),
+    field(ammoIniPaths, AttrHelp("The INI files that say how much ammo a ship can carry.")));
 
 DefaultDllMainSettings(LoadSettings);
 
@@ -437,6 +439,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("Autobuy");
 	pi->shortName("autobuy");
 	pi->mayUnload(true);
+	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->returnCode(&global->returnCode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);

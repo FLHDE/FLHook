@@ -117,7 +117,9 @@ namespace Plugins::Wardrobe
 
 using namespace Plugins::Wardrobe;
 
-REFL_AUTO(type(Config), field(heads), field(bodies))
+REFL_AUTO(type(Config),
+    field(heads, AttrPick(GameList::None, GameList::BodyParts), AttrHelp("The heads that players can choose, each with a name for the players.")),
+    field(bodies, AttrPick(GameList::None, GameList::BodyParts), AttrHelp("The bodies that players can choose, each with a name for the players.")));
 
 DefaultDllMainSettings(LoadSettings);
 
@@ -127,6 +129,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("Wardrobe");
 	pi->shortName("wardrobe");
 	pi->mayUnload(true);
+	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->timers(&timers);
 	pi->returnCode(&global->returncode);

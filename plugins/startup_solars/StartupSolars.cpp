@@ -188,10 +188,15 @@ namespace Plugins::StartupSolars
 } // namespace Plugins::StartupSolars
 
 using namespace Plugins::StartupSolars;
-REFL_AUTO(type(SolarFormation), field(formation), field(npcs), field(spawnWeight));
-REFL_AUTO(type(Position), field(location), field(system));
-REFL_AUTO(type(SolarFamily), field(name), field(solarFormations), field(spawnLocations), field(spawnChance), field(spawnQuantity));
-REFL_AUTO(type(Config), field(solarFamilies));
+REFL_AUTO(type(SolarFormation), field(formation, AttrHelp("The name of the formation in the settings of solar_control.")),
+    field(npcs, AttrHelp("The NPCs in the settings of npc_control that appear with it, and how many of each.")),
+    field(spawnWeight, AttrHelp("How likely this formation is, compared to the others.")));
+REFL_AUTO(type(Position), field(location, AttrHelp("Where it is in the system: x, y and z, one in each line.")),
+    field(system, AttrPick(GameList::Systems), AttrHelp("The system.")));
+REFL_AUTO(type(SolarFamily), field(name, AttrHelp("The name that is shown in the log.")), field(solarFormations, AttrHelp("The formations that can appear.")),
+    field(spawnLocations, AttrHelp("The places where they can appear.")), field(spawnChance, AttrHelp("How likely it is that any of them appear, in percent.")),
+    field(spawnQuantity, AttrHelp("How many of them appear.")));
+REFL_AUTO(type(Config), field(solarFamilies, AttrHelp("Formations of solars that appear in random places when the server starts.")));
 
 DefaultDllMainSettings(LoadSettings);
 
@@ -200,6 +205,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("Startup Solars");
 	pi->shortName("startup_solars");
 	pi->mayUnload(true);
+	pi->settings<Config>();
 	pi->returnCode(&global->returnCode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);
 	pi->versionMinor(PluginMinorVersion::VERSION_00);

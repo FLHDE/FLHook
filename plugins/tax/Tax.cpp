@@ -211,9 +211,14 @@ namespace Plugins::Tax
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 using namespace Plugins::Tax;
 
-REFL_AUTO(type(Config), field(minplaytimeSec, AttrMin {0u}), field(maxTax, AttrMin {0u}), field(customColor), field(customFormat),
-    field(taxRequestReceived, AttrNotEmpty<std::wstring> {}), field(huntingMessage, AttrNotEmpty<std::wstring> {}),
-    field(huntingMessageOriginator, AttrNotEmpty<std::wstring> {}), field(cannotPay, AttrNotEmpty<std::wstring> {}), field(killDisconnectingPlayers))
+REFL_AUTO(type(Config), field(minplaytimeSec, AttrMin {0u}, AttrHelp("Characters that were played for less than this can't be taxed, in seconds.")),
+    field(maxTax, AttrMin {0u}, AttrHelp("The most that a player can demand, in credits.")), field(customColor, AttrHelp("The color of the messages.")),
+    field(customFormat, AttrHelp("The format of the messages.")),
+    field(taxRequestReceived, AttrNotEmpty<std::wstring> {}, AttrHelp("What the victim is told about the demand.")),
+    field(huntingMessage, AttrNotEmpty<std::wstring> {}, AttrHelp("What the victim is told if nothing is demanded.")),
+    field(huntingMessageOriginator, AttrNotEmpty<std::wstring> {}, AttrHelp("What the attacker is told in this case.")),
+    field(cannotPay, AttrNotEmpty<std::wstring> {}, AttrHelp("What the victim is told if there is nothing to pay.")),
+    field(killDisconnectingPlayers, AttrHelp("Kills players who disconnect instead of paying.")));
 
 DefaultDllMainSettings(LoadSettings);
 
@@ -222,6 +227,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("Tax");
 	pi->shortName("tax");
 	pi->mayUnload(true);
+	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->returnCode(&global->returnCode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);

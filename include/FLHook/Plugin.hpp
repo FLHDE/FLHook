@@ -6,6 +6,8 @@
 #include <FLHook/Export.hpp>
 #include <FLHook/Features/Commands.hpp>
 #include <FLHook/Hooks/HookedCall.hpp>
+#include <FLHook/Serialization/Serializer.hpp>
+#include <FLHook/Serialization/SettingInfo.hpp>
 #include <FLHook/Types.hpp>
 #include <FLHook/Windows.hpp>
 
@@ -128,6 +130,14 @@ struct PluginInfo
 	DLL void commands(const std::vector<Command>*);
 	DLL void adminCommands(const std::vector<Command>*);
 	DLL void timers(const std::vector<Timer>*);
+	DLL void settings(const std::string& file, SettingInfo info);
+
+	//! Lets the admins of the server change the settings in the window. T is the class that is read from the file.
+	template<typename T>
+	void settings()
+	{
+		settings(T().File(), Serializer::Describe<T>());
+	}
 
 #ifdef FLHOOK
 	template<typename... Args>
@@ -145,6 +155,8 @@ struct PluginInfo
 	const std::vector<Command>* commands_ = nullptr;
 	const std::vector<Command>* adminCommands_ = nullptr;
 	std::vector<Timer>* timers_ = nullptr;
+	std::string settingsFile_;
+	SettingInfo settings_;
 #else
 	template<typename... Args>
 	void emplaceHook(Args&&... args)

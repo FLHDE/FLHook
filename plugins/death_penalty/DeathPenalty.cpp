@@ -291,7 +291,12 @@ namespace Plugins::DeathPenalty
 
 using namespace Plugins::DeathPenalty;
 
-REFL_AUTO(type(Config), field(DeathPenaltyFraction), field(DeathPenaltyFractionKiller), field(ExcludedSystems), field(FractionOverridesByShip))
+REFL_AUTO(type(Config),
+    field(DeathPenaltyFraction, AttrHelp("How much of what they are worth players lose when they die. 0.1 is 10 percent, and 1 is everything.")),
+    field(DeathPenaltyFractionKiller, AttrHelp("How much of it the killer gets. 1 is everything that the victim lost.")),
+    field(ExcludedSystems, AttrPick(GameList::Systems), AttrHelp("Dying costs nothing in these systems.")),
+    field(FractionOverridesByShip, AttrPick(GameList::Ships),
+        AttrHelp("Ships that cost more or less to lose. With 2, their pilots lose twice as much, and with 0 nothing.")));
 
 DefaultDllMainSettings(LoadSettings);
 
@@ -301,6 +306,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("Death Penalty");
 	pi->shortName("death_penalty");
 	pi->mayUnload(true);
+	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->returnCode(&global->returncode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);

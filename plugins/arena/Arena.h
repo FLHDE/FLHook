@@ -18,15 +18,9 @@ namespace Plugins::Arena
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/arena.json"; }
-
-		// Reflectable fields
-		//! The command to be used to beam to the arena system. Defaults to "arena".
 		std::string command = "arena";
-		//! The base in the pvp system they should be beamed to.
 		std::string targetBase;
-		//! The pvp system they should be beamed to.
 		std::string targetSystem;
-		//! The system the commands should not work for.
 		std::string restrictedSystem;
 
 		// Non-reflectable fields

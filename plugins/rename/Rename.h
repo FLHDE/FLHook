@@ -37,29 +37,13 @@ namespace Plugins::Rename
 	{
 		//! Json file the config is stored at
 		std::string File() override { return "config/rename.json"; }
-
-		//! Enable Rename
 		bool enableRename = false;
-
-		//! Enable Moving of Characters
 		bool enableMoveChar = false;
-
-		//! Cost of the rename in credits
 		uint moveCost = 0;
-
-		//! Cost of the rename in credits
 		uint renameCost = 0;
-
-		//! Rename is not allowed if attempted within the rename time limit (in seconds)
 		int renameTimeLimit = 0;
-
-		//! True if charname tags are supported
 		bool enableTagProtection = false;
-
-		//! True if ascii only tags are supported
 		bool asciiCharNameOnly = false;
-
-		//! The tag making cost
 		uint makeTagCost = 2'500'000;
 	};
 

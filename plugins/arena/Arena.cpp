@@ -266,7 +266,10 @@ namespace Plugins::Arena
 
 using namespace Plugins::Arena;
 
-REFL_AUTO(type(Config), field(command), field(targetBase), field(targetSystem), field(restrictedSystem))
+REFL_AUTO(type(Config), field(command, AttrHelp("The command that brings players to the arena, without the slash.")),
+    field(targetBase, AttrPick(GameList::Bases), AttrHelp("The base in the arena system that players are brought to.")),
+    field(targetSystem, AttrPick(GameList::Systems), AttrHelp("The system of the arena.")),
+    field(restrictedSystem, AttrPick(GameList::Systems), AttrHelp("The command can't be used in this system.")));
 
 DefaultDllMainSettings(LoadSettings);
 
@@ -276,6 +279,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("Arena");
 	pi->shortName("arena");
 	pi->mayUnload(true);
+	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->returnCode(&global->returnCode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);

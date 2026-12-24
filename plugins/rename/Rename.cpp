@@ -629,7 +629,8 @@ namespace Plugins::Rename
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	const std::vector adminCommands = {
-	    AdminCommand(RIGHT_SUPERADMIN, L"setaccmovecode", L"<charname> <code>", AdminCmd_SetAccMoveCode, L"Sets the code with which a character can be moved to another account."),
+	    AdminCommand(RIGHT_SUPERADMIN, L"setaccmovecode", L"<charname> <code>", AdminCmd_SetAccMoveCode,
+	        L"Sets the code with which a character can be moved to another account."),
 	    AdminCommand(RIGHT_SUPERADMIN, L"showtags", L"", AdminCmd_ShowTags, L"Lists the tags that are reserved for clans."),
 	    AdminCommand(RIGHT_SUPERADMIN, L"addtag", L"<tag> <master password> <description>", AdminCmd_AddTag, L"Reserves a tag for a clan."),
 	    WithConfirmation(AdminCommand(RIGHT_SUPERADMIN, L"droptag", L"<tag>", AdminCmd_DropTag, L"Gives a reserved tag free again.")),
@@ -656,8 +657,14 @@ namespace Plugins::Rename
 using namespace Plugins::Rename;
 REFL_AUTO(type(TagData), field(tag), field(masterPassword), field(renamePassword), field(lastAccess), field(description));
 REFL_AUTO(type(TagList), field(tags));
-REFL_AUTO(type(Config), field(enableRename), field(enableMoveChar), field(moveCost), field(renameCost), field(renameTimeLimit), field(enableTagProtection),
-    field(asciiCharNameOnly), field(makeTagCost));
+REFL_AUTO(type(Config), field(enableRename, AttrHelp("Lets players rename their characters.")),
+    field(enableMoveChar, AttrHelp("Lets players move characters to another account.")),
+    field(moveCost, AttrHelp("What it costs to move a character, in credits.")),
+    field(renameCost, AttrHelp("What it costs to rename a character, in credits.")),
+    field(renameTimeLimit, AttrHelp("How long players have to wait until they can rename a character again, in seconds.")),
+    field(enableTagProtection, AttrHelp("Only lets players who know the password use the tag of a clan in their name.")),
+    field(asciiCharNameOnly, AttrHelp("Only allows characters of the ASCII table in names.")),
+    field(makeTagCost, AttrHelp("What it costs to protect a tag, in credits.")));
 
 DefaultDllMainSettings(LoadSettings);
 
@@ -666,6 +673,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("Rename");
 	pi->shortName("rename");
 	pi->mayUnload(true);
+	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->adminCommands(&adminCommands);
 	pi->timers(&timers);

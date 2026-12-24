@@ -7,18 +7,11 @@ namespace Plugins::Depot
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/depot.json"; }
-
-		//! Vector of base nicknames where depot functionality is not available.
 		std::vector<std::string> restrictedBases;
 		std::vector<uint> restrictedBasesHashed;
-
-		//! Vector of item nicknames which cannot be stored using the depot functionality.
 		std::vector<std::string> restrictedItems;
 		std::vector<uint> restrictedItemsHashed;
-
-		//! Credit cost of withdrawing an item from the depot.
 		uint costPerStackWithdraw = 0;
-		//! Credit cost of depositing an item into the depot.
 		uint costPerStackStore = 0;
 	};
 

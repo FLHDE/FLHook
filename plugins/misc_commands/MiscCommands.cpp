@@ -350,7 +350,8 @@ namespace Plugins::MiscCommands
 	}
 
 	const std::vector adminCommands = {
-	    OnlyInGame(AdminCommand(RIGHT_SUPERADMIN, L"smiteall", L"[die]", AdminCmdSmiteAll, L"Takes the shields of all players near you, or destroys their ships as well.")),
+	    OnlyInGame(AdminCommand(
+	        RIGHT_SUPERADMIN, L"smiteall", L"[die]", AdminCmdSmiteAll, L"Takes the shields of all players near you, or destroys their ships as well.")),
 	};
 } // namespace Plugins::MiscCommands
 
@@ -361,7 +362,12 @@ namespace Plugins::MiscCommands
 using namespace Plugins::MiscCommands;
 
 // REFL_AUTO must be global namespace
-REFL_AUTO(type(Config), field(repDropCost), field(stuckMessage), field(diceMessage), field(coinMessage), field(smiteMusicId), field(enableDropRep))
+REFL_AUTO(type(Config), field(repDropCost, AttrHelp("What /droprep costs, in credits.")),
+    field(stuckMessage, AttrHelp("What players nearby are told when someone uses /stuck. %player is replaced with the name.")),
+    field(diceMessage, AttrHelp("What players nearby are told when someone uses /dice. %player, %number and %max are replaced.")),
+    field(coinMessage, AttrHelp("What players nearby are told when someone uses /coin. %player and %result are replaced.")),
+    field(smiteMusicId, AttrPick(GameList::Sounds), AttrHelp("The music that is played when an admin uses .smiteall.")),
+    field(enableDropRep, AttrHelp("Lets players use /droprep to leave their faction.")));
 
 DefaultDllMainSettings(LoadSettings);
 
@@ -371,6 +377,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("Misc Commands");
 	pi->shortName("misc_commands");
 	pi->mayUnload(true);
+	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->adminCommands(&adminCommands);
 	pi->timers(&timers);

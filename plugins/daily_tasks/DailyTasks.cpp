@@ -651,9 +651,20 @@ namespace Plugins::DailyTasks
 
 using namespace Plugins::DailyTasks;
 
-REFL_AUTO(type(Config), field(taskQuantity), field(minCreditsReward), field(maxCreditsReward), field(itemRewardPool), field(taskTradeBaseTargets),
-    field(taskTradeItemTargets), field(taskItemAcquisitionTargets), field(taskNpcKillTargets), field(taskPlayerKillTargets), field(taskDuration),
-    field(resetTime), field(displayMessage));
+REFL_AUTO(type(Config), field(taskQuantity, AttrHelp("How many tasks a player gets each day.")),
+    field(minCreditsReward, AttrHelp("The smallest reward for a task, in credits.")),
+    field(maxCreditsReward, AttrHelp("The largest reward for a task, in credits.")),
+    field(itemRewardPool, AttrPick(GameList::Goods), AttrHelp("The items that can be the reward for a task, each with the smallest and the largest quantity.")),
+    field(taskTradeBaseTargets, AttrPick(GameList::Bases), AttrHelp("The bases that trade tasks can go to.")),
+    field(taskTradeItemTargets, AttrPick(GameList::Goods), AttrHelp("The goods for trade tasks, each with the smallest and the largest quantity.")),
+    field(taskItemAcquisitionTargets, AttrPick(GameList::Goods),
+        AttrHelp("The goods for tasks to get something, each with the smallest and the largest quantity.")),
+    field(taskNpcKillTargets, AttrPick(GameList::Factions),
+        AttrHelp("The factions for tasks to kill NPCs, each with the smallest and the largest number of kills.")),
+    field(taskPlayerKillTargets, AttrHelp("The smallest and the largest number of kills for tasks to kill players.")),
+    field(taskDuration, AttrHelp("How long a player has to complete the tasks, in seconds.")),
+    field(resetTime, AttrHelp("The hour of the day at which players can reset their tasks again.")),
+    field(displayMessage, AttrHelp("Shows players their tasks when they log in.")));
 
 REFL_AUTO(type(Tasks), field(tasks));
 
@@ -667,6 +678,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("Daily Tasks");
 	pi->shortName("daily_tasks");
 	pi->mayUnload(true);
+	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->timers(&timers);
 	pi->returnCode(&global->returnCode);

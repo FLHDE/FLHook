@@ -85,13 +85,16 @@ using namespace Plugins::SpinProtection;
 
 DefaultDllMainSettings(LoadSettings);
 
-REFL_AUTO(type(Config), field(spinProtectionMass), field(spinImpulseMultiplier))
+REFL_AUTO(type(Config),
+    field(spinProtectionMass, AttrHelp("Only ships with at least this mass are protected from being spun around when something hits them.")),
+    field(spinImpulseMultiplier, AttrHelp("How strong the protection is. It works against the spin, so this is a negative number.")));
 
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Spin Protection");
 	pi->shortName("spin_protection");
 	pi->mayUnload(true);
+	pi->settings<Config>();
 	pi->returnCode(&global->returnCode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);
 	pi->versionMinor(PluginMinorVersion::VERSION_00);

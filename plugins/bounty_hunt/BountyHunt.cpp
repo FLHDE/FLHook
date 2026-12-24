@@ -251,7 +251,11 @@ namespace Plugins::BountyHunt
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 using namespace Plugins::BountyHunt;
 
-REFL_AUTO(type(Config), field(enableBountyHunt), field(levelProtect), field(minimalHuntTime), field(maximumHuntTime), field(defaultHuntTime))
+REFL_AUTO(type(Config), field(enableBountyHunt, AttrHelp("Whether players can put a bounty on other players.")),
+    field(levelProtect, AttrHelp("Players below this level can't be hunted.")),
+    field(minimalHuntTime, AttrHelp("The shortest time that a hunt can take, in minutes.")),
+    field(maximumHuntTime, AttrHelp("The longest time that a hunt can take, in minutes.")),
+    field(defaultHuntTime, AttrHelp("How long a hunt takes if the player doesn't say it, in minutes.")));
 
 DefaultDllMainSettings(LoadSettings);
 
@@ -260,6 +264,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("Bounty Hunt");
 	pi->shortName("bounty_hunt");
 	pi->mayUnload(false);
+	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->timers(&timers);
 	pi->returnCode(&global->returnCode);

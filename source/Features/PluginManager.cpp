@@ -371,3 +371,9 @@ void PluginInfo::timers(const std::vector<Timer>* timers)
 {
 	timers_ = const_cast<std::vector<Timer>*>(timers);
 }
+
+void PluginInfo::settings(const std::string& file, SettingInfo info)
+{
+	settingsFile_ = file;
+	settings_ = std::move(info);
+}

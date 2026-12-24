@@ -62,8 +62,6 @@ namespace Plugins::DynamicMissions
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/dynamic_missions.json"; }
-
-		//! If true, the console and the player see which triggers of the mission are activated.
 		bool showTriggers = false;
 	};
 

@@ -306,8 +306,12 @@ namespace Plugins::ShipLights
 
 using namespace Plugins::ShipLights;
 
-REFL_AUTO(
-    type(Config), field(lights), field(cost), field(bases), field(introMessage1), field(introMessage2), field(notifyAvailabilityOnEnter), field(itemsPerPage))
+REFL_AUTO(type(Config), field(lights, AttrPick(GameList::Equipment), AttrHelp("The lights that players can choose.")),
+    field(cost, AttrHelp("What it costs to change a light, in credits.")),
+    field(bases, AttrPick(GameList::Bases), AttrHelp("The bases where lights can be changed.")),
+    field(introMessage1, AttrHelp("The first line that players see on such a base.")),
+    field(introMessage2, AttrHelp("The second line that players see on such a base.")),
+    field(notifyAvailabilityOnEnter, AttrHelp("Whether players see these lines.")), field(itemsPerPage, AttrHelp("How many lights are shown on one page.")));
 DefaultDllMainSettings(LoadSettings);
 
 // Functions to hook
@@ -316,6 +320,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("Ship Lights");
 	pi->shortName("ship_lights");
 	pi->mayUnload(true);
+	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->returnCode(&global->returnCode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);

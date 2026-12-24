@@ -61,8 +61,8 @@ namespace Plugins::Bank
 
 	void AddToBalance(const std::string& accountId, int64 amount)
 	{
-		SQLite::Statement query(global->sql,
-		    "INSERT INTO banks (id, bankPassword, cash) VALUES (?, '', ?) ON CONFLICT (id) DO UPDATE SET cash = cash + excluded.cash;");
+		SQLite::Statement query(
+		    global->sql, "INSERT INTO banks (id, bankPassword, cash) VALUES (?, '', ?) ON CONFLICT (id) DO UPDATE SET cash = cash + excluded.cash;");
 		query.bind(1, accountId);
 		query.bind(2, amount);
 		query.exec();
@@ -237,7 +237,14 @@ namespace Plugins::Bank
 using namespace Plugins::Bank;
 
 // REFL_AUTO must be global namespace
-REFL_AUTO(type(Config), field(cashThreshold), field(blockedSystems), field(minimumTime));
+REFL_AUTO(type(Config),
+    field(cashThreshold,
+        AttrHelp("Withdrawals are refused if they would bring the total value of a character (credits, ship and cargo) above this. Characters are corrupted at "
+                 "around 2 billion, so that limit applies even if this is higher or 0.")),
+    field(blockedSystems, AttrPick(GameList::Systems), AttrHelp("Credits can't be deposited or withdrawn in these systems.")),
+    field(minimumTime,
+        AttrHelp("How many seconds a character must have been played for before it can use the bank. This stops players from making new characters just to "
+                 "bank their starting credits.")));
 
 DefaultDllMainSettings(LoadSettings);
 
@@ -246,6 +253,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("Bank");
 	pi->shortName("bank");
 	pi->mayUnload(true);
+	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->returnCode(&global->returnCode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);

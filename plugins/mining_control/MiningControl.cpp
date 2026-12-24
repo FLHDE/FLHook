@@ -551,11 +551,22 @@ namespace Plugins::MiningControl
 
 using namespace Plugins::MiningControl;
 
-REFL_AUTO(type(PlayerBonus), field(Loot), field(Bonus), field(Rep), field(Ships), field(Items), field(Ammo))
-REFL_AUTO(type(ZoneBonus), field(Zone), field(Bonus), field(ReplacementLoot), field(RechargeRate), field(CurrentReserve), field(MaxReserve), field(Mined))
+REFL_AUTO(type(PlayerBonus), field(Loot, AttrPick(GameList::Goods), AttrHelp("The ore that this bonus is for.")),
+    field(Bonus, AttrHelp("What the amount of ore is multiplied by.")),
+    field(Rep, AttrPick(GameList::Factions), AttrHelp("Only players of this faction get the bonus. If this is empty, everyone can get it.")),
+    field(Ships, AttrPick(GameList::Ships), AttrHelp("Only these ships get the bonus.")),
+    field(Items, AttrPick(GameList::Equipment), AttrHelp("The ship must have all of these mounted.")),
+    field(Ammo, AttrPick(GameList::Equipment), AttrHelp("The ammo of the mining guns.")));
+REFL_AUTO(type(ZoneBonus), field(Zone, AttrHelp("The nickname of the zone.")), field(Bonus, AttrHelp("What the amount of ore is multiplied by.")),
+    field(ReplacementLoot, AttrPick(GameList::Goods), AttrHelp("Players get this instead of what the zone usually has.")),
+    field(RechargeRate, AttrHelp("How much ore is added to the zone each minute.")),
+    field(CurrentReserve, AttrHelp("How much ore is in the zone now. The less there is, the harder it is to mine.")),
+    field(MaxReserve, AttrHelp("The most ore that can be in the zone.")), field(Mined, AttrHelp("How much ore has been mined.")));
 REFL_AUTO(type(ZoneStats), field(Zone), field(CurrentReserve), field(Mined))
 REFL_AUTO(type(MiningStats), field(Stats))
-REFL_AUTO(type(Config), field(PlayerBonus), field(ZoneBonus), field(GenericFactor), field(PluginDebug));
+REFL_AUTO(type(Config), field(PlayerBonus, AttrHelp("More ore for some factions, ships or equipment.")), field(ZoneBonus, AttrHelp("More ore in some zones.")),
+    field(GenericFactor, AttrHelp("The amount of ore is multiplied by this everywhere.")),
+    field(PluginDebug, AttrHelp("Shows in the console how the amount of ore is worked out. 0 switches it off, and 2 shows more than 1.")));
 
 DefaultDllMainSettings(LoadSettingsAfterStartup);
 
@@ -564,6 +575,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("Mining Control");
 	pi->shortName("mining_control");
 	pi->mayUnload(true);
+	pi->settings<Config>();
 	pi->timers(&timers);
 	pi->adminCommands(&adminCommands);
 	pi->returnCode(&global->returnCode);

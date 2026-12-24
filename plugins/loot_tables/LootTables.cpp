@@ -8,7 +8,7 @@
  *
  * @paragraph cmds Player Commands
  * There are no cmds player commands in this plugin.
- * 
+ *
  * @paragraph adminCmds Admin Commands
  * There are no admin commands in this plugin.
  *
@@ -30,9 +30,9 @@ namespace Plugins::LootTables
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
 	/** @ingroup LootTables
-	* @brief Checks if a certain item is on board a ship. (Potentially replaced in future)
-	* For now this also only works for commodities!
-	*/
+	 * @brief Checks if a certain item is on board a ship. (Potentially replaced in future)
+	 * For now this also only works for commodities!
+	 */
 	bool CheckForItem(CShip* ship, const uint triggerItemHashed)
 	{
 		CEquipTraverser traverser(UINT_MAX);
@@ -123,9 +123,15 @@ namespace Plugins::LootTables
 
 using namespace Plugins::LootTables;
 
-REFL_AUTO(type(DropWeight), field(weighting), field(item), field(dropCount));
-REFL_AUTO(type(LootTable), field(rollCount), field(applyToPlayers), field(applyToNpcs), field(triggerItem), field(dropWeights));
-REFL_AUTO(type(Config), field(lootDropContainer), field(lootTables));
+REFL_AUTO(type(DropWeight), field(weighting, AttrHelp("How likely this is, compared to the others in the table.")),
+    field(item, AttrPick(GameList::Goods), AttrHelp("What is dropped. If this is empty, nothing is.")),
+    field(dropCount, AttrHelp("How many of it are dropped.")));
+REFL_AUTO(type(LootTable), field(rollCount, AttrHelp("How often something is picked from the table.")),
+    field(applyToPlayers, AttrHelp("Whether players drop this.")), field(applyToNpcs, AttrHelp("Whether NPCs drop this.")),
+    field(triggerItem, AttrPick(GameList::Goods), AttrHelp("Only ships with this on board drop something.")),
+    field(dropWeights, AttrHelp("What can be dropped, and how likely it is.")));
+REFL_AUTO(type(Config), field(lootDropContainer, AttrPick(GameList::Equipment), AttrHelp("The container that floats in space with the loot.")),
+    field(lootTables, AttrHelp("What destroyed ships drop in addition to the loot of the game.")));
 
 DefaultDllMainSettings(LoadSettings);
 
@@ -134,6 +140,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("Loot Tables");
 	pi->shortName("loot_tables");
 	pi->mayUnload(true);
+	pi->settings<Config>();
 	pi->returnCode(&global->returncode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);
 	pi->versionMinor(PluginMinorVersion::VERSION_00);

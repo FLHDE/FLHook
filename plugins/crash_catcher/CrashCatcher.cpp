@@ -526,7 +526,9 @@ will_crash:
 
 using namespace Plugins::CrashCatcher;
 
-REFL_AUTO(type(Config), field(npcVisibilityDistance), field(npcPersistDistance), field(npcSpawnDistance))
+REFL_AUTO(type(Config), field(npcVisibilityDistance, AttrHelp("From how far away NPCs can be seen, in metres. 0 leaves it as it is in the game.")),
+    field(npcPersistDistance, AttrHelp("How far away NPCs disappear, in metres. 0 leaves it as it is in the game.")),
+    field(npcSpawnDistance, AttrHelp("How far away NPCs appear, in metres. 0 leaves it as it is in the game.")));
 
 // Do things when the dll is loaded
 BOOL WINAPI DllMain([[maybe_unused]] HINSTANCE hinstDLL, DWORD fdwReason, [[maybe_unused]] LPVOID lpvReserved)
@@ -546,6 +548,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("Crash Catcher");
 	pi->shortName("crash_catcher");
 	pi->mayUnload(true);
+	pi->settings<Config>();
 	pi->timers(&timers);
 	pi->returnCode(&global->returncode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);

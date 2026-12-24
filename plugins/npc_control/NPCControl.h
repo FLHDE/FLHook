@@ -16,7 +16,7 @@ namespace Plugins::NPCControl
 		uint infocardId = 197808;
 		uint infocard2Id = 197809;
 		std::string pilot = "pilot_pirate_ace";
-		std::string graph = "FIGHTER"; // NOTHING, FIGHTER, TRANSPORT, GUNBOAT, CRUISER. Possibly (unconfirmed) MINER, CAPITAL, FREIGHTER
+		std::string graph = "FIGHTER";
 
 		uint shipArchId = 0;
 		uint loadoutId = 0;
@@ -46,13 +46,9 @@ namespace Plugins::NPCControl
 	//! Config data for this plugin
 	struct Config final : Reflectable
 	{
-		//! Map of npcs that can be spawned
 		std::map<std::wstring, Npc> npcInfo = {{L"example", Npc()}};
-		//! Map of fleets that can be spawned
 		std::map<std::wstring, Fleet> fleetInfo = {{L"example", Fleet()}};
-		//! Vector of npcs that are spawned on startup
 		std::vector<StartupNpc> startupNpcs = {StartupNpc()};
-		//! Vector containing Infocard Ids used for naming npcs
 		std::vector<uint> npcInfocardIds {197808};
 		//! The config file we load out of
 		std::string File() override { return "config/npc_control.json"; }

@@ -15,17 +15,11 @@ namespace Plugins::MiscCommands
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/misc_commands.json"; }
-
-		//! The amount it costs to use the /droprep command.
 		uint repDropCost = 0;
 		bool enableDropRep = true;
-		//! The message that will be displayed when the /stuck command is used.
 		std::wstring stuckMessage = L"Attention! Stand Clear. Towing %player";
-		//! The message that will be displayed when the /dice command is used.
 		std::wstring diceMessage = L"%player rolled %number of %max";
-		//! The message that will be displayed when the /coin command is used.
 		std::wstring coinMessage = L"%player tosses %result";
-		//! The music that will be played when an admin activates .smiteall
 		std::string smiteMusicId = "music_danger";
 	};
 

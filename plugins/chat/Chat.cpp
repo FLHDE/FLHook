@@ -748,9 +748,18 @@ namespace Plugins::Chat
 } // namespace Plugins::Chat
 
 using namespace Plugins::Chat;
-REFL_AUTO(type(Config), field(greetingBannerLines), field(specialBannerLines), field(standardBannerLines), field(specialBannerTimeout),
-    field(standardBannerTimeout), field(suppressMistypedCommands), field(enableSetMessage), field(enableMe), field(enableDo),
-    field(disconnectSwearingInSpaceMsg), field(disconnectSwearingInSpaceRange), field(swearWords), field(swearingTempBanDuration))
+REFL_AUTO(type(Config), field(greetingBannerLines, AttrHelp("What players see when they log in, one line each.")),
+    field(specialBannerLines, AttrHelp("The special banner that is shown to everyone from time to time.")),
+    field(standardBannerLines, AttrHelp("The standard banner that is shown to everyone from time to time.")),
+    field(specialBannerTimeout, AttrHelp("How often the special banner is shown, in seconds.")),
+    field(standardBannerTimeout, AttrHelp("How often the standard banner is shown, in seconds.")),
+    field(suppressMistypedCommands, AttrHelp("Doesn't show mistyped commands to the other players.")),
+    field(enableSetMessage, AttrHelp("Lets players use /setmsg and /showmsg to save messages.")), field(enableMe, AttrHelp("Lets players use /me.")),
+    field(enableDo, AttrHelp("Lets players use /do.")),
+    field(disconnectSwearingInSpaceMsg, AttrHelp("What players nearby are told when someone is kicked for swearing.")),
+    field(disconnectSwearingInSpaceRange, AttrHelp("How far away this message is seen, in metres.")),
+    field(swearWords, AttrHelp("Players who write one of these words are banned for a time.")),
+    field(swearingTempBanDuration, AttrHelp("How long they are banned, in minutes.")));
 
 DefaultDllMainSettings(LoadSettings);
 
@@ -760,6 +769,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("Chat");
 	pi->shortName("chat");
 	pi->mayUnload(true);
+	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->returnCode(&global->returncode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);

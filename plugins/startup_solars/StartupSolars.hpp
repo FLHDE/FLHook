@@ -11,11 +11,8 @@ namespace Plugins::StartupSolars
 	//! Additional data for formations to spawn from solarFamilies
 	struct SolarFormation final : Reflectable
 	{
-		//! The formation name from solar_control.json to use
 		std::wstring formation;
-		//! NPCs from npc_control.json and the number to spawn
 		std::map<std::wstring, int> npcs;
-		//! The weight for this formation to spawn within the SolarFamily
 		int spawnWeight = 0;
 	};
 
@@ -29,22 +26,16 @@ namespace Plugins::StartupSolars
 	//! A SolarFamily struct that contains grouped formations and potential spawn locations
 	struct SolarFamily final : Reflectable
 	{
-		//! The name of the SolarFamily. Principally used for debug messages
 		std::string name;
-		//! A vector containing possible solarFormations to spawn
 		std::vector<SolarFormation> solarFormations;
-		//! A vector containing possible positions to spawn solarFormations at
 		std::vector<Position> spawnLocations;
-		//! The overall spawn chance for the whole SolarFamily
 		int spawnChance = 0;
-		//! The number of formations to spawn within the family
 		int spawnQuantity = 0;
 	};
 
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/startup_solars.json"; }
-		//! A vector containing overal SolarFamily groups
 		std::vector<SolarFamily> solarFamilies;
 	};
 

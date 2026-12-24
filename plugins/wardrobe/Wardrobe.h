@@ -7,9 +7,7 @@ namespace Plugins::Wardrobe
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/wardrobe.json"; }
-		//! A map containing the user friendly name of a head and it's actual name in the FL files
 		std::map<std::string, std::string> heads = {{"ExampleHead", "ku_edo_head"}};
-		//! A map containing the user friendly name of a body and it's actual name in the FL files
 		std::map<std::string, std::string> bodies = {{"ExampleBody", "ku_edo_body"}};
 	};
 

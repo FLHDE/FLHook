@@ -6,7 +6,7 @@ namespace Plugins::LootTables
 {
 	struct DropWeight final : Reflectable
 	{
-		uint weighting = 2; // Weights are relative, meaning to compute drop likelihood, do w_i / sum(w_1, w_2, ...)
+		uint weighting = 2;
 		uint itemHashed = 0;
 		std::string item = "missile01_mark02_ammo";
 		uint dropCount = 3;
@@ -19,7 +19,7 @@ namespace Plugins::LootTables
 		bool applyToNpcs = false;
 		std::string triggerItem = "missile01_mark02";
 		uint triggerItemHashed = 0;
-		std::vector<DropWeight> dropWeights = { DropWeight() };
+		std::vector<DropWeight> dropWeights = {DropWeight()};
 	};
 
 	// Loadable json configuration
@@ -27,13 +27,9 @@ namespace Plugins::LootTables
 	{
 		// What json file to use / write to
 		std::string File() override { return "config/loot_tables.json"; }
-
-		// Crate to use for loot
 		std::string lootDropContainer = "lootcrate_ast_loot_metal";
 		uint lootDropContainerHashed = 0;
-
-		// Loot Tables
-		std::vector<LootTable> lootTables = { LootTable() };
+		std::vector<LootTable> lootTables = {LootTable()};
 	};
 
 	struct Global final

@@ -304,9 +304,13 @@ namespace Plugins::KillTracker
 
 using namespace Plugins::KillTracker;
 
-REFL_AUTO(type(KillMessage), field(number), field(message));
-REFL_AUTO(
-    type(Config), field(enableNPCKillOutput), field(deathDamageTemplate), field(enableDamageTracking), field(killStreakTemplates), field(milestoneTemplates));
+REFL_AUTO(type(KillMessage), field(number, AttrHelp("The number of kills.")), field(message, AttrHelp("The message.")));
+REFL_AUTO(type(Config), field(enableNPCKillOutput, AttrHelp("Lets players see how many NPCs of each ship they have killed.")),
+    field(deathDamageTemplate,
+        AttrHelp("The message about who did the most damage. {0} is the victim, {1} the player who did the most damage, and {2} the percentage.")),
+    field(enableDamageTracking, AttrHelp("Tells everyone in the system who did the most damage when a player is killed.")),
+    field(killStreakTemplates, AttrHelp("Messages for kills in a row. {0} is the killer, {1} the victim, and {2} the number of kills.")),
+    field(milestoneTemplates, AttrHelp("Messages for all kills of a player. {0} is the player.")));
 
 DefaultDllMainSettings(LoadSettings);
 
@@ -315,6 +319,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("Kill Tracker");
 	pi->shortName("kill_tracker");
 	pi->mayUnload(true);
+	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->returnCode(&global->returncode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);

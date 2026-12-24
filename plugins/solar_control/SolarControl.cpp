@@ -486,7 +486,8 @@ namespace Plugins::SolarControl
 
 	const std::vector adminCommands = {
 	    OnlyInGame(AdminCommand(RIGHT_SUPERADMIN, L"solarcreate", L"<count> <solar name>", AdminCommandSolarCreate, L"Creates solars next to you.")),
-	    OnlyInGame(AdminCommand(RIGHT_SUPERADMIN, L"solarformationcreate", L"<formation name>", AdminCommandSolarFormationCreate, L"Creates a formation of solars next to you.")),
+	    OnlyInGame(AdminCommand(
+	        RIGHT_SUPERADMIN, L"solarformationcreate", L"<formation name>", AdminCommandSolarFormationCreate, L"Creates a formation of solars next to you.")),
 	    WithConfirmation(AdminCommand(RIGHT_SUPERADMIN, L"solardestroy", L"", AdminCommandSolarKill, L"Destroys all solars that were created.")),
 	};
 
@@ -686,17 +687,30 @@ using namespace Plugins::SolarControl;
 
 DefaultDllMainSettings(LoadSettings);
 
-REFL_AUTO(type(SolarArchFormation), field(components));
-REFL_AUTO(type(SolarArchFormationComponent), field(solarArchName), field(relativePosition), field(rotation));
-REFL_AUTO(type(SolarArch), field(solarArch), field(loadout), field(iff), field(infocard), field(base), field(pilot));
-REFL_AUTO(type(StartupSolar), field(name), field(system), field(position), field(rotation));
-REFL_AUTO(type(Config), field(startupSolars), field(solarArches), field(baseRedirects), field(solarArchFormations), field(airlockDockRange));
+REFL_AUTO(type(SolarArchFormation), field(components, AttrHelp("The solars of the formation.")));
+REFL_AUTO(type(SolarArchFormationComponent), field(solarArchName, AttrHelp("The name of the solar in the list of solars.")),
+    field(relativePosition, AttrHelp("Where it is compared to the middle of the formation: x, y and z, one in each line.")),
+    field(rotation, AttrHelp("How it is turned around x, y and z in degrees, one in each line.")));
+REFL_AUTO(type(SolarArch), field(solarArch, AttrPick(GameList::SolarArchetypes), AttrHelp("What it looks like.")),
+    field(loadout, AttrPick(GameList::Loadouts), AttrHelp("What is mounted on it.")), field(iff, AttrPick(GameList::Factions), AttrHelp("The faction.")),
+    field(infocard, AttrHelp("The number of the text for the name.")), field(base, AttrPick(GameList::Bases), AttrHelp("The base that players dock at.")),
+    field(pilot, AttrPick(GameList::Pilots), AttrHelp("How well it fights.")));
+REFL_AUTO(type(StartupSolar), field(name, AttrHelp("The name of the solar in the list of solars.")),
+    field(system, AttrPick(GameList::Systems), AttrHelp("The system where it appears.")),
+    field(position, AttrHelp("Where it appears in the system: x, y and z, one in each line.")),
+    field(rotation, AttrHelp("How it is turned around x, y and z in degrees, one in each line.")));
+REFL_AUTO(type(Config), field(startupSolars, AttrHelp("The solars that appear when the server starts.")),
+    field(solarArches, AttrHelp("The solars that admins and other plugins can create.")),
+    field(baseRedirects, AttrPick(GameList::Bases, GameList::Bases), AttrHelp("Players who dock at the first base get to the second one.")),
+    field(solarArchFormations, AttrHelp("Groups of solars that are created together.")),
+    field(airlockDockRange, AttrHelp("How close players must be to an airlock to dock at it, in metres.")));
 
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pluginInfo)
 {
 	pluginInfo->name(SolarCommunicator::pluginName);
 	pluginInfo->shortName("solar_control");
 	pluginInfo->mayUnload(true);
+	pluginInfo->settings<Config>();
 	pluginInfo->returnCode(&global->returnCode);
 	pluginInfo->timers(&timers);
 	pluginInfo->adminCommands(&adminCommands);

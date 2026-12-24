@@ -238,8 +238,16 @@ namespace Plugins::PurchaseRestrictions
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 using namespace Plugins::PurchaseRestrictions;
-REFL_AUTO(type(Config), field(checkItemRestrictions), field(enforceItemRestrictions), field(shipPurchaseDenied), field(goodPurchaseDenied),
-    field(itemsOfInterest), field(unbuyableItems), field(goodItemRestrictions), field(shipItemRestrictions));
+REFL_AUTO(type(Config), field(checkItemRestrictions, AttrHelp("Checks whether players have what they need to buy something, and writes it to the log if not.")),
+    field(enforceItemRestrictions, AttrHelp("Also stops them from buying it.")),
+    field(shipPurchaseDenied, AttrHelp("What players are told if they can't buy a ship.")),
+    field(goodPurchaseDenied, AttrHelp("What players are told if they can't buy an item.")),
+    field(itemsOfInterest, AttrPick(GameList::Goods), AttrHelp("It is written to the log when players trade these items.")),
+    field(unbuyableItems, AttrPick(GameList::Goods), AttrHelp("Nobody can buy these items.")),
+    field(goodItemRestrictions, AttrPick(GameList::Goods, GameList::Equipment),
+        AttrHelp("Items that can only be bought by players who have one of the listed items mounted.")),
+    field(shipItemRestrictions, AttrPick(GameList::Goods, GameList::Equipment),
+        AttrHelp("Ships that can only be bought by players who have one of the listed items mounted.")));
 
 DefaultDllMainSettings(LoadSettings);
 
@@ -249,6 +257,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("Purchase Restrictions");
 	pi->shortName("purchase_restrictions");
 	pi->mayUnload(true);
+	pi->settings<Config>();
 	pi->returnCode(&global->returnCode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);
 	pi->versionMinor(PluginMinorVersion::VERSION_00);

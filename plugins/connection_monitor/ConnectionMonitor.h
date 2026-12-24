@@ -87,5 +87,13 @@ namespace Plugins::ConnectionMonitor
 	};
 }; // namespace Plugins::ConnectionMonitor
 
-REFL_AUTO(type(Plugins::ConnectionMonitor::Config), field(pingKick), field(pingKickFrame), field(fluctKick), field(lossKick), field(lossKickFrame),
-    field(lagKick), field(lagDetectionFrame), field(lagDetectionMin), field(kickThreshold), field(allowPing))
+REFL_AUTO(type(Plugins::ConnectionMonitor::Config), field(pingKick, AttrHelp("Kicks players whose average ping is higher than this. 0 switches it off.")),
+    field(pingKickFrame, AttrHelp("Over how many seconds the ping is measured.")),
+    field(fluctKick, AttrHelp("Kicks players whose ping goes up and down by more than this. 0 switches it off.")),
+    field(lossKick, AttrHelp("Kicks players who lose more than this percentage of their data. 0 switches it off.")),
+    field(lossKickFrame, AttrHelp("Over how many seconds the lost data is measured.")),
+    field(lagKick, AttrHelp("Kicks players if more than this percentage of their updates come late. 0 switches it off.")),
+    field(lagDetectionFrame, AttrHelp("Over how many updates the lag is measured.")),
+    field(lagDetectionMin, AttrHelp("How late an update has to be to count as lag, in milliseconds.")),
+    field(kickThreshold, AttrHelp("Players are only kicked if the load of the server is higher than this, in milliseconds.")),
+    field(allowPing, AttrHelp("Lets players use /ping.")));

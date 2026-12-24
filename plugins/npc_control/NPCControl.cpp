@@ -554,8 +554,10 @@ namespace Plugins::NPCControl
 
 	const std::vector adminCommands = {
 	    OnlyInGame(AdminCommand(RIGHT_SUPERADMIN, L"aicreate", L"<count> <npc name>", AdminCmdAIMake, L"Creates NPCs next to you.")),
-	    WithConfirmation(AdminCommand(RIGHT_SUPERADMIN, L"aidestroy", L"", AdminCmdAIKill, L"Destroys the NPC that you have targeted, or all that were created.")),
-	    AdminCommand(RIGHT_SUPERADMIN, L"aicancel", L"", AdminCmdAICancel, L"Takes back the orders of the NPC that you have targeted, or of all that were created."),
+	    WithConfirmation(
+	        AdminCommand(RIGHT_SUPERADMIN, L"aidestroy", L"", AdminCmdAIKill, L"Destroys the NPC that you have targeted, or all that were created.")),
+	    AdminCommand(
+	        RIGHT_SUPERADMIN, L"aicancel", L"", AdminCmdAICancel, L"Takes back the orders of the NPC that you have targeted, or of all that were created."),
 	    AdminCommand(RIGHT_SUPERADMIN, L"aifollow", L"[charname]", AdminCmdAIFollow, L"Lets the NPCs that were created follow a player."),
 	    OnlyInGame(AdminCommand(RIGHT_SUPERADMIN, L"aicome", L"", AdminCmdAICome, L"Calls the NPCs that were created to you.")),
 	    OnlyInGame(AdminCommand(RIGHT_SUPERADMIN, L"aifleet", L"<fleet name>", AdminCmdAIFleet, L"Creates a fleet of NPCs next to you.")),
@@ -573,16 +575,28 @@ using namespace Plugins::NPCControl;
 
 DefaultDllMainSettings(AfterStartup);
 
-REFL_AUTO(type(Npc), field(shipArch), field(loadout), field(iff), field(infocardId), field(infocard2Id), field(pilot), field(graph));
-REFL_AUTO(type(Fleet), field(name), field(member));
-REFL_AUTO(type(StartupNpc), field(name), field(system), field(position), field(rotation), field(spawnChance));
-REFL_AUTO(type(Config), field(npcInfo), field(fleetInfo), field(startupNpcs), field(npcInfocardIds));
+REFL_AUTO(type(Npc), field(shipArch, AttrPick(GameList::Ships), AttrHelp("The ship.")),
+    field(loadout, AttrPick(GameList::Loadouts), AttrHelp("What is mounted on the ship.")), field(iff, AttrPick(GameList::Factions), AttrHelp("The faction.")),
+    field(infocardId, AttrHelp("The number of the text for the name. With 0, a random name is used.")),
+    field(infocard2Id, AttrHelp("The number of the text for the second part of the name.")),
+    field(pilot, AttrPick(GameList::Pilots), AttrHelp("How well the NPC flies and fights.")),
+    field(graph, AttrHelp("How the ship moves: FIGHTER, TRANSPORT, GUNBOAT, CRUISER or NOTHING.")));
+REFL_AUTO(type(Fleet), field(name, AttrHelp("The name of the fleet.")), field(member, AttrHelp("The NPCs in the fleet, and how many of each.")));
+REFL_AUTO(type(StartupNpc), field(name, AttrHelp("The name of the NPC in the list of NPCs.")),
+    field(system, AttrPick(GameList::Systems), AttrHelp("The system where it appears.")),
+    field(position, AttrHelp("Where it appears in the system: x, y and z, one in each line.")),
+    field(rotation, AttrHelp("How it is turned around x, y and z in degrees, one in each line.")),
+    field(spawnChance, AttrHelp("How likely it is to appear, from 0 (never) to 1 (always).")));
+REFL_AUTO(type(Config), field(npcInfo, AttrHelp("The NPCs that admins and other plugins can create.")),
+    field(fleetInfo, AttrHelp("Groups of NPCs that are created together.")), field(startupNpcs, AttrHelp("The NPCs that appear when the server starts.")),
+    field(npcInfocardIds, AttrHelp("The numbers of the texts for random names.")));
 
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name(NpcCommunicator::pluginName);
 	pi->shortName("npc_control");
 	pi->mayUnload(true);
+	pi->settings<Config>();
 	pi->adminCommands(&adminCommands);
 	pi->returnCode(&global->returnCode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);

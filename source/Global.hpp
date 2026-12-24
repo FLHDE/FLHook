@@ -14,5 +14,6 @@ void ProcessPendingCommands();
 
 // Settings.cpp
 void LoadSettings();
+SettingInfo DescribeSettings();
 //! Writes what plugins or admins have changed to FLHook.json.
 void SaveSettings();

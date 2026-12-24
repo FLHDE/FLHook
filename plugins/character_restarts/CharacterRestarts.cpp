@@ -181,7 +181,11 @@ namespace Plugins::CharacterRestarts
 
 using namespace Plugins::CharacterRestarts;
 
-REFL_AUTO(type(Config), field(maxCash), field(maxRank), field(enableRestartCost), field(availableRestarts))
+REFL_AUTO(type(Config), field(maxCash, AttrHelp("Characters with more credits than this can't be restarted.")),
+    field(maxRank, AttrHelp("Characters with a higher rank than this can't be restarted.")),
+    field(enableRestartCost, AttrHelp("Whether restarts cost credits.")),
+    field(availableRestarts,
+        AttrHelp("The restarts that players can choose, and what each costs. The name is that of its character file in the restarts folder.")));
 
 DefaultDllMainSettings(LoadSettings);
 
@@ -190,6 +194,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("Character Restarts");
 	pi->shortName("character_restarts");
 	pi->mayUnload(true);
+	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->timers(&timers);
 	pi->returnCode(&global->returnCode);

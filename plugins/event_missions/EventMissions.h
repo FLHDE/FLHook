@@ -32,8 +32,6 @@ namespace Plugins::EventMissions
 			uint systemId = 0;
 			uint reputationId = 0;
 		};
-
-		// Reflectable fields, by the name of the mission
 		std::map<std::string, CargoMission> CargoMissions = {{"Example", {}}};
 		std::map<std::string, NpcMission> NpcMissions = {{"Example", {}}};
 	};

@@ -260,7 +260,8 @@ namespace Plugins::DynamicMissions
 	}
 
 	const std::vector adminCommands = {
-	    AdminCommand(RIGHT_SUPERADMIN, L"startmission", L"<charname> <mission>", AdminCmdStartMission, L"Starts a mission of the story for a player and their group."),
+	    AdminCommand(
+	        RIGHT_SUPERADMIN, L"startmission", L"<charname> <mission>", AdminCmdStartMission, L"Starts a mission of the story for a player and their group."),
 	    AdminCommand(RIGHT_SUPERADMIN, L"endmission", L"", AdminCmdEndMission, L"Ends the mission that is running."),
 	};
 
@@ -272,7 +273,7 @@ namespace Plugins::DynamicMissions
 
 using namespace Plugins::DynamicMissions;
 
-REFL_AUTO(type(Config), field(showTriggers));
+REFL_AUTO(type(Config), field(showTriggers, AttrHelp("Shows in the console and to the player which triggers of the mission are activated.")));
 
 DefaultDllMainSettings(LoadSettings);
 
@@ -281,6 +282,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("Dynamic Missions");
 	pi->shortName("dynamic_missions");
 	pi->mayUnload(false);
+	pi->settings<Config>();
 	pi->adminCommands(&adminCommands);
 	pi->returnCode(&global->returnCode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);
