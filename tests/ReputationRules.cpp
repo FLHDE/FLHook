@@ -2,8 +2,8 @@
 
 TEST_CASE("Reputation Rules: tags and items decide what factions think of a player")
 {
-	const LoadedPlugin plugin("reputation_rules", R"({"tags": {"[LN]": [{"faction": "li_n_grp", "limit": 1, "value": 0.8}]},
-		"items": {"power": [{"faction": "fc_x_grp", "limit": 2, "value": -0.5}, {"faction": "li_n_grp", "limit": 2, "value": 0.2}]}})");
+	const LoadedPlugin plugin("reputation_rules", R"({"tags": {"[LN]": [{"faction": "li_n_grp", "limit": "AtLeast", "value": 0.8}]},
+		"items": {"power": [{"faction": "fc_x_grp", "limit": "AtMost", "value": -0.5}, {"faction": "li_n_grp", "limit": "AtMost", "value": 0.2}]}})");
 	const auto getReputation = [](const Player& player, const wchar_t* faction) {
 		return doctest::Approx(Hk::Player::GetRep(player.client, faction).value());
 	};

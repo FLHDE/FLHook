@@ -30,13 +30,7 @@ If there is a mistake in a file, the console says what is wrong:
 - If a value isn't allowed, such as a chance of 200 percent, this setting goes back to its default.
 - Settings that don't exist are removed from the file, for example if you have misspelled the name.
 
-In the files, some settings look different from how the window shows them:
-
-| Setting | In the file |
-| --- | --- |
-| A color | A number. The easiest way to find it is to choose the color in the window. To work it out yourself, change the hexadecimal number to a decimal one: `#FFA500` is `16753920`. |
-| A choice | The number of its place in the list, starting with 0. For example, *Account* is `0` and *Character* is `1` for the owner in the [Hangar](plugins/hangar.md). |
-| A format | See [below](#colors-and-formats). |
+Where you can choose between several things, the files have the same words as the window, but without spaces. For example, *At least* is `"AtLeast"`. If you misspell one, the console says which words there are.
 
 ## Nicknames
 
@@ -50,17 +44,10 @@ In some texts, words that start with `%` are replaced. For example, `%player rol
 
 ## Colors and Formats
 
-Some messages have a color and one of these formats. The number is the one for the file.
+Some messages have a color, such as `"#FFA500"`, and one of these formats:
 
-| Format | Number | Format | Number |
-| --- | --- | --- | --- |
-| Normal | `0` | Big | `8` |
-| Bold | `1` | Big and bold | `9` |
-| Italic | `2` | Big and wide | `16` |
-| Bold and italic | `3` | Very big | `32` |
-| Underline | `4` | Smoothest | `64` |
-| Bold and underline | `5` | Smoother | `128` |
-| Italic and underline | `6` | Small | `144` |
-| Bold and italic and underline | `7` | | |
+- `Small`, `Normal`, `Big`, `BigAndWide`, `VeryBig`
+- `Bold`, `Italic`, `Underline`, `BoldAndItalic`, `BoldAndUnderline`, `ItalicAndUnderline`, `BoldAndItalicAndUnderline`, `BigAndBold`
+- `Smoother`, `Smoothest`
 
 Very bright colors are hard to read in front of a bright nebula, and dark ones in front of space, so try them in the game.

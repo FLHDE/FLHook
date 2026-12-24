@@ -54,7 +54,7 @@ These are in the file `config/reputation_rules.json`, and in the window under *S
         "armor_scale_10": [
             {
                 "faction": "fc_ln_grp",
-                "limit": 2,
+                "limit": "AtMost",
                 "value": 0.0
             }
         ]
@@ -64,12 +64,12 @@ These are in the file `config/reputation_rules.json`, and in the window under *S
         "[LN]": [
             {
                 "faction": "li_n_grp",
-                "limit": 1,
+                "limit": "AtLeast",
                 "value": 0.699999988079071
             },
             {
                 "faction": "fc_lr_grp",
-                "limit": 2,
+                "limit": "AtMost",
                 "value": -0.699999988079071
             }
         ]

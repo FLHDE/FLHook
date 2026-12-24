@@ -51,7 +51,7 @@ These are in the file `config/docking_rules.json`, and in the window under *Sett
             ],
             "gatesAndHoles": [],
             "item": "",
-            "itemUse": 1,
+            "itemUse": "Carry",
             "message": "Only members of the Liberty Navy can dock here.",
             "tags": [
                 "[LN]"
@@ -64,7 +64,7 @@ These are in the file `config/docking_rules.json`, and in the window under *Sett
                 "Hi01_to_Ew01_hole"
             ],
             "item": "commodity_h_fuel",
-            "itemUse": 2,
+            "itemUse": "Pay",
             "message": "You need %amount %item to go through this jump hole.",
             "tags": []
         }

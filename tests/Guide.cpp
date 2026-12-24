@@ -194,7 +194,7 @@ namespace
 		{
 			std::vector<std::string> names;
 			for (const auto& choice : info.choices)
-				names.push_back(WStringToUtf8(Window::GetReadableName(choice.first)));
+				names.push_back(WStringToUtf8(Window::GetReadableName(choice)));
 			return "It can be " + Join(names, ", ") + ".";
 		}
 		if (info.kind != Kind::Number && info.kind != Kind::Decimal)

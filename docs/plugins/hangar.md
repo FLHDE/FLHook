@@ -59,7 +59,7 @@ These are in the file `config/hangar.json`, and in the window under *Settings* >
     ],
     "cost": 10000,
     "maximumShips": 5,
-    "owner": 0,
+    "owner": "Account",
     "replacementLoadout": "MP_ge_fighter",
     "replacementShip": "ge_fighter"
 }

@@ -256,28 +256,28 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
         "kickMessage": "You will be kicked. Reason: %reason",
         "styles": {
             "adminCommands": {
-                "color": 65280,
-                "format": 144
+                "color": "#00FF00",
+                "format": "Small"
             },
             "deaths": {
-                "color": 9181465,
-                "format": 1
+                "color": "#8C1919",
+                "format": "Bold"
             },
             "deathsInSystem": {
-                "color": 12392729,
-                "format": 1
+                "color": "#BD1919",
+                "format": "Bold"
             },
             "echo": {
-                "color": 43520,
-                "format": 144
+                "color": "#00AA00",
+                "format": "Small"
             },
             "kick": {
-                "color": 16711680,
-                "format": 16
+                "color": "#FF0000",
+                "format": "BigAndWide"
             },
             "userCommands": {
-                "color": 65280,
-                "format": 144
+                "color": "#00FF00",
+                "format": "Small"
             }
         },
         "suppressInvalidCommands": true

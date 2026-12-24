@@ -54,8 +54,8 @@ These are in the file `config/tax.json`, and in the window under *Settings* > *T
     "killDisconnectingPlayers": true,
     "maximumTax": 300,
     "messageStyle": {
-        "color": 9498256,
-        "format": 144
+        "color": "#90EE90",
+        "format": "Small"
     },
     "minimumPlayTime": 0
 }

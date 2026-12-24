@@ -145,7 +145,7 @@ TEST_CASE("Hangar: the ships belong to the account or to the character")
 		CHECK(anna.Say(L"/hangar all") == shared);
 	}
 	{
-		const LoadedPlugin plugin("hangar", R"({"cost": 0, "owner": 1})");
+		const LoadedPlugin plugin("hangar", R"({"cost": 0, "owner": "Character"})");
 		CHECK(anna.Say(L"/hangar all") == none);
 		play(anna, L"Anna");
 		CHECK(anna.Say(L"/hangar all") == shared);

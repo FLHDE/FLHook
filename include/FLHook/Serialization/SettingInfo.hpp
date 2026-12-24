@@ -7,7 +7,6 @@
 #include <nlohmann/json.hpp>
 
 #include <string>
-#include <utility>
 #include <vector>
 
 /** @brief Describes a setting, and the settings in it. */
@@ -35,7 +34,7 @@ struct SettingInfo
 	double maximum = 0;
 	GameList list = GameList::None; // what a text is the nickname of. For a map, this is about its keys.
 	std::string keyName;            // what the keys of a map are called, if not by the name of the list
-	std::vector<std::pair<std::string, int>> choices;
+	std::vector<std::string> choices;
 	std::vector<std::string> options; // suggestions for a text, or for the keys of a map
 	std::string source;               // the map in the settings whose keys are the suggestions
 	// The settings in a group. For a list or a map, this is one, which stands for each of the values in it.

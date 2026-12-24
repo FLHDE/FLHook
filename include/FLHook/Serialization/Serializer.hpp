@@ -13,6 +13,7 @@
 #include <refl.hpp>
 
 #include <algorithm>
+#include <charconv>
 #include <filesystem>
 #include <format>
 #include <fstream>
@@ -54,14 +55,56 @@ constexpr auto IsMap<std::map<Key, T, Compare, A>> = true;
 
 /**
  * @brief Reads and writes the settings and the data of plugins. A field can be a number, a text, an enum, another Reflectable, or a vector or a map of any of
- * these, also of further vectors and maps. The keys of maps have to be text.
+ * these, also of further vectors and maps. The keys of maps have to be text. Enums are stored as the names of their values, and colors as "#FF8000".
  */
 class Serializer
 {
+	/** @brief Thrown if a text in the file is not one of those that are allowed. */
+	struct InvalidText final : std::runtime_error
+	{
+		using std::runtime_error::runtime_error;
+	};
+
 	/**
-	 * @brief Reads a value. Throws an exception of nlohmann::json if the file has something else than what is expected.
+	 * @brief Reads a color.
+	 * @param json The value in the file. Throws InvalidText if it is not a color.
+	 * @return The color.
+	 */
+	static MessageColor ReadColor(const nlohmann::json& json)
+	{
+		constexpr size_t LENGTH = 7; // of #FF8000
+
+		const auto text = json.is_string() ? json.get<std::string>() : "";
+		uint color = 0;
+		if (text.size() != LENGTH || text.front() != '#' || std::from_chars(text.data() + 1, text.data() + LENGTH, color, 16).ptr != text.data() + LENGTH)
+			throw InvalidText("a color looks like \"#FF8000\"");
+		return static_cast<MessageColor>(color);
+	}
+
+	/**
+	 * @brief Reads the name of one of the values of an enum, in upper or lower case.
+	 * @param json The value in the file. Throws InvalidText if there is no such name.
+	 * @return The value of the enum.
+	 */
+	template<typename T>
+	static T ReadChoice(const nlohmann::json& json)
+	{
+		if (json.is_string())
+		{
+			if (const auto choice = magic_enum::enum_cast<T>(json.get<std::string>(), magic_enum::case_insensitive))
+				return choice.value();
+		}
+
+		std::string problem = "it can be ";
+		for (const auto& name : magic_enum::enum_names<T>())
+			problem.append(name == magic_enum::enum_names<T>().front() ? "" : ", ").append(name);
+		throw InvalidText(problem);
+	}
+
+	/**
+	 * @brief Reads a value. Throws an exception of nlohmann::json if the file has something else than what is expected, or InvalidText.
 	 * @param json The value in the file.
-	 * @param mistakes Receives what is wrong with values that are outside of their limits. These are not used.
+	 * @param mistakes Receives what is wrong with values that are not allowed. These are not used.
 	 * @return The value.
 	 */
 	template<typename T>
@@ -72,6 +115,14 @@ class Serializer
 		if constexpr (IsWString<T>)
 		{
 			return Utf8ToWString(json.get<std::string>());
+		}
+		else if constexpr (std::is_same_v<T, MessageColor>)
+		{
+			return ReadColor(json);
+		}
+		else if constexpr (std::is_enum_v<T>)
+		{
+			return ReadChoice<T>(json);
 		}
 		else if constexpr (IsReflectable<T>)
 		{
@@ -120,7 +171,7 @@ class Serializer
 	 * @brief Reads all fields of a class. Those that are not in the file keep their value.
 	 * @param json The values in the file.
 	 * @param object The object.
-	 * @param mistakes Receives what is wrong with values that are outside of their limits. These are not used.
+	 * @param mistakes Receives what is wrong with values that are not allowed. These are not used.
 	 */
 	template<typename T>
 	static void ReadObject(const nlohmann::json::object_t& json, T& object, std::vector<std::string>& mistakes)
@@ -132,12 +183,20 @@ class Serializer
 				if (field == json.end())
 					return;
 
-				auto value = ReadValue<std::remove_cvref_t<decltype(member(object))>>(field->second, mistakes);
 				std::string problem;
-				std::apply([&](const auto&... attributes) { (problem.append(GetProblem(attributes, value)), ...); }, refl::descriptor::get_attributes(member));
-				if (problem.empty())
-					member(object) = std::move(value);
-				else
+				try
+				{
+					auto value = ReadValue<std::remove_cvref_t<decltype(member(object))>>(field->second, mistakes);
+					std::apply(
+					    [&](const auto&... attributes) { (problem.append(GetProblem(attributes, value)), ...); }, refl::descriptor::get_attributes(member));
+					if (problem.empty())
+						member(object) = std::move(value);
+				}
+				catch (const InvalidText& ex)
+				{
+					problem = ex.what();
+				}
+				if (!problem.empty())
 					mistakes.push_back(
 					    std::format("{} can't be {} ({}), so it is {}", member.name.c_str(), field->second.dump(), problem, WriteValue(member(object)).dump()));
 			}
@@ -157,6 +216,14 @@ class Serializer
 		if constexpr (IsWString<T>)
 		{
 			return WStringToUtf8(value);
+		}
+		else if constexpr (std::is_same_v<T, MessageColor>)
+		{
+			return std::format("#{:06X}", static_cast<uint>(value));
+		}
+		else if constexpr (std::is_enum_v<T>)
+		{
+			return magic_enum::enum_name(value);
 		}
 		else if constexpr (IsReflectable<T>)
 		{
@@ -243,8 +310,8 @@ class Serializer
 		else if constexpr (std::is_enum_v<T>)
 		{
 			info.kind = SettingInfo::Kind::Choice;
-			for (const auto& [choice, name] : magic_enum::enum_entries<T>())
-				info.choices.emplace_back(name, static_cast<int>(choice));
+			for (const auto& name : magic_enum::enum_names<T>())
+				info.choices.emplace_back(name);
 		}
 		else if constexpr (std::is_arithmetic_v<T>)
 		{

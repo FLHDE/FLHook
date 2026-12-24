@@ -43,6 +43,8 @@ New in the other plugins:
 
 ### Changed
 - All settings have been sorted, have clearer names, and are explained in the window and in the guide. Values that aren't allowed go back to the default, with a message in the console.
+- Choices, colors and formats are words in the settings files, for example `"AtLeast"`, `"#FFA500"` and `"Bold"`, instead of numbers.
+- `.reloadplugin` lets a plugin read its settings without unloading it, so open bounties, marks and bets are kept.
 - A mistake in a settings file no longer resets everything in it. The file is kept, and the console says what is wrong.
 - Answers are in plain sentences instead of `ERR` and `OK`. Only programs on the admin socket still get those.
 - `/help` lists every command that is switched on, page by page. `/help <command>` explains it.
@@ -101,6 +103,7 @@ Crashes and stability:
 - Crashes in `/showscan` without a scan, and in Startup Solars if another plugin was missing.
 - FLHook wrote behind the end of its list of players when a character was created.
 - After an error while something was sent to a player, plugins were no longer called for this until the server restarted.
+- The server crashed if a player left or died right after being moved to a base in the same system, for example with `.beam`.
 - Radio messages of NPCs stopped the server for some milliseconds each time.
 - Without a console, FLHook used a whole processor core.
 - NPCs didn't come back after the load of the server had dropped below `disableNPCSpawns`.
@@ -117,6 +120,7 @@ Admin commands:
 - `.help` printed nothing.
 - `.rename`, `.deletechar`, `.readcharfile`, `.authchar` and `.setaccmovecode` didn't work, or only for players who were online.
 - `.setcash` without an amount took all credits.
+- FLHook looked for a ban at the player who had the same client ID before. So a banned player could get in, and the next player was refused instead.
 - `.beam` could choose a base with the same name that isn't in space, and allowed 14 of the bases that damage an account.
 - `.pull` didn't work.
 - `.printminezones` was missing.
@@ -129,7 +133,8 @@ Admin socket:
 - Commands got lost on the encrypted ports, and the log had the wrong port.
 - `isonserver` answers in a way that DS Process Manager understands, and `kickban`, which it sends too, works.
 
-Commands for players:
+For players:
+- Deaths that nobody has caused, such as flying into a sun, had no message.
 - Amounts such as `5000m` and `5o00` were read as something else.
 - Ignoring the private messages of one player blocked those of everybody.
 - `/ignorelist` and `/maillist` showed wrong names and page numbers, and mail that had been read still counted as unread.
@@ -140,11 +145,12 @@ Commands for players:
 - Many commands failed without saying why.
 
 Plugins:
-- AFK: `/back` could end the status of another player.
-- Arena: characters were loaded twice.
+- AFK: `/back` could end the status of another player, and every command ended it. Whoever writes with `/pm` is told as well.
+- Anti Jump Disconnect: players whose ship was already gone were not banned.
+- Arena: characters were loaded twice, and the way back was lost if the jump back failed.
 - Autobuy: credits could go below zero, the cargo hold could be filled with ammo, and some ammo was bought twice. Bases that belong to nobody sell too. Each character has its own choice.
 - Betting: both players pay when a duel is accepted, so nobody can avoid it. A free-for-all without opponents is paid back. A docking that is refused or cancelled no longer ends a duel.
-- Bounty Hunt: taking back a bounty removed all newer ones as well, only the first of several was paid, and the time left was wrong.
+- Bounty Hunt: taking back a bounty removed all newer ones as well, only the first of several was paid, the time left was wrong, and a bounty never ended if the character that got the credits had been deleted.
 - Cargo Drop: the container from the settings was ignored, and cargo was dropped twice after a reload.
 - Chat: messages with swear words were sent anyway. `/reply` could reach somebody else after a player had changed the character.
 - Connection Monitor: new players got the values of the player who had left, and could be kicked for them. The reason of a kick was ignored.
@@ -155,9 +161,9 @@ Plugins:
 - Kill Tracker: `/kills <name>` showed the own kills. Kill streaks and damage were wrong.
 - Loot Tables: the items from the settings were never dropped.
 - Mark: marks and settings were not restored, and a group mark could be on the wrong ship.
-- Mining Control: bonuses were given for the wrong guns, everything that isn't a rock gave ore as well, and zones without settings never recharged.
+- Mining Control: bonuses were given for the wrong guns, everything that isn't a rock gave ore as well, zones without settings never recharged, and the last ore in a field was lost.
 - Misc Commands: `.smiteall`, `/me` and `/do` left out players if somebody was in the character selection.
-- NPC Control: about half of the values for pilots were read wrongly, so NPCs flew and fought in another way than they should.
+- NPC Control: about half of the values for pilots were read wrongly, so NPCs flew and fought in another way than they should. `.aicome` and `.aifollow` also called NPCs in other systems.
 - Rename: the same tag could be created twice, and characters with a new name or account were only known after a restart.
 - Rename, Character Restarts and Wardrobe: one player who didn't leave held up the changes of everyone else.
 - Server Status: a letter such as ü in the name of a ship or system left the list of players empty.

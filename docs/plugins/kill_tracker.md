@@ -87,8 +87,8 @@ These are in the file `config/kill_tracker.json`, and in the window under *Setti
         }
     ],
     "messageStyle": {
-        "color": 16753920,
-        "format": 0
+        "color": "#FFA500",
+        "format": "Normal"
     },
     "milestoneMessages": [
         {

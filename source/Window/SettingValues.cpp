@@ -85,7 +85,7 @@ namespace Window
 			case Kind::Choice:
 				field.kind = FieldInfo::Kind::Choice;
 				for (const auto& choice : info.choices)
-					field.choices.push_back(GetReadableName(choice.first));
+					field.choices.push_back(GetReadableName(choice));
 				break;
 			case Kind::Color:
 				field.kind = FieldInfo::Kind::Color;
@@ -115,12 +115,9 @@ namespace Window
 				const auto end = std::to_chars(digits.data(), digits.data() + digits.size(), value.get<float>(), std::chars_format::fixed).ptr;
 				return stows(std::string(digits.data(), end));
 			}
-			case Kind::Choice: {
-				const auto choice = std::ranges::find(info.choices, value.get<int>(), &std::pair<std::string, int>::second);
-				return choice == info.choices.end() ? L"" : GetReadableName(choice->first);
-			}
+			case Kind::Choice:
+				return GetReadableName(value.get<std::string>());
 			case Kind::Color:
-				return std::format(L"#{:06X}", value.get<uint>());
 			case Kind::Text:
 				return Utf8ToWString(value.get<std::string>());
 			case Kind::List: {
@@ -195,17 +192,17 @@ namespace Window
 			case Kind::Decimal:
 				return ToNumber(info, text);
 			case Kind::Choice: {
-				const auto choice = std::ranges::find_if(info.choices, [&text](const auto& entry) { return GetReadableName(entry.first) == text; });
+				const auto choice = std::ranges::find_if(info.choices, [&text](const auto& name) { return GetReadableName(name) == text; });
 				if (choice == info.choices.end())
 					return cpp::fail(L"has to be one from the list.");
-				return json(choice->second);
+				return json(*choice);
 			}
 			case Kind::Color: {
 				wchar_t* end = nullptr;
 				const auto color = text.starts_with(L'#') ? wcstoul(text.c_str() + 1, &end, 16) : 0;
 				if (!end || *end || text.size() != 7)
 					return cpp::fail(L"has to be a color such as #FF8000.");
-				return json(color);
+				return json(std::format("#{:06X}", color));
 			}
 			case Kind::List:
 				return ToList(info, text);
@@ -381,8 +378,8 @@ namespace Window
 			case Kind::Decimal:
 				return value.is_number();
 			case Kind::Choice:
+				return value.is_string() && std::ranges::find(info.choices, value.get<std::string>()) != info.choices.end();
 			case Kind::Color:
-				return value.is_number_integer();
 			case Kind::Text:
 				return value.is_string();
 			case Kind::List:

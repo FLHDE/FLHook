@@ -112,13 +112,13 @@ These are in the file `config/chat.json`, and in the window under *Settings* > *
     "announcementInterval": 3600,
     "greeting": [
         {
-            "color": 14315734,
-            "format": 8,
+            "color": "#DA70D6",
+            "format": "Big",
             "text": "Welcome to the server!"
         },
         {
-            "color": 3329330,
-            "format": 0,
+            "color": "#32CD32",
+            "format": "Normal",
             "text": "Type /help to see the commands that you can use."
         }
     ],
@@ -133,13 +133,13 @@ These are in the file `config/chat.json`, and in the window under *Settings* > *
     "tipInterval": 600,
     "tips": [
         {
-            "color": 3329330,
-            "format": 0,
+            "color": "#32CD32",
+            "format": "Normal",
             "text": "Tip: type /pm and a name to write to someone, even if they are offline."
         },
         {
-            "color": 3329330,
-            "format": 0,
+            "color": "#32CD32",
+            "format": "Normal",
             "text": "Tip: type /time to see the time of the server."
         }
     ]
