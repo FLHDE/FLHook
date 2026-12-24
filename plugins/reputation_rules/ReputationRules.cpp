@@ -2,17 +2,6 @@
  * @date Dec, 2026
  * @author Based on RepFixer by Cannon, and repbytag and repbyitem by ||KOS||Acid
  * @defgroup ReputationRules Reputation Rules
- * @brief
- * The Reputation Rules plugin sets or limits what factions think of players who have a tag in their name, or an item mounted.
- *
- * @paragraph cmds Player Commands
- * None
- *
- * @paragraph adminCmds Admin Commands
- * None
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
  */
 
 #include "ReputationRules.h"
@@ -114,6 +103,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Reputation Rules");
 	pi->shortName("reputation_rules");
+	pi->description("Sets or limits what factions think of players who have a tag in their name, or an item mounted.");
 	pi->settings<Config>();
 	pi->returnCode(&global->returnCode);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);

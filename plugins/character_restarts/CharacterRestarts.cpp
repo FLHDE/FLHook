@@ -2,18 +2,6 @@
  * @date Feb 2010
  * @author Cannon, ported by Raikkonen and Nen
  * @defgroup CharacterRestarts Character Restarts
- * @brief
- * The plugin allows the players to apply a predefined template onto their character (ship, location, reps).
- * Available restarts are stored as .fl files and should be located in EXE/config/restarts
- *
- * @paragraph cmds Player Commands
- * -restart [name] - applies the chosen template onto this character, or lists the available ones
- *
- * @paragraph adminCmds Admin Commands
- * None
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
  */
 
 #include "CharacterRestarts.h"
@@ -165,6 +153,8 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Character Restarts");
 	pi->shortName("character_restarts");
+	pi->description(
+	    "Players can start again with another ship, place and reputation. Each restart is a character file that you put into the folder config/restarts.");
 	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->timers(&timers);

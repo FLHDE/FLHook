@@ -2,17 +2,6 @@
  * @date Dec, 2026
  * @author Based on regarmour and NPCHeal by ||KOS||Acid
  * @defgroup HullRegeneration Hull Regeneration
- * @brief
- * The Hull Regeneration plugin slowly repairs the hull of ships with some equipment, and of some NPCs and stations.
- *
- * @paragraph cmds Player Commands
- * None
- *
- * @paragraph adminCmds Admin Commands
- * None
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
  */
 
 #include "HullRegeneration.h"
@@ -165,6 +154,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Hull Regeneration");
 	pi->shortName("hull_regeneration");
+	pi->description("Slowly repairs the hull of ships that have some equipment, and of the NPCs and stations that you choose.");
 	pi->settings<Config>();
 	pi->timers(&timers);
 	pi->returnCode(&global->returnCode);

@@ -2,22 +2,6 @@
  * @date Unknown
  * @author ||KOS||Acid (Ported by Raikkonen 2022)
  * @defgroup BountyHunt Bounty Hunt
- * @brief
- * The "Bounty Hunt" plugin allows players to put bounties on each other that can be collected by destroying that player.
- *
- * @paragraph cmds Player Commands
- * All commands are prefixed with '/' unless explicitly specified.
- * - bounty - Lists the bounties that can be earned.
- * - bounty place <player> <amount> [timelimit] - Places a bounty on the specified player. When another player kills them, they gain <credits>.
- *
- * @paragraph adminCmds Admin Commands
- * There are no admin commands in this plugin.
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
- *
- * @paragraph optional Optional Plugin Dependencies
- * None
  */
 
 #include "BountyHunt.h"
@@ -211,6 +195,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Bounty Hunt");
 	pi->shortName("bounty_hunt");
+	pi->description("Players can offer credits for killing another player. Whoever does it in time gets them.");
 	pi->mayUnload(false);
 	pi->settings<Config>();
 	pi->commands(&commands);

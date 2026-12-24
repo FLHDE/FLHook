@@ -2,17 +2,6 @@
  * @date Feb 2010
  * @author Cannon, ported by Raikkonen
  * @defgroup SpinProtection Spin Protection
- * @brief
- * The plugin tries to normalize the multiplayer specific unnatural physics.
- *
- * @paragraph cmds Player Commands
- * None
- *
- * @paragraph adminCmds Admin Commands
- * None
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
  */
 
 // Includes
@@ -85,6 +74,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Spin Protection");
 	pi->shortName("spin_protection");
+	pi->description("Stops ships from spinning wildly after they collide with something heavier.");
 	pi->settings<Config>();
 	pi->returnCode(&global->returnCode);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);

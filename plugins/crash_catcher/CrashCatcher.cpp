@@ -2,20 +2,6 @@
  * @date Feb, 2010
  * @author Cannon (Ported by Laz 2022)
  * @defgroup CrashCatcher Crash Catcher
- * @brief
- * This plugin is used to catch and handle known crashes in FLServer. They are in Patches.cpp.
- *
- * @paragraph cmds Player Commands
- * There are no player commands in this plugin.
- *
- * @paragraph adminCmds Admin Commands
- * There are no admin commands in this plugin.
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
- *
- * @paragraph optional Optional Plugin Dependencies
- * This plugin has no dependencies.
  */
 
 #include "CrashCatcher.h"
@@ -79,6 +65,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Crash Catcher");
 	pi->shortName("crash_catcher");
+	pi->description("Prevents known crashes of FLServer. Every server should have it.");
 	pi->settings<Config>();
 	pi->timers(&timers);
 	pi->returnCode(&returnCode);

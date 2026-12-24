@@ -2,17 +2,6 @@
  * @date Dec, 2026
  * @author Based on RepairGun by ||KOS||Acid
  * @defgroup RepairGuns Repair Guns
- * @brief
- * The Repair Guns plugin lets some guns repair the ships and stations that they hit, instead of damaging them.
- *
- * @paragraph cmds Player Commands
- * None
- *
- * @paragraph adminCmds Admin Commands
- * None
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
  */
 
 #include "RepairGuns.h"
@@ -80,6 +69,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Repair Guns");
 	pi->shortName("repair_guns");
+	pi->description("Lets some guns repair the ships and stations that they hit, instead of damaging them.");
 	pi->settings<Config>();
 	pi->returnCode(&global->returnCode);
 	pi->emplaceHook(HookedCall::IServerImpl__Startup, &LoadSettingsAfterStartup, HookStep::After);

@@ -2,20 +2,6 @@
  * @date August, 2022
  * @author Raikkonen
  * @defgroup AwayFromKeyboard Away from Keyboard
- * @brief
- * The AFK plugin allows you to set yourself as Away from Keyboard.
- * This will notify other players if they try and speak to you, that you are not at your desk.
- *
- * @paragraph cmds Player Commands
- * All commands are prefixed with '/' unless explicitly specified.
- * - afk - Sets your status to Away from Keyboard. Other players will notified if they try to speak to you.
- * - back - Removes the AFK status.
- *
- * @paragraph adminCmds Admin Commands
- * There are no admin commands in this plugin.
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
  */
 
 #include "Afk.h"
@@ -118,6 +104,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("AFK");
 	pi->shortName("afk");
+	pi->description("Players can set themselves as away from the keyboard. Who writes to them is told that they are away.");
 	pi->commands(&commands);
 	pi->returnCode(&global->returnCode);
 	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);

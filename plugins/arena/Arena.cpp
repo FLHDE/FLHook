@@ -2,22 +2,6 @@
  * @date August, 2022
  * @author MadHunter (Ported by Raikkonen 2022)
  * @defgroup Arena Arena
- * @brief
- * This plugin is used to beam players to/from an arena system for the purpose of pvp.
- *
- * @paragraph cmds Player Commands
- * All commands are prefixed with '/' unless explicitly specified.
- * - arena (configurable) - This beams the player to the pvp system.
- * - return - This returns the player to their last docked base.
- *
- * @paragraph adminCmds Admin Commands
- * There are no admin commands in this plugin.
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
- *
- * @paragraph optional Optional Plugin Dependencies
- * This plugin uses the "Base" plugin.
  */
 
 #include "Arena.h"
@@ -274,6 +258,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Arena");
 	pi->shortName("arena");
+	pi->description("Players on a base can go to an arena system to fight each other, and come back to the base afterwards.");
 	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->returnCode(&global->returnCode);

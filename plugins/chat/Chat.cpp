@@ -2,35 +2,6 @@
  * @date Feb, 2010
  * @author Cannon (Ported by Raikkonen)
  * @defgroup Chat Chat
- * @brief Handles different types of messages, banners and faction invitations.
- *
- * @paragraph cmds Player Commands
- * All commands are prefixed with '/' unless explicitly specified.
- * - setmsg [0-9] [message] - Saves a message under this number, or lists your saved messages.
- * - 0 to 9 - Sends the saved message with this number.
- * - s0 to s9 - Sends it to the system.
- * - l0 to l9 - Sends it to players nearby.
- * - g0 to g9 - Sends it to your group.
- * - t0 to t9 - Sends it to your target.
- * - r0 to r9 - Sends it to the last person who sent you a private message.
- * - target <message> - Send a message to previous/current target.
- * - reply [message] - Send a message to the last person to PM you, or show who that is.
- * - privatemsg <player> <message> - Send private message to the specified player.
- * - factionmsg <tag> <message> - Send a message to the specified faction tag.
- * - set chattime <on/off> - Enable time stamps on chat.
- * - me - Prints your name plus other text to system. Eg, /me thinks would say Bob thinks in system chat.
- * - do - Prints red text to system chat.
- * - time - Prints the current server time.
- *
- * @paragraph adminCmds Admin Commands
- * There are no admin commands in this plugin.
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
- *
- * @paragraph optional Optional Plugin Dependencies
- * - Mail
- * - Tempban
  */
 
 #include "Chat.h"
@@ -265,6 +236,8 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Chat");
 	pi->shortName("chat");
+	pi->description("Messages for everyone: a greeting, the news that are shown regularly, and special banners. Also has private messages, texts on number "
+	                "keys, the time, invitations to a group, and a filter for swear words.");
 	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->returnCode(&global->returnCode);

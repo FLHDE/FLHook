@@ -2,22 +2,6 @@
  * @date Feb 2010
  * @author Cannon (Ported by Raikkonen 2022)
  * @defgroup CargoDrop Cargo Drop
- * @brief
- * The "Cargo Drop" plugin handles consequences for a player who disconnects whilst in space and allows servers to ensure that cargo items are dropped on player
- * death rather than lost. Is also allows server owners to set additional commodities that are spawned as loot when a player ship dies based on hull mass (i.e.
- * salvage).
- *
- * @paragraph cmds Player Commands
- * There are no player commands in this plugin.
- *
- * @paragraph adminCmds Admin Commands
- * There are no admin commands in this plugin.
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
- *
- * @paragraph optional Optional Plugin Dependencies
- * None.
  */
 
 // Includes
@@ -218,6 +202,8 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Cargo Drop");
 	pi->shortName("cargo_drop");
+	pi->description("Decides what happens to the cargo of players who disconnect in space or die. It can stay in space for others to collect. Destroyed ships "
+	                "can also leave parts behind.");
 	pi->settings<Config>();
 	pi->timers(&timers);
 	pi->returnCode(&global->returnCode);

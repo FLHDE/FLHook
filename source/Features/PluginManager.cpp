@@ -341,6 +341,11 @@ void PluginInfo::shortName(const char* shortName)
 	shortName_ = shortName;
 }
 
+void PluginInfo::description(const char* description)
+{
+	description_ = description;
+}
+
 void PluginInfo::mayUnload(bool unload)
 {
 	mayUnload_ = unload;

@@ -2,23 +2,6 @@
  * @date July 2022
  * @author Lazrius & MrNen
  * @defgroup Bank Bank
- * @brief
- * The "Bank" plugin gives every account a bank, which its characters can use to store and share credits.
- *
- * @paragraph cmds Player Commands
- * All commands are prefixed with '/' unless explicitly specified.
- * - bank balance - Show how many credits are in the bank
- * - bank deposit <amount> - Move credits from the current character to the bank
- * - bank withdraw <amount> - Move credits from the bank to the current character
- *
- * @paragraph adminCmds Admin Commands
- * There are no admin commands in this plugin.
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
- *
- * @paragraph optional Optional Plugin Dependencies
- * This plugin has no dependencies.
  */
 
 #include "Bank.h"
@@ -240,6 +223,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Bank");
 	pi->shortName("bank");
+	pi->description("Gives every account a bank, in which all of its characters can store credits.");
 	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->returnCode(&global->returnCode);

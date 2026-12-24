@@ -2,22 +2,6 @@
  * @date Unknown
  * @author unknown (Ported by Aingar 2023)
  * @defgroup Autobuy Autobuy
- * @brief
- * The "Autobuy" plugin allows players to set up automatic purchases of various munition/consumable type items.
- *
- * @paragraph cmds Player Commands
- * All commands are prefixed with '/' unless explicitly specified.
- * - autobuy [missiles/torps/mines/shells/cd/cm/bb/repairs/all] [on/off] - enables or disables autobuy feature for selected munition types on this
- * character. Without them, it lists the status.
- *
- * @paragraph adminCmds Admin Commands
- * There are no admin commands in this plugin.
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
- *
- * @paragraph optional Optional Plugin Dependencies
- * None
  */
 
 // Includes
@@ -449,6 +433,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Autobuy");
 	pi->shortName("autobuy");
+	pi->description("Buys ammo, nanobots, shield batteries and repairs when a player docks. Each player chooses what they want to have bought.");
 	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->returnCode(&global->returnCode);

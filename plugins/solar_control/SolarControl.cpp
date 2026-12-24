@@ -2,23 +2,6 @@
  * @date August, 2023
  * @author Raikkonen
  * @defgroup SolarControl Solar Control
- * @brief
- * The Solar Control plugin allows Solar Objects to be spawned.
- * It also contains fixes for Nomad Airlocks not being dockable, and mission solars missing a loadout
- *
- * @paragraph cmds Player Commands
- * None
- *
- * @paragraph adminCmds Admin Commands
- * All commands are prefixed with '.' unless explicitly specified.
- * - solarcreate <number> <name> - Creates X amount of the specified Solars. The name for the Solar is configured in the json file.
- * - solarformationcreate <name> - Creates a specified premade formation of solars. The name for the formation is configured in the json file.
- * - solardestroy - Destroys all spawned solars.
- *
- * @paragraph ipc IPC Interfaces Exposed
- * SolarCommunicator: exposes CreateUserDefinedSolar method with parameters (const std::wstring& name, Vector position, const Matrix& rotation, SystemId
- * systemId, bool varyPosition, bool mission) and CreateUserDefinedSolarFormation method with parameters (SolarArchFormation& formation, const Vector& position,
- * uint system)
  */
 
 #include "SolarControl.h"
@@ -180,6 +163,8 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pluginInfo)
 {
 	pluginInfo->name(SolarCommunicator::pluginName);
 	pluginInfo->shortName("solar_control");
+	pluginInfo->description("Admins can create stations and other objects in space. It also lets players dock at Nomad airlocks, and adds the loadouts that "
+	                        "stations from missions lack.");
 	pluginInfo->settings<Config>();
 	pluginInfo->returnCode(&global->returnCode);
 	pluginInfo->timers(&timers);

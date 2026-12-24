@@ -2,25 +2,6 @@
  * @date Feb, 2010
  * @author Cannon (Ported by Nen)
  * @defgroup ShipCustomization Ship Customization
- * @brief
- * Players can change the lights and the engine of their ships at a base.
- *
- * @paragraph cmds Player Commands
- * All commands are prefixed with '/' unless explicitly specified.
- * - lights - Shows the current equipped lights.
- * - lights options [Page Number] - Shows a page of lights that can be swapped to.
- * - lights change <Light Point> <Item> - Swap a light.
- * - engine - Shows the engine, and those that it can be swapped for.
- * - engine change <Number> - Swap the engine.
- *
- * @paragraph adminCmds Admin Commands
- * There are no admin commands in this plugin.
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
- *
- * @paragraph optional Optional Plugin Dependencies
- * This plugin has no dependencies.
  */
 #include "ShipCustomization.h"
 #include "refl.hpp"
@@ -132,6 +113,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Ship Customization");
 	pi->shortName("ship_customization");
+	pi->description("Players can change the lights and the engine of their ship at a base.");
 	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->returnCode(&global->returnCode);

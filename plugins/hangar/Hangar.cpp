@@ -1,20 +1,7 @@
 /**
  * @date Dec, 2026
  * @defgroup Hangar Hangar
- * @brief
- * Players can leave a ship with its equipment and cargo at a base, and come back for it later. The idea is from the Console plugin of adoxa for single player.
- *
- * @paragraph cmds Player Commands
- * All commands are prefixed with '/' unless explicitly specified.
- * - hangar [all] - Lists the ships at this base, or at all of them
- * - hangar store - Leaves the ship here. The player gets a simple one instead.
- * - hangar take <number> - Gets a ship back, and leaves the current one here
- *
- * @paragraph adminCmds Admin Commands
- * There are no admin commands in this plugin.
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
+ * The idea is from the Console plugin of adoxa for single player.
  */
 
 #include "Hangar.h"
@@ -285,6 +272,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Hangar");
 	pi->shortName("hangar");
+	pi->description("Players can leave a ship with its equipment and cargo at a base, and come back for it later.");
 	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->returnCode(&global->returnCode);

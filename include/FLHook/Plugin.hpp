@@ -98,6 +98,8 @@ struct PluginInfo
 {
 	DLL void name(const char* name);
 	DLL void shortName(const char* shortName);
+	//! One or two sentences for the admins of the server, about what the plugin does. The window shows them, and the guide in docs is made from them.
+	DLL void description(const char* description);
 	//! With false, the plugin can only be loaded when the server starts, and stays until it stops.
 	DLL void mayUnload(bool unload);
 	DLL void autoResetCode(bool reset);
@@ -122,7 +124,7 @@ struct PluginInfo
 		addHook(PluginHook(std::forward<Args>(args)...));
 	}
 
-	std::string name_, shortName_;
+	std::string name_, shortName_, description_;
 	bool mayUnload_ = true, resetCode_ = true;
 	ReturnCode* returnCode_ = nullptr;
 	std::list<PluginHook> hooks_;

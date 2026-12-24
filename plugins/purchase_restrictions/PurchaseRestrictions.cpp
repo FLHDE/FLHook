@@ -2,18 +2,6 @@
  * @date Feb, 2010
  * @author Cannon. Ported by Raikkonen, Nen and Laz
  * @defgroup PurchaseRestrictions Purchase Restrictions
- * @brief
- * The Purchase Restrictions plugin restricts the purchase of equipment, goods and ships unless the player holds a certain item.
- * It also stops players from giving away items that are bound to them, so that they can't buy something for others.
- *
- * @paragraph cmds Player Commands
- * None
- *
- * @paragraph adminCmds Admin Commands
- * None
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
  */
 
 #include "PurchaseRestrictions.h"
@@ -255,6 +243,8 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Purchase Restrictions");
 	pi->shortName("purchase_restrictions");
+	pi->description(
+	    "Players need an item in their ship to buy some equipment, goods or ships. Items can also be bound to a player, so that they can not be given away.");
 	pi->settings<Config>();
 	pi->returnCode(&global->returnCode);
 	pi->emplaceHook(HookedCall::IServerImpl__AddTradeEquip, &AddTradeEquip);

@@ -2,19 +2,6 @@
  * @date Jan, 2023
  * @author Lazrius
  * @defgroup Depot Depot
- * @brief
- * The Depot plugin allows players to deposit and withdraw various commodities and equipment on NPC stations, stored on internal SQL database.
- *
- * @paragraph cmds Player Commands
- * -depot [all] - lists equipment and commodities deposited, or all bases where there are any
- * -depot store [number] [count] - deposits equipment or commodities into the base depot, or lists what can be deposited
- * -depot withdraw <number> [count] - transfers equipment or commodities into your ship cargo hold
- *
- * @paragraph adminCmds Admin Commands
- * None
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
  */
 
 #include "Depot.h"
@@ -316,6 +303,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Depot");
 	pi->shortName("depot");
+	pi->description("Players can store goods and equipment on bases, and take them out again later.");
 	pi->settings<Config>();
 	pi->returnCode(&global->returnCode);
 	pi->commands(&commands);

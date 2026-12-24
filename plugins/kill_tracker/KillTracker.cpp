@@ -2,22 +2,6 @@
  * @date Unknown
  * @author ||KOS||Acid (Ported by Raikkonen)
  * @defgroup KillTracker Kill Tracker
- * @brief
- * This plugin is used to count pvp kills and save them in the player file. Vanilla doesn't do this by default.
- * Also keeps track of damage taken between players, prints greatest damage contributor, and gives players titles for their kills.
- *
- * @paragraph cmds Player Commands
- * All commands are prefixed with '/' unless explicitly specified.
- * - kills [charname] - Shows the pvp kills and the title of this player, or if there is no name, of the player who typed it.
- *
- * @paragraph adminCmds Admin Commands
- * There are no admin commands in this plugin.
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
- *
- * @paragraph optional Optional Plugin Dependencies
- * This plugin has no dependencies.
  */
 
 #include "KillTracker.h"
@@ -268,6 +252,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Kill Tracker");
 	pi->shortName("kill_tracker");
+	pi->description("Counts how many players each character has killed, gives them titles for it, and tells who did the most damage to a destroyed player.");
 	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->returnCode(&global->returnCode);

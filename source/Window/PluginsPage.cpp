@@ -9,6 +9,7 @@ namespace Window
 		HWND switch_ = nullptr;
 		HWND reload_ = nullptr;
 		HWND note_ = nullptr;
+		HWND description_ = nullptr;
 
 		const PluginView* GetSelected() const
 		{
@@ -40,6 +41,7 @@ namespace Window
 			EnableWindow(switch_, plugin != nullptr);
 			EnableWindow(reload_, plugin && plugin->isLoaded && plugin->mayUnload);
 
+			SetText(description_, plugin ? stows(plugin->description) : L"");
 			if (!plugin)
 				SetText(note_, L"Choose a plugin. What you switch on or off stays like that when the server starts again.");
 			else if (plugin->isLoaded && !plugin->mayUnload)
@@ -56,6 +58,7 @@ namespace Window
 			switch_ = AddButton(L"Switch on", [this] { Switch(); });
 			reload_ = AddButton(L"Reload", [this] { Reload(); });
 			note_ = AddLabel(L"");
+			description_ = AddLabel(L"");
 			ShowButtons();
 		}
 
@@ -65,7 +68,9 @@ namespace Window
 			const int row = Scale(ROW);
 			const int button = Scale(110);
 			const int buttons = height - row;
-			MoveWindow(list_.Handle(), 0, 0, width, buttons - gap, TRUE);
+			const int description = buttons - gap - 2 * row; // it has up to two lines
+			MoveWindow(list_.Handle(), 0, 0, width, description - gap, TRUE);
+			MoveWindow(description_, 0, description, width, 2 * row, TRUE);
 			MoveWindow(switch_, 0, buttons, button, row, TRUE);
 			MoveWindow(reload_, button + gap, buttons, button, row, TRUE);
 			MoveWindow(note_, 2 * (button + gap), buttons + Scale(4), width - 2 * (button + gap), row, TRUE);

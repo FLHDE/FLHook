@@ -68,6 +68,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("Template");
 	// Shortened name, all lower case, no spaces. Abbreviation when possible.
 	pi->shortName("template");
+	pi->description("What the plugin is for, in one or two sentences. The window shows this.");
 	// Shows the settings in the window of the server
 	pi->settings<Config>();
 	pi->commands(&commands);

@@ -2,20 +2,6 @@
  * @date April, 2024
  * @author IrateRedKite
  * @defgroup StartupSolars Startup Solars
- * @brief
- * This plugin allows server owners to specify startupSolars with more finesse, allowing for mutually exclusive spawns
- *
- * @paragraph cmds Player Commands
- * None
- *
- * @paragraph adminCmds Admin Commands
- * None
- *
- * @paragraph ipc IPC Interfaces Exposed
- * None
- *
- * @paragraph optional Optional Plugin Dependencies
- * Solar Control and NPC Control
  */
 
 // This is free software; you can redistribute it and/or modify it as
@@ -128,6 +114,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Startup Solars");
 	pi->shortName("startup_solars");
+	pi->description("Creates stations and other objects in space when the server starts. It can choose one of several places at random. Needs Solar Control.");
 	pi->settings<Config>();
 	pi->returnCode(&global->returnCode);
 	pi->emplaceHook(HookedCall::IServerImpl__Login, &Login);

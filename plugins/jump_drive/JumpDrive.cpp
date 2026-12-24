@@ -2,21 +2,6 @@
  * @date Dec, 2026
  * @author Based on ftl by ||KOS||Acid
  * @defgroup JumpDrive Jump Drive
- * @brief
- * The Jump Drive plugin lets ships with a jump drive jump to another place in the system, or through a jump gate or jump hole that is far away. A drive is an
- * item that is mounted on the ship. It needs time to charge, and fuel.
- *
- * @paragraph cmds Player Commands
- * All commands are prefixed with '/' unless explicitly specified.
- * - jump - Jumps to the selected target. If it is a jump gate or a jump hole, the ship goes through it.
- * - jump <x> <y> <z> - Jumps to this position in the system.
- * While the drive is charging, jump stops it.
- *
- * @paragraph adminCmds Admin Commands
- * None
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
  */
 
 #include "JumpDrive.h"
@@ -295,6 +280,8 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Jump Drive");
 	pi->shortName("jump_drive");
+	pi->description("Ships with a jump drive can jump to another place in the system, or through a jump gate or a jump hole that is far away. The drive is an "
+	                "item that you choose. It needs time to charge, and fuel.");
 	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->timers(&timers);

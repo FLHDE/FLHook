@@ -2,26 +2,6 @@
  * @date Jan, 2023
  * @author Raikkonen
  * @defgroup Betting Betting
- * @brief
- * A plugin that allows players to place bets and then duel, the winner getting the pot. Everyone pays when they join.
- *
- * @paragraph cmds Player Commands
- * All commands are prefixed with '/' unless explicitly specified.
- * - duel <amount> - Create a duel request to the targeted player. Winner gets the pot.
- * - duel accept - Accepts the current duel request.
- * - duel cancel - Cancel the current duel request, or give up.
- * - ffa <amount> - Create an ffa and send an invite to everyone in the system. Winner gets the pot.
- * - ffa accept - Accept the current ffa request.
- * - ffa cancel - Leave the ffa.
- *
- * @paragraph adminCmds Admin Commands
- * There are no admin commands in this plugin.
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
- *
- * @paragraph optional Optional Plugin Dependencies
- * This plugin has no dependencies.
  */
 
 #include "Betting.h"
@@ -392,6 +372,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Betting");
 	pi->shortName("betting");
+	pi->description("Players can bet credits on a duel, or on a free-for-all with everyone in the system. The winner gets the pot.");
 	pi->returnCode(&global->returnCode);
 	pi->commands(&commands);
 	pi->emplaceHook(HookedCall::IEngine__SendDeathMessage, &SendDeathMessage);

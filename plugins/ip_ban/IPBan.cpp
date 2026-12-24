@@ -2,22 +2,6 @@
  * @date Feb, 2010
  * @author Cannon (Ported by Raikkonen)
  * @defgroup IPBan IP Ban
- * @brief
- * This plugin is used to ban players based on their IP address.
- *
- * @paragraph cmds Player Commands
- * There are no player commands in this plugin.
- *
- * @paragraph adminCmds Admin Commands
- * All commands are prefixed with '.' unless explicitly specified.
- * - authchar <charname> - Allow a character to connect even if they are in a restricted IP range.
- * - reloadbans - Reload the bans from file.
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
- *
- * @paragraph optional Optional Plugin Dependencies
- * This plugin has no dependencies.
  */
 #include "IPBan.h"
 #include <Wildcard.hpp>
@@ -216,6 +200,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("IP Ban");
 	pi->shortName("ip_ban");
+	pi->description("Bans players by their IP address, or by the login ID that Freelancer keeps in the registry of their computer.");
 	pi->settings<Config>();
 	pi->adminCommands(&adminCommands);
 	pi->returnCode(&global->returnCode);

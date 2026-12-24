@@ -1,5 +1,6 @@
 #include "Test.hpp"
 #include "Commands/Commands.hpp"
+#include "Features/PluginManager.hpp"
 
 // Runs every command of FLHook and of all plugins, to find those that crash or fail. What a command does is tested elsewhere.
 
@@ -88,6 +89,8 @@ TEST_CASE("Every command works")
 			plugins.push_back(std::make_unique<LoadedPlugin>(file.path().stem().string()));
 	}
 	CheckConsole(L"loading the plugins");
+	for (const auto& plugin : *PluginManager::i())
+		CHECK_MESSAGE(!plugin->pInfo->description_.empty(), plugin->name, " has no description");
 
 	const Player anna(L"Anna");
 	const Player bob(L"Bob");

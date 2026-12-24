@@ -2,26 +2,6 @@
  * @date Unknown
  * @author M0tah (Ported by Raikkonen)
  * @defgroup Mark Mark
- * @brief
- * A plugin that allows players to mark objects for themselves or group
- *
- * @paragraph cmds Player Commands
- * All commands are prefixed with '/' unless explicitly specified.
- * - mark - Mark the selected object.
- * - unmark - Unmark the selected object.
- * - unmark all - Unmark all objects.
- * - mark group - Mark an object for your group.
- * - unmark group - Unmark an object for your group.
- * - set groupmarks <on/off> - Whether you get the marks of your group.
- *
- * @paragraph adminCmds Admin Commands
- * There are no admin commands in this plugin.
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
- *
- * @paragraph optional Optional Plugin Dependencies
- * This plugin has no dependencies.
  */
 
 #include "Mark.h"
@@ -241,6 +221,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Mark");
 	pi->shortName("mark");
+	pi->description("Players can mark objects in space for themselves or for their group, so that they stand out on the screen.");
 	pi->mayUnload(false);
 	pi->commands(&commands);
 	pi->returnCode(&global->returnCode);

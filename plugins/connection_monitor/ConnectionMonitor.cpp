@@ -2,24 +2,6 @@
  * @date August, 2022
  * @author w0dk4
  * @defgroup ConnectionMonitor Connection Monitor
- * @brief
- * This plugin is used to provide connection data e.g. ping
- *
- * @paragraph cmds Player Commands
- * All commands are prefixed with '/' unless explicitly specified.
- * - ping - This shows connection data to the player.
- *
- * @paragraph adminCmds Admin Commands
- * All commands are prefixed with '.' unless explicitly specified.
- * - getstats - Gets connection stats on all connected clients.
- * - kick <character> - Kicks the specified character.
- *
- * @paragraph ipc IPC Interfaces Exposed
- * - ReceiveData - See function documentation below
- * - ReceiveException - See function documentation below
- *
- * @paragraph optional Optional Plugin Dependencies
- * This plugin uses the "Tempban" plugin.
  */
 
 #include "ConnectionMonitor.h"
@@ -394,6 +376,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name(ConnectionMonitorCommunicator::pluginName);
 	pi->shortName("connection_monitor");
+	pi->description("Measures the ping, the lost packets and the lag of all players. Can warn or kick those with a bad connection.");
 	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->adminCommands(&adminCommands);

@@ -2,17 +2,6 @@
  * @date Jan 2023
  * @author Raikkonen
  * @defgroup ServerStatus Server Status
- * @brief
- * The plugin collects various statistics and exports them into a JSON for later view.
- *
- * @paragraph cmds Player Commands
- * None
- *
- * @paragraph adminCmds Admin Commands
- * None
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
  */
 
 // Includes
@@ -113,6 +102,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Server Status");
 	pi->shortName("server_status");
+	pi->description("Writes who is online and how the server is doing into a JSON file, for example for a website.");
 	pi->settings<Config>();
 	pi->returnCode(&global->returnCode);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);

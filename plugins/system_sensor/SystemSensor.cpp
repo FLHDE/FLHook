@@ -2,20 +2,6 @@
  * @date Feb, 2010
  * @author Cannon, ported by Raikkonen
  * @defgroup SystemSensor System Sensor
- * @brief
- * The plugin allows players with proper equipment to see player traffic coming through
- * Trade Lanes and Jump Gates in the system, as well as being able to look up
- * their equipment and cargo at the time of using them.
- *
- * @paragraph cmds Player Commands
- * -net <all/jumponly/off> - shows who uses trade lanes and jump gates, or only jump gates
- * -showscan <player> - shows the weapons and the cargo that a player had when the sensors saw them
- *
- * @paragraph adminCmds Admin Commands
- * None
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
  */
 
 #include "SystemSensor.h"
@@ -266,6 +252,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("System Sensor");
 	pi->shortName("system_sensor");
+	pi->description("Players with some equipment see who uses the trade lanes and jump gates of the system, and can look up what ship and cargo they had.");
 	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->returnCode(&global->returnCode);

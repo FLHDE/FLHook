@@ -2,17 +2,6 @@
  * @date 2022
  * @author Raikkonen
  * @defgroup LoginSound Login Sound
- * @brief
- * The plugin plays a random sound upon player login. To be expanded upon.
- *
- * @paragraph cmds Player Commands
- * None
- *
- * @paragraph adminCmds Admin Commands
- * None
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
  */
 
 // Includes
@@ -51,6 +40,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Login Sound");
 	pi->shortName("login_sound");
+	pi->description("Plays a sound when a player logs in. It is a random one from your list.");
 	pi->settings<Config>();
 	pi->returnCode(&global->returnCode);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);

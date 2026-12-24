@@ -2,18 +2,6 @@
  * @date July, 2022
  * @author Nekura Mew
  * @defgroup Tax Tax
- * @brief
- * The Tax plugin allows players to issue 'formally' make credit demands and declare hostilities.
- *
- * @paragraph cmds Player Commands
- * -tax <amount> - demand listed amount from the player, for amount equal zero, it declares hostilities.
- * -pay - submits the demanded payment to the issuing player
- *
- * @paragraph adminCmds Admin Commands
- * None
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
  */
 
 #include "Tax.h"
@@ -202,6 +190,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Tax");
 	pi->shortName("tax");
+	pi->description("Players can demand credits from others, who can pay or refuse.");
 	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->returnCode(&global->returnCode);

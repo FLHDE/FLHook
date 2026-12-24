@@ -2,19 +2,6 @@
  * @date 2024
  * @author IrateRedKite
  * @defgroup DailyTasks Daily Tasks
- * @brief
- * The plugin assigns randomly generated tasks to players that they can complete for a reward.
- *
- * @paragraph cmds Player Commands
- * - tasks - Shows the current tasks assigned to the player's account, time remaining and completion status.
- * - tasks reset - Resets and rerolls the player's assigned tasks. This can be done once per day.
- * @paragraph adminCmds Admin Commands
- * There are no admin commands in this plugin.
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
- *
- * @paragraph optional Optional Plugin Dependencies
- * This plugin has no optional dependencies.
  */
 
 // Includes
@@ -226,6 +213,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Daily Tasks");
 	pi->shortName("daily_tasks");
+	pi->description("Gives every player some random tasks each day, for example to deliver goods or to destroy ships of a faction, and a reward for each.");
 	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->timers(&timers);

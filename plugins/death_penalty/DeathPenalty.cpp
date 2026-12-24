@@ -2,22 +2,6 @@
  * @date August, 2022
  * @author Ported from 88Flak by Raikkonen
  * @defgroup DeathPenalty Death Penalty
- * @brief
- * This plugin charges players credits for dying based on their ship worth. If the killer was a player it also rewards them.
- *
- * @paragraph cmds Player Commands
- * All commands are prefixed with '/' unless explicitly specified.
- * - dp - Shows the credits you would be charged if you died.
- * - dp <on/off> - Turns the notices about the death penalty on or off.
- *
- * @paragraph adminCmds Admin Commands
- * There are no admin commands in this plugin.
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
- *
- * @paragraph optional Optional Plugin Dependencies
- * This plugin has no dependencies.
  */
 
 #include "DeathPenalty.h"
@@ -248,6 +232,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Death Penalty");
 	pi->shortName("death_penalty");
+	pi->description("Players lose credits when they die, depending on what their ship is worth. Their killer can get a part of it.");
 	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->returnCode(&global->returnCode);

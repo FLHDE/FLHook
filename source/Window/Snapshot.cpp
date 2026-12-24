@@ -117,6 +117,7 @@ namespace Window
 			{
 				view.name = plugin->name;
 				view.shortName = plugin->shortName;
+				view.description = plugin->pInfo->description_;
 				view.isLoaded = true;
 				view.mayUnload = plugin->mayUnload;
 			}

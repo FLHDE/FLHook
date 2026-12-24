@@ -2,27 +2,6 @@
  * @date Feb 2010
  * @author Cannon, ported by Raikkonen
  * @defgroup Rename Rename
- * @brief
- * The plugin allows players to rename their characters, move them between accounts and
- * create password-protected player tags.
- *
- * @paragraph cmds Player Commands
- * tag create <tag> <master password> <description> - registers a tag and creates master password used to manage password used for renames using the tag
- * tag delete <tag> <master password> - deregisters the player tag
- * tag password <tag> <master password> <rename password> - sets the password used to apply the tag
- * rename <name> [password] - renames the character to the specified name, requires password if includes a protected tag
- * movecode <code> - registers a move code for this character
- * movechar <name> <code> - moves the selected character onto the account of currently logged-in character.
- *
- * @paragraph adminCmds Admin Commands
- * All commands are prefixed with '.' unless explicitly specified.
- * - setaccmovecode <charname> <code> - sets the move code of all characters on the account of this character, "none" clears it
- * - showtags - lists all tags with their passwords
- * - addtag <tag> <master password> <description> - registers a tag
- * - droptag <tag> - deregisters a tag
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
  */
 
 #include "Rename.h"
@@ -201,6 +180,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Rename");
 	pi->shortName("rename");
+	pi->description("Players can rename their characters, move them to another account, and protect the tag of their clan with a password.");
 	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->adminCommands(&adminCommands);

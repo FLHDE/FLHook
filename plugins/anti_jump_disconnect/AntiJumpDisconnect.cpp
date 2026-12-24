@@ -2,21 +2,6 @@
  * @date Feb 2010
  * @author Cannon (Ported by Raikkonen 2022)
  * @defgroup AntiJumpDisconnect Anti Jump Disconnect
- * @brief
- * The "Anti Jump Disconnect" plugin will kill a player if they disconnect during the jump animation.
- * If tempban is loaded then they will also be banned for 5 minutes.
- *
- * @paragraph cmds Player Commands
- * There are no player commands in this plugin.
- *
- * @paragraph adminCmds Admin Commands
- * There are no admin commands in this plugin.
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
- *
- * @paragraph optional Optional Plugin Dependencies
- * This plugin uses the "Temp Ban" plugin.
  */
 
 // Includes
@@ -95,6 +80,8 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Anti Jump Disconnect");
 	pi->shortName("anti_jump_disconnect");
+	pi->description("Kills players who disconnect while they are in a jump gate or a jump hole. If bans for some minutes are switched on in FLHook, they are "
+	                "also banned for 5 minutes.");
 	pi->returnCode(&global->returnCode);
 	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
 	pi->emplaceHook(HookedCall::IServerImpl__DisConnect, &DisConnect);

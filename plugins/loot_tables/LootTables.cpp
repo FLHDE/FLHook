@@ -2,21 +2,6 @@
  * @date 23/07/2023
  * @author Shiniri
  * @defgroup LootTables Loot Tables
- * @brief
- * This plugin implements functionality which allows for more control over what items get
- * dropped when a ship is destroyed, and over their drop probabilities.
- *
- * @paragraph cmds Player Commands
- * There are no cmds player commands in this plugin.
- *
- * @paragraph adminCmds Admin Commands
- * There are no admin commands in this plugin.
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
- *
- * @paragraph optional Optional Plugin Dependencies
- * This plugin depends on <random>
  */
 
 // Includes
@@ -110,6 +95,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Loot Tables");
 	pi->shortName("loot_tables");
+	pi->description("Decides what destroyed ships leave behind, and how likely each item is.");
 	pi->settings<Config>();
 	pi->returnCode(&global->returnCode);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);

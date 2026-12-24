@@ -2,22 +2,6 @@
  * @date Feb, 2010
  * @author Cannon (Ported by Raikkonen)
  * @defgroup MiningControl Mining Control
- * @brief
- * Adds bonuses to mining.
- *
- * @paragraph cmds Player Commands
- * All commands are prefixed with '/' unless explicitly specified.
- * There are no players commands in this plugin.
- *
- * @paragraph adminCmds Admin Commands
- * All commands are prefixed with '.' unless explicitly specified.
- * - printminezones - Lists all zones of the game with something to mine in the console of the server.
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
- *
- * @paragraph optional Optional Plugin Dependencies
- * This plugin has no dependencies.
  */
 #include "MiningControl.h"
 
@@ -176,6 +160,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Mining Control");
 	pi->shortName("mining_control");
+	pi->description("Changes how much players get from mining. It can depend on their ship, equipment and reputation, and fields can run out.");
 	pi->settings<Config>();
 	pi->timers(&timers);
 	pi->adminCommands(&adminCommands);

@@ -2,17 +2,6 @@
  * @date Jan, 2023
  * @author Raikkonen, ported by Nen
  * @defgroup Wardrobe Wardrobe
- * @brief
- * The Wardrobe plugin allows players to change their body and head models from a defined list of allowed models.
- *
- * @paragraph cmds Player Commands
- * -wardrobe <head/body> [name] - changes your character model to selected head or body, or lists the available ones
- *
- * @paragraph adminCmds Admin Commands
- * None
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
  */
 
 #include "Wardrobe.h"
@@ -113,6 +102,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Wardrobe");
 	pi->shortName("wardrobe");
+	pi->description("Players can change the head and the body of their character. You choose which ones there are.");
 	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->timers(&timers);

@@ -2,20 +2,6 @@
  * @date June, 2022
  * @author Cannon (Ported by Raikkonen)
  * @defgroup EventMissions Event Missions
- * @brief
- * This plugin is used to create NPC and Cargo missions. For example, a base needs to be sold a certain amount of a commodity.
- *
- * @paragraph cmds Player Commands
- * There are no player commands in this plugin.
- *
- * @paragraph adminCmds Admin Commands
- * There are no admin commands in this plugin.
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
- *
- * @paragraph optional Optional Plugin Dependencies
- * This plugin has no dependencies.
  */
 
 #include "EventMissions.h"
@@ -140,6 +126,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Event Missions");
 	pi->shortName("event_missions");
+	pi->description("Missions for all players together, for example to sell an amount of goods to a base, or to destroy a number of ships of a faction.");
 	pi->settings<Config>();
 	pi->returnCode(&global->returnCode);
 	pi->emplaceHook(HookedCall::IServerImpl__Startup, &LoadSettings, HookStep::After);

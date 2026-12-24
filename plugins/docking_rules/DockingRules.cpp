@@ -2,18 +2,6 @@
  * @date Dec, 2026
  * @author Based on DockRestrict and docktag by ||KOS||Acid
  * @defgroup DockingRules Docking Rules
- * @brief
- * The Docking Rules plugin decides who can use a base, a jump gate or a jump hole. Players need a tag in their name, or an item that is mounted, in their
- * cargo hold, or that they pay as a toll.
- *
- * @paragraph cmds Player Commands
- * None
- *
- * @paragraph adminCmds Admin Commands
- * None
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
  */
 
 #include "DockingRules.h"
@@ -201,6 +189,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Docking Rules");
 	pi->shortName("docking_rules");
+	pi->description("Decides who can use a base, a jump gate or a jump hole. Players need a tag in their name, or an item, or they have to pay a toll.");
 	pi->settings<Config>();
 	pi->returnCode(&global->returnCode);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);

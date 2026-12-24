@@ -2,25 +2,6 @@
  * @date January, 2014
  * @author w0dk4
  * @defgroup DynamicMissions Dynamic Missions
- * @brief
- * The Dynamic Missions plugin allows admins to start a mission of the single player story for a player on the server.
- *
- * Only one mission can run at a time, because the ships of a mission are found by names that are the same each time it runs. It ends when the player
- * completes or fails it, leaves the server or changes the character.
- *
- * @paragraph cmds Player Commands
- * None
- *
- * @paragraph adminCmds Admin Commands
- * All commands are prefixed with '.' unless explicitly specified.
- * - startmission <charname> <mission> - Starts this mission of the story for the player, e.g. "startmission Bob mission_01a".
- * - endmission - Ends the mission that is running.
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
- *
- * @paragraph optional Optional Plugin Dependencies
- * Solar Control. Without it, players do not see the equipment of the stations that a mission creates.
  */
 
 #include "DynamicMissions.h"
@@ -264,6 +245,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Dynamic Missions");
 	pi->shortName("dynamic_missions");
+	pi->description("Admins can start a mission of the single player story for a player.");
 	pi->mayUnload(false);
 	pi->settings<Config>();
 	pi->adminCommands(&adminCommands);

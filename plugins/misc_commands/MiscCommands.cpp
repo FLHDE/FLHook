@@ -2,28 +2,6 @@
  * @date Feb, 2010
  * @author Cannon (Ported by Raikkonen 2022)
  * @defgroup MiscCommands Misc Commands
- * @brief
- * The "Misc Commands" plugin provides an array of useful commands that serve as general quality of life features or game enhancements.
- * They are commands that do not really fit into another plugin, or have the significance to belong in FLHook Core.
- *
- * @paragraph cmds Player Commands
- * All commands are prefixed with '/' unless explicitly specified.
- * - lights toggle - Activate optional ship lights, these usually default to ones on the docking light hardpoints.
- * - shields - De/Reactivate your shields
- * - pos - Prints the current absolute position of your ship
- * - stuck - Nudges the ship 10m away from where they currently are while stationary. Designed to prevent player capital ships from being wedged.
- * - droprep - Lowers the reputation of the current faction you are affiliated with.
- * - coin - Toss a coin and print the result in local chat.
- * - dice [sides] - Tosses a dice with the specified number of sides, defaulting to 6.
- * - value - Prints the total value of your ship.
- *
- * @paragraph adminCmds Admin Commands
- * All commands are prefixed with '.' unless explicitly specified.
- * - smiteall [die] - Remove all shields of all players within 15k and plays music.
- * If [die] is specified, then instead of lowering shields, it kills the players.
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
  */
 
 #include "MiscCommands.h"
@@ -333,6 +311,8 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Misc Commands");
 	pi->shortName("misc_commands");
+	pi->description("Small commands that need no plugin of their own: ship lights, shields, the position, the value of the ship, coins and dice, and help for "
+	                "ships that are stuck.");
 	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->adminCommands(&adminCommands);

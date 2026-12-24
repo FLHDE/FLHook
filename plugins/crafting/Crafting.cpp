@@ -2,19 +2,6 @@
  * @date Dec, 2026
  * @author Based on build by ||KOS||Acid
  * @defgroup Crafting Crafting
- * @brief
- * The Crafting plugin lets players turn cargo into equipment, ammo or other cargo.
- *
- * @paragraph cmds Player Commands
- * All commands are prefixed with '/' unless explicitly specified.
- * - craft - Lists what can be made, and what is needed for it.
- * - craft <number> [count] - Makes the item with this number from the list.
- *
- * @paragraph adminCmds Admin Commands
- * None
- *
- * @paragraph ipc IPC Interfaces Exposed
- * This plugin does not expose any functionality.
  */
 
 #include "Crafting.h"
@@ -190,6 +177,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Crafting");
 	pi->shortName("crafting");
+	pi->description("Players can turn cargo into equipment, ammo or other cargo. You write the recipes.");
 	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->returnCode(&global->returnCode);

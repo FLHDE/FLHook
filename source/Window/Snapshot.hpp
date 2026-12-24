@@ -20,6 +20,7 @@ namespace Window
 		std::wstring file; // without ".dll"
 		std::string name;  // only known if it is loaded
 		std::string shortName;
+		std::string description;
 		bool isLoaded = false;
 		bool isLoadedOnStart = false;
 		bool mayUnload = true;

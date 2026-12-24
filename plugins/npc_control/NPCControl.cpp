@@ -2,27 +2,6 @@
  * @date Dec, 2015
  * @author Discovery Devs, Raikkonen
  * @defgroup NPCControl NPC Control
- * @brief
- * The NPC Control plugin allows admins to spawn and control NPC ships using any ship loadout in the server files.
- * This is especially useful during events.
- *
- * @paragraph cmds Player Commands
- * None
- *
- * @paragraph adminCmds Admin Commands
- * All commands are prefixed with '.' unless explicitly specified.
- * - aicreate <number> <name> - Creates X amount of the specified NPCs. The name for the NPC is configured in the json file.
- * - aidestroy - Destroys the targeted ship if it was spawned using this plugin. Otherwise, destroy all spawned ships.
- * - aicancel - Cancels the current command given to the targeted ship, or to all spawned ships.
- * - aifollow [player] - Instructs the ship that this player targets, or else all spawned ships, to follow the player. Without a name, they follow you.
- * - aicome - Make the spawned ships fly to your position.
- * - aifleet <name> - Spawn a fleet of ships specified in the config file.
- * - fleetlist - List available fleets to spawn.
- * - npclist - List available singular NPCs.
- *
- * @paragraph ipc IPC Interfaces Exposed
- * NpcCommunicator: exposes CreateNpc method with parameters (const std::wstring& name, Vector position, const Matrix& rotation, SystemId systemId, bool
- * varyPosition)
  */
 
 #include "NPCControl.h"
@@ -437,6 +416,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name(NpcCommunicator::pluginName);
 	pi->shortName("npc_control");
+	pi->description("Admins can create ships of NPCs and tell them what to do, for example for events.");
 	pi->settings<Config>();
 	pi->adminCommands(&adminCommands);
 	pi->returnCode(&global->returnCode);
