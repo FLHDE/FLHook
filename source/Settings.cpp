@@ -106,13 +106,17 @@ REFL_AUTO(type(FLHookConfig::Callsign), field(allowedFormations, AttrPick(GameLi
         AttrHelp("NPCs call all players Freelancer instead of using the name of their faction.")));
 REFL_AUTO(type(FLHookConfig::TimeOfDay), field(hour, AttrMax {23u}, AttrHelp("From 0 to 23.")), field(minute, AttrMax {59u}, AttrHelp("From 0 to 59.")));
 REFL_AUTO(type(FLHookConfig::Restarts),
-    field(times, AttrHelp("By the clock of the computer. FLHook only closes the server, so a script or a service has to start it again.")),
-    field(warningTime, AttrMin {1u}, AttrHelp("How long before a restart the players are warned for the first time, in minutes.")));
+    field(times, AttrName("Daily restarts"),
+        AttrHelp("When the server restarts each day, by the clock of the computer. FLHook only closes the server, and FLWatcher starts it again.")),
+    field(warningTime, AttrMin {1u}, AttrHelp("How long before a daily restart the players are warned for the first time, in minutes.")),
+    field(maximumMemory,
+        AttrHelp("The server restarts if it uses more memory than this for a minute, in MB. 0 means no limit. Players are warned a minute before. FLServer "
+                 "crashes at about 2000 MB.")),
+    field(maximumLoad, AttrHelp("The server restarts if its load is higher than this for a minute, in milliseconds. 0 means no limit.")));
 REFL_AUTO(type(FLHookConfig), field(general, AttrHelp("Settings of FLHook itself.")),
     field(plugins, AttrHelp("Which plugins are loaded when the server starts.")), field(socket, AttrHelp("For programs that control the server from outside.")),
     field(messages, AttrHelp("Chat and messages.")), field(bans, AttrHelp("Who can't join the server.")),
-    field(callsign, AttrHelp("What NPCs call the players on the radio.")),
-    field(restarts, AttrName("Daily restarts"), AttrHelp("When the server restarts by itself.")));
+    field(callsign, AttrHelp("What NPCs call the players on the radio.")), field(restarts, AttrHelp("When the server restarts by itself.")));
 
 void SaveSettings()
 {

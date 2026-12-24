@@ -1,7 +1,10 @@
 #pragma once
 #include "Global.hpp"
 
-/** @brief Shuts the server down, now, later, or each day at the times in the settings. Until then, all players are warned from time to time. */
+/**
+ * @brief Shuts the server down, now, later, each day at the times in the settings, or when it needs too much memory or time. Until then, all players are warned
+ * from time to time.
+ */
 namespace ShutdownTimer
 {
 	/** @brief Shuts the server down, after saving and kicking all players. */
@@ -26,7 +29,7 @@ namespace ShutdownTimer
 	std::optional<uint> GetSecondsLeft();
 
 	/**
-	 * @brief Finds how long it is until the next daily restart, also if the players have not been warned yet.
+	 * @brief Finds how long it is until the server restarts, also if the players have not been warned yet.
 	 * @return The seconds, or nothing if there are none.
 	 */
 	std::optional<uint> GetSecondsUntilRestart();

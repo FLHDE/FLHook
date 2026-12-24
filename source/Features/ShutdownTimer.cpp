@@ -1,11 +1,14 @@
 #include "Features/ShutdownTimer.hpp"
 
+#include <Psapi.h>
+
 namespace ShutdownTimer
 {
 	static mstime shutdownTime = 0; // 0 if the server is not about to shut down
 	static uint nextWarning = 0;    // how many seconds are left then
-	static bool isRestart = false;  // whether it is one of the daily restarts
+	static bool isRestart = false;  // whether it is a restart, and not a shutdown by an admin
 	static time_t lastRestart = 0;  // the last one that was announced, so that it does not start over after it has been canceled
+	static mstime lastGoodTime = 0; // when the server was last seen within the limits, or 0 if it was not checked since the last countdown
 
 	// When to warn the players, in seconds before the shutdown
 	constexpr uint WARNINGS[] = {3600, 1800, 900, 600, 300, 120, 60, 30, 10};
@@ -111,6 +114,7 @@ namespace ShutdownTimer
 			return false;
 
 		shutdownTime = 0;
+		lastGoodTime = 0;
 		Hk::Message::MsgU(std::format(L"The server does not {} after all.", isRestart ? L"restart" : L"shut down"));
 		return true;
 	}
@@ -133,6 +137,45 @@ namespace ShutdownTimer
 		return std::nullopt;
 	}
 
+	/**
+	 * @brief Starts the countdown until a restart.
+	 * @param time When the server restarts.
+	 */
+	static void StartRestart(mstime time)
+	{
+		shutdownTime = time;
+		isRestart = true;
+		Warn(*GetSecondsLeft());
+	}
+
+	/** @brief Starts the countdown if the server has needed too much memory or time for a while. */
+	static void CheckLimits()
+	{
+		constexpr mstime PATIENCE = 60'000; // so that a short peak does not matter
+		constexpr mstime COUNTDOWN = 60'000;
+
+		const auto& limits = FLHookConfig::c()->restarts;
+		const auto time = Hk::Time::GetUnixMiliseconds();
+		const uint load = CoreGlobals::c()->serverLoadInMs;
+		PROCESS_MEMORY_COUNTERS counters {};
+		GetProcessMemoryInfo(GetCurrentProcess(), &counters, sizeof(counters));
+		const uint memory = counters.WorkingSetSize / (1024 * 1024);
+
+		const bool isTooBig = limits.maximumMemory && memory > limits.maximumMemory;
+		const bool isTooSlow = limits.maximumLoad && load > limits.maximumLoad;
+		if ((!isTooBig && !isTooSlow) || !lastGoodTime)
+			lastGoodTime = time;
+		if (time - lastGoodTime < PATIENCE)
+			return;
+
+		lastGoodTime = 0;
+		const auto reason = isTooBig ? std::format("it uses {} MB of memory, and the limit is {} MB", memory, limits.maximumMemory)
+		                             : std::format("its load is {} ms, and the limit is {} ms", load, limits.maximumLoad);
+		Console::ConWarn(std::format("The server restarts because {}.", reason));
+		AddLog(LogType::Normal, LogLevel::Warn, std::format("The server restarts because {}.", reason));
+		StartRestart(time + COUNTDOWN);
+	}
+
 	/** @brief Starts the countdown if it is time for one of the daily restarts. */
 	static void CheckRestart()
 	{
@@ -144,9 +187,7 @@ namespace ShutdownTimer
 			return;
 
 		lastRestart = *next;
-		shutdownTime = static_cast<mstime>(*next) * 1000;
-		isRestart = true;
-		Warn(static_cast<uint>(secondsLeft));
+		StartRestart(static_cast<mstime>(*next) * 1000);
 	}
 
 	void Check()
@@ -155,6 +196,8 @@ namespace ShutdownTimer
 		if (!secondsLeft)
 		{
 			CheckRestart();
+			if (!shutdownTime)
+				CheckLimits();
 			return;
 		}
 

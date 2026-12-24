@@ -145,11 +145,13 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		uint minute = 0;
 	};
 
-	/** @brief The daily restarts of the server. */
+	/** @brief When the server restarts by itself. */
 	struct Restarts final : Reflectable
 	{
 		std::vector<TimeOfDay> times;
 		uint warningTime = 10;
+		uint maximumMemory = 1200;
+		uint maximumLoad = 3000;
 	};
 
 	/** @brief How players are called on the radio. */

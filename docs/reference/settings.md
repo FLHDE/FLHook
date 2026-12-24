@@ -13,7 +13,7 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
 | **Messages**<br>`messages` | Chat and messages. | see below |
 | **Bans**<br>`bans` | Who can't join the server. | see below |
 | **Callsign**<br>`callsign` | What NPCs call the players on the radio. | see below |
-| **Daily restarts**<br>`restarts` | When the server restarts by itself. | see below |
+| **Restarts**<br>`restarts` | When the server restarts by itself. | see below |
 
 ## General
 
@@ -128,18 +128,20 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
 | **Always Alpha 1-1**<br>`disableRandomisedFormations` | NPCs call every player Alpha 1-1. | `false` |
 | **Always Freelancer**<br>`disableUsingAffiliationForCallsign` | NPCs call all players Freelancer instead of using the name of their faction. | `false` |
 
-## Daily restarts
+## Restarts
 
 `restarts`: When the server restarts by itself.
 
 | Setting | What it does | Default |
 | --- | --- | --- |
-| **Times**<br>`times` | By the clock of the computer. FLHook only closes the server, so a script or a service has to start it again. | see below |
-| **Warning time**<br>`warningTime` | How long before a restart the players are warned for the first time, in minutes. At least 1. | `10` |
+| **Daily restarts**<br>`times` | When the server restarts each day, by the clock of the computer. FLHook only closes the server, and FLWatcher starts it again. | see below |
+| **Warning time**<br>`warningTime` | How long before a daily restart the players are warned for the first time, in minutes. At least 1. | `10` |
+| **Maximum memory**<br>`maximumMemory` | The server restarts if it uses more memory than this for a minute, in MB. 0 means no limit. Players are warned a minute before. FLServer crashes at about 2000 MB. | `1200` |
+| **Maximum load**<br>`maximumLoad` | The server restarts if its load is higher than this for a minute, in milliseconds. 0 means no limit. | `3000` |
 
-## Daily restarts > Times
+## Restarts > Daily restarts
 
-`times`: By the clock of the computer. FLHook only closes the server, so a script or a service has to start it again. Each entry has these settings:
+`times`: When the server restarts each day, by the clock of the computer. FLHook only closes the server, and FLWatcher starts it again. Each entry has these settings:
 
 | Setting | What it does | Default |
 | --- | --- | --- |
@@ -287,6 +289,8 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
         "plugins": []
     },
     "restarts": {
+        "maximumLoad": 3000,
+        "maximumMemory": 1200,
         "times": [],
         "warningTime": 10
     },
