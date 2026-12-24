@@ -36,6 +36,8 @@ namespace Hk::Math
 	DLL int RandomInt(int min, int max);
 	//! A random number from min to max
 	DLL float RandomFloat(float min, float max);
+	//! A random place up to about 2 km away, so that several objects can be created at once
+	DLL Vector RandomPlaceNear(const Vector& position);
 	//! A random position in the list. A position with twice the weight is chosen twice as often.
 	DLL size_t RandomIndex(const std::vector<int>& weights);
 } // namespace Hk::Math

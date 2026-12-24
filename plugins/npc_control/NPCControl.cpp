@@ -111,44 +111,9 @@ namespace Plugins::NPCControl
 		return isValid;
 	}
 
-	/** @ingroup NPCControl
-	 * @brief Function to spawn an NPC
-	 */
-	uint CreateNPC(const std::wstring& name, Vector position, const Matrix& rotation, SystemId systemId, bool varyPosition)
+	/// The names and the faction of an NPC
+	static int CreateReputation(const Npc& arch)
 	{
-		if (!CheckNpc(name))
-			return 0;
-
-		Console::ConDebug(std::format("Spawning npc '{}'", wstos(name)));
-		const Npc& arch = global->config.npcs[name];
-
-		pub::SpaceObj::ShipInfo si;
-		memset(&si, 0, sizeof(si));
-		si.iFlag = 1;
-		si.iSystem = systemId;
-		si.shipArchetype = CreateID(arch.ship.c_str());
-		si.mOrientation = rotation;
-		si.iLoadout = CreateID(arch.loadout.c_str());
-		si.iLook1 = CreateID("li_newscaster_head_gen_hat");
-		si.iLook2 = CreateID("pl_female1_journeyman_body");
-		si.iComm = CreateID("comm_br_darcy_female");
-		si.iPilotVoice = CreateID("pilot_f_leg_f01a");
-		si.iHealth = UINT_MAX; // the maximum of the ship
-		si.iLevel = 19;
-
-		if (varyPosition)
-		{
-			si.vPos.x = position.x + Hk::Math::RandomFloat(0, 1000);
-			si.vPos.y = position.y + Hk::Math::RandomFloat(0, 1000);
-			si.vPos.z = position.z + Hk::Math::RandomFloat(0, 2000);
-		}
-		else
-		{
-			si.vPos.x = position.x;
-			si.vPos.y = position.y;
-			si.vPos.z = position.z;
-		}
-
 		// Define the string used for the scanner name. Because the
 		// following entry is empty, the pilot_name is used. This
 		// can be overriden to display the ship type instead.
@@ -175,41 +140,49 @@ namespace Plugins::NPCControl
 		}
 		pilot_name.end_mad_lib();
 
-		pub::Reputation::Alloc(si.iRep, scanner_name, pilot_name);
+		int reputation = 0;
+		pub::Reputation::Alloc(reputation, scanner_name, pilot_name);
 		uint faction = 0;
 		pub::Reputation::GetReputationGroup(faction, arch.faction.c_str());
-		pub::Reputation::SetAffiliation(si.iRep, faction);
+		pub::Reputation::SetAffiliation(reputation, faction);
+		return reputation;
+	}
 
-		// Get personality
-		pub::AI::SetPersonalityParams personalityParams;
-		personalityParams.iStateGraph = pub::StateGraph::get_state_graph(arch.behaviour.c_str(), pub::StateGraph::TYPE_STANDARD);
-		personalityParams.bStateId = true;
-		const auto personality = Hk::Personalities::GetPersonality(arch.pilot);
-
-		if (personality.has_error())
-		{
-			std::string errorMessage = arch.pilot + " is not recognised as a pilot name.";
-			AddLog(LogType::Normal, LogLevel::Err, errorMessage);
+	/** @ingroup NPCControl
+	 * @brief Function to spawn an NPC
+	 */
+	uint CreateNPC(const std::wstring& name, Vector position, const Matrix& rotation, SystemId systemId, bool varyPosition)
+	{
+		if (!CheckNpc(name))
 			return 0;
-		}
 
-		personalityParams.personality = personality.value();
+		Console::ConDebug(std::format("Spawning npc '{}'", wstos(name)));
+		const Npc& arch = global->config.npcs[name];
 
-		// Create the ship in space
+		pub::SpaceObj::ShipInfo si;
+		memset(&si, 0, sizeof(si));
+		si.iFlag = 1;
+		si.iSystem = systemId;
+		si.shipArchetype = CreateID(arch.ship.c_str());
+		si.mOrientation = rotation;
+		si.iLoadout = CreateID(arch.loadout.c_str());
+		si.iLook1 = CreateID("li_newscaster_head_gen_hat");
+		si.iLook2 = CreateID("pl_female1_journeyman_body");
+		si.iComm = CreateID("comm_br_darcy_female");
+		si.iPilotVoice = CreateID("pilot_f_leg_f01a");
+		si.iHealth = UINT_MAX; // the maximum of the ship
+		si.iLevel = 19;
+
+		si.vPos = varyPosition ? Hk::Math::RandomPlaceNear(position) : position;
+		si.iRep = CreateReputation(arch);
+
 		uint spaceObj = 0;
 		pub::SpaceObj::Create(spaceObj, si);
-
-		// Add the personality to the space obj
-		pub::AI::SubmitState(spaceObj, &personalityParams);
+		Hk::Personalities::SetPilot(spaceObj, arch.pilot, arch.behaviour);
 
 		global->spawnedNpcs.push_back(spaceObj);
-
-		constexpr auto level = static_cast<spdlog::level::level_enum>(LogLevel::Info);
-		std::string logMessage = "Created " + wstos(name);
 		if (global->log)
-		{
-			global->log->log(level, logMessage);
-		}
+			global->log->log(spdlog::level::info, "Created " + wstos(name));
 
 		return spaceObj;
 	}

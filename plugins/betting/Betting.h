@@ -15,8 +15,8 @@ namespace Plugins::Betting
 	//! A struct to hold a contestant for a Free-For-All
 	struct Contestant
 	{
-		bool accepted;
-		bool loser;
+		bool accepted = false;
+		bool loser = false;
 	};
 
 	//! A struct to hold a Free-For-All competition. This holds the contestants, how much it costs to enter, and how many have paid that

@@ -440,4 +440,20 @@ namespace Hk::Personalities
 
 		return pilot->second;
 	}
+
+	void SetPilot(uint spaceObj, const std::string& pilotNickname, const std::string& stateGraph)
+	{
+		const auto personality = GetPersonality(pilotNickname);
+		if (personality.has_error())
+		{
+			AddLog(LogType::Normal, LogLevel::Err, std::format("There is no pilot {}.", pilotNickname));
+			return;
+		}
+
+		pub::AI::SetPersonalityParams parameters;
+		parameters.iStateGraph = pub::StateGraph::get_state_graph(stateGraph.c_str(), pub::StateGraph::TYPE_STANDARD);
+		parameters.bStateId = true;
+		parameters.personality = personality.value();
+		pub::AI::SubmitState(spaceObj, &parameters);
+	}
 } // namespace Hk::Personalities

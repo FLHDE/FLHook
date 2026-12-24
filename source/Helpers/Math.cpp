@@ -62,7 +62,7 @@ namespace Hk::Math
 		return std::format(L"{}-{}", xPos, zPos);
 	}
 
-constexpr float PI = std::numbers::pi_v<float>;
+	constexpr float PI = std::numbers::pi_v<float>;
 
 	// Convert radians to degrees.
 	float Degrees(float rad)
@@ -79,8 +79,7 @@ constexpr float PI = std::numbers::pi_v<float>;
 		}
 
 		// Round to two decimal places here, so %g can display it without decimals.
-		if (const float frac = modff(rad * 100, &rad); 
-			frac >= 0.5f)
+		if (const float frac = modff(rad * 100, &rad); frac >= 0.5f)
 			++rad;
 		else if (frac <= -0.5f)
 			--rad;
@@ -112,7 +111,10 @@ constexpr float PI = std::numbers::pi_v<float>;
 		return vec;
 	}
 
-	uint RgbToBgr(uint color) { return (color & 0xFF000000) | ((color & 0xFF0000) >> 16) | (color & 0x00FF00) | ((color & 0x0000FF) << 16); };
+	uint RgbToBgr(uint color)
+	{
+		return (color & 0xFF000000) | ((color & 0xFF0000) >> 16) | (color & 0x00FF00) | ((color & 0x0000FF) << 16);
+	};
 
 	std::wstring UintToHexString(uint number, uint width, bool addPrefix)
 	{
@@ -139,6 +141,11 @@ constexpr float PI = std::numbers::pi_v<float>;
 	float RandomFloat(float min, float max)
 	{
 		return max > min ? std::uniform_real_distribution(min, max)(RandomEngine()) : min;
+	}
+
+	Vector RandomPlaceNear(const Vector& position)
+	{
+		return {position.x + RandomFloat(0, 1000), position.y + RandomFloat(0, 1000), position.z + RandomFloat(0, 2000)};
 	}
 
 	size_t RandomIndex(const std::vector<int>& weights)

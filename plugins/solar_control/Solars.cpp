@@ -53,27 +53,6 @@ namespace Plugins::SolarControl
 	}
 
 	/** @ingroup SolarControl
-	 * @brief Returns a loaded personality
-	 */
-	static pub::AI::SetPersonalityParams GetPersonality(const std::string& personalityString)
-	{
-		pub::AI::SetPersonalityParams p;
-		p.iStateGraph = pub::StateGraph::get_state_graph("NOTHING", pub::StateGraph::TYPE_STANDARD);
-		p.bStateId = true;
-
-		if (const auto personality = Hk::Personalities::GetPersonality(personalityString); personality.has_error())
-		{
-			AddLog(LogType::Normal, LogLevel::Critical, std::format("{} is not recognised as a pilot name.", personalityString));
-		}
-		else
-		{
-			p.personality = personality.value();
-		}
-
-		return p;
-	}
-
-	/** @ingroup SolarControl
 	 * @brief Checks to ensure a solar is valid before attempting to spawn it, because the game would crash otherwise. Everything but the archetype is optional.
 	 */
 	bool CheckSolar(const std::wstring& name)
@@ -107,6 +86,24 @@ namespace Plugins::SolarControl
 		return isValid;
 	}
 
+	/// The name and the faction of a solar
+	static int CreateReputation(const Solar& arch)
+	{
+		FmtStr name(arch.nameId, nullptr);
+		name.begin_mad_lib(arch.nameId);
+		name.end_mad_lib();
+
+		int reputation = 0;
+		pub::Reputation::Alloc(reputation, name, name);
+		if (!arch.faction.empty())
+		{
+			uint faction = 0;
+			pub::Reputation::GetReputationGroup(faction, arch.faction.c_str());
+			pub::Reputation::SetAffiliation(reputation, faction);
+		}
+		return reputation;
+	}
+
 	/** @ingroup SolarControl
 	 * @brief Creates a solar defined in the solar json file
 	 */
@@ -119,65 +116,32 @@ namespace Plugins::SolarControl
 		const Solar& arch = global->config.solars[name];
 
 		pub::SpaceObj::SolarInfo si {};
-		memset(&si, 0, sizeof(si));
 		si.iFlag = 4;
 
 		// Prepare the settings for the space object
 		si.iArchId = CreateID(arch.archetype.c_str());
 		if (!arch.loadout.empty())
-		{
 			si.iLoadoutId = CreateID(arch.loadout.c_str());
-		}
 		si.iHitPointsLeft = 1000;
 		si.systemId = system;
 		si.mOrientation = rotation;
 		si.Costume.head = CreateID("benchmark_male_head");
 		si.Costume.body = CreateID("benchmark_male_body");
-		si.Costume.lefthand = 0;
-		si.Costume.righthand = 0;
-		si.Costume.accessories = 0;
 		si.iVoiceId = CreateID("atc_leg_m01");
 		std::string npcId = wstos(name) + std::to_string(global->spawnedSolars.size());
 		strncpy_s(si.cNickName, sizeof(si.cNickName), npcId.c_str(), name.size() + global->spawnedSolars.size());
 
 		// Do we need to vary the starting position slightly? Useful when spawning multiple objects
-		si.vPos = position;
-		if (varyPosition)
-		{
-			si.vPos.x += Hk::Math::RandomFloat(0, 1000);
-			si.vPos.y += Hk::Math::RandomFloat(0, 1000);
-			si.vPos.z += Hk::Math::RandomFloat(0, 2000);
-		}
+		si.vPos = varyPosition ? Hk::Math::RandomPlaceNear(position) : position;
 
 		// Which base this links to
 		if (!arch.base.empty())
 			si.baseId = CreateID(arch.base.c_str());
 
-		// Mission base?
 		if (mission)
-		{
 			si.mission = 1;
-		}
 
-		// Define the string used for the scanner name.ad.
-		FmtStr scannerName(arch.nameId, nullptr);
-		scannerName.begin_mad_lib(arch.nameId);
-		scannerName.end_mad_lib();
-
-		// Define the string used for the solar name.
-		FmtStr solarName(arch.nameId, nullptr);
-		solarName.begin_mad_lib(arch.nameId);
-		solarName.end_mad_lib();
-
-		// Set Reputation
-		pub::Reputation::Alloc(si.iRep, scannerName, solarName);
-
-		if (!arch.faction.empty())
-		{
-			uint faction = 0;
-			pub::Reputation::GetReputationGroup(faction, arch.faction.c_str());
-			pub::Reputation::SetAffiliation(si.iRep, faction);
-		}
+		si.iRep = CreateReputation(arch);
 
 		// Make sure the system is loaded. FLHook loads every system that has a base when the server starts; a system with no base stays unloaded until a
 		// ship enters it, and until then it has no physics. A solar created there gets no collision body, and one whose model has several parts throws in
@@ -189,10 +153,7 @@ namespace Plugins::SolarControl
 		CreateSolar(spaceId, si);
 
 		if (!arch.pilot.empty())
-		{
-			pub::AI::SetPersonalityParams personalityParams = GetPersonality(arch.pilot);
-			pub::AI::SubmitState(spaceId, &personalityParams);
-		}
+			Hk::Personalities::SetPilot(spaceId, arch.pilot, "NOTHING");
 
 		// Set the visible health for the Space Object
 		pub::SpaceObj::SetRelativeHealth(spaceId, 1);

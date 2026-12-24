@@ -116,7 +116,7 @@ namespace Plugins::ConnectionMonitor
 					con.averagePing += ping;
 					if (lastPing != 0)
 					{
-						con.pingFluctuation += static_cast<uint>(sqrt(pow(static_cast<float>(ping) - static_cast<float>(lastPing), 2)));
+						con.pingFluctuation += std::max(ping, lastPing) - std::min(ping, lastPing);
 					}
 					lastPing = ping;
 				}
@@ -204,8 +204,8 @@ namespace Plugins::ConnectionMonitor
 	void SPObjUpdate(struct SSPObjUpdateInfo const& ui, ClientId& client)
 	{
 		// lag detection
-		if (const auto ins = Hk::Client::GetInspect(client); ins.has_error())
-			return; // ??? 8[
+		if (Hk::Client::GetInspect(client).has_error())
+			return;
 
 		const mstime timeNow = Hk::Time::GetUnixMiliseconds();
 		const auto timestamp = static_cast<mstime>(ui.dTimestamp * 1000);
@@ -216,15 +216,8 @@ namespace Plugins::ConnectionMonitor
 		{
 			const auto timeDiff = static_cast<uint>(timeNow - con.lastObjUpdate);
 			const auto timestampDiff = static_cast<uint>(timestamp - con.lastObjTimestamp);
-			auto diff = static_cast<int>(sqrt(pow(static_cast<long double>(static_cast<int>(timeDiff) - static_cast<int>(timestampDiff)), 2)));
-			diff -= CoreGlobals::c()->serverLoadInMs;
-			diff = std::max(diff, 0);
-
-			uint perc = 0;
-			if (timestampDiff != 0)
-				perc = static_cast<uint>(static_cast<float>(diff) / static_cast<float>(timestampDiff) * 100.0f);
-			else
-				perc = 0;
+			const int diff = std::max(std::abs(static_cast<int>(timeDiff - timestampDiff)) - static_cast<int>(CoreGlobals::c()->serverLoadInMs), 0);
+			const uint perc = timestampDiff ? static_cast<uint>(static_cast<float>(diff) / static_cast<float>(timestampDiff) * 100.0f) : 0;
 
 			if (con.objUpdateIntervalsList.size() >= global->config.lagUpdates)
 			{
@@ -247,88 +240,35 @@ namespace Plugins::ConnectionMonitor
 		con.lastObjTimestamp = timestamp;
 	}
 
+	/// For example "Loss: 3% (Max: 10%)". Without enough measurements there is no value yet, and with a limit of 0 there is none.
+	static std::wstring DescribeValue(const std::wstring& name, uint value, uint limit, const std::wstring& unit, bool isMeasured)
+	{
+		if (!isMeasured)
+			return name + L": n/a";
+		return std::format(L"{}: {}{}", name, value, unit) + (limit ? std::format(L" (Max: {}{})", limit, unit) : L"");
+	}
+
 	/** @ingroup ConnectionMonitor
 	 * @brief Gets called when the player types /ping
 	 */
 	void UserCmdPing(ClientId client)
 	{
-		uint clientTarget = client;
-
-		std::wstring response = L"Ping";
-
-		// If they have a target selected, and that target is a player, get their target's ping instead
-		if (auto target = Hk::Player::GetTarget(client); target.has_value())
-		{
-			const auto id = Hk::Client::GetClientIdByShip(target.value());
-			if (id.has_value() && Hk::Client::IsValidClientID(id.value()))
-			{
-				clientTarget = id.value();
-				response += L" (target)";
-			}
-		}
-
-		const auto& con = global->connections[clientTarget];
-
-		response += L": ";
-		if (con.pingList.size() < global->config.pingTime)
-			response += L"n/a Fluct: n/a ";
-		else
-		{
-			response += std::to_wstring(con.averagePing);
-			response += L"ms ";
-			if (global->config.maximumPing > 0)
-			{
-				response += L"(Max: ";
-				response += std::to_wstring(global->config.maximumPing);
-				response += L"ms) ";
-			}
-			response += L"Fluct: ";
-			response += std::to_wstring(con.pingFluctuation);
-			response += L"ms ";
-			if (global->config.maximumFluctuation > 0)
-			{
-				response += L"(Max: ";
-				response += std::to_wstring(global->config.maximumFluctuation);
-				response += L"ms) ";
-			}
-		}
-
-		response += L"Loss: ";
-		if (con.lossList.size() < (global->config.lossTime / LossInterval))
-			response += L"n/a ";
-		else
-		{
-			response += std::to_wstring(con.averageLoss);
-			response += L"% ";
-			if (global->config.maximumLoss > 0)
-			{
-				response += L"(Max: ";
-				response += std::to_wstring(global->config.maximumLoss);
-				response += L"%) ";
-			}
-		}
-
-		response += L"Lag: ";
-		if (con.objUpdateIntervalsList.size() < global->config.lagUpdates)
-			response += L"n/a";
-		else
-		{
-			response += std::to_wstring(con.lags);
-			response += L"% ";
-			if (global->config.maximumLag > 0)
-			{
-				response += L"(Max: ";
-				response += std::to_wstring(global->config.maximumLag);
-				response += L"%)";
-			}
-		}
-
-		// Send the message to the user
-		PrintUserCmdText(client, response);
+		const auto target = Hk::Player::GetTargetClientID(client);
+		const auto& con = global->connections[target.value_or(client)];
+		const auto& config = global->config;
+		const bool hasPing = con.pingList.size() >= config.pingTime;
+		const bool hasLoss = con.lossList.size() >= config.lossTime / LossInterval;
+		const bool hasLag = con.objUpdateIntervalsList.size() >= config.lagUpdates;
+		PrintUserCmdText(client,
+		    std::format(L"{} {} {} {}",
+		        DescribeValue(target.has_value() ? L"Ping (target)" : L"Ping", con.averagePing, config.maximumPing, L"ms", hasPing),
+		        DescribeValue(L"Fluct", con.pingFluctuation, config.maximumFluctuation, L"ms", hasPing),
+		        DescribeValue(L"Loss", con.averageLoss, config.maximumLoss, L"%", hasLoss),
+		        DescribeValue(L"Lag", con.lags, config.maximumLag, L"%", hasLag)));
 	}
 
 	const std::vector commands = {
-	    PlayerCommand(L"/ping", L"", UserCmdPing, L"Gets the ping of your current target, if you have no player as a target it will return your ping."),
+	    PlayerCommand(L"/ping", L"", UserCmdPing, L"Shows the ping, the loss and the lag of the player that you have targeted, or your own."),
 	};
 
 	/** @ingroup ConnectionMonitor

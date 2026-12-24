@@ -56,6 +56,46 @@ namespace Plugins::CharacterRestarts
 		PrintUserCmdText(client, L"Type /restart and a name. You lose everything that this character has.");
 	}
 
+	/// Whether the player may use a restart that costs this much. Tells them if not.
+	static bool MayRestart(ClientId client, uint cost)
+	{
+		if (Hk::Player::GetCurrentBase(client).has_error())
+		{
+			PrintUserCmdText(client, L"You have to be docked at a base.");
+			return false;
+		}
+
+		const auto& config = global->config;
+		if (config.maximumRank != 0 && Hk::Player::GetRank(client).value_or(INT_MAX) > static_cast<int>(config.maximumRank))
+		{
+			PrintUserCmdText(client, L"Your level is too high. Create a new character to use a restart.");
+			return false;
+		}
+
+		if (config.maximumCash != 0 && Hk::Player::GetCash(client).value_or(0) > config.maximumCash)
+		{
+			PrintUserCmdText(client, L"You have too many credits. Create a new character to use a restart.");
+			return false;
+		}
+
+		return Hk::Player::CanPay(client, cost);
+	}
+
+	/// Overwrites a character with the one of the restart. The name and the description stay.
+	static void ReplaceCharacter(const std::string& file, const std::string& restartFile, const std::wstring& name, uint cash)
+	{
+		const std::string description = IniGetS(file, "Player", "description", "");
+		const std::string timeStamp = IniGetS(file, "Player", "tstamp", "0");
+		if (!::CopyFileA(restartFile.c_str(), file.c_str(), FALSE))
+			throw std::runtime_error("copy template");
+
+		FlcDecodeFile(file.c_str(), file.c_str()); // The template may be encrypted as well
+		IniWriteW(file, "Player", "name", name);
+		IniWrite(file, "Player", "description", description);
+		IniWrite(file, "Player", "tstamp", timeStamp);
+		IniWrite(file, "Player", "money", std::to_string(cash));
+	}
+
 	void UserCmd_Restart(ClientId client, const std::optional<std::wstring>& name)
 	{
 		if (!name)
@@ -63,9 +103,6 @@ namespace Plugins::CharacterRestarts
 			ShowRestarts(client);
 			return;
 		}
-
-		// Get the character name for this connection.
-		const std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
 
 		const auto restart = global->config.restarts.find(*name);
 		if (restart == global->config.restarts.end())
@@ -89,61 +126,17 @@ namespace Plugins::CharacterRestarts
 		if (!Hk::Client::IsValidClientID(client))
 			return;
 
-		if (auto base = Hk::Player::GetCurrentBase(client); base.has_error())
-		{
-			PrintUserCmdText(client, L"You have to be docked at a base.");
+		if (!MayRestart(client, cost))
 			return;
-		}
 
-		if (global->config.maximumRank != 0)
-		{
-			const auto rank = Hk::Player::GetRank(characterName);
-			if (rank.has_error() || rank.value() > global->config.maximumRank)
-			{
-				PrintUserCmdText(client, L"Your level is too high. Create a new character to use a restart.");
-				return;
-			}
-		}
-
-		const auto cash = Hk::Player::GetCash(characterName);
-		if (cash.has_error())
-		{
-			PrintUserCmdText(client, Hk::Err::ErrGetText(cash.error()));
-			return;
-		}
-
-		if (global->config.maximumCash != 0 && cash > global->config.maximumCash)
-		{
-			PrintUserCmdText(client, L"You have too many credits. Create a new character to use a restart.");
-			return;
-		}
-
-		if (cash.value() < cost)
-		{
-			PrintUserCmdText(client, std::format(L"You need {} more credits for this restart.", ToMoneyStr(cost - cash.value())));
-			return;
-		}
-		const uint newCash = cash.value() - cost;
-
+		const std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
+		const uint newCash = Hk::Player::GetCash(client).value() - cost;
 		const std::string file = Hk::Client::GetCharFilePath(Players.FindAccountFromClientID(client), characterName);
 		global->offlineChanges.Add(std::format("User restart {} for {}", restartFile, wstos(characterName)),
 		    {characterName},
 		    L"Updating character, please wait 10 seconds before reconnecting",
 		    [characterName, restartFile, newCash, file] {
-			    OfflineChanges::EditCharFile(file, [&] {
-				    const std::string description = IniGetS(file, "Player", "description", "");
-				    const std::string timeStamp = IniGetS(file, "Player", "tstamp", "0");
-
-				    // Overwrite the existing character file
-				    if (!::CopyFileA(restartFile.c_str(), file.c_str(), FALSE))
-					    throw std::runtime_error("copy template");
-
-				    FlcDecodeFile(file.c_str(), file.c_str()); // The template may be encrypted as well
-				    IniWriteW(file, "Player", "name", characterName);
-				    IniWrite(file, "Player", "description", description);
-				    IniWrite(file, "Player", "tstamp", timeStamp);
-				    IniWrite(file, "Player", "money", std::to_string(newCash));
-			    });
+			    OfflineChanges::EditCharFile(file, [&] { ReplaceCharacter(file, restartFile, characterName, newCash); });
 		    });
 	}
 
