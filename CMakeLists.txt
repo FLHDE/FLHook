@@ -221,6 +221,7 @@ set(plugins
 	purchase_restrictions
 	rename
 	repair_guns
+	reputation_rules
 	server_status
 	ship_lights
 	solar_control
