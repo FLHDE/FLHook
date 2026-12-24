@@ -28,6 +28,12 @@ Because so much is new, the settings of FLHook 4.0 don't work here, and its plug
 | Everyone who looks for a plugin | [All plugins](docs/plugins/README.md) |
 | Programmers | [Compiling and changing FLHook](docs/CONTRIBUTING.md), [the admin socket](docs/admin-socket.md) |
 
+## Use of AI
+
+Most of the rework for version 0.1.0 was written by an AI, Claude by Anthropic: code, tests, the guide and this page. Raikkonen decided what to build and what to change. The parts that are older than that were written by the people in the credits.
+
+Automatic tests check FLHook, but they don't find every mistake. If something doesn't work, please tell us.
+
 ## Credits
 
 ### FLHook
