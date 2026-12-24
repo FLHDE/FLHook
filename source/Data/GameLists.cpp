@@ -28,7 +28,7 @@ void GameLists::ReadFile(const std::string& path, GameList list, std::initialize
 
 	while (ini.read_header())
 	{
-		if (headers.size() != 0 && std::ranges::none_of(headers, [&ini](const char* header) { return ini.is_header(header); }))
+		if (headers.begin() != headers.end() && std::ranges::none_of(headers, [&ini](const char* header) { return ini.is_header(header); }))
 			continue;
 
 		GameListItem item;

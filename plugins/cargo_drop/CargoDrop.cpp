@@ -31,9 +31,8 @@ namespace Plugins::CargoDrop
 	{
 		auto config = Serializer::JsonToObject<Config>();
 		const auto toIds = [](const std::vector<std::string>& nicknames) {
-			std::vector<uint> ids;
-			for (const auto& nickname : nicknames)
-				ids.push_back(CreateID(nickname.c_str()));
+			std::vector<uint> ids(nicknames.size());
+			std::ranges::transform(nicknames, ids.begin(), [](const std::string& nickname) { return CreateID(nickname.c_str()); });
 			return ids;
 		};
 		global->shipParts = toIds(config.death.shipParts);

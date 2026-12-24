@@ -70,7 +70,7 @@ class Serializer
 		}
 		else if constexpr (IsReflectable<T>)
 		{
-			T object;
+			T object {};
 			ReadObject(json.get<nlohmann::json::object_t>(), object);
 			return object;
 		}
@@ -241,7 +241,7 @@ class Serializer
 			if (known.contains(name))
 				FindUnknown(value, known[name], path + name + ".", unknown);
 			else
-				unknown += (unknown.empty() ? "" : ", ") + path + name;
+				unknown.append(unknown.empty() ? "" : ", ").append(path).append(name);
 		}
 	}
 
