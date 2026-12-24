@@ -8,9 +8,8 @@
  * their equipment and cargo at the time of using them.
  *
  * @paragraph cmds Player Commands
- * -net <all/jumponly/off> - if player has proper equipment, toggles his scanner between showing JG/TL transits,
- *   JG transits only, and disabling the feature
- * -showscan <player> - shows equipment and cargo carried by the specified player
+ * -net <all/jumponly/off> - shows who uses trade lanes and jump gates, or only jump gates
+ * -showscan <player> - shows the weapons and the cargo that a player had when the sensors saw them
  *
  * @paragraph adminCmds Admin Commands
  * None
@@ -100,7 +99,7 @@ namespace Plugins::SystemSensor
 						case ET_TORPEDO:
 						case ET_OTHER:
 							if (!eqList.empty())
-								eqList += L",";
+								eqList += L", ";
 							result = Hk::Message::GetWStringFromIdS(eq->iIdsName);
 							eqList += result;
 							break;
@@ -110,7 +109,7 @@ namespace Plugins::SystemSensor
 				}
 			}
 		}
-		PrintUserCmdText(client, eqList.empty() ? L"The scan shows no equipment." : eqList);
+		PrintUserCmdText(client, eqList.empty() ? L"The scan shows no weapons and no cargo." : eqList);
 	}
 
 	void ClearClientInfo(ClientId& client)
@@ -152,11 +151,9 @@ namespace Plugins::SystemSensor
 		{
 			global->networks[client].availableNetworkId = availableNetworkId;
 			if (availableNetworkId)
-				PrintUserCmdText(client,
-				    L"Connection to tradelane sensor network "
-				    L"established. Type /net access network.");
+				PrintUserCmdText(client, L"Your ship can use the sensors in this system. Type /net all to see who uses trade lanes and jump gates.");
 			else
-				PrintUserCmdText(client, L"Connection to tradelane sensor network lost.");
+				PrintUserCmdText(client, L"Your ship can no longer use the sensors.");
 		}
 	}
 
@@ -195,8 +192,8 @@ namespace Plugins::SystemSensor
 				{
 					std::wstring sysName = Hk::Message::GetWStringFromIdS(system->strid_name);
 					const std::wstring curLocation = Hk::Math::VectorToSectorCoord(systemId, location.value().first);
-					PrintUserCmdText(
-					    playerId, std::format(L"{}[${}] {} at {} {}", Hk::Client::GetCharacterNameByID(client).value(), client, type, sysName, curLocation));
+					PrintUserCmdText(playerId,
+					    std::format(L"{} ({}) {} in {}, sector {}", Hk::Client::GetCharacterNameByID(client).value(), client, type, sysName, curLocation));
 				}
 			}
 		}
@@ -231,23 +228,24 @@ namespace Plugins::SystemSensor
 		if (global->networks[client].inJumpGate)
 		{
 			global->networks[client].inJumpGate = false;
-			DumpSensorAccess(client, L"exited jumpgate", Mode::JumpGate);
+			DumpSensorAccess(client, L"has come out of a jump gate", Mode::JumpGate);
 		}
 	}
 
 	void GoTradelane(ClientId& client, [[maybe_unused]] struct XGoTradelane const& xgt)
 	{
-		DumpSensorAccess(client, L"entered tradelane", Mode::TradeLane);
+		DumpSensorAccess(client, L"has entered a trade lane", Mode::TradeLane);
 	}
 
 	void StopTradelane(ClientId& client, [[maybe_unused]] const uint& p1, [[maybe_unused]] const uint& p2, [[maybe_unused]] const uint& p3)
 	{
-		DumpSensorAccess(client, L"exited tradelane", Mode::TradeLane);
+		DumpSensorAccess(client, L"has left a trade lane", Mode::TradeLane);
 	}
 	// Client command processing
 	const std::vector commands = {
-	    PlayerCommand(L"/showscan", L"<player>", UserCmd_ShowScan, L"Shows equipment and cargo carried by the specified player."),
-	    PlayerCommand(L"/net", L"<all/jumponly/off>", UserCmd_Net, L"Toggles your scanner between off, jump gates only, and both tradelanes and jump gates"),
+	    PlayerCommand(L"/showscan", L"<player>", UserCmd_ShowScan, L"Shows the weapons and the cargo that a player had when the sensors saw them."),
+	    PlayerCommand(L"/net", L"<all/jumponly/off>", UserCmd_Net,
+	        L"Shows who uses trade lanes and jump gates, or only jump gates. Your ship needs a sensor for the system."),
 	};
 } // namespace Plugins::SystemSensor
 
