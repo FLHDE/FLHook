@@ -11,7 +11,7 @@ If a file is missing, it is created with the default settings when the server st
 
 The easiest way is the tab *Settings* of [the window](window.md#settings). It explains each setting, checks what you type, and saves the file.
 
-- The settings of a plugin are used as soon as you save them, because the plugin is loaded again. It forgets what it hasn't saved, such as bets that are still open.
+- The settings of a plugin are used as soon as you save them.
 - Most settings of FLHook are used at once too. Some, such as the ports of the [admin socket](admin-socket.md), are only used when the server starts again.
 
 ## Changing Them with a Text Editor

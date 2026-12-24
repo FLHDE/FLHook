@@ -113,10 +113,7 @@ cpp::result<std::wstring, Error> PluginManager::unload(const std::string& name)
 	const auto plugin = *pluginIterator; // NOLINT(performance-unnecessary-copy-initialization)
 
 	if (!plugin->mayUnload)
-	{
-		Console::ConWarn("Plugin may not be unloaded.");
-		return {};
-	}
+		return cpp::fail(Error::PluginCannotBeUnloaded);
 
 	HMODULE dllAddr = plugin->dll;
 
@@ -130,11 +127,34 @@ cpp::result<std::wstring, Error> PluginManager::unload(const std::string& name)
 		std::erase_if(list, [dllAddr](const PluginHookData& x) { return x.plugin->dll == dllAddr; });
 	}
 
+	pluginCommunicators.erase(plugin->name); // other plugins must not call it anymore
 	plugins_.erase(pluginIterator);
 	version_++;
 
 	FreeLibrary(dllAddr);
 	return unloadedPluginDll;
+}
+
+cpp::result<void, Error> PluginManager::reload(const std::string& name, CCmds* adminInterface)
+{
+	const auto plugin = std::ranges::find_if(plugins_, [&name](const auto& data) { return name == data->shortName; });
+	if (plugin == end())
+		return cpp::fail(Error::PluginNotFound);
+
+	const auto& hooks = (*plugin)->pInfo->hooks_;
+	if (const auto hook = std::ranges::find(hooks, HookedCall::FLHook__LoadSettings, &PluginHook::targetFunction_); hook != hooks.end())
+	{
+		hook->hookFunction_();
+		adminInterface->Print(std::format("{} has read its settings again.", (*plugin)->name));
+		return {};
+	}
+
+	const auto dllName = unload(name);
+	if (dllName.has_error())
+		return cpp::fail(dllName.error());
+
+	load(dllName.value(), adminInterface, false);
+	return {};
 }
 
 void PluginManager::unloadAll()

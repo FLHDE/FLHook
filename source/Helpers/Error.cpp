@@ -67,7 +67,7 @@ namespace Hk::Err
 				return L"No player fits this.";
 			case Error::InvalidShortcutString:
 				return L"This is not a part of a name.";
-			case Error::PluginCannotBeLoaded:
+			case Error::PluginCannotBeUnloaded:
 				return L"This plugin can't be unloaded while the server is running.";
 			case Error::PluginNotFound:
 				return L"There is no such plugin.";

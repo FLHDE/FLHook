@@ -43,6 +43,12 @@ LoadedPlugin::LoadedPlugin(const std::string& name, const std::string& settings)
 	CallPluginsAfter(HookedCall::FLHook__LoadSettings);
 }
 
+Lines LoadedPlugin::ChangeSettings(const std::string& settings) const
+{
+	std::ofstream("config/" + name_ + ".json") << settings;
+	return RunAsAdmin(L"reloadplugin " + stows(name_));
+}
+
 LoadedPlugin::~LoadedPlugin()
 {
 	(void)PluginManager::i()->unload(name_);

@@ -203,6 +203,13 @@ class LoadedPlugin
 	 * @param settings What is in its file with settings. If it is empty, the plugin has its default settings.
 	 */
 	explicit LoadedPlugin(const std::string& name, const std::string& settings = "");
+
+	/**
+	 * @brief Changes the settings, and lets the plugin read them again.
+	 * @param settings What is in its file with settings then.
+	 * @return The answer to the admin command.
+	 */
+	Lines ChangeSettings(const std::string& settings) const;
 	~LoadedPlugin();
 	LoadedPlugin(const LoadedPlugin&) = delete;
 	LoadedPlugin& operator=(const LoadedPlugin&) = delete;

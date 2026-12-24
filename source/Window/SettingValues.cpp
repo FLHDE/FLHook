@@ -447,9 +447,7 @@ namespace Window
 		AdminConsole::admin.Print(std::format("The settings of {} were saved to {}", view.owner, view.file));
 		if (view.plugin.empty())
 			LoadSettings();
-		else if (view.mayUnload)
-			AdminConsole::admin.ExecuteCommandString(L"reloadplugin " + stows(view.plugin));
 		else
-			AdminConsole::admin.Print("They will be used when the server starts again");
+			AdminConsole::admin.ExecuteCommandString(L"reloadplugin " + stows(view.plugin));
 	}
 } // namespace Window

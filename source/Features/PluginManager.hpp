@@ -89,9 +89,17 @@ class PluginManager : public Singleton<PluginManager>
 	/**
 	 * @brief Unloads a plugin.
 	 * @param shortName The short name of the plugin.
-	 * @return The name of its DLL, which is empty if the plugin has to stay loaded, or an error.
+	 * @return The name of its DLL. It is an error if the plugin has to stay loaded.
 	 */
 	cpp::result<std::wstring, Error> unload(const std::string& shortName);
+
+	/**
+	 * @brief Lets a plugin read its settings again. If it has no hook for that, it is unloaded and loaded again.
+	 * @param shortName The short name of the plugin.
+	 * @param adminInterface Who gets to know how it went.
+	 * @return An error if it did not work.
+	 */
+	cpp::result<void, Error> reload(const std::string& shortName, CCmds* adminInterface);
 
 	/**
 	 * @brief Checks whether a plugin is loaded when the server starts.

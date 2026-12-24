@@ -51,7 +51,6 @@ namespace Window
 		std::string owner;  // FLHook or the name of a plugin
 		std::string plugin; // its short name, or empty for FLHook
 		std::string file;
-		bool mayUnload = true;
 		SettingInfo info;
 	};
 

@@ -34,18 +34,14 @@ static void LoadPlugin(CCmds* admin, const Text& fileName)
 }
 
 /**
- * @brief The command reloadplugin: unloads a plugin and loads it again.
+ * @brief The command reloadplugin: lets a plugin read its settings again.
  * @param admin Who has typed the command.
  * @param shortName The short name of the plugin.
  */
 static void ReloadPlugin(CCmds* admin, const Text& shortName)
 {
-	const auto unloadedPlugin = PluginManager::i()->unload(wstos(shortName));
-	if (admin->HasFailed(unloadedPlugin))
-		return;
-
-	PluginManager::i()->load(unloadedPlugin.value(), admin, false);
-	admin->Ok();
+	if (!admin->HasFailed(PluginManager::i()->reload(wstos(shortName), admin)))
+		admin->Ok();
 }
 
 /**
@@ -93,8 +89,7 @@ std::vector<Command> AdminCommands::Plugins()
 	    AdminCommand(RIGHT_PLUGINS, L"listplugins", L"", ListPlugins, L"Lists the plugins that are loaded."),
 	    AdminCommand(RIGHT_PLUGINS, L"loadplugins", L"", LoadPlugins, L"Loads all plugins in the folder that are not loaded yet."),
 	    AdminCommand(RIGHT_PLUGINS, L"loadplugin", L"<plugin filename>", LoadPlugin, L"Loads a plugin."),
-	    AdminCommand(
-	        RIGHT_PLUGINS, L"reloadplugin", L"<plugin shortname>", ReloadPlugin, L"Unloads a plugin and loads it again, for example to use new settings."),
+	    AdminCommand(RIGHT_PLUGINS, L"reloadplugin", L"<plugin shortname>", ReloadPlugin, L"Lets a plugin read its settings again."),
 	    AdminCommand(RIGHT_PLUGINS, L"unloadplugin", L"<plugin shortname>", UnloadPlugin, L"Unloads a plugin until the server starts again."),
 	    AdminCommand(RIGHT_PLUGINS, L"enableplugin", L"<plugin filename>", EnablePlugin, L"Loads a plugin, now and each time the server starts."),
 	    AdminCommand(RIGHT_PLUGINS, L"disableplugin", L"<plugin filename>", DisablePlugin, L"Unloads a plugin, and no longer loads it when the server starts."),

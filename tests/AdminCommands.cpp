@@ -173,3 +173,24 @@ TEST_CASE("Only bases and systems that exist have a nickname")
 	CHECK(Hk::Client::GetSystemNickByID(CreateID("li01")).value() == L"li01");
 	CHECK(Hk::Client::GetSystemNickByID(CreateID("no_such_system")).has_error());
 }
+
+TEST_CASE("Plugins read their settings again without forgetting anything")
+{
+	const LoadedPlugin plugin("bounty_hunt");
+	const Player anna(L"Anna");
+	const Player bob(L"Bob");
+	anna.Say(L"/bounty place Bob 400 10");
+
+	CHECK(plugin.ChangeSettings(R"({"defaultHuntTime": 20})") == Lines {L"Bounty Hunt has read its settings again."});
+	CHECK(anna.Say(L"/bounty").back() == L"Kill Bob and earn 400 credits (10 minutes left)");
+	CHECK(bob.Say(L"/bounty place Anna 400") == Lines {L"CONSOLE: Bob offers 400 credits for killing Anna in 20 minutes."});
+}
+
+TEST_CASE("Some plugins can't be unloaded, and admins are told about it")
+{
+	const LoadedPlugin plugin("mark");
+	const Lines error {L"This plugin can't be unloaded while the server is running."};
+	CHECK(RunAsAdmin(L"unloadplugin mark") == error);
+	CHECK(RunAsAdmin(L"reloadplugin mark") == error); // it has no settings
+	CHECK(RunAsAdmin(L"reloadplugin nothing") == Lines {L"There is no such plugin."});
+}

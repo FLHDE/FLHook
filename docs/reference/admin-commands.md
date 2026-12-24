@@ -53,7 +53,7 @@
 | `.listplugins` | Lists the plugins that are loaded. | plugins |
 | `.loadplugins` | Loads all plugins in the folder that are not loaded yet. | plugins |
 | `.loadplugin <plugin filename>` | Loads a plugin. | plugins |
-| `.reloadplugin <plugin shortname>` | Unloads a plugin and loads it again, for example to use new settings. | plugins |
+| `.reloadplugin <plugin shortname>` | Lets a plugin read its settings again. | plugins |
 | `.unloadplugin <plugin shortname>` | Unloads a plugin until the server starts again. | plugins |
 | `.enableplugin <plugin filename>` | Loads a plugin, now and each time the server starts. | plugins |
 | `.disableplugin <plugin filename>` | Unloads a plugin, and no longer loads it when the server starts. | plugins |

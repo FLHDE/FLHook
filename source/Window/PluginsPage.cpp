@@ -51,7 +51,7 @@ namespace Window
 			const auto* plugin = GetSelected();
 			SetText(switch_, plugin && IsOn(*plugin) ? L"Switch off" : L"Switch on");
 			EnableWindow(switch_, plugin != nullptr);
-			EnableWindow(reload_, plugin && plugin->isLoaded && plugin->mayUnload);
+			EnableWindow(reload_, plugin && plugin->isLoaded);
 
 			SetText(description_, plugin ? stows(plugin->description) : L"");
 			if (!plugin)
@@ -59,7 +59,7 @@ namespace Window
 			else if (plugin->isLoaded && !plugin->mayUnload)
 				SetText(note_, L"This plugin can only be switched on and off when the server starts.");
 			else
-				SetText(note_, L"Reload makes it read its settings again. It forgets what it has not saved, for example bets that are still open.");
+				SetText(note_, L"Reload makes it read its settings again.");
 		}
 
 		void OnCreate() override

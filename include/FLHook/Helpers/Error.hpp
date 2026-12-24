@@ -42,7 +42,7 @@ enum class Error
 	AmbiguousShortcut,
 	NoMatchingPlayer,
 	InvalidShortcutString,
-	PluginCannotBeLoaded,
+	PluginCannotBeUnloaded,
 	PluginNotFound,
 	InvalidIdType,
 	InvalidSpaceObjId,

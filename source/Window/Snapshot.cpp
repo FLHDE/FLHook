@@ -97,8 +97,7 @@ namespace Window
 	 */
 	static std::shared_ptr<const Catalog> TakeCatalog()
 	{
-		static const auto coreSettings =
-		    std::make_shared<const SettingsView>(SettingsView {"FLHook", "", FLHookConfig::i()->File(), false, DescribeSettings()});
+		static const auto coreSettings = std::make_shared<const SettingsView>(SettingsView {"FLHook", "", FLHookConfig::i()->File(), DescribeSettings()});
 
 		auto catalog = std::make_shared<Catalog>();
 		catalog->settings.push_back(coreSettings);
@@ -110,8 +109,8 @@ namespace Window
 				AddPlayerCommands(*catalog, *plugin->commands);
 			if (const auto& info = *plugin->pInfo; !info.settingsFile_.empty())
 			{
-				catalog->settings.push_back(std::make_shared<const SettingsView>(
-				    SettingsView {plugin->name, plugin->shortName, info.settingsFile_, plugin->mayUnload, info.settings_}));
+				catalog->settings.push_back(
+				    std::make_shared<const SettingsView>(SettingsView {plugin->name, plugin->shortName, info.settingsFile_, info.settings_}));
 			}
 		}
 		AddCommands(*catalog, "FLHook", GetCoreAdminCommands());
