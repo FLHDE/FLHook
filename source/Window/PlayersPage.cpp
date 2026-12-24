@@ -75,6 +75,7 @@ namespace Window
 		{
 			const auto& snapshot = GetSnapshot();
 			std::vector<Row> rows;
+			rows.reserve(snapshot.players.size());
 			for (const auto& player : snapshot.players)
 			{
 				rows.push_back({player.name,

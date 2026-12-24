@@ -28,7 +28,7 @@ void GameLists::ReadFile(const std::string& path, GameList list, std::initialize
 
 	while (ini.read_header())
 	{
-		if (headers.size() && std::ranges::none_of(headers, [&ini](const char* header) { return ini.is_header(header); }))
+		if (headers.size() != 0 && std::ranges::none_of(headers, [&ini](const char* header) { return ini.is_header(header); }))
 			continue;
 
 		GameListItem item;
@@ -82,7 +82,7 @@ void GameLists::ReadFiles()
 	ini.close();
 
 	for (const auto& [source, file] : files)
-		ReadFile(folder + "\\" + file, source->list, source->headers);
+		ReadFile(std::format("{}\\{}", folder, file), source->list, source->headers);
 	ReadFile(folder + "\\initialworld.ini", GameList::Factions, {"Group"});
 	ReadFile(folder + "\\missions\\pilots_population.ini", GameList::Pilots, {"Pilot"});
 }

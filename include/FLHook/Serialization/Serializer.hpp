@@ -219,8 +219,8 @@ class Serializer
 		else if constexpr (std::is_arithmetic_v<T>)
 		{
 			info.kind = std::is_floating_point_v<T> ? SettingInfo::Kind::Decimal : SettingInfo::Kind::Number;
-			info.minimum = static_cast<double>((std::numeric_limits<T>::lowest)());
-			info.maximum = static_cast<double>((std::numeric_limits<T>::max)());
+			info.minimum = static_cast<double>(std::numeric_limits<T>::lowest());
+			info.maximum = static_cast<double>((std::numeric_limits<T>::max)()); // NOLINT(readability-redundant-parentheses): max is a macro of Windows
 		}
 		return info;
 	}
