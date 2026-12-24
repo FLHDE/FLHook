@@ -226,13 +226,9 @@ namespace Plugins::MiningControl
 		auto lootCount =
 		    static_cast<int>(random * global->config.multiplier * zoneBonus * playerBonus * static_cast<float>(zone.lootableZone->dynamic_loot_count2));
 
+		lootCount = std::min(lootCount, static_cast<int>(field.currentReserve));
 		field.currentReserve -= static_cast<float>(lootCount);
 		field.mined += static_cast<float>(lootCount);
-		if (field.currentReserve <= 0)
-		{
-			field.currentReserve = 0;
-			lootCount = 0;
-		}
 
 		if (data.Debug)
 		{
