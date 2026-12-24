@@ -366,18 +366,7 @@ static void MoneyFixList(CCmds* admin)
 
 static void ServerInfo(CCmds* admin)
 {
-	// calculate uptime
-	FILETIME ftCreation;
-	FILETIME ft;
-	GetProcessTimes(GetCurrentProcess(), &ftCreation, &ft, &ft, &ft);
-	SYSTEMTIME st;
-	GetSystemTime(&st);
-	FILETIME ftNow;
-	SystemTimeToFileTime(&st, &ftNow);
-	int64 iTimeCreation = (((int64)ftCreation.dwHighDateTime) << 32) + ftCreation.dwLowDateTime;
-	int64 iTimeNow = (((int64)ftNow.dwHighDateTime) << 32) + ftNow.dwLowDateTime;
-
-	auto iUptime = static_cast<uint>((iTimeNow - iTimeCreation) / 10000000);
+	uint iUptime = Hk::Time::GetUptimeInSeconds();
 	uint iDays = (iUptime / (60 * 60 * 24));
 	iUptime %= (60 * 60 * 24);
 	uint iHours = (iUptime / (60 * 60));

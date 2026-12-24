@@ -19,6 +19,8 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 
 	struct General final : Reflectable
 	{
+		//! If true, FLHook opens a window to control the server. If false, it opens a console, where commands can be typed.
+		bool openWindow = true;
 		//! Time of invulnerability upon undock in miliseconds.
 		//! Protected player can also not inflict any damage.
 		uint antiDockKill = 4000;

@@ -1,67 +1,43 @@
-#include "Global.hpp"
+#include "Admin/AdminConsole.hpp"
 
 #include <intrin.h>
 
-void Console::Log(const std::string& str, void* addr)
+using AdminConsole::Color;
+
+//! Writes a line that starts with the time and the DLL that the address is in.
+static void Log(Color color, const std::string& text, void* caller)
 {
-	unsigned long iCharsWritten = 0;
-	std::string text = str + "\n";
+	std::string source;
+	HMODULE dll = nullptr;
+	char path[MAX_PATH];
+	if (RtlPcToFileHeader(caller, reinterpret_cast<void**>(&dll)) && GetModuleFileName(dll, path, MAX_PATH))
+		source = std::format("({}{}) ", wstos(GetTimeString(FLHookConfig::i()->general.localTime)), std::filesystem::path(path).filename().string());
 
-	// Get DLL Name
-	if (HMODULE hmod = nullptr; RtlPcToFileHeader(addr, reinterpret_cast<void**>(&hmod)))
-	{
-		CHAR sz[MAX_PATH];
-		// If successful, prepend
-		if (GetModuleFileName(hmod, sz, MAX_PATH))
-		{
-			std::string path = sz;
-			text = std::string("(") + wstos(GetTimeString(FLHookConfig::i()->general.localTime)) + path.substr(path.find_last_of('\\') + 1) + ") " + text;
-		}
-	}
-
-	WriteConsole(GetStdHandle(STD_OUTPUT_HANDLE), text.c_str(), DWORD(text.length()), &iCharsWritten, nullptr);
-
-	// Reset
-	SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE), WORD(ConsoleColor::WHITE));
+	AdminConsole::Write(color, source + text);
 }
 
 void Console::ConPrint(const std::string& str)
 {
-	SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE), WORD(ConsoleColor::STRONG_WHITE));
-	Log(str, _ReturnAddress());
+	Log(Color::StrongWhite, str, _ReturnAddress());
 }
 
 void Console::ConErr(const std::string& str)
 {
-	const auto newStr = "ERR: " + str;
-
-	SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE), WORD(ConsoleColor::STRONG_RED));
-	Log(newStr, _ReturnAddress());
+	Log(Color::StrongRed, "ERR: " + str, _ReturnAddress());
 }
 
 void Console::ConWarn(const std::string& str)
 {
-	const auto newStr = "WARN: " + str;
-
-	SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE), WORD(ConsoleColor::STRONG_YELLOW));
-	Log(newStr, _ReturnAddress());
+	Log(Color::StrongYellow, "WARN: " + str, _ReturnAddress());
 }
 
 void Console::ConInfo(const std::string& str)
 {
-	const auto newStr = "INFO: " + str;
-
-	SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE), WORD(ConsoleColor::STRONG_CYAN));
-	Log(newStr, _ReturnAddress());
+	Log(Color::StrongCyan, "INFO: " + str, _ReturnAddress());
 }
 
 void Console::ConDebug(const std::string& str)
 {
-	if (!FLHookConfig::i()->general.debugMode)
-		return;
-
-	const auto newStr = "DEBUG: " + str;
-
-	SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE), WORD(ConsoleColor::STRONG_GREEN));
-	Log(newStr, _ReturnAddress());
+	if (FLHookConfig::i()->general.debugMode)
+		Log(Color::StrongGreen, "DEBUG: " + str, _ReturnAddress());
 }

@@ -17,6 +17,8 @@ namespace Hk::Time
 {
 	DLL uint GetUnixSeconds();
 	DLL mstime GetUnixMiliseconds();
+	//! How long the server has been running
+	DLL uint GetUptimeInSeconds();
 
 	template<typename T>
 	std::chrono::microseconds ToMicroseconds(T duration)

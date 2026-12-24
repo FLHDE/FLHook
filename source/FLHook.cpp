@@ -7,6 +7,7 @@
 #include "Helpers/Game.hpp"
 #include "Helpers/Helpers.hpp"
 #include "Hooks/Install.hpp"
+#include "Window/Window.hpp"
 
 /**************************************************************************************************************
 DllMain
@@ -63,6 +64,21 @@ static void CreateConfigFolder()
 		Console::ConWarn(std::format("Unable to create the config directory ({}). Plugin settings cannot be saved.", error.message()));
 }
 
+static void OpenConsole()
+{
+	// The settings come first, because they decide whether there is a window and whether it shows debug messages.
+	try
+	{
+		LoadSettings();
+	}
+	catch (const std::exception& ex)
+	{
+		Console::ConErr(std::format("Unable to load the settings of FLHook: {}", ex.what()));
+	}
+
+	AdminConsole::Open();
+}
+
 void FLHookInit_Pre()
 {
 	char szDataPath[MAX_PATH];
@@ -70,13 +86,10 @@ void FLHookInit_Pre()
 	CoreGlobals::i()->accPath = std::string(szDataPath) + "\\Accts\\MultiPlayer\\";
 
 	FindMemoryFunctions();
-	AdminConsole::Open();
+	OpenConsole();
 
 	try
 	{
-		// Load our settings before anything that might need access to debug mode
-		LoadSettings();
-
 		// Initialize the log files. Being unable to write them is not fatal; FLHook carries on with whatever
 		// logging it managed to set up so that an unwritable install directory cannot stop the server booting.
 		if (!InitLogs())
@@ -88,7 +101,6 @@ void FLHookInit_Pre()
 		hModServer = GetModuleHandle("server");
 		InstallHooksBeforeStartup();
 
-		AdminConsole::StartReading();
 		LoadPlugins();
 		CreateConfigFolder();
 
@@ -181,6 +193,7 @@ void ProcessPendingCommands()
 	{
 		AdminConsole::ProcessCommands();
 		AdminSocket::ProcessCommands();
+		Window::Update();
 	}
 	CATCH_HOOK({})
 }

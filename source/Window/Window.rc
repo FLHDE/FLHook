@@ -1,0 +1,2 @@
+// Asks Windows for its newer controls. Window.cpp uses this only for the window of FLHook, because FLServer was made for the older ones.
+100 24 "Window.manifest"

@@ -140,7 +140,11 @@ add_library(FLHook SHARED
 	source/Hooks/Server/Server.cpp
 	source/Hooks/Server/ServerInterface.cpp
 	source/Hooks/Server/Trade.cpp
-	source/Settings.cpp)
+	source/Settings.cpp
+	source/Window/Controls.cpp
+	source/Window/Snapshot.cpp
+	source/Window/Window.cpp
+	source/Window/Window.rc)
 source_group(TREE "${CMAKE_SOURCE_DIR}" FILES ${public_headers} ${other_headers})
 
 # Every header for plugins has to work on its own. The target FLHook_verify_interface_header_sets checks this, it compiles each of them separately.
@@ -157,7 +161,7 @@ target_link_libraries(FLHook
 	PUBLIC
 		FLCoreCommon FLCoreDACom FLCoreDALib FLCoreFLServerEXE FLCoreRemoteClient FLCoreServer
 		magic_enum::magic_enum nlohmann_json::nlohmann_json spdlog::spdlog SQLiteCpp
-	PRIVATE ws2_32 user32)
+	PRIVATE ws2_32 user32 gdi32)
 
 # /EHa lets catch (...) also catch access violations, which FLHook relies on to survive crashes in FLServer.
 target_compile_options(FLHook PRIVATE /EHa /Oi $<$<CONFIG:Release>:/GL>)
