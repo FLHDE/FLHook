@@ -1,5 +1,4 @@
 #include "Global.hpp"
-#include "Global.hpp"
 #include "Helpers/Helpers.hpp"
 
 std::string MailManager::GetCharacterName(const std::variant<uint, std::wstring>& character)

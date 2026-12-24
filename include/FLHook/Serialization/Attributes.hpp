@@ -39,14 +39,14 @@ template<typename T>
 struct AttrMax : refl::attr::usage::field
 {
 	const T val;
-	
+
 	explicit constexpr AttrMax(T v) noexcept : val(v)
 	{
 		// no impl
 	}
 
-	cpp::result<void, std::string> Validate(const T& comp) const 
-	{ 
+	cpp::result<void, std::string> Validate(const T& comp) const
+	{
 		if (comp <= val)
 		{
 			return {};
@@ -122,9 +122,8 @@ struct AttrMinLength : refl::attr::usage::field
 
 REFL_AUTO(template((typename T), (AttrMinLength<T>)), func(Validate));
 
-
 template<typename T>
-using AttrLambda = cpp::result<void, std::string>(*)(T);
+using AttrLambda = cpp::result<void, std::string> (*)(T);
 
 template<typename T, typename TT>
 concept LambdaConstraint = std::is_same_v<T, AttrLambda<TT>>;

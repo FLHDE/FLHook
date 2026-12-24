@@ -36,7 +36,7 @@ namespace SqlHelpers
 			// stays usable for this session rather than throwing out of whoever asked for it - which, for
 			// anything constructed from a Singleton, means terminating the process.
 			Console::ConWarn(std::format("Unable to open the database {} ({}). Falling back to an in-memory database; "
-			                               "changes made this session will not be saved.",
+			                             "changes made this session will not be saved.",
 			    dir,
 			    ex.what()));
 			return {":memory:", SQLite::OPEN_CREATE | SQLite::OPEN_READWRITE};

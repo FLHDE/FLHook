@@ -5,6 +5,10 @@
 template<typename T>
 class Singleton
 {
+	// Only the class itself can be derived from this, as in class Example : public Singleton<Example>
+	Singleton() = default;
+	friend T;
+
   public:
 	static T* i(std::unique_ptr<T>* o = nullptr)
 	{

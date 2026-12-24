@@ -11,8 +11,7 @@
 
 namespace Hk::Ini
 {
-	DLL cpp::result<void, Error> WriteToPlayerFile(
-	    const std::variant<uint, std::wstring>& player, const std::wstring& wscKey, const std::wstring& wscValue);
+	DLL cpp::result<void, Error> WriteToPlayerFile(const std::variant<uint, std::wstring>& player, const std::wstring& wscKey, const std::wstring& wscValue);
 
 	DLL void SetCharacterIni(ClientId client, const std::wstring& name, std::wstring value);
 	DLL std::wstring GetCharacterIniString(ClientId client, const std::wstring& name);

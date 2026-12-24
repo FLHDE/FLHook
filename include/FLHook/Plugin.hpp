@@ -95,13 +95,13 @@ class PluginHook
 	friend class PluginManager;
 };
 
-#define PluginCall(name, ...) (* (name))(__VA_ARGS__)
+#define PluginCall(name, ...) (*(name))(__VA_ARGS__)
 
 // Inherit from this to define a IPC (Inter-Plugin Communication) class.
 class DLL PluginCommunicator
 {
   public:
-	using EventSubscription = void(*)(int id, void* dataPack);
+	using EventSubscription = void (*)(int id, void* dataPack);
 	void Dispatch(int id, void* dataPack) const;
 	void AddListener(const std::string& listener, EventSubscription event);
 
@@ -155,13 +155,13 @@ struct PluginInfo
 #endif
 };
 
-#define DefaultDllMain(x)                                                                                                   \
-	BOOL WINAPI DllMain([[maybe_unused]] HINSTANCE dll, [[maybe_unused]] DWORD reason, [[maybe_unused]] LPVOID reserved)    \
-	{                                                                                                                       \
-		if (CoreGlobals::c()->flhookReady && reason == DLL_PROCESS_ATTACH)                                                  \
-		{                                                                                                                   \
-			x;                                                                                                              \
-		}                                                                                                                   \
-		return true;                                                                                                        \
+#define DefaultDllMain(x)                                                                                                \
+	BOOL WINAPI DllMain([[maybe_unused]] HINSTANCE dll, [[maybe_unused]] DWORD reason, [[maybe_unused]] LPVOID reserved) \
+	{                                                                                                                    \
+		if (CoreGlobals::c()->flhookReady && reason == DLL_PROCESS_ATTACH)                                               \
+		{                                                                                                                \
+			x;                                                                                                           \
+		}                                                                                                                \
+		return true;                                                                                                     \
 	}
 #define DefaultDllMainSettings(loadSettings) DefaultDllMain(loadSettings())

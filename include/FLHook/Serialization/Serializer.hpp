@@ -165,11 +165,12 @@ class Serializer
 				using DeclType = std::remove_reference_t<decltype(val)>;
 				constexpr auto memberType = refl::reflect<DeclType>();
 				constexpr auto members = refl::descriptor::get_members(memberType);
-				refl::util::apply(members, [val, member, obj](auto func) { 
+				refl::util::apply(members, [val, member, obj](auto func) {
 					cpp::result<void, std::string> valid = refl::descriptor::invoke(func, val, member(obj));
 					if (valid.has_error())
 					{
-						Console::ConErr(std::format("While trying to create reflectable. Failed to validate {} (reason: {})", std::string(member.name.c_str()), valid.error()));
+						Console::ConErr(std::format(
+						    "While trying to create reflectable. Failed to validate {} (reason: {})", std::string(member.name.c_str()), valid.error()));
 					}
 				});
 			});
