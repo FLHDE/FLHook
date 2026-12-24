@@ -39,7 +39,7 @@ void GameLists::ReadFile(const std::string& path, GameList list, std::initialize
 			if (ini.is_value("nickname"))
 				item.nickname = ini.get_value_string();
 			else if (ini.is_value("ids_name") || ini.is_value("strid_name"))
-				item.name = Hk::Message::GetWStringFromIdS(ini.get_value_int(0));
+				item.name = Trim(Hk::Message::GetWStringFromIdS(ini.get_value_int(0))); // a few names are only a space
 			else if (list == GameList::Loadouts && ini.is_value("archetype"))
 				shipOfLoadout = ini.get_value_string();
 			else if (list == GameList::Goods && ini.is_value("category"))
@@ -82,7 +82,7 @@ void GameLists::ReadSystem(const std::string& path)
 			else if (ini.is_value("nickname"))
 				item.nickname = ini.get_value_string();
 			else if (ini.is_value("ids_name"))
-				item.name = Hk::Message::GetWStringFromIdS(ini.get_value_int(0));
+				item.name = Trim(Hk::Message::GetWStringFromIdS(ini.get_value_int(0)));
 			else if (ini.is_value("goto"))
 				isJump = true;
 		}
