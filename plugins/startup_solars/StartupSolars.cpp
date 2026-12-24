@@ -11,48 +11,6 @@
  * @paragraph adminCmds Admin Commands
  * None
  *
- * @paragraph configuration Configuration
- * @code
- *
- * {
- *  "solarFamilies": [
- *      {
- *          "name": "largestation1",
- *          "solarFormations": [
- *              {
- *                  "formation": "largestation1",
- *                  "npcs": {
- *                       "example": 2
- *                   },
- *                  "spawnWeight": 1
- *              }
- *          ],
- *          "spawnChance": 75,
- *          "spawnLocations": [
- *              {
- *                  "location": [
- *                      -31630.4453125,
- *                      1000.0,
- *                      -25773.7421875
- *                  ],
- *                  "system": "li01"
- *              },
- *              {
- *                  "location": [
- *                      -30401.986328125,
- *                      -1000.0,
- *                      -25730.84375
- *                  ],
- *                  "system": "li01"
- *              }
- *          ],
- *          "spawnQuantity": 1
- *      }
- *   ]
- * }
- *
- * @endcode
- *
  * @paragraph ipc IPC Interfaces Exposed
  * None
  *
@@ -71,31 +29,11 @@ namespace Plugins::StartupSolars
 {
 	const auto global = std::make_unique<Global>();
 
-	const SolarFormation& SelectSolarFormation(const SolarFamily& family)
+	static const Formation& ChooseFormation(const Family& family)
 	{
 		std::vector<int> weights;
-		weights.reserve(family.solarFormations.size());
-		for (const auto& formation : family.solarFormations)
-			weights.emplace_back(formation.spawnWeight);
-
-		return family.solarFormations[Hk::Math::RandomIndex(weights)];
-	}
-
-	Position SelectSpawnLocation(SolarFamily& family)
-	{
-		auto locationIndex = Hk::Math::RandomInt(0, family.spawnLocations.size() - 1);
-
-		Position spawnPosition;
-
-		spawnPosition.location = {{family.spawnLocations[locationIndex].location[0]},
-		    {family.spawnLocations[locationIndex].location[1]},
-		    {family.spawnLocations[locationIndex].location[2]}};
-		spawnPosition.system = family.spawnLocations[locationIndex].system;
-
-		// Remove the spawnLocation from the pool of possible locations before returning the vector;
-		family.spawnLocations.erase(family.spawnLocations.begin() + locationIndex);
-
-		return spawnPosition;
+		std::ranges::transform(family.formations, std::back_inserter(weights), &Formation::weight);
+		return family.formations[Hk::Math::RandomIndex(weights)];
 	}
 
 	// Put things that are performed on plugin load here!
@@ -131,22 +69,7 @@ namespace Plugins::StartupSolars
 			return;
 		}
 
-		// Validate our user defined config
-		int formationCount = 0;
-		for (auto& solarFamily : global->config->solarFamilies)
-		{
-			// Clamps spawnChance between 0 and 100
-			solarFamily.spawnChance = std::clamp(solarFamily.spawnChance, 0, 100);
-
-			for (const auto& formation : solarFamily.solarFormations)
-			{
-				Console::ConDebug(std::format("Loaded formation '{}' into the {} solarFamily pool", wstos(formation.formation), solarFamily.name));
-				formationCount++;
-			}
-		}
-
-		Console::ConDebug(std::format("Loaded {} solarFamilies into the spawn pool", global->config->solarFamilies.size()));
-		Console::ConDebug(std::format("Loaded a total of {} formations between the collective solarFamily pool", formationCount));
+		Console::ConDebug(std::format("Loaded {} families of formations", global->config->families.size()));
 	}
 
 	// We have to spawn here since the Startup/LoadSettings hooks are too early
@@ -157,27 +80,25 @@ namespace Plugins::StartupSolars
 			return;
 		}
 
-		for (auto& family : global->config->solarFamilies)
+		for (const auto& family : global->config->families)
 		{
-			if (Hk::Math::RandomInt(1, 100) <= family.spawnChance)
+			if (Hk::Math::RandomInt(1, 100) > family.chance || family.formations.empty())
+				continue;
+
+			auto locations = family.locations; // each is only used once
+			for (int i = 0; i < family.count && !locations.empty(); i++)
 			{
-				for (int i = 0; i < family.spawnQuantity && !family.spawnLocations.empty() && !family.solarFormations.empty(); i++)
+				const auto location = locations.begin() + Hk::Math::RandomInt(0, locations.size() - 1);
+				const auto position = location->position;
+				const uint system = CreateID(location->system.c_str());
+				locations.erase(location);
+
+				const auto& formation = ChooseFormation(family);
+				global->solarCommunicator->CreateSolarFormation(formation.formation, position, system);
+				for (const auto& [npc, count] : formation.npcs)
 				{
-					auto spawnPosition = SelectSpawnLocation(family);
-					const auto& solarFormation = SelectSolarFormation(family);
-					auto spawnSystem = CreateID(spawnPosition.system.c_str());
-
-					Vector spawnLocation = {{spawnPosition.location[0]}, {spawnPosition.location[1]}, {spawnPosition.location[2]}};
-
-					global->solarCommunicator->CreateSolarFormation(solarFormation.formation, spawnLocation, spawnSystem);
-
-					for (const auto& [key, value] : solarFormation.npcs)
-					{
-						for (int j = 0; j < value; j++)
-						{
-							global->npcCommunicator->CreateNpc(key, spawnLocation, EulerMatrix({0, 0, 0}), spawnSystem, true);
-						}
-					}
+					for (int j = 0; j < count; j++)
+						global->npcCommunicator->CreateNpc(npc, position, EulerMatrix({0, 0, 0}), system, true);
 				}
 			}
 		}
@@ -188,15 +109,19 @@ namespace Plugins::StartupSolars
 } // namespace Plugins::StartupSolars
 
 using namespace Plugins::StartupSolars;
-REFL_AUTO(type(SolarFormation), field(formation, AttrHelp("The name of the formation in the settings of solar_control.")),
-    field(npcs, AttrHelp("The NPCs in the settings of npc_control that appear with it, and how many of each.")),
-    field(spawnWeight, AttrHelp("How likely this formation is, compared to the others.")));
-REFL_AUTO(type(Position), field(location, AttrHelp("Where it is in the system: x, y and z, one in each line.")),
-    field(system, AttrPick(GameList::Systems), AttrHelp("The system.")));
-REFL_AUTO(type(SolarFamily), field(name, AttrHelp("The name that is shown in the log.")), field(solarFormations, AttrHelp("The formations that can appear.")),
-    field(spawnLocations, AttrHelp("The places where they can appear.")), field(spawnChance, AttrHelp("How likely it is that any of them appear, in percent.")),
-    field(spawnQuantity, AttrHelp("How many of them appear.")));
-REFL_AUTO(type(Config), field(solarFamilies, AttrHelp("Formations of solars that appear in random places when the server starts.")));
+REFL_AUTO(type(Formation),
+    field(formation, AttrPickFrom("config/solar_control.json#formations"), AttrHelp("One of the formations from the settings of Solar Control.")),
+    field(npcs, AttrPickFrom("config/npc_control.json#npcs"), AttrColumns("NPC", "Count"),
+        AttrHelp("Which of the NPCs from the settings of NPC Control appear with it, and how many of each.")),
+    field(weight, AttrHelp("How likely this formation is, compared to the others. With 2, it is twice as likely as with 1.")));
+REFL_AUTO(type(Location), field(system, AttrPick(GameList::Systems), AttrHelp("The system.")),
+    field(position, AttrHelp("Where it is in the system, in metres from the middle. y is the height.")));
+REFL_AUTO(type(Family), field(name, AttrHelp("Any name, which only helps to find this in the list.")), field(formations, AttrHelp("What can appear.")),
+    field(locations, AttrHelp("Where it can appear. Each place is only used once.")),
+    field(chance, AttrMin {0}, AttrMax {100}, AttrHelp("How likely it is that anything of this appears, in percent. With 0 it never does.")),
+    field(count, AttrHelp("How many formations appear.")));
+REFL_AUTO(type(Config),
+    field(families, AttrHelp("Formations of solars with NPCs that appear in random places when the first player logs in after the start of the server.")));
 
 DefaultDllMainSettings(LoadSettings);
 

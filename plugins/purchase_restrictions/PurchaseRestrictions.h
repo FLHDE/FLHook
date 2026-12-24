@@ -4,18 +4,16 @@
 
 namespace Plugins::PurchaseRestrictions
 {
-	//! Config data for this plugin
 	struct Config : Reflectable
 	{
 		std::string File() override { return "config/purchase_restrictions.json"; }
-		bool checkItemRestrictions = false;
-		bool enforceItemRestrictions = false;
-		std::wstring shipPurchaseDenied = L"You are not authorized to buy this ship.";
-		std::wstring goodPurchaseDenied = L"You are not authorized to buy this item.";
-		std::vector<std::string> itemsOfInterest = {"li_gun01_mark01"};
-		std::vector<std::string> unbuyableItems = {"li_gun01_mark01"};
-		std::map<std::string, std::vector<std::string>> goodItemRestrictions = {{"li_gun01_mark02", {"li_gun01_mark03"}}};
-		std::map<std::string, std::vector<std::string>> shipItemRestrictions = {{"li_fighter", {"li_gun01_mark03"}}};
+		std::vector<std::string> unbuyableItems = {"commodity_vips"};
+		std::map<std::string, std::vector<std::string>> itemRequirements = {{"li_gun01_mark02", {"li_gun01_mark03"}}};
+		std::map<std::string, std::vector<std::string>> shipRequirements = {{"li_fighter", {"li_gun01_mark03"}}};
+		bool enforceRequirements = false;
+		std::wstring itemMessage = L"You are not authorized to buy this item.";
+		std::wstring shipMessage = L"You are not authorized to buy this ship.";
+		std::vector<std::string> loggedItems = {"commodity_vips"};
 	};
 
 	//! Global data for this plugin
@@ -25,9 +23,9 @@ namespace Plugins::PurchaseRestrictions
 		ReturnCode returnCode = ReturnCode::Default;
 		std::map<ClientId, bool> clientSuppressBuy;
 
-		std::vector<uint> unbuyableItemsHashed;
-		std::map<uint, std::string> itemsOfInterestHashed;
-		std::map<uint, std::vector<uint>> goodItemRestrictionsHashed;
-		std::map<uint, std::vector<uint>> shipItemRestrictionsHashed;
+		std::vector<uint> unbuyableItems;
+		std::map<uint, std::string> loggedItems;
+		std::map<uint, std::vector<uint>> itemRequirements;
+		std::map<uint, std::vector<uint>> shipRequirements;
 	};
 } // namespace Plugins::PurchaseRestrictions

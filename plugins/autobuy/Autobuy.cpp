@@ -13,14 +13,6 @@
  * @paragraph adminCmds Admin Commands
  * There are no admin commands in this plugin.
  *
- * @paragraph configuration Configuration
- * @code
- * {
- *     "nanobot_nickname": "ge_s_repair_01";
- *     "shield_battery_nickname": "ge_s_battery_01";
- * }
- * @endcode
- *
  * @paragraph ipc IPC Interfaces Exposed
  * This plugin does not expose any functionality.
  *
@@ -225,9 +217,9 @@ namespace Plugins::Autobuy
 		{
 			const Archetype::Ship* ship = Archetype::GetShip(Players[client].shipArchetype);
 			uint nanobotsId = 0;
-			pub::GetGoodID(nanobotsId, global->config->nanobot_nickname.c_str());
+			pub::GetGoodID(nanobotsId, global->config->nanobot.c_str());
 			uint shieldBatsId = 0;
-			pub::GetGoodID(shieldBatsId, global->config->shield_battery_nickname.c_str());
+			pub::GetGoodID(shieldBatsId, global->config->shieldBattery.c_str());
 
 			AddToCart(cart, cargo, nanobotsId, ship->iMaxNanobots, L"Nanobots");
 			AddToCart(cart, cargo, shieldBatsId, ship->iMaxShieldBats, L"Shield Batteries");
@@ -379,58 +371,78 @@ namespace Plugins::Autobuy
 	        L"nanobots and shield batteries (bb), repairs, or all of these."),
 	};
 
+	//! The files that say how much ammo a ship can carry
+	static std::vector<std::string> GetEquipmentFiles()
+	{
+		INI_Reader ini;
+		if (!ini.open("freelancer.ini", false))
+			return {};
+
+		std::vector<std::string> files;
+		std::string folder = "..\\data";
+		while (ini.read_header())
+		{
+			const bool isData = ini.is_header("Data");
+			while (ini.read_value())
+			{
+				if (ini.is_value("data path"))
+					folder = ini.get_value_string();
+				else if (isData && ini.is_value("equipment"))
+					files.emplace_back(ini.get_value_string());
+			}
+		}
+		ini.close();
+
+		for (auto& file : files)
+			file.insert(0, folder + "\\");
+		return files;
+	}
+
+	static void ReadAmmoLimits(const std::string& path)
+	{
+		INI_Reader ini;
+		if (!ini.open(path.c_str(), false))
+		{
+			Console::ConErr(std::format("Unable to read how much ammo ships can carry from {}", path));
+			return;
+		}
+
+		while (ini.read_header())
+		{
+			if (!ini.is_header("Munition"))
+				continue;
+
+			uint item = 0;
+			std::optional<int> limit;
+			while (ini.read_value())
+			{
+				if (ini.is_value("nickname"))
+					item = CreateID(ini.get_value_string(0));
+				else if (ini.is_value("ammo_limit"))
+					limit = ini.get_value_int(0);
+			}
+			if (limit)
+				global->ammoLimits.emplace(item, *limit);
+		}
+		ini.close();
+	}
+
 	// Load Settings
 	void LoadSettings()
 	{
 		auto config = Serializer::JsonToObject<Config>();
 		global->config = std::make_unique<Config>(config);
 
-		// Get ammo limits
-		for (const auto& iniPath : global->config->ammoIniPaths)
-		{
-			INI_Reader ini;
-			if (!ini.open(iniPath.c_str(), false))
-			{
-				Console::ConErr(std::format("Was unable to read ammo limits from the following file: {}", iniPath));
-				return;
-			}
-
-			while (ini.read_header())
-			{
-				if (ini.is_header("Munition"))
-				{
-					uint itemname = 0;
-					int itemlimit = 0;
-					bool valid = false;
-
-					while (ini.read_value())
-					{
-						if (ini.is_value("nickname"))
-						{
-							itemname = CreateID(ini.get_value_string(0));
-						}
-						else if (ini.is_value("ammo_limit"))
-						{
-							valid = true;
-							itemlimit = ini.get_value_int(0);
-						}
-					}
-
-					if (valid)
-					{
-						global->ammoLimits.insert(std::pair<uint, int>(itemname, itemlimit));
-					}
-				}
-			}
-		}
+		global->ammoLimits.clear();
+		for (const auto& file : GetEquipmentFiles())
+			ReadAmmoLimits(file);
 	}
 } // namespace Plugins::Autobuy
 
 using namespace Plugins::Autobuy;
 
-REFL_AUTO(type(Config), field(nanobot_nickname, AttrPick(GameList::Goods), AttrHelp("What is bought as nanobots.")),
-    field(shield_battery_nickname, AttrPick(GameList::Goods), AttrHelp("What is bought as shield batteries.")),
-    field(ammoIniPaths, AttrHelp("The INI files that say how much ammo a ship can carry.")));
+REFL_AUTO(type(Config), field(nanobot, AttrPick(GameList::Goods), AttrHelp("What is bought as nanobots.")),
+    field(shieldBattery, AttrPick(GameList::Goods), AttrHelp("What is bought as shield batteries.")));
 
 DefaultDllMainSettings(LoadSettings);
 

@@ -11,31 +11,6 @@
  * @paragraph adminCmds Admin Commands
  * There are no admin commands in this plugin.
  *
- * @paragraph configuration Configuration
- * @code
- * {
- *     "CargoMissions": {
- *         "Example": {
- *             "base": "li01_01_base",
- *             "item": "commodity_gold",
- *             "required_amount": 99
- *         }
- *     },
- *     "NpcMissions": {
- *         "Example": {
- *             "reputation": "fc_lr_grp",
- *             "required_amount": 99,
- *             "sector": "D-6",
- *             "system": "li01"
- *         }
- *     }
- * }
- * @endcode
- * Missions with the name "Example" are ignored. Without a sector, the ships of the whole system count.
- *
- * The amounts reached so far are in EventMissions.json, next to the folder with the player accounts ("Accts"). To start a mission again, remove it from
- * that file while the server is off, or give it a new name in the configuration.
- *
  * @paragraph ipc IPC Interfaces Exposed
  * This plugin does not expose any functionality.
  *
@@ -54,23 +29,23 @@ namespace Plugins::EventMissions
 		global->config = Serializer::JsonToObject<Config>();
 		global->progress = Serializer::JsonToObject<Progress>();
 
-		global->config.CargoMissions.erase("Example");
-		global->config.NpcMissions.erase("Example");
+		global->config.cargoMissions.erase("Example");
+		global->config.npcMissions.erase("Example");
 
-		for (auto& [name, mission] : global->config.CargoMissions)
+		for (auto& [name, mission] : global->config.cargoMissions)
 		{
 			mission.baseId = CreateID(mission.base.c_str());
 			mission.itemId = CreateID(mission.item.c_str());
 		}
 
-		for (auto& [name, mission] : global->config.NpcMissions)
+		for (auto& [name, mission] : global->config.npcMissions)
 		{
 			mission.systemId = CreateID(mission.system.c_str());
-			pub::Reputation::GetReputationGroup(mission.reputationId, mission.reputation.c_str());
+			pub::Reputation::GetReputationGroup(mission.factionId, mission.faction.c_str());
 		}
 
-		Console::ConInfo(std::format("CargoMissionSettings loaded [{}]", global->config.CargoMissions.size()));
-		Console::ConInfo(std::format("NpcMissionSettings loaded [{}]", global->config.NpcMissions.size()));
+		Console::ConInfo(std::format("CargoMissionSettings loaded [{}]", global->config.cargoMissions.size()));
+		Console::ConInfo(std::format("NpcMissionSettings loaded [{}]", global->config.npcMissions.size()));
 	}
 
 	/** @ingroup EventMissions
@@ -78,7 +53,7 @@ namespace Plugins::EventMissions
 	 */
 	void ShipDestroyed([[maybe_unused]] DamageList** _dmg, const DWORD** ecx, const uint& iKill)
 	{
-		if (!iKill || global->config.NpcMissions.empty())
+		if (!iKill || global->config.npcMissions.empty())
 			return;
 
 		const CShip* cShip = Hk::Player::CShipFromShipDestroyed(ecx);
@@ -91,11 +66,11 @@ namespace Plugins::EventMissions
 
 		const auto sector = wstos(Hk::Math::VectorToSectorCoord(cShip->iSystem, cShip->get_position()));
 
-		for (const auto& [name, mission] : global->config.NpcMissions)
+		for (const auto& [name, mission] : global->config.npcMissions)
 		{
-			int& amount = global->progress.NpcMissions[name];
-			if (affiliation != mission.reputationId || cShip->iSystem != mission.systemId || (!mission.sector.empty() && mission.sector != sector) ||
-			    amount >= mission.required_amount)
+			int& amount = global->progress.npcMissions[name];
+			if (affiliation != mission.factionId || cShip->iSystem != mission.systemId || (!mission.sector.empty() && mission.sector != sector) ||
+			    amount >= mission.amount)
 				continue;
 
 			amount++;
@@ -113,19 +88,19 @@ namespace Plugins::EventMissions
 		if (base.has_error())
 			return;
 
-		for (const auto& [name, mission] : global->config.CargoMissions)
+		for (const auto& [name, mission] : global->config.cargoMissions)
 		{
-			int& amount = global->progress.CargoMissions[name];
-			if (mission.baseId != base.value() || mission.itemId != itemId || amount >= mission.required_amount)
+			int& amount = global->progress.cargoMissions[name];
+			if (mission.baseId != base.value() || mission.itemId != itemId || amount >= mission.amount)
 				continue;
 
-			amount = std::clamp(amount + count, 0, mission.required_amount);
+			amount = std::clamp(amount + count, 0, mission.amount);
 			Serializer::SaveToJson(global->progress);
 
-			if (amount == mission.required_amount)
+			if (amount == mission.amount)
 				PrintUserCmdText(client, L"Mission objective completed");
 			else if (count > 0)
-				PrintUserCmdText(client, std::format(L"{} units remaining to complete mission objective", mission.required_amount - amount));
+				PrintUserCmdText(client, std::format(L"{} units remaining to complete mission objective", mission.amount - amount));
 		}
 	}
 
@@ -150,15 +125,14 @@ namespace Plugins::EventMissions
 using namespace Plugins::EventMissions;
 
 REFL_AUTO(type(Config::CargoMission), field(base, AttrPick(GameList::Bases), AttrHelp("Where the cargo has to be brought.")),
-    field(item, AttrPick(GameList::Goods), AttrHelp("What has to be brought.")),
-    field(required_amount, AttrHelp("How much of it all players together have to bring.")));
+    field(item, AttrPick(GameList::Goods), AttrHelp("What has to be brought.")), field(amount, AttrHelp("How much of it all players together have to bring.")));
 REFL_AUTO(type(Config::NpcMission), field(system, AttrPick(GameList::Systems), AttrHelp("Where the ships have to be destroyed.")),
     field(sector, AttrHelp("The sector in the system, for example D-6. If this is empty, the whole system counts.")),
-    field(reputation, AttrPick(GameList::Factions), AttrHelp("The faction of the ships.")),
-    field(required_amount, AttrHelp("How many of them all players together have to destroy.")));
-REFL_AUTO(type(Config), field(CargoMissions, AttrHelp("Missions to bring cargo to a base. Missions with the name Example are ignored.")),
-    field(NpcMissions, AttrHelp("Missions to destroy ships of a faction. Missions with the name Example are ignored.")));
-REFL_AUTO(type(Progress), field(CargoMissions), field(NpcMissions))
+    field(faction, AttrPick(GameList::Factions), AttrHelp("The faction of the ships.")),
+    field(amount, AttrHelp("How many of them all players together have to destroy.")));
+REFL_AUTO(type(Config), field(cargoMissions, AttrColumns("Mission"), AttrHelp("Missions to bring cargo to a base. One with the name Example is ignored.")),
+    field(npcMissions, AttrColumns("Mission"), AttrHelp("Missions to destroy ships of a faction. One with the name Example is ignored.")));
+REFL_AUTO(type(Progress), field(cargoMissions), field(npcMissions))
 
 DefaultDllMainSettings(LoadSettings);
 

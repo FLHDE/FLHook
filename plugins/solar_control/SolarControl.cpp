@@ -15,82 +15,6 @@
  * - solarformationcreate <name> - Creates a specified premade formation of solars. The name for the formation is configured in the json file.
  * - solardestroy - Destroys all spawned solars.
  *
- * @paragraph configuration Configuration
- * @code
- * {
- *    "airlockDockRange": 1000.0,
- *    "baseRedirects": {
- *      "li01_01_base": "li01_02_base"
- *  },
- *  "solarArchFormations": {
- *      "wplatform_form": {
- *          "components": [
- *              {
- *                  "relativePosition": [
- *                      0.0,
- *                      0.0,
- *                      0.0
- *                  ],
- *                  "rotation": [
- *                      0.0,
- *                      0.0,
- *                      0.0
- *                  ],
- *                  "solarArchName": "wplatform"
- *              },
- *              {
- *                  "relativePosition": [
- *                      0.0,
- *                      100.0,
- *                      0.0
- *                  ],
- *                  "rotation": [
- *                      0.0,
- *                      0.0,
- *                      0.0
- *                  ],
- *                  "solarArchName": "wplatform"
- *              }
- *          ]
- *      }
- *  },
- *  "solarArches": {
- *      "largestation1": {
- *          "base": "li01_01_base",
- *          "iff": "li_n_grp",
- *          "infocard": 197808,
- *          "loadout": "",
- *          "pilot": "pilot_solar_hardest",
- *          "solarArch": "largestation1"
- *      },
- *      "wplatform": {
- *          "base": "",
- *          "iff": "li_p_grp",
- *          "infocard": 197808,
- *          "loadout": "weapon_platform_1",
- *          "pilot": "pilot_solar_hardest",
- *          "solarArch": "wplatform"
- *      }
- *  },
- *  "startupSolars": [
- *      {
- *          "name": "largestation1",
- *          "position": [
- *              -30367.0,
- *              120.0,
- *              -25810.0
- *          ],
- *          "rotation": [
- *              0.0,
- *              0.0,
- *              0.0
- *          ],
- *          "system": "li01"
- *      }
- *  ]
- * }
- * @endcode
- *
  * @paragraph ipc IPC Interfaces Exposed
  * SolarCommunicator: exposes CreateUserDefinedSolar method with parameters (const std::wstring& name, Vector position, const Matrix& rotation, SystemId
  * systemId, bool varyPosition, bool mission) and CreateUserDefinedSolarFormation method with parameters (SolarArchFormation& formation, const Vector& position,
@@ -219,55 +143,37 @@ namespace Plugins::SolarControl
 	}
 
 	/** @ingroup SolarControl
-	 * @brief Checks to ensure a solarArch is valid before attempting to spawn it. loadout, iff, base and pilot are all optional, but do require valid values to
-	 * avoid a crash if populated
+	 * @brief Checks to ensure a solar is valid before attempting to spawn it, because the game would crash otherwise. Everything but the archetype is optional.
 	 */
-	bool CheckSolar(const std::wstring& solarArch)
+	bool CheckSolar(const std::wstring& name)
 	{
-		auto arch = global->config->solarArches[solarArch];
-		bool validity = true;
-
-		// Check solar solarArch is valid
-		if (!Archetype::GetSolar(CreateID(arch.solarArch.c_str())))
+		const auto found = global->config->solars.find(name);
+		if (found == global->config->solars.end())
 		{
-			Console::ConErr(
-			    std::format("The solarArch '{}' loaded for '{}' is invalid. Spawning this solar may cause a crash", arch.solarArch, wstos(solarArch)));
-			validity = false;
+			Console::ConErr(std::format("There is no solar with the name '{}' in the settings.", wstos(name)));
+			return false;
 		}
 
-		// Check the loadout is valid
+		const auto& solar = found->second;
+		bool isValid = true;
+		const auto check = [&isValid, &name](bool isKnown, const char* what, const std::string& nickname) {
+			if (isKnown)
+				return;
+			Console::ConErr(std::format("The {} '{}' of the solar '{}' does not exist, so it can't be created.", what, nickname, wstos(name)));
+			isValid = false;
+		};
+
 		EquipDescVector loadout;
-		pub::GetLoadout(loadout, arch.loadoutId);
+		pub::GetLoadout(loadout, CreateID(solar.loadout.c_str()));
+		uint faction = 0;
+		pub::Reputation::GetReputationGroup(faction, solar.faction.c_str());
 
-		if (!arch.loadout.empty() && loadout.equip.empty())
-		{
-			Console::ConErr(std::format("The loadout '{}' loaded for '{}' is invalid. Spawning this solar may cause a crash", arch.loadout, wstos(solarArch)));
-			validity = false;
-		}
-
-		// Check if solar iff is valid
-		uint npcIff = 0;
-		pub::Reputation::GetReputationGroup(npcIff, arch.iff.c_str());
-		if (!arch.iff.empty() && npcIff == UINT_MAX)
-		{
-			Console::ConErr(std::format("The reputation '{}' loaded for '{}' is invalid. Spawning this solar may cause a crash", arch.iff, wstos(solarArch)));
-			validity = false;
-		}
-
-		// Check solar base is valid
-		if (!arch.base.empty() && !Universe::get_base(arch.baseId))
-		{
-			Console::ConWarn(std::format("The base '{}' loaded for '{}' is invalid. Docking with this solar may cause a crash", arch.base, wstos(solarArch)));
-			validity = false;
-		}
-
-		// Check solar pilot is valid
-		if (!arch.pilot.empty() && !Hk::Personalities::GetPersonality(arch.pilot).has_value())
-		{
-			Console::ConErr(std::format("The pilot '{}' loaded for '{}' is invalid. Spawning this solar may cause a crash", arch.pilot, wstos(solarArch)));
-			validity = false;
-		}
-		return validity;
+		check(Archetype::GetSolar(CreateID(solar.archetype.c_str())), "archetype", solar.archetype);
+		check(solar.loadout.empty() || !loadout.equip.empty(), "loadout", solar.loadout);
+		check(solar.faction.empty() || faction != UINT_MAX, "faction", solar.faction);
+		check(solar.base.empty() || Universe::get_base(CreateID(solar.base.c_str())), "base", solar.base);
+		check(solar.pilot.empty() || Hk::Personalities::GetPersonality(solar.pilot).has_value(), "pilot", solar.pilot);
+		return isValid;
 	}
 
 	/** @ingroup SolarControl
@@ -276,23 +182,20 @@ namespace Plugins::SolarControl
 	uint CreateUserDefinedSolar(const std::wstring& name, Vector position, const Matrix& rotation, SystemId system, bool varyPosition, bool mission)
 	{
 		if (!CheckSolar(name))
-		{
-			Console::ConWarn(std::format("Unable to spawn '{}', invalid data was found in the solarArch", wstos(name)));
 			return 0;
-		}
 
 		Console::ConDebug(std::format("Spawning solar '{}'", wstos(name)));
-		SolarArch arch = global->config->solarArches[name];
+		const Solar& arch = global->config->solars[name];
 
 		pub::SpaceObj::SolarInfo si {};
 		memset(&si, 0, sizeof(si));
 		si.iFlag = 4;
 
 		// Prepare the settings for the space object
-		si.iArchId = arch.solarArchId;
+		si.iArchId = CreateID(arch.archetype.c_str());
 		if (!arch.loadout.empty())
 		{
-			si.iLoadoutId = arch.loadoutId;
+			si.iLoadoutId = CreateID(arch.loadout.c_str());
 		}
 		si.iHitPointsLeft = 1000;
 		si.systemId = system;
@@ -321,11 +224,9 @@ namespace Plugins::SolarControl
 			si.vPos.z = position.z;
 		}
 
-		if (arch.baseId)
-		{
-			// Which base this links to
-			si.baseId = arch.baseId;
-		}
+		// Which base this links to
+		if (!arch.base.empty())
+			si.baseId = CreateID(arch.base.c_str());
 
 		// Mission base?
 		if (mission)
@@ -334,23 +235,23 @@ namespace Plugins::SolarControl
 		}
 
 		// Define the string used for the scanner name.ad.
-		FmtStr scannerName(arch.infocard, nullptr);
-		scannerName.begin_mad_lib(arch.infocard);
+		FmtStr scannerName(arch.nameId, nullptr);
+		scannerName.begin_mad_lib(arch.nameId);
 		scannerName.end_mad_lib();
 
 		// Define the string used for the solar name.
-		FmtStr solarName(arch.infocard, nullptr);
-		solarName.begin_mad_lib(arch.infocard);
+		FmtStr solarName(arch.nameId, nullptr);
+		solarName.begin_mad_lib(arch.nameId);
 		solarName.end_mad_lib();
 
 		// Set Reputation
 		pub::Reputation::Alloc(si.iRep, scannerName, solarName);
 
-		if (!arch.iff.empty())
+		if (!arch.faction.empty())
 		{
-			uint iff = 0;
-			pub::Reputation::GetReputationGroup(iff, arch.iff.c_str());
-			pub::Reputation::SetAffiliation(si.iRep, iff);
+			uint faction = 0;
+			pub::Reputation::GetReputationGroup(faction, arch.faction.c_str());
+			pub::Reputation::SetAffiliation(si.iRep, faction);
 		}
 
 		// Make sure the system is loaded. FLHook loads every system that has a base when the server starts; a system with no base stays unloaded until a
@@ -381,34 +282,20 @@ namespace Plugins::SolarControl
 	 */
 	std::vector<uint> CreateUserDefinedSolarFormation(const std::wstring& formation, const Vector& position, uint system)
 	{
-		std::vector<uint> formationSpaceIds;
-
-		auto group = global->config->solarArchFormations.find(formation);
-
-		if (group == global->config->solarArchFormations.end())
+		const auto parts = global->config->formations.find(formation);
+		if (parts == global->config->formations.end())
 		{
-			Console::ConErr(std::format("Unable to find {} while attempting to spawn user defined formation", wstos(formation)));
+			Console::ConErr(std::format("There is no formation with the name '{}' in the settings.", wstos(formation)));
 			return {};
 		}
 
-		for (auto& component : group->second.components)
+		std::vector<uint> spaceIds;
+		for (const auto& part : parts->second)
 		{
-			if (component.relativePosition.size() != 3 || component.rotation.size() != 3)
-			{
-				Console::ConErr(std::format("Invalid rotation or coordinate values provided for '{}', failed to create", component.solarArchName));
-				return {};
-			}
-
-			auto solar = CreateUserDefinedSolar(stows(component.solarArchName),
-			    Vector {
-			        {position.x + component.relativePosition[0]}, {position.y + component.relativePosition[1]}, {position.z + component.relativePosition[2]}},
-			    EulerMatrix(Vector {component.rotation[0], component.rotation[1], component.rotation[2]}),
-			    system,
-			    false,
-			    false);
-			formationSpaceIds.emplace_back(solar);
+			const Vector place = {position.x + part.position.x, position.y + part.position.y, position.z + part.position.z};
+			spaceIds.push_back(CreateUserDefinedSolar(part.solar, place, EulerMatrix(part.rotation), system, false, false));
 		}
-		return formationSpaceIds;
+		return spaceIds;
 	}
 
 	/** @ingroup SolarControl
@@ -421,7 +308,7 @@ namespace Plugins::SolarControl
 			amount = 1;
 		}
 
-		if (!global->config->solarArches.contains(solarType))
+		if (!global->config->solars.contains(solarType))
 		{
 			commands->Print("ERR Wrong Solar name\n");
 			return;
@@ -448,7 +335,7 @@ namespace Plugins::SolarControl
 
 	void AdminCommandSolarFormationCreate(CCmds* commands, const std::wstring& formationName)
 	{
-		if (!global->config->solarArchFormations.contains(formationName))
+		if (!global->config->formations.contains(formationName))
 		{
 			commands->Print("ERR Wrong Solar formation name\n");
 			return;
@@ -496,7 +383,7 @@ namespace Plugins::SolarControl
 	 */
 	void LoadSettings()
 	{
-		auto config = Serializer::JsonToObject<Config>();
+		global->config = std::make_unique<Config>(Serializer::JsonToObject<Config>());
 		global->spawnedSolars.clear();
 
 		try
@@ -510,30 +397,9 @@ namespace Plugins::SolarControl
 			Console::ConWarn(std::format("Solar Control: unable to open logs/solar.log for writing ({}).", ex.what()));
 		}
 
-		for (auto& solar : config.solarArches | std::views::values)
-		{
-			solar.baseId = CreateID(solar.base.c_str());
-			solar.loadoutId = CreateID(solar.loadout.c_str());
-			solar.solarArchId = CreateID(solar.solarArch.c_str());
-		}
-
-		for (auto& solar : config.startupSolars)
-		{
-			solar.systemId = CreateID(solar.system.c_str());
-
-			solar.pos.x = solar.position[0];
-			solar.pos.y = solar.position[1];
-			solar.pos.z = solar.position[2];
-
-			solar.rot = EulerMatrix({solar.rotation[0], solar.rotation[1], solar.rotation[2]});
-		}
-
-		for (const auto& [baseFrom, baseTo] : config.baseRedirects)
-		{
-			config.hashedBaseRedirects[CreateID(baseFrom.c_str())] = CreateID(baseTo.c_str());
-		}
-
-		global->config = std::make_unique<Config>(config);
+		global->baseRedirects.clear();
+		for (const auto& [from, to] : global->config->baseRedirects)
+			global->baseRedirects[CreateID(from.c_str())] = CreateID(to.c_str());
 	}
 
 	/** @ingroup SolarControl
@@ -548,21 +414,13 @@ namespace Plugins::SolarControl
 
 			HookMissionSolarCreation();
 
-			for (const auto& [key, value] : global->config->solarArches)
-			{
-				CheckSolar(key);
-			}
+			for (const auto& name : global->config->solars | std::views::keys)
+				CheckSolar(name);
 
 			for (const auto& solar : global->config->startupSolars)
 			{
-				if (!global->config->solarArches.contains(solar.name))
-				{
-					Console::ConWarn(
-					    std::format("Attempted to load the startupSolar {}, but it was not defined in solarArches as a startupSolar", wstos(solar.name)));
-					continue;
-				}
-
-				CreateUserDefinedSolar(solar.name, solar.pos, solar.rot, solar.systemId, false, false);
+				if (Hk::Math::RandomFloat(0, 100) < solar.chance)
+					CreateUserDefinedSolar(solar.solar, solar.position, EulerMatrix(solar.rotation), CreateID(solar.system.c_str()), false, false);
 			}
 		}
 	}
@@ -664,7 +522,7 @@ namespace Plugins::SolarControl
 
 		// Bases without a redirect get no entry. Looking the base up with operator[] would add it to the map with a target of 0, and the launch would then
 		// try to beam the player to that
-		if (const auto redirect = global->config->hashedBaseRedirects.find(baseId); redirect != global->config->hashedBaseRedirects.end())
+		if (const auto redirect = global->baseRedirects.find(baseId); redirect != global->baseRedirects.end())
 		{
 			global->pendingRedirects[client] = redirect->second;
 		}
@@ -687,22 +545,25 @@ using namespace Plugins::SolarControl;
 
 DefaultDllMainSettings(LoadSettings);
 
-REFL_AUTO(type(SolarArchFormation), field(components, AttrHelp("The solars of the formation.")));
-REFL_AUTO(type(SolarArchFormationComponent), field(solarArchName, AttrHelp("The name of the solar in the list of solars.")),
-    field(relativePosition, AttrHelp("Where it is compared to the middle of the formation: x, y and z, one in each line.")),
-    field(rotation, AttrHelp("How it is turned around x, y and z in degrees, one in each line.")));
-REFL_AUTO(type(SolarArch), field(solarArch, AttrPick(GameList::SolarArchetypes), AttrHelp("What it looks like.")),
-    field(loadout, AttrPick(GameList::Loadouts), AttrHelp("What is mounted on it.")), field(iff, AttrPick(GameList::Factions), AttrHelp("The faction.")),
-    field(infocard, AttrHelp("The number of the text for the name.")), field(base, AttrPick(GameList::Bases), AttrHelp("The base that players dock at.")),
-    field(pilot, AttrPick(GameList::Pilots), AttrHelp("How well it fights.")));
-REFL_AUTO(type(StartupSolar), field(name, AttrHelp("The name of the solar in the list of solars.")),
+REFL_AUTO(type(Solar), field(archetype, AttrPick(GameList::SolarArchetypes), AttrHelp("What it looks like.")),
+    field(loadout, AttrPick(GameList::Loadouts), AttrHelp("What is mounted on it, for example lights and weapons. This can be empty.")),
+    field(faction, AttrPick(GameList::Factions), AttrHelp("Who it belongs to. This can be empty.")),
+    field(nameId, AttrPick(GameList::Texts), AttrHelp("Its name. The button searches in all texts of the game.")),
+    field(base, AttrPick(GameList::Bases), AttrHelp("The base that players get to if they dock at it. This can be empty.")),
+    field(pilot, AttrPick(GameList::Pilots), AttrHelp("How well it fights, if it has weapons. This can be empty.")));
+REFL_AUTO(type(StartupSolar), field(solar, AttrPickFrom("solars"), AttrHelp("One of the solars from the settings.")),
     field(system, AttrPick(GameList::Systems), AttrHelp("The system where it appears.")),
-    field(position, AttrHelp("Where it appears in the system: x, y and z, one in each line.")),
-    field(rotation, AttrHelp("How it is turned around x, y and z in degrees, one in each line.")));
-REFL_AUTO(type(Config), field(startupSolars, AttrHelp("The solars that appear when the server starts.")),
-    field(solarArches, AttrHelp("The solars that admins and other plugins can create.")),
-    field(baseRedirects, AttrPick(GameList::Bases, GameList::Bases), AttrHelp("Players who dock at the first base get to the second one.")),
-    field(solarArchFormations, AttrHelp("Groups of solars that are created together.")),
+    field(position, AttrHelp("Where it appears in the system, in metres from the middle. y is the height.")),
+    field(rotation, AttrHelp("How it is turned around x, y and z, in degrees.")),
+    field(chance, AttrMin {0.0f}, AttrMax {100.0f}, AttrHelp("How likely it is to appear, in percent. With 0 it never does, and with 100 always.")));
+REFL_AUTO(type(FormationPart), field(solar, AttrPickFrom("solars"), AttrHelp("One of the solars from the settings.")),
+    field(position, AttrHelp("Where it is compared to the middle of the formation, in metres. y is the height.")),
+    field(rotation, AttrHelp("How it is turned around x, y and z, in degrees.")));
+REFL_AUTO(type(Config), field(solars, AttrColumns("Solar"), AttrHelp("The solars that admins can create with .solarcreate, and that other plugins use.")),
+    field(startupSolars, AttrHelp("The solars that appear when the first player logs in after the start of the server.")),
+    field(formations, AttrColumns("Formation", "Solars"), AttrHelp("Groups of solars that admins can create with .solarformationcreate.")),
+    field(baseRedirects, AttrPick(GameList::Bases, GameList::Bases), AttrColumns("From", "To"),
+        AttrHelp("Players who have docked at the first base get to the second one when they leave.")),
     field(airlockDockRange, AttrHelp("How close players must be to an airlock to dock at it, in metres.")));
 
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pluginInfo)

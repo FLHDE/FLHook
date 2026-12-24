@@ -13,16 +13,6 @@
  * @paragraph adminCmds Admin Commands
  * There are no admin commands in this plugin.
  *
- * @paragraph configuration Configuration
- * @code
- * {
- *     "DeathPenaltyFraction": 1.0,
- *     "DeathPenaltyFractionKiller": 1.0,
- *     "ExcludedSystems": ["li01"],
- *     "FractionOverridesByShip": {"ge_fighter": 1.0}
- * }
- * @endcode
- *
  * @paragraph ipc IPC Interfaces Exposed
  * This plugin does not expose any functionality.
  *
@@ -42,11 +32,19 @@ namespace Plugins::DeathPenalty
 		auto config = Serializer::JsonToObject<Config>();
 		global->config = std::make_unique<Config>(config);
 
-		for (const auto& system : config.ExcludedSystems)
-			global->ExcludedSystemsIds.push_back(CreateID(system.c_str()));
+		global->excludedSystems.clear();
+		for (const auto& system : config.excludedSystems)
+			global->excludedSystems.push_back(CreateID(system.c_str()));
 
-		for (const auto& [shipNickname, penaltyFraction] : config.FractionOverridesByShip)
-			global->FractionOverridesByShipIds[CreateID(shipNickname.c_str())] = penaltyFraction;
+		global->shipPenalties.clear();
+		for (const auto& [ship, penalty] : config.shipPenalties)
+			global->shipPenalties[CreateID(ship.c_str())] = penalty;
+	}
+
+	//! Whether players lose anything at all, at least with some ships
+	static bool HasPenalty()
+	{
+		return global->config->penalty > 0.0f || std::ranges::any_of(global->shipPenalties, [](const auto& ship) { return ship.second > 0.0f; });
 	}
 
 	void ClearClientInfo(ClientId& client)
@@ -62,27 +60,16 @@ namespace Plugins::DeathPenalty
 		// Get System Id
 		SystemId iSystemId = Hk::Player::GetSystem(client).value();
 		// Search list for system
-		return std::ranges::find(global->ExcludedSystemsIds, iSystemId) != global->ExcludedSystemsIds.end();
+		return std::ranges::find(global->excludedSystems, iSystemId) != global->excludedSystems.end();
 	}
 
 	/** @ingroup DeathPenalty
-	 * @brief This returns the override for the specific ship as defined in the json file.
-	 * If there is not override it returns the default value defined as
-	 * "DeathPenaltyFraction" in the json file
+	 * @brief How much of its value a player loses with their ship, from 0 to 1
 	 */
-	float GetShipFractionOverride(ClientId client)
+	float GetPenalty(ClientId client)
 	{
-		// Get ShipArchId
-		uint shipArchId = Hk::Player::GetShipID(client).value();
-
-		// Default return value is the default death penalty fraction
-		float overrideValue = global->config->DeathPenaltyFraction;
-
-		// See if the ship has an override fraction
-		if (global->FractionOverridesByShipIds.contains(shipArchId))
-			overrideValue = global->FractionOverridesByShipIds[shipArchId];
-
-		return overrideValue;
+		const auto ship = global->shipPenalties.find(Hk::Player::GetShipID(client).value());
+		return (ship == global->shipPenalties.end() ? global->config->penalty : ship->second) / 100.0f;
 	}
 
 	/** @ingroup DeathPenalty
@@ -91,7 +78,7 @@ namespace Plugins::DeathPenalty
 	void PlayerLaunch([[maybe_unused]] const uint& ship, ClientId& client)
 	{
 		// No point in processing anything if there is no death penalty
-		if (global->config->DeathPenaltyFraction > 0.00001f)
+		if (HasPenalty())
 		{
 			// Check to see if the player is in a system that doesn't have death
 			// penalty
@@ -112,7 +99,7 @@ namespace Plugins::DeathPenalty
 					return;
 				}
 
-				auto dpCredits = static_cast<uint>(static_cast<float>(shipValue.value()) * GetShipFractionOverride(client));
+				auto dpCredits = static_cast<uint>(static_cast<float>(shipValue.value()) * GetPenalty(client));
 				if (cash < dpCredits)
 					dpCredits = cash.value();
 
@@ -155,7 +142,7 @@ namespace Plugins::DeathPenalty
 	 */
 	void PenalizeDeath(ClientId client, uint iKillerId)
 	{
-		if (global->config->DeathPenaltyFraction < 0.00001f)
+		if (!HasPenalty())
 			return;
 
 		// Valid client and the ShipArch or System isnt in the excluded list?
@@ -177,9 +164,9 @@ namespace Plugins::DeathPenalty
 			cashOwed = std::min(cashOwed, cash.value());
 
 			// If another player has killed the player
-			if (iKillerId != client && (global->config->DeathPenaltyFractionKiller > 0.0f))
+			if (iKillerId != client && (global->config->killerShare > 0.0f))
 			{
-				auto killerReward = static_cast<uint>(static_cast<float>(cashOwed) * global->config->DeathPenaltyFractionKiller);
+				auto killerReward = static_cast<uint>(static_cast<float>(cashOwed) * global->config->killerShare / 100.0f);
 				if (killerReward)
 				{
 					// Reward the killer, print message to them
@@ -248,7 +235,7 @@ namespace Plugins::DeathPenalty
 	void UserCmd_DP(ClientId client, std::optional<bool> showNotices)
 	{
 		// If there is no death penalty, no point in having death penalty commands
-		if (std::abs(global->config->DeathPenaltyFraction) < 0.0001f)
+		if (!HasPenalty())
 		{
 			PrintUserCmdText(client, L"There is no death penalty on this server.");
 			return;
@@ -276,7 +263,7 @@ namespace Plugins::DeathPenalty
 			return;
 		}
 
-		const auto cashOwed = static_cast<uint>(static_cast<float>(shipValue.value()) * GetShipFractionOverride(client));
+		const auto cashOwed = static_cast<uint>(static_cast<float>(shipValue.value()) * GetPenalty(client));
 		const uint playerCash = Hk::Player::GetCash(client).value();
 
 		PrintUserCmdText(client, std::format(L"The death penalty for your ship will be {} credits.", ToMoneyStr(std::min(cashOwed, playerCash))));
@@ -292,11 +279,12 @@ namespace Plugins::DeathPenalty
 using namespace Plugins::DeathPenalty;
 
 REFL_AUTO(type(Config),
-    field(DeathPenaltyFraction, AttrHelp("How much of what they are worth players lose when they die. 0.1 is 10 percent, and 1 is everything.")),
-    field(DeathPenaltyFractionKiller, AttrHelp("How much of it the killer gets. 1 is everything that the victim lost.")),
-    field(ExcludedSystems, AttrPick(GameList::Systems), AttrHelp("Dying costs nothing in these systems.")),
-    field(FractionOverridesByShip, AttrPick(GameList::Ships),
-        AttrHelp("Ships that cost more or less to lose. With 2, their pilots lose twice as much, and with 0 nothing.")));
+    field(penalty, AttrMin {0.0f}, AttrMax {100.0f},
+        AttrHelp("How much of what they are worth players lose when they die, in percent. For example 5. They never lose more credits than they have.")),
+    field(killerShare, AttrMin {0.0f}, AttrMax {100.0f}, AttrHelp("How much of what the victim loses the killer gets, in percent.")),
+    field(excludedSystems, AttrPick(GameList::Systems), AttrHelp("Dying costs nothing in these systems.")),
+    field(shipPenalties, AttrPick(GameList::Ships), AttrColumns("Ship", "Penalty"),
+        AttrHelp("Ships that cost more or less to lose. They have this penalty in place of the normal one, in percent.")));
 
 DefaultDllMainSettings(LoadSettings);
 

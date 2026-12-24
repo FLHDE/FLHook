@@ -17,9 +17,6 @@
  * @paragraph adminCmds Admin Commands
  * There are no admin commands in this plugin.
  *
- * @paragraph configuration Configuration
- * No configuration file is needed.
- *
  * @paragraph ipc IPC Interfaces Exposed
  * This plugin does not expose any functionality.
  *

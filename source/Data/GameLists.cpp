@@ -57,6 +57,54 @@ void GameLists::ReadFile(const std::string& path, GameList list, std::initialize
 	ini.close();
 }
 
+//! The systems have many zones, but only those with asteroids are something to choose.
+void GameLists::ReadAsteroidFields(const std::string& folder)
+{
+	INI_Reader ini;
+	if (!ini.open((folder + "\\universe\\universe.ini").c_str(), false))
+		return;
+
+	std::vector<std::string> systems;
+	while (ini.read_header())
+	{
+		while (ini.read_value())
+		{
+			if (ini.is_header("system") && ini.is_value("file"))
+				systems.emplace_back(ini.get_value_string());
+		}
+	}
+	ini.close();
+
+	auto& fields = Get(GameList::AsteroidFields);
+	for (const auto& system : systems)
+	{
+		if (!ini.open(std::format("{}\\universe\\{}", folder, system).c_str(), false))
+			continue;
+
+		std::set<std::string> withAsteroids;
+		std::vector<GameListItem> zones;
+		while (ini.read_header())
+		{
+			const bool isZone = ini.is_header("Zone");
+			const bool isAsteroids = ini.is_header("Asteroids");
+			GameListItem zone;
+			while (ini.read_value())
+			{
+				if (isAsteroids && ini.is_value("zone"))
+					withAsteroids.insert(ToLower(std::string(ini.get_value_string())));
+				else if (isZone && ini.is_value("nickname"))
+					zone.nickname = ini.get_value_string();
+				else if (isZone && ini.is_value("ids_name"))
+					zone.name = Hk::Message::GetWStringFromIdS(ini.get_value_int(0));
+			}
+			if (isZone)
+				zones.push_back(std::move(zone));
+		}
+		ini.close();
+		std::ranges::copy_if(zones, std::back_inserter(fields), [&withAsteroids](const auto& zone) { return withAsteroids.contains(ToLower(zone.nickname)); });
+	}
+}
+
 void GameLists::ReadFiles()
 {
 	INI_Reader ini;
@@ -85,6 +133,7 @@ void GameLists::ReadFiles()
 		ReadFile(std::format("{}\\{}", folder, file), source->list, source->headers);
 	ReadFile(folder + "\\initialworld.ini", GameList::Factions, {"Group"});
 	ReadFile(folder + "\\missions\\pilots_population.ini", GameList::Pilots, {"Pilot"});
+	ReadAsteroidFields(folder);
 
 	// The long descriptions in the infocards are not among these texts
 	Hk::Message::ForEachString([this](uint id, const std::wstring& text) { Get(GameList::Texts).push_back({std::to_string(id), text}); });

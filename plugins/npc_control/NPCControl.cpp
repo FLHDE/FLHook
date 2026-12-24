@@ -20,51 +20,6 @@
  * - fleetlist - List available fleets to spawn.
  * - npclist - List available singular NPCs.
  *
- * @paragraph configuration Configuration
- * @code
- * {
- *     "fleetInfo": {
- *         "example": {
- *             "member": {
- *                 "example": 5
- *             },
- *             "name": "example"
- *         }
- *     },
- *     "npcInfo": {
- *         "example": {
- *             "graph": "FIGHTER",
- *             "iff": "fc_fl_grp",
- *             "infocard2Id": 197809,
- *             "infocardId": 197808,
- *             "loadout": "MP_ge_fighter",
- *             "pilot": "pilot_pirate_ace",
- *             "shipArch": "ge_fighter"
- *         }
- *     },
- *     "npcInfocardIds": [
- *         197808
- *     ],
- *     "startupNpcs": [
- *         {
- *             "name": "example",
- *             "position": [
- *                 -33367.0,
- *                 120.0,
- *                 -28810.0
- *             ],
- *             "spawnChance": 1.0,
- *             "rotation": [
- *                 0.0,
- *                 0.0,
- *                 0.0
- *             ],
- *             "system": "li01"
- *         }
- *     ]
- * }
- * @endcode
- *
  * @paragraph ipc IPC Interfaces Exposed
  * NpcCommunicator: exposes CreateNpc method with parameters (const std::wstring& name, Vector position, const Matrix& rotation, SystemId systemId, bool
  * varyPosition)
@@ -81,8 +36,8 @@ namespace Plugins::NPCControl
 	 */
 	uint RandomInfocardID()
 	{
-		const auto& infocards = global->config->npcInfocardIds;
-		return infocards.at(Hk::Math::RandomInt(0, infocards.size() - 1));
+		const auto& names = global->config->randomNameIds;
+		return names.empty() ? 0 : names[Hk::Math::RandomInt(0, names.size() - 1)];
 	}
 
 	/** @ingroup NPCControl
@@ -124,55 +79,36 @@ namespace Plugins::NPCControl
 	}
 
 	/** @ingroup NPCControl
-	 * @brief Checks to ensure an NPC is valid before attempting to spawn it. loadout, iff and pilot are all optional, but do require valid values to
-	 * avoid a crash if populated
+	 * @brief Checks to ensure an NPC is valid before attempting to spawn it, because the game would crash otherwise. Loadout, faction and pilot are optional.
 	 */
-	bool CheckNpc(const std::wstring& npcName)
+	bool CheckNpc(const std::wstring& name)
 	{
-		auto npc = global->config->npcInfo.find(npcName);
-		if (npc == global->config->npcInfo.end())
+		const auto found = global->config->npcs.find(name);
+		if (found == global->config->npcs.end())
 		{
-			Console::ConErr(std::format("The provided NPC name, '{}' was not found.", wstos(npcName)));
+			Console::ConErr(std::format("There is no NPC with the name '{}' in the settings.", wstos(name)));
 			return false;
 		}
 
-		bool validity = true;
+		const auto& npc = found->second;
+		bool isValid = true;
+		const auto check = [&isValid, &name](bool isKnown, const char* what, const std::string& nickname) {
+			if (isKnown)
+				return;
+			Console::ConErr(std::format("The {} '{}' of the NPC '{}' does not exist, so it can't be created.", what, nickname, wstos(name)));
+			isValid = false;
+		};
 
-		// Check solar solarArch is valid
-		if (!Archetype::GetShip(CreateID(npc->second.shipArch.c_str())))
-		{
-			Console::ConErr(std::format("The shipArch '{}' for '{}' is invalid. Spawning this NPC may cause a crash", npc->second.shipArch, wstos(npcName)));
-			validity = false;
-		}
-
-		// Check the loadout is valid
 		EquipDescVector loadout;
-		pub::GetLoadout(loadout, npc->second.loadoutId);
+		pub::GetLoadout(loadout, CreateID(npc.loadout.c_str()));
+		uint faction = 0;
+		pub::Reputation::GetReputationGroup(faction, npc.faction.c_str());
 
-		if (!npc->second.loadout.empty() && loadout.equip.empty())
-		{
-			Console::ConErr(
-			    std::format("The loadout '{}' loaded for '{}' is invalid. Spawning this NPC may cause a crash", npc->second.loadout, wstos(npcName)));
-			validity = false;
-		}
-
-		// Check if solar iff is valid
-		uint npcIff = 0;
-		pub::Reputation::GetReputationGroup(npcIff, npc->second.iff.c_str());
-		if (!npc->second.iff.empty() && npcIff == UINT_MAX)
-		{
-			Console::ConErr(
-			    std::format("The reputation '{}' loaded for '{}' is invalid. Spawning this NPC may cause a crash", npc->second.iff, wstos(npcName)));
-			validity = false;
-		}
-
-		// Check solar pilot is valid
-		if (!npc->second.pilot.empty() && !Hk::Personalities::GetPersonality(npc->second.pilot).has_value())
-		{
-			Console::ConErr(std::format("The pilot '{}' loaded for '{}' is invalid. Spawning this NPC may cause a crash", npc->second.pilot, wstos(npcName)));
-			validity = false;
-		}
-		return validity;
+		check(Archetype::GetShip(CreateID(npc.ship.c_str())), "ship", npc.ship);
+		check(npc.loadout.empty() || !loadout.equip.empty(), "loadout", npc.loadout);
+		check(npc.faction.empty() || faction != UINT_MAX, "faction", npc.faction);
+		check(npc.pilot.empty() || Hk::Personalities::GetPersonality(npc.pilot).has_value(), "pilot", npc.pilot);
+		return isValid;
 	}
 
 	/** @ingroup NPCControl
@@ -181,21 +117,18 @@ namespace Plugins::NPCControl
 	uint CreateNPC(const std::wstring& name, Vector position, const Matrix& rotation, SystemId systemId, bool varyPosition)
 	{
 		if (!CheckNpc(name))
-		{
-			Console::ConWarn(std::format("Unable to spawn '{}', invalid data was found in the npcInfo", wstos(name)));
 			return 0;
-		}
 
 		Console::ConDebug(std::format("Spawning npc '{}'", wstos(name)));
-		Npc arch = global->config->npcInfo[name];
+		const Npc& arch = global->config->npcs[name];
 
 		pub::SpaceObj::ShipInfo si;
 		memset(&si, 0, sizeof(si));
 		si.iFlag = 1;
 		si.iSystem = systemId;
-		si.shipArchetype = arch.shipArchId;
+		si.shipArchetype = CreateID(arch.ship.c_str());
 		si.mOrientation = rotation;
-		si.iLoadout = arch.loadoutId;
+		si.iLoadout = CreateID(arch.loadout.c_str());
 		si.iLook1 = CreateID("li_newscaster_head_gen_hat");
 		si.iLook2 = CreateID("pl_female1_journeyman_body");
 		si.iComm = CreateID("comm_br_darcy_female");
@@ -227,12 +160,12 @@ namespace Plugins::NPCControl
 		// below shows the use of multiple part names.
 		FmtStr pilot_name(0, nullptr);
 		pilot_name.begin_mad_lib(16163); // ids of "%s0 %s1"
-		if (arch.infocardId != 0)
+		if (arch.nameId != 0)
 		{
-			pilot_name.append_string(arch.infocardId);
-			if (arch.infocard2Id != 0)
+			pilot_name.append_string(arch.nameId);
+			if (arch.secondNameId != 0)
 			{
-				pilot_name.append_string(arch.infocard2Id);
+				pilot_name.append_string(arch.secondNameId);
 			}
 		}
 		else
@@ -243,11 +176,13 @@ namespace Plugins::NPCControl
 		pilot_name.end_mad_lib();
 
 		pub::Reputation::Alloc(si.iRep, scanner_name, pilot_name);
-		pub::Reputation::SetAffiliation(si.iRep, arch.iffId);
+		uint faction = 0;
+		pub::Reputation::GetReputationGroup(faction, arch.faction.c_str());
+		pub::Reputation::SetAffiliation(si.iRep, faction);
 
 		// Get personality
 		pub::AI::SetPersonalityParams personalityParams;
-		personalityParams.iStateGraph = pub::StateGraph::get_state_graph(arch.graph.c_str(), pub::StateGraph::TYPE_STANDARD);
+		personalityParams.iStateGraph = pub::StateGraph::get_state_graph(arch.behaviour.c_str(), pub::StateGraph::TYPE_STANDARD);
 		personalityParams.bStateId = true;
 		const auto personality = Hk::Personalities::GetPersonality(arch.pilot);
 
@@ -295,34 +230,7 @@ namespace Plugins::NPCControl
 			Console::ConWarn(std::format("NPC Control: unable to open logs/npc.log for writing ({}).", ex.what()));
 		}
 
-		auto config = Serializer::JsonToObject<Config>();
-
-		for (auto& [name, npc] : config.npcInfo)
-		{
-			npc.shipArchId = CreateID(npc.shipArch.c_str());
-			npc.loadoutId = CreateID(npc.loadout.c_str());
-			pub::Reputation::GetReputationGroup(npc.iffId, npc.iff.c_str());
-		}
-
-		for (auto& npc : config.startupNpcs)
-		{
-			// Check if defined startupNpcs are valid before spawning them
-			if (!config.npcInfo.contains(npc.name))
-			{
-				Console::ConErr(std::format("Attempted to load an NPC that was not defined in npcInfo: {}", wstos(npc.name)));
-				continue;
-			}
-
-			npc.systemId = CreateID(npc.system.c_str());
-
-			npc.positionVector.x = npc.position[0];
-			npc.positionVector.y = npc.position[1];
-			npc.positionVector.z = npc.position[2];
-
-			npc.rotationMatrix = EulerMatrix({npc.rotation[0], npc.rotation[1], npc.rotation[2]});
-		}
-
-		global->config = std::make_unique<Config>(config);
+		global->config = std::make_unique<Config>(Serializer::JsonToObject<Config>());
 	}
 
 	/** @ingroup NPCControl
@@ -333,52 +241,16 @@ namespace Plugins::NPCControl
 		LoadSettings();
 
 		// Check validity of NPCs on server startup and print any problems to the console
-		for (const auto& [key, value] : global->config->npcInfo)
-		{
-			CheckNpc(key);
-		}
+		for (const auto& [name, npc] : global->config->npcs)
+			CheckNpc(name);
 
 		int spawned = 0;
-
-		// Some checks on load, to ensure that values provided for NPCs are valid. Unfortunately we can't easily check loadouts or the state graph here
-		for (const auto& [key, value] : global->config->npcInfo)
-		{
-			// Check if NPC iff is valid
-			uint npcIff = 0;
-			pub::Reputation::GetReputationGroup(npcIff, value.iff.c_str());
-			if (npcIff == UINT_MAX)
-			{
-				Console::ConErr(std::format("Loaded invalid reputation {}", value.iff));
-			}
-
-			// Check NPC pilot is valid
-			if (!Hk::Personalities::GetPersonality(value.pilot).has_value())
-			{
-				Console::ConErr(std::format("Loaded invalid pilot {}", value.pilot));
-			}
-
-			// Check NPC shipArch is valid
-			if (!Archetype::GetShip(CreateID(value.shipArch.c_str())))
-			{
-				Console::ConErr(std::format("Attempted to load invalid shipArch {}", value.shipArch));
-			}
-		}
-
 		for (const auto& npc : global->config->startupNpcs)
 		{
-			// Check spawn chance is valid
-			if (npc.spawnChance < 0 || npc.spawnChance > 1)
-			{
-				Console::ConErr(std::format("Spawn chance must be between 0 and 1 for NPC '{}'", wstos(npc.name)));
+			if (Hk::Math::RandomFloat(0, 100) >= npc.chance)
 				continue;
-			}
-
-			// Spawn NPC if spawn chance allows it
-			if (Hk::Math::RandomFloat(0, 1) <= npc.spawnChance)
-			{
-				CreateNPC(npc.name, npc.positionVector, npc.rotationMatrix, npc.systemId, false);
+			if (CreateNPC(npc.npc, npc.position, EulerMatrix(npc.rotation), CreateID(npc.system.c_str()), false))
 				spawned++;
-			}
 		}
 		Console::ConInfo(std::format("{} NPCs loaded on startup", spawned));
 	}
@@ -391,7 +263,7 @@ namespace Plugins::NPCControl
 		if (!amount)
 			amount = 1;
 
-		if (const auto& iter = global->config->npcInfo.find(NpcType); iter == global->config->npcInfo.end())
+		if (!global->config->npcs.contains(NpcType))
 		{
 			cmds->Print("ERR Wrong NPC name");
 			return;
@@ -520,9 +392,9 @@ namespace Plugins::NPCControl
 	 */
 	void AdminCmdListNPCs(CCmds* commands)
 	{
-		commands->Print(std::format("Available NPCs: {}", global->config->npcInfo.size()));
+		commands->Print(std::format("Available NPCs: {}", global->config->npcs.size()));
 
-		for (auto const& [name, npc] : global->config->npcInfo)
+		for (auto const& [name, npc] : global->config->npcs)
 			commands->Print(std::format("|{}", wstos(name)));
 	}
 
@@ -531,9 +403,9 @@ namespace Plugins::NPCControl
 	 */
 	void AdminCmdListNPCFleets(CCmds* cmds)
 	{
-		cmds->Print(std::format("Available fleets: {}", global->config->fleetInfo.size()));
+		cmds->Print(std::format("Available fleets: {}", global->config->fleets.size()));
 
-		for (auto const& [name, npc] : global->config->fleetInfo)
+		for (auto const& [name, npc] : global->config->fleets)
 			cmds->Print(std::format("|{}", wstos(name)));
 	}
 
@@ -542,8 +414,8 @@ namespace Plugins::NPCControl
 	 */
 	void AdminCmdAIFleet(CCmds* commands, const std::wstring& fleetName)
 	{
-		if (const auto& iter = global->config->fleetInfo.find(fleetName); iter != global->config->fleetInfo.end())
-			for (auto const& [name, amount] : iter->second.member)
+		if (const auto& iter = global->config->fleets.find(fleetName); iter != global->config->fleets.end())
+			for (auto const& [name, amount] : iter->second.npcs)
 				AdminCmdAIMake(commands, static_cast<uint>(std::max(amount, 1)), name);
 		else
 		{
@@ -575,21 +447,25 @@ using namespace Plugins::NPCControl;
 
 DefaultDllMainSettings(AfterStartup);
 
-REFL_AUTO(type(Npc), field(shipArch, AttrPick(GameList::Ships), AttrHelp("The ship.")),
-    field(loadout, AttrPick(GameList::Loadouts), AttrHelp("What is mounted on the ship.")), field(iff, AttrPick(GameList::Factions), AttrHelp("The faction.")),
-    field(infocardId, AttrHelp("The number of the text for the name. With 0, a random name is used.")),
-    field(infocard2Id, AttrHelp("The number of the text for the second part of the name.")),
-    field(pilot, AttrPick(GameList::Pilots), AttrHelp("How well the NPC flies and fights.")),
-    field(graph, AttrHelp("How the ship moves: FIGHTER, TRANSPORT, GUNBOAT, CRUISER or NOTHING.")));
-REFL_AUTO(type(Fleet), field(name, AttrHelp("The name of the fleet.")), field(member, AttrHelp("The NPCs in the fleet, and how many of each.")));
-REFL_AUTO(type(StartupNpc), field(name, AttrHelp("The name of the NPC in the list of NPCs.")),
+REFL_AUTO(type(Npc), field(ship, AttrPick(GameList::Ships), AttrHelp("What it flies.")),
+    field(loadout, AttrPick(GameList::Loadouts), AttrHelp("What is mounted on the ship. The name shows which ship the loadout is for.")),
+    field(faction, AttrPick(GameList::Factions), AttrHelp("Who it belongs to.")),
+    field(nameId, AttrPick(GameList::Texts),
+        AttrHelp("The first part of its name. The button searches in all texts of the game. With 0, it gets a random name.")),
+    field(secondNameId, AttrPick(GameList::Texts), AttrHelp("The second part of its name. With 0, there is none.")),
+    field(pilot, AttrPick(GameList::Pilots), AttrHelp("How well it flies and fights.")),
+    field(behaviour, AttrOptions("FIGHTER TRANSPORT GUNBOAT CRUISER NOTHING"), AttrHelp("How it moves. This should fit to the ship.")));
+REFL_AUTO(type(Fleet),
+    field(npcs, AttrPickFrom("npcs"), AttrColumns("NPC", "Count"), AttrHelp("Which of the NPCs from the settings are in the fleet, and how many of each.")));
+REFL_AUTO(type(StartupNpc), field(npc, AttrPickFrom("npcs"), AttrHelp("One of the NPCs from the settings.")),
     field(system, AttrPick(GameList::Systems), AttrHelp("The system where it appears.")),
-    field(position, AttrHelp("Where it appears in the system: x, y and z, one in each line.")),
-    field(rotation, AttrHelp("How it is turned around x, y and z in degrees, one in each line.")),
-    field(spawnChance, AttrHelp("How likely it is to appear, from 0 (never) to 1 (always).")));
-REFL_AUTO(type(Config), field(npcInfo, AttrHelp("The NPCs that admins and other plugins can create.")),
-    field(fleetInfo, AttrHelp("Groups of NPCs that are created together.")), field(startupNpcs, AttrHelp("The NPCs that appear when the server starts.")),
-    field(npcInfocardIds, AttrHelp("The numbers of the texts for random names.")));
+    field(position, AttrHelp("Where it appears in the system, in metres from the middle. y is the height.")),
+    field(rotation, AttrHelp("How it is turned around x, y and z, in degrees.")),
+    field(chance, AttrMin {0.0f}, AttrMax {100.0f}, AttrHelp("How likely it is to appear, in percent. With 0 it never does, and with 100 always.")));
+REFL_AUTO(type(Config), field(npcs, AttrColumns("NPC"), AttrHelp("The NPCs that admins can create with .aicreate, and that fleets and other plugins use.")),
+    field(fleets, AttrColumns("Fleet"), AttrHelp("Groups of NPCs that admins can create with .aifleet.")),
+    field(startupNpcs, AttrHelp("The NPCs that appear when the server starts.")),
+    field(randomNameIds, AttrPick(GameList::Texts), AttrHelp("The names for NPCs that have none. Two of these are chosen for each.")));
 
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {

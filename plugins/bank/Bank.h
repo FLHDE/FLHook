@@ -7,10 +7,9 @@ namespace Plugins::Bank
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/bank.json"; }
-		uint cashThreshold = 1'800'000'000;
-		std::vector<std::string> blockedSystems;
-		std::vector<uint> blockedSystemsHashed;
-		uint minimumTime = 0;
+		uint maximumCharacterValue = 1'800'000'000;
+		std::vector<std::string> blockedSystems = {"fp7_system"};
+		uint minimumPlayTime = 0;
 	};
 
 	//! Global data for this plugin
@@ -18,6 +17,7 @@ namespace Plugins::Bank
 	{
 		ReturnCode returnCode = ReturnCode::Default;
 		Config config;
+		std::vector<uint> blockedSystems;
 		SQLite::Database sql = SqlHelpers::Create("banks.sqlite");
 	};
 } // namespace Plugins::Bank

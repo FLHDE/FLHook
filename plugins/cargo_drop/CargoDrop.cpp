@@ -13,21 +13,6 @@
  * @paragraph adminCmds Admin Commands
  * There are no admin commands in this plugin.
  *
- * @paragraph configuration Configuration
- * @code
- * {
- *   "cargoDropContainer": "lootcrate_ast_loot_metal",
- *   "disconnectMsg": "%player is attempting to engage cloaking device",
- *   "disconnectingPlayersRange": 5000.0,
- *   "playerOnDeathCargo": ["commodity_super_alloys", "commodity_engine_components"]
- *   "hullDropFactor": 0.1,
- *   "killDisconnectingPlayers": true,
- *   "lootDisconnectingPlayers": true,
- *   "noLootItems": [],
- *   "reportDisconnectingPlayers": true
- * }
- * @endcode
- *
  * @paragraph ipc IPC Interfaces Exposed
  * This plugin does not expose any functionality.
  *
@@ -45,19 +30,15 @@ namespace Plugins::CargoDrop
 	void LoadSettings()
 	{
 		auto config = Serializer::JsonToObject<Config>();
-		global->playerOnDeathCargo.clear();
-		global->noLootItemsIds.clear();
-		for (const auto& cargo : config.playerOnDeathCargo)
-		{
-			global->playerOnDeathCargo.push_back(CreateID(cargo.c_str()));
-		}
-
-		for (const auto& noLootItem : config.noLootItems)
-		{
-			global->noLootItemsIds.push_back(CreateID(noLootItem.c_str()));
-		}
-
-		global->cargoDropContainerId = CreateID(config.cargoDropContainer.c_str());
+		const auto toIds = [](const std::vector<std::string>& nicknames) {
+			std::vector<uint> ids;
+			for (const auto& nickname : nicknames)
+				ids.push_back(CreateID(nickname.c_str()));
+			return ids;
+		};
+		global->shipParts = toIds(config.death.shipParts);
+		global->neverDropped = toIds(config.neverDropped);
+		global->container = CreateID(config.container.c_str());
 		global->config = std::make_unique<Config>(config);
 	}
 
@@ -66,7 +47,7 @@ namespace Plugins::CargoDrop
 	 */
 	static bool CanBeDropped(const CARGO_INFO& item)
 	{
-		return !item.bMounted && std::ranges::find(global->noLootItemsIds, item.iArchId) == global->noLootItemsIds.end();
+		return !item.bMounted && std::ranges::find(global->neverDropped, item.iArchId) == global->neverDropped.end();
 	}
 
 	/** @ingroup CargoDrop
@@ -100,9 +81,9 @@ namespace Plugins::CargoDrop
 	 */
 	static void ReportDisconnect(ClientId client, const std::wstring& characterName)
 	{
-		auto message = ReplaceStr(stows(global->config->disconnectMsg), L"%time", GetTimeString(FLHookConfig::i()->general.localTime));
+		auto message = ReplaceStr(global->config->disconnecting.message, L"%time", GetTimeString(FLHookConfig::i()->general.localTime));
 		message = ReplaceStr(message, L"%player", characterName);
-		PrintLocalUserCmdText(client, message, global->config->disconnectingPlayersRange);
+		PrintLocalUserCmdText(client, message, global->config->disconnecting.range);
 	}
 
 	/** @ingroup CargoDrop
@@ -123,7 +104,7 @@ namespace Plugins::CargoDrop
 				continue;
 
 			Hk::Player::RemoveCargo(characterName, static_cast<ushort>(item.iId), item.iCount);
-			Server.MineAsteroid(system.value(), position, global->cargoDropContainerId, item.iArchId, item.iCount, client);
+			Server.MineAsteroid(system.value(), position, global->container, item.iArchId, item.iCount, client);
 		}
 		Hk::Player::SaveChar(characterName);
 	}
@@ -133,7 +114,7 @@ namespace Plugins::CargoDrop
 	 */
 	void DisconnectCheck()
 	{
-		const auto& config = *global->config;
+		const auto& config = global->config->disconnecting;
 		for (auto& [client, info] : global->info)
 		{
 			if (!Hk::Client::IsValidClientID(client) || Hk::Client::IsInCharSelectMenu(client))
@@ -150,13 +131,13 @@ namespace Plugins::CargoDrop
 			info.f1DisconnectProcessed = true;
 
 			const std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
-			if (config.reportDisconnectingPlayers)
+			if (config.report)
 				ReportDisconnect(client, characterName);
 
 			// The rest only happens if somebody is there to profit from it
-			if (config.lootDisconnectingPlayers && Hk::Player::IsInRange(client, config.disconnectingPlayersRange))
+			if (config.dropCargo && Hk::Player::IsInRange(client, config.range))
 				DropCargo(client, ship.value(), characterName);
-			if (config.killDisconnectingPlayers && Hk::Player::IsInRange(client, config.disconnectingPlayersRange))
+			if (config.kill && Hk::Player::IsInRange(client, config.range))
 				pub::SpaceObj::SetRelativeHealth(ship.value(), 0.0f);
 		}
 	}
@@ -168,8 +149,8 @@ namespace Plugins::CargoDrop
 	 */
 	void SendDeathMsg([[maybe_unused]] const std::wstring& message, const SystemId& system, ClientId& clientVictim, ClientId& clientKiller)
 	{
-		const auto& config = *global->config;
-		if (config.hullDropFactor == 0.0f || !config.enablePlayerCargoDropOnDeath)
+		const auto& config = global->config->death;
+		if (!config.dropCargo && !config.dropShipParts)
 			return;
 
 		int remainingHoldSize = 0;
@@ -182,13 +163,12 @@ namespace Plugins::CargoDrop
 		const auto position = GetDropPosition(ship.value());
 		for (const auto& item : cargo.value())
 		{
-			if (CanBeDropped(item) && !item.bMission)
-				Server.MineAsteroid(
-				    system, position, global->cargoDropContainerId, item.iArchId, std::min(item.iCount, config.maxPlayerCargoDropCount), clientKiller);
+			if (config.dropCargo && CanBeDropped(item) && !item.bMission)
+				Server.MineAsteroid(system, position, global->container, item.iArchId, std::min(item.iCount, config.maximumCount), clientKiller);
 		}
 
 		const auto* shipArchetype = Archetype::GetShip(shipId.value());
-		if (const auto hullDropTotal = static_cast<int>(config.hullDropFactor * shipArchetype->fMass); hullDropTotal > 0)
+		if (const auto hullDropTotal = static_cast<int>(config.partsPerMass * shipArchetype->fMass); config.dropShipParts && hullDropTotal > 0)
 		{
 			Console::ConDebug(std::format("Cargo drop in system {:#X} at {:.2f}, {:.2f}, {:.2f} for ship size of shipMass={} iHullDrop={}\n",
 			    system,
@@ -198,8 +178,8 @@ namespace Plugins::CargoDrop
 			    shipArchetype->fMass,
 			    hullDropTotal));
 
-			for (const auto& playerCargo : global->playerOnDeathCargo)
-				Server.MineAsteroid(system, position, global->cargoDropContainerId, playerCargo, hullDropTotal, clientKiller);
+			for (const auto& playerCargo : global->shipParts)
+				Server.MineAsteroid(system, position, global->container, playerCargo, hullDropTotal, clientKiller);
 		}
 	}
 
@@ -225,17 +205,18 @@ namespace Plugins::CargoDrop
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 using namespace Plugins::CargoDrop;
-REFL_AUTO(type(Config), field(reportDisconnectingPlayers, AttrHelp("Tells everyone nearby when a player disconnects in space.")),
-    field(killDisconnectingPlayers, AttrHelp("Kills players who disconnect in space while another player is nearby.")),
-    field(lootDisconnectingPlayers, AttrHelp("Drops the cargo of players who disconnect in space while another player is nearby.")),
-    field(disconnectingPlayersRange, AttrHelp("What counts as nearby for the settings above, in metres.")),
-    field(hullDropFactor, AttrHelp("How many ship parts a destroyed ship leaves behind: its mass multiplied by this. With 0 it leaves none.")),
-    field(disconnectMsg, AttrHelp("What players nearby are told when someone disconnects. %player is replaced with the name.")),
-    field(cargoDropContainer, AttrPick(GameList::Equipment), AttrHelp("The container that floats in space with the dropped cargo.")),
-    field(playerOnDeathCargo, AttrPick(GameList::Goods), AttrHelp("The ship parts that a destroyed ship leaves behind.")),
-    field(noLootItems, AttrPick(GameList::Goods), AttrHelp("These items are never dropped.")),
-    field(enablePlayerCargoDropOnDeath, AttrHelp("Makes players drop their cargo and all equipment that isn't mounted when they die.")),
-    field(maxPlayerCargoDropCount, AttrHelp("The most that is dropped of each kind of cargo.")));
+REFL_AUTO(type(Disconnecting), field(report, AttrHelp("Tells everyone nearby.")),
+    field(message, AttrHelp("What they are told. %player is replaced with the name, and %time with the time.")),
+    field(dropCargo, AttrHelp("Drops the cargo of the player if another player is nearby.")),
+    field(kill, AttrHelp("Kills the player if another player is nearby.")), field(range, AttrHelp("What counts as nearby, in metres.")));
+REFL_AUTO(type(Death), field(dropCargo, AttrHelp("Drops the cargo, and all equipment that isn't mounted.")),
+    field(maximumCount, AttrHelp("The most that is dropped of each kind of cargo.")), field(dropShipParts, AttrHelp("Drops parts of the ship.")),
+    field(partsPerMass, AttrHelp("How many parts there are for the mass of the ship. With 0.1, a ship with a mass of 100 leaves 10 of each.")),
+    field(shipParts, AttrPick(GameList::Goods), AttrHelp("What the parts of a ship are.")));
+REFL_AUTO(type(Config), field(disconnecting, AttrHelp("What happens to players who disconnect while they are in space.")),
+    field(death, AttrHelp("What the destroyed ship of a player leaves behind.")),
+    field(container, AttrPick(GameList::Equipment), AttrHelp("The container that floats in space with the dropped cargo.")),
+    field(neverDropped, AttrPick(GameList::Goods), AttrHelp("These items are never dropped, but lost.")));
 
 DefaultDllMainSettings(LoadSettings);
 

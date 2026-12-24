@@ -14,9 +14,6 @@
  * - getstats - Gets connection stats on all connected clients.
  * - kick <character> - Kicks the specified character.
  *
- * @paragraph configuration Configuration
- * No configuration file is needed.
- *
  * @paragraph ipc IPC Interfaces Exposed
  * - ReceiveData - See function documentation below
  * - ReceiveException - See function documentation below
@@ -67,7 +64,7 @@ namespace Plugins::ConnectionMonitor
 	 */
 	void TimerCheckKick()
 	{
-		if (CoreGlobals::c()->serverLoadInMs > global->config->kickThreshold)
+		if (CoreGlobals::c()->serverLoadInMs > global->config->minimumServerLoad)
 		{
 			// for all players
 			struct PlayerData* playerData = nullptr;
@@ -79,10 +76,10 @@ namespace Plugins::ConnectionMonitor
 
 				const auto& config = *global->config;
 				auto& con = global->connections[client];
-				KickIfAbove(client, config.lossKick, con.averageLoss, con.lossList, "High loss");
-				KickIfAbove(client, config.pingKick, con.averagePing, con.pingList, "High ping");
-				KickIfAbove(client, config.fluctKick, con.pingFluctuation, con.pingList, "High ping fluctuation");
-				KickIfAbove(client, config.lagKick, con.lags, con.objUpdateIntervalsList, "High lag");
+				KickIfAbove(client, config.maximumLoss, con.averageLoss, con.lossList, "High loss");
+				KickIfAbove(client, config.maximumPing, con.averagePing, con.pingList, "High ping");
+				KickIfAbove(client, config.maximumFluctuation, con.pingFluctuation, con.pingList, "High ping fluctuation");
+				KickIfAbove(client, config.maximumLag, con.lags, con.objUpdateIntervalsList, "High lag");
 			}
 		}
 
@@ -120,7 +117,7 @@ namespace Plugins::ConnectionMonitor
 
 			///////////////////////////////////////////////////////////////
 			// update ping data
-			if (con.pingList.size() >= global->config->pingKickFrame)
+			if (con.pingList.size() >= global->config->pingTime)
 			{
 				// calculate average ping and ping fluctuation
 				unsigned int lastPing = 0;
@@ -141,7 +138,7 @@ namespace Plugins::ConnectionMonitor
 			}
 
 			// remove old pingdata
-			while (con.pingList.size() >= global->config->pingKickFrame)
+			while (con.pingList.size() >= global->config->pingTime)
 				con.pingList.pop_back();
 
 			con.pingList.push_front(connectionInfo->dwRoundTripLatencyMS);
@@ -174,7 +171,7 @@ namespace Plugins::ConnectionMonitor
 
 			///////////////////////////////////////////////////////////////
 			// update loss data
-			if (con.lossList.size() >= (global->config->lossKickFrame / LossInterval))
+			if (con.lossList.size() >= (global->config->lossTime / LossInterval))
 			{
 				// calculate average loss
 				con.averageLoss = 0;
@@ -185,7 +182,7 @@ namespace Plugins::ConnectionMonitor
 			}
 
 			// remove old lossdata
-			while (con.lossList.size() >= (global->config->lossKickFrame / LossInterval))
+			while (con.lossList.size() >= (global->config->lossTime / LossInterval))
 				con.lossList.pop_back();
 
 			// sum of Drops = Drops guaranteed + drops non-guaranteed
@@ -232,7 +229,7 @@ namespace Plugins::ConnectionMonitor
 
 		auto& con = global->connections[client];
 
-		if (global->config->lagDetectionFrame && con.lastObjUpdate && (Hk::Client::GetEngineState(client) != ES_TRADELANE) && (ui.cState != 7))
+		if (global->config->lagUpdates && con.lastObjUpdate && (Hk::Client::GetEngineState(client) != ES_TRADELANE) && (ui.cState != 7))
 		{
 			const auto timeDiff = static_cast<uint>(timeNow - con.lastObjUpdate);
 			const auto timestampDiff = static_cast<uint>(timestamp - con.lastObjTimestamp);
@@ -246,17 +243,17 @@ namespace Plugins::ConnectionMonitor
 			else
 				perc = 0;
 
-			if (con.objUpdateIntervalsList.size() >= global->config->lagDetectionFrame)
+			if (con.objUpdateIntervalsList.size() >= global->config->lagUpdates)
 			{
 				uint lags = 0;
 				for (const auto& iv : con.objUpdateIntervalsList)
 				{
-					if (iv > global->config->lagDetectionMin)
+					if (iv > global->config->lagThreshold)
 						lags++;
 				}
 
-				con.lags = (lags * 100) / global->config->lagDetectionFrame;
-				while (con.objUpdateIntervalsList.size() >= global->config->lagDetectionFrame)
+				con.lags = (lags * 100) / global->config->lagUpdates;
+				while (con.objUpdateIntervalsList.size() >= global->config->lagUpdates)
 					con.objUpdateIntervalsList.pop_front();
 			}
 
@@ -296,55 +293,55 @@ namespace Plugins::ConnectionMonitor
 		const auto& con = global->connections[clientTarget];
 
 		response += L": ";
-		if (con.pingList.size() < global->config->pingKickFrame)
+		if (con.pingList.size() < global->config->pingTime)
 			response += L"n/a Fluct: n/a ";
 		else
 		{
 			response += std::to_wstring(con.averagePing);
 			response += L"ms ";
-			if (global->config->pingKick > 0)
+			if (global->config->maximumPing > 0)
 			{
 				response += L"(Max: ";
-				response += std::to_wstring(global->config->pingKick);
+				response += std::to_wstring(global->config->maximumPing);
 				response += L"ms) ";
 			}
 			response += L"Fluct: ";
 			response += std::to_wstring(con.pingFluctuation);
 			response += L"ms ";
-			if (global->config->fluctKick > 0)
+			if (global->config->maximumFluctuation > 0)
 			{
 				response += L"(Max: ";
-				response += std::to_wstring(global->config->fluctKick);
+				response += std::to_wstring(global->config->maximumFluctuation);
 				response += L"ms) ";
 			}
 		}
 
 		response += L"Loss: ";
-		if (con.lossList.size() < (global->config->lossKickFrame / LossInterval))
+		if (con.lossList.size() < (global->config->lossTime / LossInterval))
 			response += L"n/a ";
 		else
 		{
 			response += std::to_wstring(con.averageLoss);
 			response += L"% ";
-			if (global->config->lossKick > 0)
+			if (global->config->maximumLoss > 0)
 			{
 				response += L"(Max: ";
-				response += std::to_wstring(global->config->lossKick);
+				response += std::to_wstring(global->config->maximumLoss);
 				response += L"%) ";
 			}
 		}
 
 		response += L"Lag: ";
-		if (con.objUpdateIntervalsList.size() < global->config->lagDetectionFrame)
+		if (con.objUpdateIntervalsList.size() < global->config->lagUpdates)
 			response += L"n/a";
 		else
 		{
 			response += std::to_wstring(con.lags);
 			response += L"% ";
-			if (global->config->lagKick > 0)
+			if (global->config->maximumLag > 0)
 			{
 				response += L"(Max: ";
-				response += std::to_wstring(global->config->lagKick);
+				response += std::to_wstring(global->config->maximumLag);
 				response += L"%)";
 			}
 		}

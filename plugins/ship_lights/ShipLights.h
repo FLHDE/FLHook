@@ -15,27 +15,25 @@ namespace Plugins::ShipLights
 		std::wstring hardPoint;
 	};
 
-	//! Config data for this plugin
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/ship_lights.json"; }
 
-		//! Vector of Available equipment
-		std::vector<uint> lightsHashed;
 		std::vector<std::wstring> lights;
 		uint cost = 0;
-		uint itemsPerPage = 24;
 		std::vector<std::string> bases;
-		std::vector<uint> baseIdHashes;
-		std::wstring introMessage1 = L"Light customization facilities are available here.";
-		std::wstring introMessage2 = L"Type /lights on your console to see options.";
-		bool notifyAvailabilityOnEnter = false;
+		bool showIntro = false;
+		std::vector<std::wstring> introLines = {
+		    L"Light customization facilities are available here.", L"Type /lights options in the chat to see what you can choose."};
+		uint lightsPerPage = 24;
 	};
 
 	//! Global data for this plugin
 	struct Global final
 	{
 		std::unique_ptr<Config> config = nullptr;
+		std::vector<uint> lights;
+		std::vector<uint> bases;
 
 		ReturnCode returnCode = ReturnCode::Default;
 	};

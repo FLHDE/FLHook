@@ -32,24 +32,33 @@ namespace Plugins::Chat
 		int swearWordWarnings = 0;
 	};
 
+	//! What happens to players who write one of these words
+	struct Swearing final : Reflectable
+	{
+		std::vector<std::wstring> words = {L"exampleswearword"};
+		uint banDuration = 10;
+		std::wstring message = L"%player has been kicked for swearing";
+		float messageRange = 5000.0f;
+	};
+
 	//! Config data for this plugin
 	struct Config : Reflectable
 	{
 		//! The json file we load out of
 		std::string File() override { return "config/chat.json"; }
-		std::vector<std::wstring> greetingBannerLines;
-		std::vector<std::wstring> specialBannerLines;
-		std::vector<std::wstring> standardBannerLines;
-		int specialBannerTimeout = 5;
-		int standardBannerTimeout = 60;
-		bool suppressMistypedCommands = true;
-		bool enableSetMessage = false;
-		bool enableMe = true;
-		bool enableDo = true;
-		std::wstring disconnectSwearingInSpaceMsg = L"%player has been kicked for swearing";
-		uint swearingTempBanDuration = 10;
-		float disconnectSwearingInSpaceRange = 5000.0f;
-		std::vector<std::wstring> swearWords;
+
+		std::vector<MessageLine> greeting = {{L"Welcome to the server!", MessageColor::Orchid, MessageFormat::Big},
+		    {L"Type /help to see the commands that you can use.", MessageColor::LimeGreen}};
+		std::vector<MessageLine> tips = {{L"Tip: type /pm and a name to write to someone, even if they are offline.", MessageColor::LimeGreen},
+		    {L"Tip: type /time to see the time of the server.", MessageColor::LimeGreen}};
+		uint tipInterval = 600;
+		std::vector<MessageLine> announcement;
+		uint announcementInterval = 3600;
+
+		bool allowMe = true;
+		bool allowDo = true;
+		bool allowSavedMessages = false;
+		Swearing swearing;
 	};
 
 	//! Global data for this plugin

@@ -16,18 +16,16 @@ namespace Plugins::Tax
 		bool f1 = false;
 	};
 
-	//! Configurable fields for this plugin
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/tax.json"; }
-		int minplaytimeSec = 0;
-		uint maxTax = 300;
-		MessageColor customColor = MessageColor::LightGreen;
-		MessageFormat customFormat = MessageFormat::Small;
-		std::wstring taxRequestReceived = L"You have received a tax request: Pay {} credits to {}! Type \"/pay\" to pay the tax.";
-		std::wstring huntingMessage = L"You are being hunted by {}. Run for cover, they want to kill you!";
-		std::wstring huntingMessageOriginator = L"Good luck hunting {} !";
-		std::wstring cannotPay = L"This rogue isn't interested in money. Run for cover, they want to kill you!";
+		uint maximumTax = 300;
+		uint minimumPlayTime = 0;
+		std::wstring demandMessage = L"You have received a tax request: Pay %amount credits to %player! Type \"/pay\" to pay the tax.";
+		std::wstring huntingMessage = L"You are being hunted by %player. Run for cover, they want to kill you!";
+		std::wstring huntingConfirmation = L"Good luck hunting %player !";
+		std::wstring cannotPayMessage = L"This rogue isn't interested in money. Run for cover, they want to kill you!";
+		TextStyle messageStyle = {MessageColor::LightGreen, MessageFormat::Small};
 		bool killDisconnectingPlayers = true;
 	};
 

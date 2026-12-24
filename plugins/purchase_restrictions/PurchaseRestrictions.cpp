@@ -11,32 +11,6 @@
  * @paragraph adminCmds Admin Commands
  * None
  *
- * @paragraph configuration Configuration
- * @code
- * {
- *    "checkItemRestrictions": false,
- *    "enforceItemRestrictions": false,
- *    "goodItemRestrictions": {
- *        "li_gun01_mark02": [
- *            "li_gun01_mark03"
- *        ]
- *    },
- *    "goodPurchaseDenied": "You are not authorized to buy this item.",
- *    "itemsOfInterest": [
- *        "li_gun01_mark01"
- *    ],
- *    "shipItemRestrictions": {
- *        "li_fighter": [
- *            "li_gun01_mark03"
- *        ]
- *    },
- *    "shipPurchaseDenied": "You are not authorized to buy this ship.",
- *    "unbuyableItems": [
- *        "li_gun01_mark01"
- *    ]
- * }
- * @endcode
- *
  * @paragraph ipc IPC Interfaces Exposed
  * This plugin does not expose any functionality.
  */
@@ -50,8 +24,8 @@ namespace Plugins::PurchaseRestrictions
 	//! Log items of interest so we can see what cargo cheats people are using.
 	static void LogItemsOfInterest(ClientId& client, uint iGoodId, const std::string& details)
 	{
-		const auto iter = global->itemsOfInterestHashed.find(iGoodId);
-		if (iter != global->itemsOfInterestHashed.end())
+		const auto iter = global->loggedItems.find(iGoodId);
+		if (iter != global->loggedItems.end())
 		{
 			const auto charName = Hk::Client::GetCharacterNameByID(client);
 			AddLog(LogType::Normal, LogLevel::Info, std::format("Item '{}' found in cargo of {} - {}", iter->second, wstos(charName.value()), details));
@@ -63,36 +37,32 @@ namespace Plugins::PurchaseRestrictions
 	{
 		auto config = Serializer::JsonToObject<Config>();
 
-		for (const auto& str : config.itemsOfInterest)
-		{
-			global->itemsOfInterestHashed[CreateID(str.c_str())] = str;
-		}
+		global->loggedItems.clear();
+		for (const auto& item : config.loggedItems)
+			global->loggedItems[CreateID(item.c_str())] = item;
 
-		for (const auto& str : config.unbuyableItems)
-		{
-			global->unbuyableItemsHashed.emplace_back(CreateID(str.c_str()));
-		}
+		const auto toIds = [](const std::vector<std::string>& nicknames) {
+			std::vector<uint> ids;
+			for (const auto& nickname : nicknames)
+				ids.push_back(CreateID(nickname.c_str()));
+			return ids;
+		};
+		global->unbuyableItems = toIds(config.unbuyableItems);
 
-		for (const auto& [key, value] : config.goodItemRestrictions)
-		{
-			auto& map = global->goodItemRestrictionsHashed[CreateID(key.c_str())] = {};
-			for (const auto& i : value)
-				map.emplace_back(CreateID(i.c_str()));
-		}
+		global->itemRequirements.clear();
+		for (const auto& [item, requirements] : config.itemRequirements)
+			global->itemRequirements[CreateID(item.c_str())] = toIds(requirements);
 
-		for (const auto& [key, value] : config.shipItemRestrictions)
-		{
-			auto& map = global->shipItemRestrictionsHashed[CreateID(key.c_str())] = {};
-			for (const auto& i : value)
-				map.emplace_back(CreateID(i.c_str()));
-		}
+		global->shipRequirements.clear();
+		for (const auto& [ship, requirements] : config.shipRequirements)
+			global->shipRequirements[CreateID(ship.c_str())] = toIds(requirements);
 		global->config = std::make_unique<Config>(config);
 	}
 
 	//! Check that this client is allowed to buy/mount this piece of equipment or ship Return true if the equipment is mounted to allow this good.
 	bool CheckIdEquipRestrictions(ClientId client, uint iGoodId, bool isShip)
 	{
-		const auto& list = isShip ? global->shipItemRestrictionsHashed : global->goodItemRestrictionsHashed;
+		const auto& list = isShip ? global->shipRequirements : global->itemRequirements;
 
 		const auto validItem = list.find(iGoodId);
 		if (validItem == list.end())
@@ -138,8 +108,8 @@ namespace Plugins::PurchaseRestrictions
 
 		const auto charName = Hk::Client::GetCharacterNameByID(client);
 		AddLog(LogType::Normal, LogLevel::Info, std::format("{} attempting to buy {} without correct Id", wstos(charName.value()), id));
-		if (global->config->enforceItemRestrictions)
-			DenyPurchase(client, isShip ? global->config->shipPurchaseDenied : global->config->goodPurchaseDenied);
+		if (global->config->enforceRequirements)
+			DenyPurchase(client, isShip ? global->config->shipMessage : global->config->itemMessage);
 	}
 
 	//! The ship that belongs to a good, or 0 if it is something else.
@@ -159,16 +129,13 @@ namespace Plugins::PurchaseRestrictions
 		global->clientSuppressBuy[client] = false;
 		LogItemsOfInterest(client, gbi.iGoodId, "good-buy");
 
-		if (std::ranges::find(global->unbuyableItemsHashed, gbi.iGoodId) != global->unbuyableItemsHashed.end())
+		if (std::ranges::find(global->unbuyableItems, gbi.iGoodId) != global->unbuyableItems.end())
 		{
-			DenyPurchase(client, global->config->goodPurchaseDenied);
+			DenyPurchase(client, global->config->itemMessage);
 			return;
 		}
 
-		if (!global->config->checkItemRestrictions)
-			return;
-
-		if (global->goodItemRestrictionsHashed.contains(gbi.iGoodId))
+		if (global->itemRequirements.contains(gbi.iGoodId))
 			CheckRestrictions(client, gbi.iGoodId, false);
 		else if (const uint ship = GetShipOfGood(gbi.iGoodId))
 			CheckRestrictions(client, ship, true);
@@ -238,16 +205,15 @@ namespace Plugins::PurchaseRestrictions
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 using namespace Plugins::PurchaseRestrictions;
-REFL_AUTO(type(Config), field(checkItemRestrictions, AttrHelp("Checks whether players have what they need to buy something, and writes it to the log if not.")),
-    field(enforceItemRestrictions, AttrHelp("Also stops them from buying it.")),
-    field(shipPurchaseDenied, AttrHelp("What players are told if they can't buy a ship.")),
-    field(goodPurchaseDenied, AttrHelp("What players are told if they can't buy an item.")),
-    field(itemsOfInterest, AttrPick(GameList::Goods), AttrHelp("It is written to the log when players trade these items.")),
-    field(unbuyableItems, AttrPick(GameList::Goods), AttrHelp("Nobody can buy these items.")),
-    field(goodItemRestrictions, AttrPick(GameList::Goods, GameList::Equipment),
-        AttrHelp("Items that can only be bought by players who have one of the listed items mounted.")),
-    field(shipItemRestrictions, AttrPick(GameList::Goods, GameList::Equipment),
-        AttrHelp("Ships that can only be bought by players who have one of the listed items mounted.")));
+REFL_AUTO(type(Config), field(unbuyableItems, AttrPick(GameList::Goods), AttrHelp("Nobody can buy these items.")),
+    field(itemRequirements, AttrPick(GameList::Goods, GameList::Equipment), AttrColumns("Item", "Needs"),
+        AttrHelp("These items are only for players who have at least one of the needed items mounted.")),
+    field(shipRequirements, AttrPick(GameList::Ships, GameList::Equipment), AttrColumns("Ship", "Needs"),
+        AttrHelp("These ships are only for players who have at least one of the needed items mounted.")),
+    field(enforceRequirements, AttrHelp("Stops players who don't have what they need. Without this, it is only written to the log.")),
+    field(itemMessage, AttrHelp("What players are told if they can't buy an item.")),
+    field(shipMessage, AttrHelp("What players are told if they can't buy a ship.")),
+    field(loggedItems, AttrPick(GameList::Goods), AttrHelp("It is written to the log when players get these items, for example to find cheaters.")));
 
 DefaultDllMainSettings(LoadSettings);
 

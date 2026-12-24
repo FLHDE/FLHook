@@ -11,14 +11,6 @@
  * @paragraph adminCmds Admin Commands
  * None
  *
- * @paragraph configuration Configuration
- * @code
- * {
- *     "spinImpulseMultiplier": -1.0,
- *     "spinProtectionMass": 180.0
- * }
- * @endcode
- *
  * @paragraph ipc IPC Interfaces Exposed
  * This plugin does not expose any functionality.
  */
@@ -39,8 +31,7 @@ namespace Plugins::SpinProtection
 
 	void SPObjCollision(struct SSPObjCollisionInfo const& ci, ClientId& client)
 	{
-		// If spin protection is off, do nothing.
-		if (ci.iColliderObjectId == 0 || global->config->spinProtectionMass == -1.0f)
+		if (ci.iColliderObjectId == 0)
 			return;
 
 		// Both can be destroyed by the collision
@@ -55,7 +46,7 @@ namespace Plugins::SpinProtection
 
 		// Don't do spin protect unless the hit ship is big, and 2 times larger than the hitter
 		const float clientMass = mass.value();
-		if (targetMass.value() < global->config->spinProtectionMass || targetMass.value() < clientMass * 2)
+		if (targetMass.value() < global->config->minimumMass || targetMass.value() < clientMass * 2)
 			return;
 
 		auto motion = Hk::Solar::GetMotion(ci.iColliderObjectId);
@@ -68,12 +59,14 @@ namespace Plugins::SpinProtection
 		// crash prevention in case of null vectors
 		if (V1.x == 0.0f && V1.y == 0.0f && V1.z == 0.0f && V2.x == 0.0f && V2.y == 0.0f && V2.z == 0.0f)
 			return;
-		V1.x *= global->config->spinImpulseMultiplier * clientMass;
-		V1.y *= global->config->spinImpulseMultiplier * clientMass;
-		V1.z *= global->config->spinImpulseMultiplier * clientMass;
-		V2.x *= global->config->spinImpulseMultiplier * clientMass;
-		V2.y *= global->config->spinImpulseMultiplier * clientMass;
-		V2.z *= global->config->spinImpulseMultiplier * clientMass;
+		// Push it into the opposite direction
+		const float impulse = -global->config->strength * clientMass;
+		V1.x *= impulse;
+		V1.y *= impulse;
+		V1.z *= impulse;
+		V2.x *= impulse;
+		V2.y *= impulse;
+		V2.z *= impulse;
 		pub::SpaceObj::AddImpulse(ci.iColliderObjectId, V1, V2);
 	}
 } // namespace Plugins::SpinProtection
@@ -86,8 +79,8 @@ using namespace Plugins::SpinProtection;
 DefaultDllMainSettings(LoadSettings);
 
 REFL_AUTO(type(Config),
-    field(spinProtectionMass, AttrHelp("Only ships with at least this mass are protected from being spun around when something hits them.")),
-    field(spinImpulseMultiplier, AttrHelp("How strong the protection is. It works against the spin, so this is a negative number.")));
+    field(minimumMass, AttrHelp("Only ships with at least this mass are protected. They also need twice the mass of the ship that hits them.")),
+    field(strength, AttrHelp("How much of the push is taken back. 1 is all of it, and 0.5 is half of it.")));
 
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {

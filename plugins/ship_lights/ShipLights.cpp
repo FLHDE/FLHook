@@ -14,19 +14,6 @@
  * @paragraph adminCmds Admin Commands
  * There are no admin commands in this plugin.
  *
- * @paragraph configuration Configuration
- * @code
- * {
- *     "bases": ["li01_01_base"],
- *     "cost": 0,
- *     "introMessage1": "Light customization facilities are available here.",
- *     "introMessage2": "Type /lights on your console to see options.",
- *     "lights": ["SmallWhite","LargeGreen"],
- *     "itemsPerPage": 24,
- *     "notifyAvailabilityOnEnter": false
- * }
- * @endcode
- *
  * @paragraph ipc IPC Interfaces Exposed
  * This plugin does not expose any functionality.
  *
@@ -76,17 +63,13 @@ namespace Plugins::ShipLights
 
 		global->config = std::make_unique<Config>(config);
 
+		global->bases.clear();
 		for (const auto& base : config.bases)
-		{
-			uint baseIdHash = CreateID(base.c_str());
-			global->config->baseIdHashes.emplace_back(baseIdHash);
-		}
+			global->bases.push_back(CreateID(base.c_str()));
 
+		global->lights.clear();
 		for (const auto& light : config.lights)
-		{
-			uint lightIdHash = CreateID(wstos(light).c_str());
-			global->config->lightsHashed.emplace_back(lightIdHash);
-		}
+			global->lights.push_back(CreateID(wstos(light).c_str()));
 	}
 
 	/** @ingroup ShipLights
@@ -94,16 +77,12 @@ namespace Plugins::ShipLights
 	 */
 	void BaseEnter(const uint& baseId, ClientId& client)
 	{
-		if (!global->config->notifyAvailabilityOnEnter || std::ranges::find(global->config->baseIdHashes, baseId) == global->config->baseIdHashes.end())
-		{
+		const bool isHere = global->bases.empty() || std::ranges::find(global->bases, baseId) != global->bases.end();
+		if (!global->config->showIntro || !isHere)
 			return;
-		}
 
-		if (!global->config->introMessage1.empty())
-			PrintUserCmdText(client, global->config->introMessage1);
-
-		if (!global->config->introMessage2.empty())
-			PrintUserCmdText(client, global->config->introMessage2);
+		for (const auto& line : global->config->introLines)
+			PrintUserCmdText(client, line);
 	}
 
 	/** @ingroup ShipLights
@@ -119,7 +98,7 @@ namespace Plugins::ShipLights
 			return 0;
 		}
 
-		if (!global->config->baseIdHashes.empty() && std::ranges::find(global->config->baseIdHashes, baseId.value()) == global->config->baseIdHashes.end())
+		if (!global->bases.empty() && std::ranges::find(global->bases, baseId.value()) == global->bases.end())
 		{
 			PrintUserCmdText(client, L"Light customization is not available at this facility.");
 			return 0;
@@ -134,7 +113,7 @@ namespace Plugins::ShipLights
 		std::vector<EquipDesc> lights;
 		for (const auto& item : Players[client].equipDescList.equip)
 		{
-			if (std::ranges::find(global->config->lightsHashed, item.iArchId) != global->config->lightsHashed.end())
+			if (std::ranges::find(global->lights, item.iArchId) != global->lights.end())
 				lights.emplace_back(item);
 		}
 
@@ -159,13 +138,13 @@ namespace Plugins::ShipLights
 		int itemNumber = 1;
 		for (const auto& i : lights)
 		{
-			const auto& index = std::ranges::find(global->config->lightsHashed, i.iArchId);
-			if (index == global->config->lightsHashed.end())
+			const auto& index = std::ranges::find(global->lights, i.iArchId);
+			if (index == global->lights.end())
 			{
 				continue;
 			}
 
-			const auto& str = global->config->lights[std::distance(global->config->lightsHashed.begin(), index)];
+			const auto& str = global->config->lights[std::distance(global->lights.begin(), index)];
 			PrintUserCmdText(client, std::format(L"|    {}: {}", itemNumber, GetDisplayName(str)));
 			itemNumber++;
 		}
@@ -184,7 +163,7 @@ namespace Plugins::ShipLights
 		const uint lightsSize = static_cast<int>(global->config->lights.size());
 
 		// Rounded up, because the last page can have fewer items.
-		const uint maxPages = (lightsSize + global->config->itemsPerPage - 1) / global->config->itemsPerPage;
+		const uint maxPages = (lightsSize + global->config->lightsPerPage - 1) / global->config->lightsPerPage;
 
 		const uint pageNumber = page.value_or(1);
 		if (pageNumber == 0 || pageNumber > maxPages)
@@ -193,10 +172,10 @@ namespace Plugins::ShipLights
 			return;
 		}
 
-		PrintUserCmdText(client, std::format(L"Displaying {} items from page {} of {}", global->config->itemsPerPage, pageNumber, maxPages));
+		PrintUserCmdText(client, std::format(L"Displaying {} items from page {} of {}", global->config->lightsPerPage, pageNumber, maxPages));
 
 		uint j = 0;
-		for (uint i = (pageNumber - 1) * global->config->itemsPerPage; (i < lightsSize && j < global->config->itemsPerPage); i++, j++)
+		for (uint i = (pageNumber - 1) * global->config->lightsPerPage; (i < lightsSize && j < global->config->lightsPerPage); i++, j++)
 		{
 			PrintUserCmdText(client, GetDisplayName(global->config->lights[i]));
 		}
@@ -246,7 +225,7 @@ namespace Plugins::ShipLights
 
 		const std::wstring selectedLight = ReplaceStr<std::wstring>(item, L" ", L"");
 		const auto lightId = CreateID(wstos(selectedLight).c_str());
-		if (std::ranges::find(global->config->lightsHashed, lightId) == global->config->lightsHashed.end())
+		if (std::ranges::find(global->lights, lightId) == global->lights.end())
 		{
 			PrintUserCmdText(client, std::format(L"ERR: {} is not a valid option", selectedLight));
 			return;
@@ -306,12 +285,13 @@ namespace Plugins::ShipLights
 
 using namespace Plugins::ShipLights;
 
-REFL_AUTO(type(Config), field(lights, AttrPick(GameList::Equipment), AttrHelp("The lights that players can choose.")),
+REFL_AUTO(type(Config),
+    field(lights, AttrPick(GameList::Equipment), AttrHelp("The lights that players can choose. If this is empty, all lights of the game are added.")),
     field(cost, AttrHelp("What it costs to change a light, in credits.")),
-    field(bases, AttrPick(GameList::Bases), AttrHelp("The bases where lights can be changed.")),
-    field(introMessage1, AttrHelp("The first line that players see on such a base.")),
-    field(introMessage2, AttrHelp("The second line that players see on such a base.")),
-    field(notifyAvailabilityOnEnter, AttrHelp("Whether players see these lines.")), field(itemsPerPage, AttrHelp("How many lights are shown on one page.")));
+    field(bases, AttrPick(GameList::Bases), AttrHelp("The bases where lights can be changed. If this is empty, it is possible on all of them.")),
+    field(showIntro, AttrHelp("Tells players about it when they dock at such a base.")), field(introLines, AttrHelp("What they are told.")),
+    field(lightsPerPage, AttrMin {1u}, AttrHelp("How many lights /lights options shows at a time.")));
+
 DefaultDllMainSettings(LoadSettings);
 
 // Functions to hook

@@ -11,16 +11,15 @@ namespace Plugins::MiscCommands
 		bool shieldsDown = false;
 	};
 
-	//! Config data for this plugin
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/misc_commands.json"; }
-		uint repDropCost = 0;
-		bool enableDropRep = true;
+		bool allowDropRep = true;
+		uint dropRepCost = 0;
 		std::wstring stuckMessage = L"Attention! Stand Clear. Towing %player";
 		std::wstring diceMessage = L"%player rolled %number of %max";
 		std::wstring coinMessage = L"%player tosses %result";
-		std::string smiteMusicId = "music_danger";
+		std::string smiteMusic = "music_danger";
 	};
 
 	//! Global data for this plugin

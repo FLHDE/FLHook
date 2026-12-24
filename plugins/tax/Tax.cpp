@@ -12,21 +12,6 @@
  * @paragraph adminCmds Admin Commands
  * None
  *
- * @paragraph configuration Configuration
- * @code
- * {
- *     "cannotPay": "This rogue isn't interested in money. Run for cover, they want to kill you!",
- *     "customColor": 9498256,
- *     "customFormat": 144,
- *     "huntingMessage": "You are being hunted by %s. Run for cover, they want to kill you!",
- *     "huntingMessageOriginator": "Good luck hunting %s !",
- *     "killDisconnectingPlayers": true,
- *     "maxTax": 300,
- *     "minplaytimeSec": 0,
- *     "taxRequestReceived": "You have received a tax request: Pay %d credits to %s! Type \"/pay\" to pay the tax."
- * }
- * @endcode
- *
  * @paragraph ipc IPC Interfaces Exposed
  * This plugin does not expose any functionality.
  */
@@ -56,9 +41,9 @@ namespace Plugins::Tax
 
 		const uint taxValue = amount;
 
-		if (taxValue > global->config->maxTax)
+		if (taxValue > global->config->maximumTax)
 		{
-			PrintUserCmdText(client, std::format(L"Error: Maximum tax value is {} credits.", global->config->maxTax));
+			PrintUserCmdText(client, std::format(L"Error: Maximum tax value is {} credits.", global->config->maximumTax));
 			return;
 		}
 
@@ -75,7 +60,7 @@ namespace Plugins::Tax
 		const auto clientTarget = clientTargetObject.value();
 		const auto secs = Hk::Player::GetOnlineTime(clientTarget);
 		const auto targetCharacterName = Hk::Client::GetCharacterNameByID(clientTarget);
-		if (secs.has_error() || secs.value() < global->config->minplaytimeSec)
+		if (secs.has_error() || secs.value() < static_cast<int>(global->config->minimumPlayTime * 60))
 		{
 			PrintUserCmdText(client, L"Error: This player doesn't have enough playtime.");
 			return;
@@ -97,24 +82,16 @@ namespace Plugins::Tax
 		tax.cash = taxValue;
 		global->lsttax.push_back(tax);
 
-		std::wstring msg;
-
-		if (taxValue == 0)
-			msg = Hk::Message::FormatMsg(global->config->customColor,
-			    global->config->customFormat,
-			    std::vformat(global->config->huntingMessage, std::make_wformat_args(characterName.value())));
-		else
-			msg = Hk::Message::FormatMsg(global->config->customColor,
-			    global->config->customFormat,
-			    std::vformat(global->config->taxRequestReceived, std::make_wformat_args(taxValue, characterName.value())));
-
-		Hk::Message::FMsg(clientTarget, msg);
+		const auto& config = *global->config;
+		auto message = ReplaceStr(taxValue ? config.demandMessage : config.huntingMessage, L"%player", characterName.value());
+		message = ReplaceStr(message, L"%amount", std::to_wstring(taxValue));
+		Hk::Message::FMsg(clientTarget, config.messageStyle.Apply(message));
 
 		// send confirmation msg
 		if (taxValue > 0)
 			PrintUserCmdText(client, std::format(L"Tax request of {} credits sent to {}!", taxValue, targetCharacterName.value()));
 		else
-			PrintUserCmdText(client, std::vformat(global->config->huntingMessageOriginator, std::make_wformat_args(targetCharacterName.value())));
+			PrintUserCmdText(client, ReplaceStr(config.huntingConfirmation, L"%player", targetCharacterName.value()));
 	}
 
 	void UserCmdPay(ClientId client)
@@ -124,7 +101,7 @@ namespace Plugins::Tax
 			{
 				if (it.cash == 0)
 				{
-					PrintUserCmdText(client, global->config->cannotPay);
+					PrintUserCmdText(client, global->config->cannotPayMessage);
 					return;
 				}
 
@@ -211,14 +188,14 @@ namespace Plugins::Tax
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 using namespace Plugins::Tax;
 
-REFL_AUTO(type(Config), field(minplaytimeSec, AttrMin {0u}, AttrHelp("Characters that were played for less than this can't be taxed, in seconds.")),
-    field(maxTax, AttrMin {0u}, AttrHelp("The most that a player can demand, in credits.")), field(customColor, AttrHelp("The color of the messages.")),
-    field(customFormat, AttrHelp("The format of the messages.")),
-    field(taxRequestReceived, AttrNotEmpty<std::wstring> {}, AttrHelp("What the victim is told about the demand.")),
-    field(huntingMessage, AttrNotEmpty<std::wstring> {}, AttrHelp("What the victim is told if nothing is demanded.")),
-    field(huntingMessageOriginator, AttrNotEmpty<std::wstring> {}, AttrHelp("What the attacker is told in this case.")),
-    field(cannotPay, AttrNotEmpty<std::wstring> {}, AttrHelp("What the victim is told if there is nothing to pay.")),
-    field(killDisconnectingPlayers, AttrHelp("Kills players who disconnect instead of paying.")));
+REFL_AUTO(type(Config), field(maximumTax, AttrHelp("The most that a player can demand, in credits.")),
+    field(minimumPlayTime, AttrHelp("Characters that were played for less than this can't be taxed, in minutes. For example 60, to protect new players.")),
+    field(demandMessage, AttrNotEmpty<std::wstring> {}, AttrHelp("What the victim is told about the demand. %player and %amount are replaced.")),
+    field(huntingMessage, AttrNotEmpty<std::wstring> {}, AttrHelp("What the victim is told if the attacker demands nothing. %player is replaced.")),
+    field(huntingConfirmation, AttrNotEmpty<std::wstring> {}, AttrHelp("What the attacker is told in this case. %player is replaced.")),
+    field(cannotPayMessage, AttrNotEmpty<std::wstring> {}, AttrHelp("What the victim is told after /pay in this case.")),
+    field(messageStyle, AttrHelp("What the messages to the victim look like.")),
+    field(killDisconnectingPlayers, AttrHelp("Kills players who disconnect in space instead of paying.")));
 
 DefaultDllMainSettings(LoadSettings);
 

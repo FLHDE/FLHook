@@ -3,36 +3,37 @@
 
 namespace Plugins::MiningControl
 {
-	//! A struct that defines a mining bonus to a player if they meet certain criteria
+	//! More ore for some players
 	struct PlayerBonus : Reflectable
 	{
-		PlayerBonus() = default;
-		std::string Loot = "commodity_gold";
-		uint LootId = 0;
-		float Bonus = 0.0f;
-		std::string Rep = "li_n_grp";
-		uint RepId = UINT_MAX;
-		std::vector<std::string> Ships = {"ge_fighter"};
-		std::vector<uint> ShipIds;
-		std::vector<std::string> Items = {"ge_s_battery_01"};
-		std::vector<uint> ItemIds;
-		std::vector<std::string> Ammo = {"missile01_mark01"};
-		std::vector<uint> AmmoIds;
+		std::string loot = "commodity_gold";
+		float multiplier = 0.5f;
+		std::string faction = "li_n_grp";
+		std::vector<std::string> ships = {"ge_fighter"};
+		std::vector<std::string> equipment = {"ge_s_scanner_01"};
+		std::vector<std::string> guns = {"li_gun01_mark01"};
+
+		// These are not in the file
+		uint lootId = 0;
+		uint factionId = UINT_MAX;
+		std::vector<uint> shipIds;
+		std::vector<uint> equipmentIds;
+		std::vector<uint> ammoIds;
 	};
 
-	//! A struct that defines a mining bonus for a certain zone in space
+	//! More ore in some zones
 	struct ZoneBonus : Reflectable
 	{
-		ZoneBonus() = default;
+		std::string zone = "Zone_Li01_Pittsburgh_debris_001";
+		float multiplier = 0.25f;
+		std::string replacementLoot;
+		float maximumReserve = 100000;
+		float rechargeRate = 50;
 
-		std::string Zone = "ExampleZone";
-		float Bonus = 0.0f;
-		std::string ReplacementLoot = "commodity_gold";
-		uint ReplacementLootId = 0;
-		float RechargeRate = 50;
-		float CurrentReserve = 100000;
-		float MaxReserve = 100000;
-		float Mined = 0;
+		// These are not in the file
+		uint replacementLootId = 0;
+		float currentReserve = 100000;
+		float mined = 0;
 	};
 
 	//! A struct to represent each client
@@ -79,13 +80,10 @@ namespace Plugins::MiningControl
 		//! The json file we load out of
 		std::string File() override { return "config/mining_control.json"; }
 
-		PlayerBonus playerBonusExample;
-		ZoneBonus zoneBonusExample;
-
-		std::vector<PlayerBonus> PlayerBonus = {playerBonusExample};
-		std::vector<ZoneBonus> ZoneBonus = {zoneBonusExample};
-		float GenericFactor = 1.0f;
-		int PluginDebug = 0;
+		float multiplier = 1.0f;
+		std::vector<PlayerBonus> playerBonuses = {PlayerBonus()};
+		std::vector<ZoneBonus> zoneBonuses = {ZoneBonus()};
+		int debugLevel = 0;
 	};
 
 	//! Global data for this plugin
@@ -93,8 +91,8 @@ namespace Plugins::MiningControl
 	{
 		ReturnCode returnCode = ReturnCode::Default;
 		std::map<uint, ClientData> Clients;
-		std::vector<PlayerBonus> PlayerBonus;
-		std::map<uint, ZoneBonus> ZoneBonus;
+		std::vector<PlayerBonus> playerBonuses;
+		std::map<uint, ZoneBonus> zones;
 		std::unique_ptr<Config> config = nullptr;
 	};
 } // namespace Plugins::MiningControl

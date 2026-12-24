@@ -16,17 +16,6 @@
  * @paragraph adminCmds Admin Commands
  * None
  *
- * @paragraph configuration Configuration
- * @code
- * {
- *     "sensors": [
- *         {"systemId": "Li01",
- *          "equipId": "li_gun01_mark01",
- *          "networkId": 1}
- *          ]
- * }
- * @endcode
- *
  * @paragraph ipc IPC Interfaces Exposed
  * This plugin does not expose any functionality.
  */
@@ -39,11 +28,14 @@ namespace Plugins::SystemSensor
 	void LoadSettings()
 	{
 		auto config = Serializer::JsonToObject<Config>();
-		std::ranges::for_each(config.sensors, [](const ReflectableSensor& sensor) {
-			Sensor s = {sensor.systemId, sensor.equipId, sensor.networkId};
-			global->sensorEquip.insert(std::multimap<EquipId, Sensor>::value_type(CreateID(sensor.equipId.c_str()), s));
-			global->sensorSystem.insert(std::multimap<SystemId, Sensor>::value_type(CreateID(sensor.systemId.c_str()), s));
-		});
+		global->sensorEquip.clear();
+		global->sensorSystem.clear();
+		for (const auto& setting : config.sensors)
+		{
+			const Sensor sensor = {setting.system, setting.equipment, setting.network};
+			global->sensorEquip.emplace(CreateID(setting.equipment.c_str()), sensor);
+			global->sensorSystem.emplace(CreateID(setting.system.c_str()), sensor);
+		}
 	}
 
 	enum class Traffic
@@ -273,11 +265,10 @@ namespace Plugins::SystemSensor
 
 using namespace Plugins::SystemSensor;
 
-REFL_AUTO(type(ReflectableSensor), field(equipId, AttrPick(GameList::Equipment), AttrHelp("The equipment that players need for this sensor.")),
-    field(systemId, AttrPick(GameList::Systems), AttrHelp("The system that it works in.")),
-    field(networkId, AttrHelp("Sensors with the same number work together.")));
-REFL_AUTO(type(Config),
-    field(sensors, AttrNotEmpty<std::vector<ReflectableSensor>> {}, AttrHelp("The sensors that show players who uses jump gates and trade lanes.")));
+REFL_AUTO(type(SensorSetting), field(system, AttrPick(GameList::Systems), AttrHelp("The system that it works in.")),
+    field(equipment, AttrPick(GameList::Equipment), AttrHelp("What players need to have mounted to use it.")),
+    field(network, AttrHelp("Sensors with the same number work together: players in one of the systems also see what happens in the others.")));
+REFL_AUTO(type(Config), field(sensors, AttrHelp("The sensors that show players who uses jump gates and trade lanes.")));
 
 DefaultDllMainSettings(LoadSettings);
 

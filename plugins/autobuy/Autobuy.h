@@ -31,15 +31,8 @@ namespace Plugins::Autobuy
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/autobuy.json"; }
-		std::string nanobot_nickname = "ge_s_repair_01";
-		std::string shield_battery_nickname = "ge_s_battery_01";
-		std::vector<std::string> ammoIniPaths {R"(..\data\equipment\light_equip.ini)",
-		    R"(..\data\equipment\select_equip.ini)",
-		    R"(..\data\equipment\misc_equip.ini)",
-		    R"(..\data\equipment\engine_equip.ini)",
-		    R"(..\data\equipment\ST_equip.ini)",
-		    R"(..\data\equipment\weapon_equip.ini)",
-		    R"(..\data\equipment\prop_equip.ini)"};
+		std::string nanobot = "ge_s_repair_01";
+		std::string shieldBattery = "ge_s_battery_01";
 	};
 
 	struct Global final

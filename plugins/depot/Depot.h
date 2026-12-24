@@ -7,12 +7,10 @@ namespace Plugins::Depot
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/depot.json"; }
-		std::vector<std::string> restrictedBases;
-		std::vector<uint> restrictedBasesHashed;
-		std::vector<std::string> restrictedItems;
-		std::vector<uint> restrictedItemsHashed;
-		uint costPerStackWithdraw = 0;
-		uint costPerStackStore = 0;
+		std::vector<std::string> blockedBases = {"intro1_base"};
+		std::vector<std::string> blockedItems = {"commodity_vips", "commodity_prisoners"};
+		uint depositCost = 0;
+		uint withdrawCost = 0;
 	};
 
 	struct DepotItem
@@ -30,6 +28,8 @@ namespace Plugins::Depot
 
 		SQLite::Database sql = SqlHelpers::Create("depot.sqlite");
 		Config config;
+		std::vector<uint> blockedBases;
+		std::vector<uint> blockedItems;
 	};
 
 	extern const std::unique_ptr<Global> global;

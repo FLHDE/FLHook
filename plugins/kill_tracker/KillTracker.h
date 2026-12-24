@@ -5,26 +5,26 @@
 namespace Plugins::KillTracker
 {
 	//! Struct to hold the Kill Streaks
-	struct KillMessage final : Reflectable
+	//! What is said when a player has reached a number of kills
+	struct KillMessage final
 	{
-		uint number = 0;
+		uint kills = 0;
 		std::wstring message;
-		KillMessage(int numberParam, std::wstring const& messageParam) : number(numberParam), message(messageParam) {}
-		KillMessage() = default;
 	};
 
 	//! Configurable fields for this plugin
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/kill_tracker.json"; }
-		bool enableNPCKillOutput = false;
-		bool enableDamageTracking = false;
-		std::wstring deathDamageTemplate = L"{0} took most hull damage from {1}, {2}%";
-		std::vector<KillMessage> killStreakTemplates = {
-		    KillMessage(5, L"{0} is on a killing spree!"), KillMessage(10, L"{0} has claimed {2} kills!"), KillMessage(15, L"{0} has slain {1} for kill {2}")};
-		std::vector<KillMessage> milestoneTemplates = {KillMessage(100, L"{0} has killed their 100th enemy!"),
-		    KillMessage(1000, L"{0} has killed their 1,000th enemy!"),
-		    KillMessage(10000, L"{0} has killed their 10,000th enemy!")};
+		bool showNpcKills = false;
+		bool showDamage = false;
+		std::wstring damageMessage = L"%victim took most hull damage from %player, %percent%";
+		std::vector<KillMessage> killStreakMessages = {
+		    {5, L"%killer is on a killing spree!"}, {10, L"%killer has claimed %kills kills!"}, {15, L"%killer has slain %victim for kill %kills"}};
+		std::vector<KillMessage> milestoneMessages = {{100, L"%killer has killed their 100th enemy!"},
+		    {1000, L"%killer has killed their 1,000th enemy!"},
+		    {10000, L"%killer has killed their 10,000th enemy!"}};
+		TextStyle messageStyle = {MessageColor::Orange, MessageFormat::Normal};
 	};
 
 	//! Global data for this plugin
@@ -35,7 +35,5 @@ namespace Plugins::KillTracker
 		std::array<float, MaxClientId + 1> lastPlayerHealth {};
 		ReturnCode returncode = ReturnCode::Default;
 		std::map<ClientId, uint> killStreaks;
-		std::map<int, std::wstring> killStreakTemplates;
-		std::map<int, std::wstring> milestoneTemplates;
 	};
 } // namespace Plugins::KillTracker

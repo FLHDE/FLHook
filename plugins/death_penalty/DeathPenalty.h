@@ -10,20 +10,19 @@ namespace Plugins::DeathPenalty
 		uint DeathPenaltyCredits = 0;
 	};
 
-	//! Configurable fields for this plugin
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/death_penalty.json"; }
-		float DeathPenaltyFraction = 0.0f;
-		float DeathPenaltyFractionKiller = 0.0f;
-		std::vector<std::string> ExcludedSystems;
-		std::map<std::string, float> FractionOverridesByShip;
+		float penalty = 0.0f;
+		float killerShare = 0.0f;
+		std::vector<std::string> excludedSystems = {"fp7_system"};
+		std::map<std::string, float> shipPenalties = {{"ge_fighter", 0.0f}};
 	};
 
 	struct Global final
 	{
-		std::vector<uint> ExcludedSystemsIds;
-		std::map<uint, float> FractionOverridesByShipIds;
+		std::vector<uint> excludedSystems;
+		std::map<uint, float> shipPenalties;
 
 		std::map<uint, CLIENT_DATA> MapClients;
 

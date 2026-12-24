@@ -12,18 +12,6 @@
  * @paragraph adminCmds Admin Commands
  * None
  *
- * @paragraph configuration Configuration
- * @code
- * {
- *     "bodies": {
- *         "ExampleBody": "ku_edo_body"
- *     },
- *     "heads": {
- *         "ExampleHead": "ku_edo_head"
- *     }
- * }
- * @endcode
- *
  * @paragraph ipc IPC Interfaces Exposed
  * This plugin does not expose any functionality.
  */
@@ -118,8 +106,10 @@ namespace Plugins::Wardrobe
 using namespace Plugins::Wardrobe;
 
 REFL_AUTO(type(Config),
-    field(heads, AttrPick(GameList::None, GameList::BodyParts), AttrHelp("The heads that players can choose, each with a name for the players.")),
-    field(bodies, AttrPick(GameList::None, GameList::BodyParts), AttrHelp("The bodies that players can choose, each with a name for the players.")));
+    field(heads, AttrPick(GameList::None, GameList::BodyParts), AttrColumns("Name", "Head"),
+        AttrHelp("The heads that players can choose. They type the name in the chat, so it can't have spaces.")),
+    field(
+        bodies, AttrPick(GameList::None, GameList::BodyParts), AttrColumns("Name", "Body"), AttrHelp("The bodies that players can choose, in the same way.")));
 
 DefaultDllMainSettings(LoadSettings);
 

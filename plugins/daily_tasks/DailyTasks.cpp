@@ -10,78 +10,6 @@
  * - resettasks - Resets and rerolls the player's assigned tasks. This can be done once per day.
  * @paragraph adminCmds Admin Commands
  * There are no admin commands in this plugin.
- * @paragraph configuration Configuration
- * @code
- *{
- *   "itemRewardPool": {
- *       "commodity_alien_artifacts": [
- *           10,
- *           25
- *       ],
- *       "commodity_diamonds": [
- *           25,
- *           40
- *       ],
- *       "commodity_luxury_consumer_goods": [
- *           5,
- *           10
- *       ]
- *   },
- *   "maxCreditsReward": 10000,
- *   "minCreditsReward": 5000,
- *   "resetTime": 12,
- *   "taskDuration": 86400,
- *   "taskItemAcquisitionTargets": {
- *       "commodity_mox_fuel": [
- *           8,
- *           16
- *       ],
- *       "commodity_optronics": [
- *           3,
- *           5
- *       ],
- *       "commodity_super_alloys": [
- *           10,
- *           15
- *       ]
- *   },
- *   "taskNpcKillTargets": {
- *       "fc_x_grp": [
- *           3,
- *           5
- *       ],
- *       "li_n_grp": [
- *           10,
- *           15
- *       ]
- *   },
- *   "taskPlayerKillTargets": [
- *       1,
- *       3
- *   ],
- *   "taskQuantity": 3,
- *   "taskTradeBaseTargets": [
- *       "li03_01_base",
- *       "li03_02_base",
- *       "li03_03_base"
- *   ],
- *   "taskTradeItemTargets": {
- *       "commodity_cardamine": [
- *           5,
- *           10
- *       ],
- *       "commodity_construction_machinery": [
- *           10,
- *           25
- *       ],
- *       "commodity_scrap_metal": [
- *           25,
- *           40
- *       ]
- *   }
- *}
- * @endcode
- *
  * @paragraph ipc IPC Interfaces Exposed
  * This plugin does not expose any functionality.
  *
@@ -102,23 +30,32 @@ namespace Plugins::DailyTasks
 		auto config = Serializer::JsonToObject<Config>();
 		global->config = std::make_unique<Config>(std::move(config));
 
-		// Check if task config values are populated. If they're populated, add them to the pool.
-		if (!global->config->taskItemAcquisitionTargets.empty())
-		{
+		// Convert the config inputs into something we can work with.
+		const auto toIds = [](const std::map<std::string, Range>& amounts, auto toId) {
+			std::map<uint, Range> ids;
+			for (const auto& [nickname, amount] : amounts)
+				ids[toId(nickname.c_str())] = amount;
+			return ids;
+		};
+		const auto& settings = *global->config;
+		global->itemRewards = toIds(settings.itemRewards, CreateID);
+		global->goodsToBuy = toIds(settings.goodsToBuy, CreateID);
+		global->goodsToSell = toIds(settings.goodsToSell, CreateID);
+		global->npcsToKill = toIds(settings.npcsToKill, MakeId);
+		global->basesToSellAt.clear();
+		for (const auto& base : settings.basesToSellAt)
+			global->basesToSellAt.emplace_back(CreateID(base.c_str()));
+
+		// There are only tasks of the types that have something to choose from
+		global->taskTypePool.clear();
+		if (!global->goodsToBuy.empty())
 			global->taskTypePool.emplace_back(TaskType::GetItem);
-		}
-		if (!global->config->taskNpcKillTargets.empty())
-		{
+		if (!global->npcsToKill.empty())
 			global->taskTypePool.emplace_back(TaskType::KillNpc);
-		}
-		if (!global->config->taskPlayerKillTargets.empty())
-		{
+		if (settings.playersToKill.maximum > 0)
 			global->taskTypePool.emplace_back(TaskType::KillPlayer);
-		}
-		if (!global->config->taskTradeBaseTargets.empty() && !global->config->taskTradeItemTargets.empty())
-		{
+		if (!global->goodsToSell.empty() && !global->basesToSellAt.empty())
 			global->taskTypePool.emplace_back(TaskType::SellItem);
-		}
 
 		// Check if taskTypePool is empty after these checks and if so throw an error in the console.
 		if (global->taskTypePool.empty())
@@ -130,38 +67,16 @@ namespace Plugins::DailyTasks
 		AddLog(LogType::Normal,
 		    LogLevel::Info,
 		    std::format("{} possible random daily tasks have been loaded into the pool.", static_cast<int>(global->taskTypePool.size())));
-
-		// Convert the config inputs into something we can work with.
-		for (const auto& [key, value] : global->config->itemRewardPool)
-		{
-			global->itemRewardPool[CreateID(key.c_str())] = value;
-		}
-		for (const auto& [key, value] : global->config->taskTradeItemTargets)
-		{
-			global->taskTradeItemTargets[CreateID(key.c_str())] = value;
-		}
-		for (const auto& [key, value] : global->config->taskItemAcquisitionTargets)
-		{
-			global->taskItemAcquisitionTargets[CreateID(key.c_str())] = value;
-		}
-		for (const auto& [key, value] : global->config->taskNpcKillTargets)
-		{
-			global->taskNpcKillTargets[MakeId(key.c_str())] = value;
-		}
-		for (const auto& base : global->config->taskTradeBaseTargets)
-		{
-			global->taskTradeBaseTargets.emplace_back(CreateID(base.c_str()));
-		}
 	}
 
 	/** @ingroup DailyTasks
-	 * @brief Fetches the value of goods defined in itemRewardPool for later use.
+	 * @brief Fetches the value of goods defined in itemRewards for later use.
 	 */
 	void GetGoodBaseValues()
 	{
 		for (auto& good : *GoodList_get()->get_list())
 		{
-			if ((good->iType == 0 || good->iType == 1) && good->fPrice != 0 && global->itemRewardPool.contains(good->iArchId))
+			if ((good->iType == 0 || good->iType == 1) && good->fPrice != 0 && global->itemRewards.contains(good->iArchId))
 			{
 				global->goodList.insert({good->iArchId, good->fPrice});
 				auto ids = good->iIdSName;
@@ -174,7 +89,7 @@ namespace Plugins::DailyTasks
 	}
 
 	// Function: Picks a random key from a map
-	uint RandomIdKey(const std::map<uint, std::vector<int>>& map)
+	uint RandomIdKey(const std::map<uint, Range>& map)
 	{
 		return std::next(map.begin(), Hk::Math::RandomInt(0, map.size() - 1))->first;
 	}
@@ -215,9 +130,16 @@ namespace Plugins::DailyTasks
 
 	void GenerateReward(ClientId client, float holdSize)
 	{
-		auto creditReward = Hk::Math::RandomInt(global->config->minCreditsReward, global->config->maxCreditsReward);
-		auto itemReward = RandomIdKey(global->itemRewardPool);
-		auto itemQuantity = Hk::Math::RandomInt(global->itemRewardPool[itemReward][0], global->itemRewardPool[itemReward][1]);
+		auto creditReward = global->config->creditsReward.GetRandom();
+		if (global->itemRewards.empty())
+		{
+			Hk::Player::AddCash(client, creditReward);
+			PrintUserCmdText(client, std::format(L"Task completed! You have been awarded {} credits.", creditReward));
+			return;
+		}
+
+		auto itemReward = RandomIdKey(global->itemRewards);
+		auto itemQuantity = global->itemRewards[itemReward].GetRandom();
 		int surplusCreditReward = 0;
 
 		if (itemQuantity > static_cast<int>(holdSize))
@@ -373,7 +295,7 @@ namespace Plugins::DailyTasks
 
 		if (taskType == GetItem)
 		{
-			auto itemAcquisitionTarget = RandomIdKey(global->taskItemAcquisitionTargets);
+			auto itemAcquisitionTarget = RandomIdKey(global->goodsToBuy);
 			auto itemArch = Archetype::GetEquipment(itemAcquisitionTarget);
 			if (!itemArch)
 			{
@@ -382,15 +304,14 @@ namespace Plugins::DailyTasks
 			}
 			task.taskType = GetItem;
 			task.itemTarget = itemAcquisitionTarget;
-			task.quantity = Hk::Math::RandomInt(
-			    global->taskItemAcquisitionTargets.at(itemAcquisitionTarget)[0], global->taskItemAcquisitionTargets.at(itemAcquisitionTarget)[1]);
+			task.quantity = global->goodsToBuy.at(itemAcquisitionTarget).GetRandom();
 			task.taskDescription = std::format("Buy {} units of {}.", task.quantity, wstos(Hk::Message::GetWStringFromIdS(itemArch->iIdsName)));
 			AddLog(LogType::Normal, LogLevel::Debug, std::format("Creating an 'Acquire Items' task to '{}'", task.taskDescription));
 		}
 		else if (taskType == KillNpc)
 		{
-			const auto& npcFactionTarget = RandomIdKey(global->taskNpcKillTargets);
-			auto npcQuantity = Hk::Math::RandomInt(global->taskNpcKillTargets.at(npcFactionTarget)[0], global->taskNpcKillTargets.at(npcFactionTarget)[1]);
+			const auto& npcFactionTarget = RandomIdKey(global->npcsToKill);
+			auto npcQuantity = global->npcsToKill.at(npcFactionTarget).GetRandom();
 			uint npcFactionIds = 0;
 			pub::Reputation::GetGroupName(npcFactionTarget, npcFactionIds);
 
@@ -403,14 +324,14 @@ namespace Plugins::DailyTasks
 		else if (taskType == KillPlayer)
 		{
 			task.taskType = KillPlayer;
-			task.quantity = Hk::Math::RandomInt(global->config->taskPlayerKillTargets[0], global->config->taskPlayerKillTargets[1]);
+			task.quantity = global->config->playersToKill.GetRandom();
 			task.taskDescription = std::format("Destroy {} player ships.", task.quantity);
 			AddLog(LogType::Normal, LogLevel::Debug, std::format("Creating a 'Kill Players' task to '{}'", task.taskDescription));
 		}
 		else if (taskType == SellItem)
 		{
-			const auto& tradeBaseTarget = global->taskTradeBaseTargets[Hk::Math::RandomInt(0, global->taskTradeBaseTargets.size() - 1)];
-			auto tradeItemTarget = RandomIdKey(global->taskTradeItemTargets);
+			const auto& tradeBaseTarget = global->basesToSellAt[Hk::Math::RandomInt(0, global->basesToSellAt.size() - 1)];
+			auto tradeItemTarget = RandomIdKey(global->goodsToSell);
 			auto baseArch = Universe::get_base(tradeBaseTarget);
 			auto itemArch = Archetype::GetEquipment(tradeItemTarget);
 
@@ -425,7 +346,7 @@ namespace Plugins::DailyTasks
 			task.taskType = SellItem;
 			task.baseTarget = tradeBaseTarget;
 			task.itemTarget = tradeItemTarget;
-			task.quantity = Hk::Math::RandomInt(global->taskTradeItemTargets.at(tradeItemTarget)[0], global->taskTradeItemTargets.at(tradeItemTarget)[1]);
+			task.quantity = global->goodsToSell.at(tradeItemTarget).GetRandom();
 			task.taskDescription = std::format("Sell {} units of {} at {}.",
 			    task.quantity,
 			    wstos(Hk::Message::GetWStringFromIdS(itemArch->iIdsName)),
@@ -475,13 +396,19 @@ namespace Plugins::DailyTasks
 		SaveTaskStatusToJson(account);
 	}
 
+	//! How long players have to complete their tasks, in seconds
+	static uint GetDuration()
+	{
+		return global->config->hoursToComplete * 3600;
+	}
+
 	void PrintTasks(ClientId& client)
 	{
 		auto account = Hk::Client::GetAccountByClientID(client);
 		PrintUserCmdText(client, L"CURRENT DAILY TASKS");
 		for (auto& task : global->accountTasks[account].tasks)
 		{
-			int taskExpiry = ((global->config->taskDuration - (Hk::Time::GetUnixSeconds() - task.setTime)) / 60) / 60;
+			int taskExpiry = ((GetDuration() - (Hk::Time::GetUnixSeconds() - task.setTime)) / 60) / 60;
 			if (!task.isCompleted)
 			{
 				PrintUserCmdText(client,
@@ -503,7 +430,7 @@ namespace Plugins::DailyTasks
 	 */
 	void DisplayTasksOnLaunch([[maybe_unused]] const std::string_view& charFilename, ClientId& client)
 	{
-		if (global->config->displayMessage)
+		if (global->config->showOnLogin)
 		{
 			PrintTasks(client);
 			PrintUserCmdText(client, L"To view this list again, type /showtasks in chat.");
@@ -511,7 +438,7 @@ namespace Plugins::DailyTasks
 	}
 
 	/** @ingroup DailyTasks
-	 * @brief Iterates over online players and checks the time status of their tasks, clearing and resetting them if they exceed taskDuration.
+	 * @brief Iterates over online players and checks the time status of their tasks, clearing and resetting them if they are too old.
 	 */
 	void DailyTaskCheck()
 	{
@@ -524,14 +451,14 @@ namespace Plugins::DailyTasks
 			auto& tasks = global->accountTasks[account].tasks;
 
 			// All tasks of a player are created at the same time.
-			if (tasks.empty() || (currentTime - tasks.front().setTime) < global->config->taskDuration)
+			if (tasks.empty() || (currentTime - tasks.front().setTime) < GetDuration())
 			{
 				continue;
 			}
 
 			AddLog(LogType::Normal, LogLevel::Debug, std::format("Tasks for {} are out of date, refreshing and creating new tasks...", wstos(accountId)));
 			tasks.clear();
-			for (int iterator = 0; iterator < global->config->taskQuantity; iterator++)
+			for (int iterator = 0; iterator < global->config->tasksPerDay; iterator++)
 			{
 				GenerateDailyTask(account);
 			}
@@ -544,8 +471,8 @@ namespace Plugins::DailyTasks
 	void DailyTimerTick()
 	{
 		// Checks the current hour to see if global->dailyReset should be flipped back to false
-		if (std::chrono::duration_cast<std::chrono::hours>(std::chrono::system_clock::now().time_since_epoch()).count() % 24 == global->config->resetTime ||
-		    std::chrono::duration_cast<std::chrono::hours>(std::chrono::system_clock::now().time_since_epoch()).count() % 24 == global->config->resetTime + 1 &&
+		if (std::chrono::duration_cast<std::chrono::hours>(std::chrono::system_clock::now().time_since_epoch()).count() % 24 == global->config->resetHour ||
+		    std::chrono::duration_cast<std::chrono::hours>(std::chrono::system_clock::now().time_since_epoch()).count() % 24 == global->config->resetHour + 1 &&
 		        !global->dailyReset)
 		{
 			global->dailyReset = true;
@@ -579,7 +506,7 @@ namespace Plugins::DailyTasks
 			if (tasks.isCompleted)
 			{
 				PrintUserCmdText(client,
-				    std::format(L"You have completed one or more of your daily tasks today, and cannot reset them until {}:00", global->config->resetTime));
+				    std::format(L"You have completed one or more of your daily tasks today, and cannot reset them until {}:00", global->config->resetHour));
 				return;
 			}
 		}
@@ -589,7 +516,7 @@ namespace Plugins::DailyTasks
 			AddLog(LogType::Normal, LogLevel::Debug, std::format("{} is resetting their daily tasks.", wstos(accountId)));
 
 			global->accountTasks[account].tasks.erase(global->accountTasks[account].tasks.begin(), global->accountTasks[account].tasks.end());
-			for (int iterator = 0; iterator < global->config->taskQuantity; iterator++)
+			for (int iterator = 0; iterator < global->config->tasksPerDay; iterator++)
 			{
 				GenerateDailyTask(account);
 			}
@@ -617,7 +544,7 @@ namespace Plugins::DailyTasks
 		if (global->accountTasks[account].tasks.empty())
 		{
 			AddLog(LogType::Normal, LogLevel::Debug, std::format("No tasks saved for {}, creating new tasks...", wstos(accountId)));
-			for (int iterator = 0; iterator < global->config->taskQuantity; iterator++)
+			for (int iterator = 0; iterator < global->config->tasksPerDay; iterator++)
 			{
 				GenerateDailyTask(account);
 			}
@@ -626,12 +553,12 @@ namespace Plugins::DailyTasks
 		}
 		else
 		{
-			// If tasks are older than taskDuration, refresh them.
-			if ((Hk::Time::GetUnixSeconds() - global->accountTasks[account].tasks[0].setTime) > global->config->taskDuration)
+			// If tasks are older than that, refresh them.
+			if ((Hk::Time::GetUnixSeconds() - global->accountTasks[account].tasks[0].setTime) > GetDuration())
 			{
 				AddLog(LogType::Normal, LogLevel::Debug, std::format("Tasks for {} are out of date, refreshing and creating new tasks...", wstos(accountId)));
 				global->accountTasks[account].tasks.erase(global->accountTasks[account].tasks.begin(), global->accountTasks[account].tasks.end());
-				for (int iterator = 0; iterator < global->config->taskQuantity; iterator++)
+				for (int iterator = 0; iterator < global->config->tasksPerDay; iterator++)
 				{
 					GenerateDailyTask(account);
 				}
@@ -651,20 +578,17 @@ namespace Plugins::DailyTasks
 
 using namespace Plugins::DailyTasks;
 
-REFL_AUTO(type(Config), field(taskQuantity, AttrHelp("How many tasks a player gets each day.")),
-    field(minCreditsReward, AttrHelp("The smallest reward for a task, in credits.")),
-    field(maxCreditsReward, AttrHelp("The largest reward for a task, in credits.")),
-    field(itemRewardPool, AttrPick(GameList::Goods), AttrHelp("The items that can be the reward for a task, each with the smallest and the largest quantity.")),
-    field(taskTradeBaseTargets, AttrPick(GameList::Bases), AttrHelp("The bases that trade tasks can go to.")),
-    field(taskTradeItemTargets, AttrPick(GameList::Goods), AttrHelp("The goods for trade tasks, each with the smallest and the largest quantity.")),
-    field(taskItemAcquisitionTargets, AttrPick(GameList::Goods),
-        AttrHelp("The goods for tasks to get something, each with the smallest and the largest quantity.")),
-    field(taskNpcKillTargets, AttrPick(GameList::Factions),
-        AttrHelp("The factions for tasks to kill NPCs, each with the smallest and the largest number of kills.")),
-    field(taskPlayerKillTargets, AttrHelp("The smallest and the largest number of kills for tasks to kill players.")),
-    field(taskDuration, AttrHelp("How long a player has to complete the tasks, in seconds.")),
-    field(resetTime, AttrHelp("The hour of the day at which players can reset their tasks again.")),
-    field(displayMessage, AttrHelp("Shows players their tasks when they log in.")));
+REFL_AUTO(type(Config), field(tasksPerDay, AttrHelp("How many tasks a player gets each day.")),
+    field(hoursToComplete, AttrHelp("How many hours a player has to complete the tasks.")),
+    field(resetHour, AttrMin {0}, AttrMax {23}, AttrHelp("The hour of the day at which players can use /resettasks again, from 0 to 23 in UTC.")),
+    field(showOnLogin, AttrHelp("Shows players their tasks when they log in.")),
+    field(creditsReward, AttrHelp("What a completed task brings, in credits. The amount is chosen between these two.")),
+    field(itemRewards, AttrPick(GameList::Goods), AttrHelp("A completed task also brings one of these. The amount is chosen between the two numbers.")),
+    field(goodsToBuy, AttrPick(GameList::Goods), AttrHelp("For tasks to buy something, on any base. Without anything here there are no such tasks.")),
+    field(goodsToSell, AttrPick(GameList::Goods), AttrHelp("For tasks to sell something on a certain base. Without anything here there are no such tasks.")),
+    field(basesToSellAt, AttrPick(GameList::Bases), AttrHelp("The bases for these tasks.")),
+    field(npcsToKill, AttrPick(GameList::Factions), AttrHelp("For tasks to destroy NPCs of a faction. Without anything here there are no such tasks.")),
+    field(playersToKill, AttrHelp("How many players have to be killed for the tasks to kill players. With 0, there are no such tasks.")));
 
 REFL_AUTO(type(Tasks), field(tasks));
 

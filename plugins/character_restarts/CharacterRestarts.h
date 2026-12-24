@@ -7,13 +7,12 @@ namespace Plugins::CharacterRestarts
 	//! Config data for this plugin
 	struct Config final : Reflectable
 	{
-		uint maxCash = 1000000;
-		int maxRank = 5;
-		bool enableRestartCost = false;
-
 		//! File path of the json config file
 		std::string File() override { return "config/character_restarts.json"; }
-		std::map<std::wstring, uint> availableRestarts;
+
+		uint maximumCash = 1'000'000;
+		int maximumRank = 5;
+		std::map<std::wstring, uint> restarts = {{L"example", 100'000}};
 	};
 
 	//! Global data for this plugin

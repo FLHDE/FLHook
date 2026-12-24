@@ -22,17 +22,6 @@
  * - smiteall [die] - Remove all shields of all players within 15k and plays music.
  * If [die] is specified, then instead of lowering shields, it kills the players.
  *
- * @paragraph configuration Configuration
- * @code
- * {
- *     "coinMessage": "%player tosses %result",
- *     "diceMessage": "%player rolled %number of %max",
- *     "repDropCost": 0,
- *     "smiteMusicId": "music_danger",
- *     "stuckMessage": "Attention! Stand Clear. Towing %player"
- * }
- * @endcode
- *
  * @paragraph ipc IPC Interfaces Exposed
  * This plugin does not expose any functionality.
  */
@@ -47,7 +36,7 @@ namespace Plugins::MiscCommands
 	void LoadSettings()
 	{
 		auto config = Serializer::JsonToObject<Config>();
-		global->smiteMusicHash = CreateID(config.smiteMusicId.c_str());
+		global->smiteMusicHash = CreateID(config.smiteMusic.c_str());
 		global->config = std::make_unique<Config>(config);
 	}
 
@@ -170,7 +159,7 @@ namespace Plugins::MiscCommands
 	 */
 	void UserCmdDropRep(ClientId client)
 	{
-		if (!global->config->enableDropRep)
+		if (!global->config->allowDropRep)
 		{
 			PrintUserCmdText(client, L"Command Disabled");
 			return;
@@ -192,7 +181,7 @@ namespace Plugins::MiscCommands
 			return;
 		}
 
-		if (global->config->repDropCost > 0 && iCash < global->config->repDropCost)
+		if (global->config->dropRepCost > 0 && iCash < global->config->dropRepCost)
 		{
 			PrintUserCmdText(client, L"ERR Insufficient credits");
 			return;
@@ -208,9 +197,9 @@ namespace Plugins::MiscCommands
 		PrintUserCmdText(client, L"OK Reputation dropped, logout for change to take effect.");
 
 		// Remove cash if we're charging for it.
-		if (global->config->repDropCost > 0)
+		if (global->config->dropRepCost > 0)
 		{
-			Hk::Player::RemoveCash(client, global->config->repDropCost);
+			Hk::Player::RemoveCash(client, global->config->dropRepCost);
 		}
 	}
 
@@ -362,12 +351,12 @@ namespace Plugins::MiscCommands
 using namespace Plugins::MiscCommands;
 
 // REFL_AUTO must be global namespace
-REFL_AUTO(type(Config), field(repDropCost, AttrHelp("What /droprep costs, in credits.")),
+REFL_AUTO(type(Config), field(allowDropRep, AttrHelp("Lets players use /droprep to leave their faction.")),
+    field(dropRepCost, AttrHelp("What this costs, in credits.")),
     field(stuckMessage, AttrHelp("What players nearby are told when someone uses /stuck. %player is replaced with the name.")),
     field(diceMessage, AttrHelp("What players nearby are told when someone uses /dice. %player, %number and %max are replaced.")),
     field(coinMessage, AttrHelp("What players nearby are told when someone uses /coin. %player and %result are replaced.")),
-    field(smiteMusicId, AttrPick(GameList::Sounds), AttrHelp("The music that is played when an admin uses .smiteall.")),
-    field(enableDropRep, AttrHelp("Lets players use /droprep to leave their faction.")));
+    field(smiteMusic, AttrPick(GameList::Sounds), AttrHelp("The music that is played when an admin uses .smiteall.")));
 
 DefaultDllMainSettings(LoadSettings);
 

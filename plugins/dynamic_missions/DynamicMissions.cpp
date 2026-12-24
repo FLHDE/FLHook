@@ -16,14 +16,6 @@
  * - startmission <charname> <mission> - Starts this mission of the story for the player, e.g. "startmission Bob mission_01a".
  * - endmission - Ends the mission that is running.
  *
- * @paragraph configuration Configuration
- * @code
- * {
- *     "showTriggers": false
- * }
- * @endcode
- * With showTriggers, the console and the player see each trigger of the mission that is activated, and the messages of Act_DebugMsg.
- *
  * @paragraph ipc IPC Interfaces Exposed
  * This plugin does not expose any functionality.
  *

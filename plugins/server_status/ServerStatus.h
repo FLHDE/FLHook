@@ -6,12 +6,10 @@
 
 namespace Plugins::ServerStatus
 {
-	//! Reflectable struct that contains the file path of the config file as well as the file to export stats to
-	struct FileName : Reflectable
+	struct Config : Reflectable
 	{
 		std::string File() override { return "config/server_status.json"; }
-		std::string StatsFile = "stats.json";
-		std::string FilePath = "EXPORTS";
+		std::string file = "EXPORTS/stats.json";
 	};
 
 	//! Global data for this plugin
@@ -19,7 +17,7 @@ namespace Plugins::ServerStatus
 	{
 		ReturnCode returncode = ReturnCode::Default;
 
-		FileName jsonFileName;
+		Config config;
 		//! A map containing a shipId and the user friendly name
 		std::map<ShipId, std::wstring> Ships;
 	};

@@ -21,20 +21,6 @@
  * - addtag <tag> <master password> <description> - registers a tag
  * - droptag <tag> - deregisters a tag
  *
- * @paragraph configuration Configuration
- * @code
- * {
- *     "asciiCharNameOnly": false,
- *     "enableMoveChar": true,
- *     "enableRename": true,
- *     "enableTagProtection": false,
- *     "makeTagCost": 2500000,
- *     "moveCost": 0,
- *     "renameCost": 0,
- *     "renameTimeLimit": 0
- * }
- * @endcode
- *
  * @paragraph ipc IPC Interfaces Exposed
  * This plugin does not expose any functionality.
  */
@@ -65,7 +51,7 @@ namespace Plugins::Rename
 
 	bool CreateNewCharacter(SCreateCharacterInfo const& si, ClientId& client)
 	{
-		if (global->config->enableTagProtection)
+		if (global->config->protectTags)
 		{
 			// If this ship name starts with a restricted tag then the ship may only be created using rename and the faction password
 			const std::wstring charName(si.wszCharname);
@@ -77,7 +63,7 @@ namespace Plugins::Rename
 				return RefuseNewCharacter(client);
 		}
 
-		if (global->config->asciiCharNameOnly)
+		if (global->config->asciiNamesOnly)
 		{
 			const std::wstring charname(si.wszCharname);
 			for (const wchar_t ch : charname)
@@ -110,7 +96,7 @@ namespace Plugins::Rename
 	// it.
 	void CharacterSelect_AFTER([[maybe_unused]] const std::string& charFilename, ClientId& client)
 	{
-		if (!global->config->enableTagProtection)
+		if (!global->config->protectTags)
 			return;
 
 		const auto charName = Hk::Client::GetCharacterNameByID(client);
@@ -122,7 +108,7 @@ namespace Plugins::Rename
 
 	void UserCmd_MakeTag(ClientId client, const std::wstring& tag, const std::wstring& pass, const Text& description)
 	{
-		if (!global->config->enableTagProtection)
+		if (!global->config->protectTags)
 		{
 			PrintUserCmdText(client, L"Command disabled");
 			return;
@@ -153,13 +139,13 @@ namespace Plugins::Rename
 		if (Hk::Client::GetClientIdFromCharName(charName.value()) == UINT_MAX)
 			return;
 
-		if (const auto iCash = Hk::Player::GetCash(client); global->config->makeTagCost > 0 && iCash < global->config->makeTagCost)
+		if (const auto iCash = Hk::Player::GetCash(client); global->config->tagCost > 0 && iCash < global->config->tagCost)
 		{
 			PrintUserCmdText(client, L"ERR Insufficient credits");
 			return;
 		}
 
-		Hk::Player::RemoveCash(client, global->config->makeTagCost);
+		Hk::Player::RemoveCash(client, global->config->tagCost);
 
 		TagData data;
 
@@ -179,7 +165,7 @@ namespace Plugins::Rename
 
 	void UserCmd_DropTag(ClientId client, const std::wstring& tag, const std::wstring& pass)
 	{
-		if (!global->config->enableTagProtection)
+		if (!global->config->protectTags)
 		{
 			PrintUserCmdText(client, L"Command disabled");
 			return;
@@ -205,7 +191,7 @@ namespace Plugins::Rename
 	// Make tag password
 	void UserCmd_SetTagPass(ClientId client, const std::wstring& tag, const std::wstring& masterPassword, const std::wstring& renamePassword)
 	{
-		if (global->config->enableTagProtection)
+		if (global->config->protectTags)
 		{
 			// If this tag is in use then reject the request.
 			if (const auto& data = global->tagList.FindTag(tag); data != global->tagList.tags.end() && masterPassword == data->masterPassword)
@@ -282,7 +268,7 @@ namespace Plugins::Rename
 	static std::wstring GetProblemWithName(const std::wstring& name, const std::optional<std::wstring>& password)
 	{
 		// Without protected tags there are no passwords, so what looks like one is the rest of a name with spaces.
-		if (password && !global->config->enableTagProtection)
+		if (password && !global->config->protectTags)
 			return L"ERR Space characters not allowed in name";
 
 		if (Hk::Client::GetAccountByCharName(name).has_value())
@@ -294,7 +280,7 @@ namespace Plugins::Rename
 		if (name.length() < MinCharacterNameLength)
 			return L"ERR Name too short";
 
-		if (!global->config->enableTagProtection)
+		if (!global->config->protectTags)
 			return L"";
 
 		const auto& tags = global->tagList.tags;
@@ -313,7 +299,7 @@ namespace Plugins::Rename
 
 	void UserCmd_Rename(ClientId client, const std::wstring& newCharName, const std::optional<std::wstring>& password)
 	{
-		if (!global->config->enableRename)
+		if (!global->config->allowRename)
 		{
 			PrintUserCmdText(client, L"Command disabled");
 			return;
@@ -361,7 +347,7 @@ namespace Plugins::Rename
 		// I know that time() returns time_t...shouldn't matter for a few years
 		// yet.
 		if (uint lastRenameTime = IniGetI(renameFile, "General", wstos(charname), 0);
-		    (lastRenameTime + 300) < Hk::Time::GetUnixSeconds() && (lastRenameTime + global->config->renameTimeLimit) > Hk::Time::GetUnixSeconds())
+		    (lastRenameTime + 300) < Hk::Time::GetUnixSeconds() && (lastRenameTime + global->config->renameWaitTime) > Hk::Time::GetUnixSeconds())
 		{
 			PrintUserCmdText(client, L"ERR Rename time limit");
 			return;
@@ -381,7 +367,7 @@ namespace Plugins::Rename
 	/** Process a set the move char code command */
 	void UserCmd_SetMoveCharCode(ClientId client, const std::wstring& code)
 	{
-		if (!global->config->enableMoveChar)
+		if (!global->config->allowMoving)
 		{
 			PrintUserCmdText(client, L"Command disabled");
 			return;
@@ -418,7 +404,7 @@ namespace Plugins::Rename
 	*/
 	void UserCmd_MoveChar(ClientId client, const std::wstring& movingCharName, const std::wstring& code)
 	{
-		if (!global->config->enableMoveChar)
+		if (!global->config->allowMoving)
 		{
 			PrintUserCmdText(client, L"Command disabled");
 			return;
@@ -508,7 +494,7 @@ namespace Plugins::Rename
 	void AdminCmd_SetAccMoveCode(CCmds* cmds, const CharacterName& charname, const std::wstring& code)
 	{
 		// Don't indicate an error if moving is disabled.
-		if (!global->config->enableMoveChar)
+		if (!global->config->allowMoving)
 			return;
 
 		const auto acc = Hk::Client::GetAccountByCharName(charname);
@@ -657,14 +643,14 @@ namespace Plugins::Rename
 using namespace Plugins::Rename;
 REFL_AUTO(type(TagData), field(tag), field(masterPassword), field(renamePassword), field(lastAccess), field(description));
 REFL_AUTO(type(TagList), field(tags));
-REFL_AUTO(type(Config), field(enableRename, AttrHelp("Lets players rename their characters.")),
-    field(enableMoveChar, AttrHelp("Lets players move characters to another account.")),
-    field(moveCost, AttrHelp("What it costs to move a character, in credits.")),
+REFL_AUTO(type(Config), field(allowRename, AttrHelp("Lets players rename their characters with /renamechar.")),
     field(renameCost, AttrHelp("What it costs to rename a character, in credits.")),
-    field(renameTimeLimit, AttrHelp("How long players have to wait until they can rename a character again, in seconds.")),
-    field(enableTagProtection, AttrHelp("Only lets players who know the password use the tag of a clan in their name.")),
-    field(asciiCharNameOnly, AttrHelp("Only allows characters of the ASCII table in names.")),
-    field(makeTagCost, AttrHelp("What it costs to protect a tag, in credits.")));
+    field(renameWaitTime, AttrHelp("How long players have to wait until they can rename a character again, in seconds. For example 86400 for a day.")),
+    field(allowMoving, AttrHelp("Lets players move characters to another account with /movechar.")),
+    field(moveCost, AttrHelp("What it costs to move a character, in credits.")),
+    field(protectTags, AttrHelp("Only players who know the password can use the tag of a clan in their name. Clans get theirs with /maketag.")),
+    field(tagCost, AttrHelp("What it costs to protect a tag, in credits.")),
+    field(asciiNamesOnly, AttrHelp("Only allows letters without accents, digits and the usual signs in names.")));
 
 DefaultDllMainSettings(LoadSettings);
 

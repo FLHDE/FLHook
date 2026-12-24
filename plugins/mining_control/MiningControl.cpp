@@ -13,41 +13,6 @@
  * All commands are prefixed with '.' unless explicitly specified.
  * - printminezones - Lists all zones of the game with something to mine in the console of the server.
  *
- * @paragraph configuration Configuration
- * @code
- * {
- *     "GenericFactor": 1.0,
- *     "PlayerBonus": [
- *         {
- *             "Ammo": [
- *                 "missile01_mark01"
- *             ],
- *             "Bonus": 0.0,
- *             "Items": [
- *                 "ge_s_battery_01"
- *             ],
- *             "Loot": "commodity_gold",
- *             "Rep": "",
- *             "Ships": [
- *                 "ge_fighter"
- *             ]
- *         }
- *     ],
- *     "PluginDebug": 0,
- *     "ZoneBonus": [
- *         {
- *             "Bonus": 0.0,
- *             "CurrentReserve": 100000.0,
- *             "MaxReserve": 100000.0,
- *             "Mined": 0.0,
- *             "RechargeRate": 50.0,
- *             "ReplacementLoot": "commodity_gold",
- *             "Zone": "ExampleZone"
- *         }
- *     ]
- * }
- * @endcode
- *
  * @paragraph ipc IPC Interfaces Exposed
  * This plugin does not expose any functionality.
  *
@@ -73,8 +38,9 @@ namespace Plugins::MiningControl
 	 */
 	static bool CanGetBonus(const PlayerBonus& bonus, uint reputation, uint shipId, const std::list<CARGO_INFO>& cargoList)
 	{
-		return (bonus.Rep.empty() || bonus.RepId == reputation) && std::ranges::find(bonus.ShipIds, shipId) != bonus.ShipIds.end() &&
-		    std::ranges::all_of(bonus.ItemIds, [&cargoList](uint item) { return ContainsEquipment(cargoList, item); });
+		return (bonus.faction.empty() || bonus.factionId == reputation) &&
+		    (bonus.ships.empty() || std::ranges::find(bonus.shipIds, shipId) != bonus.shipIds.end()) &&
+		    std::ranges::all_of(bonus.equipmentIds, [&cargoList](uint item) { return ContainsEquipment(cargoList, item); });
 	}
 
 	/** @ingroup MiningControl
@@ -97,25 +63,25 @@ namespace Plugins::MiningControl
 		if (const auto shipObj = Hk::Client::GetInspect(client); shipObj.has_value())
 			shipObj.value()->get_affiliation(reputation);
 
-		if (global->config->PluginDebug > 1)
+		if (global->config->debugLevel > 1)
 		{
 			Console::ConInfo(std::format("client={} reputation={} shipId={} cargo:", client, reputation, shipId.value()));
 			for (const auto& item : cargo.value())
 				Console::ConInfo(std::to_string(item.iArchId));
 		}
 
-		for (const auto& bonus : global->PlayerBonus)
+		for (const auto& bonus : global->playerBonuses)
 		{
 			if (!CanGetBonus(bonus, reputation, shipId.value(), cargo.value()))
 				continue;
 
 			data.Bonuses.push_back(bonus);
-			if (global->config->PluginDebug > 1)
-				Console::ConInfo(std::format("client={} LootId={} Bonus={}", client, bonus.LootId, bonus.Bonus));
+			if (global->config->debugLevel > 1)
+				Console::ConInfo(std::format("client={} LootId={} Bonus={}", client, bonus.lootId, bonus.multiplier));
 		}
 
 		if (Hk::Admin::GetAdmin(client).has_value())
-			data.Debug = global->config->PluginDebug;
+			data.Debug = global->config->debugLevel;
 	}
 
 	/** @ingroup MiningControl
@@ -123,9 +89,9 @@ namespace Plugins::MiningControl
 	 */
 	static ZoneBonus& GetField(uint zoneId)
 	{
-		const auto [field, isNew] = global->ZoneBonus.try_emplace(zoneId);
+		const auto [field, isNew] = global->zones.try_emplace(zoneId);
 		if (isNew)
-			field->second.Zone.clear();
+			field->second.zone.clear();
 		return field->second;
 	}
 
@@ -136,18 +102,18 @@ namespace Plugins::MiningControl
 	{
 		MiningStats stats;
 		// Recharge the fields
-		for (auto& [_, zoneBonus] : global->ZoneBonus)
+		for (auto& [_, zoneBonus] : global->zones)
 		{
-			zoneBonus.CurrentReserve += zoneBonus.RechargeRate;
-			zoneBonus.CurrentReserve = std::min(zoneBonus.CurrentReserve, zoneBonus.MaxReserve);
+			zoneBonus.currentReserve += zoneBonus.rechargeRate;
+			zoneBonus.currentReserve = std::min(zoneBonus.currentReserve, zoneBonus.maximumReserve);
 
-			if (zoneBonus.Zone.empty())
+			if (zoneBonus.zone.empty())
 				continue;
 
 			ZoneStats zs;
-			zs.CurrentReserve = zoneBonus.CurrentReserve;
-			zs.Mined = zoneBonus.Mined;
-			zs.Zone = zoneBonus.Zone;
+			zs.CurrentReserve = zoneBonus.currentReserve;
+			zs.Mined = zoneBonus.mined;
+			zs.Zone = zoneBonus.zone;
 			stats.Stats.emplace_back(zs);
 		}
 		Serializer::SaveToJson(stats);
@@ -206,49 +172,49 @@ namespace Plugins::MiningControl
 	 */
 	static bool ReadPlayerBonus(PlayerBonus& bonus)
 	{
-		bonus.LootId = CreateID(bonus.Loot.c_str());
-		if (!Archetype::GetEquipment(bonus.LootId) && !Archetype::GetSimple(bonus.LootId))
+		bonus.lootId = CreateID(bonus.loot.c_str());
+		if (!Archetype::GetEquipment(bonus.lootId) && !Archetype::GetSimple(bonus.lootId))
 		{
-			Console::ConErr(std::format("Item '{}' not valid", bonus.Loot));
+			Console::ConErr(std::format("Item '{}' not valid", bonus.loot));
 			return false;
 		}
 
-		if (bonus.Bonus <= 0.0f)
+		if (bonus.multiplier <= 0.0f)
 		{
-			Console::ConErr(std::format("{}:{:5f}: bonus not valid", bonus.Loot, bonus.Bonus));
+			Console::ConErr(std::format("{}:{:5f}: bonus not valid", bonus.loot, bonus.multiplier));
 			return false;
 		}
 
-		if (!bonus.Rep.empty())
+		if (!bonus.faction.empty())
 		{
-			pub::Reputation::GetReputationGroup(bonus.RepId, bonus.Rep.c_str());
-			if (bonus.RepId == UINT_MAX)
+			pub::Reputation::GetReputationGroup(bonus.factionId, bonus.faction.c_str());
+			if (bonus.factionId == UINT_MAX)
 			{
-				Console::ConErr(std::format("{}: reputation not valid", bonus.Rep));
+				Console::ConErr(std::format("{}: reputation not valid", bonus.faction));
 				return false;
 			}
 		}
 
-		for (const auto& ship : bonus.Ships)
+		for (const auto& ship : bonus.ships)
 		{
 			if (const uint id = CreateID(ship.c_str()); Archetype::GetShip(id))
-				bonus.ShipIds.push_back(id);
+				bonus.shipIds.push_back(id);
 			else
 				Console::ConErr(std::format("{}: ship not valid", ship));
 		}
 
-		for (const auto& item : bonus.Items)
+		for (const auto& item : bonus.equipment)
 		{
 			if (const uint id = CreateID(item.c_str()); IsItem(id))
-				bonus.ItemIds.push_back(id);
+				bonus.equipmentIds.push_back(id);
 			else
 				Console::ConErr(std::format("{}: item not valid", item));
 		}
 
-		for (const auto& gun : bonus.Ammo)
+		for (const auto& gun : bonus.guns)
 		{
 			if (const uint id = GetAmmoId(gun))
-				bonus.AmmoIds.push_back(id);
+				bonus.ammoIds.push_back(id);
 			else
 				Console::ConErr(std::format("{}: ammo not valid", gun));
 		}
@@ -260,25 +226,25 @@ namespace Plugins::MiningControl
 	 */
 	static bool ReadZoneBonus(ZoneBonus& bonus)
 	{
-		if (bonus.Zone.empty())
+		if (bonus.zone.empty())
 		{
 			Console::ConErr("Zone without name");
 			return false;
 		}
 
-		if (bonus.Bonus <= 0.0f)
+		if (bonus.multiplier <= 0.0f)
 		{
-			Console::ConErr(std::format("{}:{:.2f}: bonus not valid", bonus.Zone, bonus.Bonus));
+			Console::ConErr(std::format("{}:{:.2f}: bonus not valid", bonus.zone, bonus.multiplier));
 			return false;
 		}
 
-		if (!bonus.ReplacementLoot.empty())
-			bonus.ReplacementLootId = CreateID(bonus.ReplacementLoot.c_str());
-		if (bonus.RechargeRate <= 0.0f)
-			bonus.RechargeRate = 50;
-		if (bonus.MaxReserve <= 0.0f)
-			bonus.MaxReserve = 100000;
-		bonus.CurrentReserve = std::min(bonus.CurrentReserve, bonus.MaxReserve);
+		if (!bonus.replacementLoot.empty())
+			bonus.replacementLootId = CreateID(bonus.replacementLoot.c_str());
+		if (bonus.rechargeRate <= 0.0f)
+			bonus.rechargeRate = 50;
+		if (bonus.maximumReserve <= 0.0f)
+			bonus.maximumReserve = 100000;
+		bonus.currentReserve = std::min(bonus.currentReserve, bonus.maximumReserve);
 		return true;
 	}
 
@@ -290,12 +256,12 @@ namespace Plugins::MiningControl
 		const auto miningStats = Serializer::JsonToObject<MiningStats>();
 		for (const auto& stats : miningStats.Stats)
 		{
-			const auto zone = global->ZoneBonus.find(CreateID(stats.Zone.c_str()));
-			if (zone == global->ZoneBonus.end())
+			const auto zone = global->zones.find(CreateID(stats.Zone.c_str()));
+			if (zone == global->zones.end())
 				continue;
 
-			zone->second.CurrentReserve = std::min(stats.CurrentReserve, zone->second.MaxReserve);
-			zone->second.Mined = stats.Mined;
+			zone->second.currentReserve = std::min(stats.CurrentReserve, zone->second.maximumReserve);
+			zone->second.mined = stats.Mined;
 		}
 	}
 
@@ -305,39 +271,39 @@ namespace Plugins::MiningControl
 	void LoadSettingsAfterStartup()
 	{
 		global->config = std::make_unique<Config>(Serializer::JsonToObject<Config>());
-		global->ZoneBonus.clear();
-		global->PlayerBonus.clear();
+		global->zones.clear();
+		global->playerBonuses.clear();
 
-		const bool debug = global->config->PluginDebug;
+		const bool debug = global->config->debugLevel;
 		if (debug)
-			Console::ConInfo(std::format("generic_factor={:.2f} debug={}", global->config->GenericFactor, global->config->PluginDebug));
+			Console::ConInfo(std::format("generic_factor={:.2f} debug={}", global->config->multiplier, global->config->debugLevel));
 
 		ShowArchetypeWarnings(false);
-		for (auto bonus : global->config->PlayerBonus)
+		for (auto bonus : global->config->playerBonuses)
 		{
 			if (!ReadPlayerBonus(bonus))
 				continue;
 
-			global->PlayerBonus.push_back(bonus);
+			global->playerBonuses.push_back(bonus);
 			if (debug)
-				Console::ConInfo(std::format("mining player bonus LootId: {} Bonus: {:.2f} Rep: {}", bonus.LootId, bonus.Bonus, bonus.Rep));
+				Console::ConInfo(std::format("mining player bonus LootId: {} Bonus: {:.2f} Rep: {}", bonus.lootId, bonus.multiplier, bonus.faction));
 		}
 		ShowArchetypeWarnings(true);
 
-		for (auto bonus : global->config->ZoneBonus)
+		for (auto bonus : global->config->zoneBonuses)
 		{
 			if (!ReadZoneBonus(bonus))
 				continue;
 
-			global->ZoneBonus[CreateID(bonus.Zone.c_str())] = bonus;
+			global->zones[CreateID(bonus.zone.c_str())] = bonus;
 			if (debug)
 				Console::ConInfo(std::format("zone bonus {} Bonus={:5f} ReplacementLootId={}({}) RechargeRate={:.2f} MaxReserve={:.2f}",
-				    bonus.Zone,
-				    bonus.Bonus,
-				    bonus.ReplacementLoot,
-				    bonus.ReplacementLootId,
-				    bonus.RechargeRate,
-				    bonus.MaxReserve));
+				    bonus.zone,
+				    bonus.multiplier,
+				    bonus.replacementLoot,
+				    bonus.replacementLootId,
+				    bonus.rechargeRate,
+				    bonus.maximumReserve));
 		}
 		ReadStats();
 
@@ -380,10 +346,10 @@ namespace Plugins::MiningControl
 		bool isRightShip = false;
 		for (const auto& bonus : data.Bonuses)
 		{
-			if (bonus.LootId != lootId)
+			if (bonus.lootId != lootId)
 				continue;
 
-			if (std::ranges::find(bonus.AmmoIds, ammoId) != bonus.AmmoIds.end())
+			if (std::ranges::find(bonus.ammoIds, ammoId) != bonus.ammoIds.end())
 				return &bonus;
 			isRightShip = true;
 		}
@@ -464,21 +430,21 @@ namespace Plugins::MiningControl
 		data.PendingMineAsteroidEvents--;
 
 		ZoneBonus& field = GetField(zone.iZoneId);
-		const uint lootId = field.ReplacementLootId ? field.ReplacementLootId : zone.lootableZone->dynamic_loot_commodity;
+		const uint lootId = field.replacementLootId ? field.replacementLootId : zone.lootableZone->dynamic_loot_commodity;
 		const auto* bonus = GetPlayerBonus(client, lootId, ammoId);
 
 		// The emptier the field, the less there is to find
-		const float zoneBonus = (field.Bonus != 0.0f ? field.Bonus : 0.25f) * (field.CurrentReserve / field.MaxReserve);
-		const float playerBonus = bonus ? bonus->Bonus : 0.5f;
+		const float zoneBonus = field.multiplier * (field.currentReserve / field.maximumReserve);
+		const float playerBonus = bonus ? bonus->multiplier : 0.5f;
 		const float random = Hk::Math::RandomFloat(0, 1);
 		auto lootCount =
-		    static_cast<int>(random * global->config->GenericFactor * zoneBonus * playerBonus * static_cast<float>(zone.lootableZone->dynamic_loot_count2));
+		    static_cast<int>(random * global->config->multiplier * zoneBonus * playerBonus * static_cast<float>(zone.lootableZone->dynamic_loot_count2));
 
-		field.CurrentReserve -= static_cast<float>(lootCount);
-		field.Mined += static_cast<float>(lootCount);
-		if (field.CurrentReserve <= 0)
+		field.currentReserve -= static_cast<float>(lootCount);
+		field.mined += static_cast<float>(lootCount);
+		if (field.currentReserve <= 0)
 		{
-			field.CurrentReserve = 0;
+			field.currentReserve = 0;
 			lootCount = 0;
 		}
 
@@ -487,13 +453,13 @@ namespace Plugins::MiningControl
 			PrintUserCmdText(client,
 			    std::format(L"* fRand={} fGenericBonus={} fPlayerBonus={} fZoneBonus={} iLootCount={} LootId={}/{} CurrentReserve={:.1f}",
 			        random,
-			        global->config->GenericFactor,
+			        global->config->multiplier,
 			        playerBonus,
 			        zoneBonus,
 			        lootCount,
 			        lootId,
 			        zone.lootableZone->dynamic_loot_container,
-			        field.CurrentReserve));
+			        field.currentReserve));
 		}
 
 		CheckMiningRate(client, position, zone);
@@ -551,22 +517,22 @@ namespace Plugins::MiningControl
 
 using namespace Plugins::MiningControl;
 
-REFL_AUTO(type(PlayerBonus), field(Loot, AttrPick(GameList::Goods), AttrHelp("The ore that this bonus is for.")),
-    field(Bonus, AttrHelp("What the amount of ore is multiplied by.")),
-    field(Rep, AttrPick(GameList::Factions), AttrHelp("Only players of this faction get the bonus. If this is empty, everyone can get it.")),
-    field(Ships, AttrPick(GameList::Ships), AttrHelp("Only these ships get the bonus.")),
-    field(Items, AttrPick(GameList::Equipment), AttrHelp("The ship must have all of these mounted.")),
-    field(Ammo, AttrPick(GameList::Equipment), AttrHelp("The ammo of the mining guns.")));
-REFL_AUTO(type(ZoneBonus), field(Zone, AttrHelp("The nickname of the zone.")), field(Bonus, AttrHelp("What the amount of ore is multiplied by.")),
-    field(ReplacementLoot, AttrPick(GameList::Goods), AttrHelp("Players get this instead of what the zone usually has.")),
-    field(RechargeRate, AttrHelp("How much ore is added to the zone each minute.")),
-    field(CurrentReserve, AttrHelp("How much ore is in the zone now. The less there is, the harder it is to mine.")),
-    field(MaxReserve, AttrHelp("The most ore that can be in the zone.")), field(Mined, AttrHelp("How much ore has been mined.")));
+REFL_AUTO(type(PlayerBonus), field(loot, AttrPick(GameList::Goods), AttrHelp("The ore that this bonus is for.")),
+    field(multiplier, AttrHelp("What the amount of ore is multiplied by. Players without a bonus have 0.5.")),
+    field(faction, AttrPick(GameList::Factions), AttrHelp("Only players of this faction get the bonus. If this is empty, everyone can get it.")),
+    field(ships, AttrPick(GameList::Ships), AttrHelp("Only these ships get the bonus. If this is empty, all do.")),
+    field(equipment, AttrPick(GameList::Equipment), AttrHelp("The ship must have all of these mounted. This can be empty.")),
+    field(guns, AttrPick(GameList::Equipment), AttrHelp("The bonus is only for ore that is mined with one of these guns.")));
+REFL_AUTO(type(ZoneBonus), field(zone, AttrPick(GameList::AsteroidFields), AttrHelp("The asteroid field. The command .printminezones shows what each has.")),
+    field(multiplier, AttrHelp("What the amount of ore is multiplied by. Zones that are not in the list have 0.25.")),
+    field(replacementLoot, AttrPick(GameList::Goods), AttrHelp("Players get this instead of what the zone usually has. This can be empty.")),
+    field(maximumReserve, AttrHelp("The most ore that can be in the zone. The less is left, the less players get.")),
+    field(rechargeRate, AttrHelp("How much ore is added to the zone each minute.")));
 REFL_AUTO(type(ZoneStats), field(Zone), field(CurrentReserve), field(Mined))
 REFL_AUTO(type(MiningStats), field(Stats))
-REFL_AUTO(type(Config), field(PlayerBonus, AttrHelp("More ore for some factions, ships or equipment.")), field(ZoneBonus, AttrHelp("More ore in some zones.")),
-    field(GenericFactor, AttrHelp("The amount of ore is multiplied by this everywhere.")),
-    field(PluginDebug, AttrHelp("Shows in the console how the amount of ore is worked out. 0 switches it off, and 2 shows more than 1.")));
+REFL_AUTO(type(Config), field(multiplier, AttrHelp("The amount of ore is multiplied by this everywhere.")),
+    field(playerBonuses, AttrHelp("How much some factions, ships or guns get.")), field(zoneBonuses, AttrHelp("How much there is in some zones.")),
+    field(debugLevel, AttrMin {0}, AttrMax {2}, AttrHelp("Shows admins how the amount of ore is worked out. 0 switches it off, and 2 shows more than 1.")));
 
 DefaultDllMainSettings(LoadSettingsAfterStartup);
 

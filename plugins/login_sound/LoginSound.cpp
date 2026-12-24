@@ -11,13 +11,6 @@
  * @paragraph adminCmds Admin Commands
  * None
  *
- * @paragraph configuration Configuration
- * @code
- * {
- *	"sounds": ["dock_not_allowed", "dock_granted"]
- * }
- * @endcode
- *
  * @paragraph ipc IPC Interfaces Exposed
  * This plugin does not expose any functionality.
  */
@@ -31,19 +24,17 @@ namespace Plugins::LoginSound
 
 	void LoadSettings()
 	{
-		Config conf = Serializer::JsonToObject<Config>();
-
-		for (const auto& sound : conf.sounds)
-			conf.sound_ids.push_back(CreateID(sound.c_str()));
-
-		global->config = std::make_unique<Config>(std::move(conf));
+		global->config = std::make_unique<Config>(Serializer::JsonToObject<Config>());
+		global->sounds.clear();
+		for (const auto& sound : global->config->sounds)
+			global->sounds.push_back(CreateID(sound.c_str()));
 	}
 
 	void Login([[maybe_unused]] struct SLoginInfo const& li, ClientId& client)
 	{
 		// Player sound when player logs in
 
-		if (const auto& sounds = global->config->sound_ids; !sounds.empty())
+		if (const auto& sounds = global->sounds; !sounds.empty())
 			Hk::Client::PlaySoundEffect(client, sounds[Hk::Math::RandomInt(0, sounds.size() - 1)]);
 	}
 } // namespace Plugins::LoginSound

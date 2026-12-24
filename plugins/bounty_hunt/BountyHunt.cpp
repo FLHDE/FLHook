@@ -14,17 +14,6 @@
  * @paragraph adminCmds Admin Commands
  * There are no admin commands in this plugin.
  *
- * @paragraph configuration Configuration
- * @code
- * {
- *     "enableBountyHunt": true,
- *     "levelProtect": 0,
- *     "minimalHuntTime": 1,
- *     "maximumHuntTime": 240,
- *     "defaultHuntTime": 30
- * }
- * @endcode
- *
  * @paragraph ipc IPC Interfaces Exposed
  * This plugin does not expose any functionality.
  *
@@ -53,22 +42,11 @@ namespace Plugins::BountyHunt
 		return true;
 	}
 
-	//! Tells the player if they cannot use the commands of this plugin.
-	bool IsEnabled(ClientId client)
-	{
-		if (!global->config->enableBountyHunt)
-			PrintUserCmdText(client, L"Command disabled");
-		return global->config->enableBountyHunt;
-	}
-
 	/** @ingroup BountyHunt
 	 * @brief User Command for /bounties. Print all the active bounty hunts to the player
 	 */
 	void UserCmdBounties(ClientId client)
 	{
-		if (!IsEnabled(client))
-			return;
-
 		PrintUserCmdText(client, global->bountyHunt.empty() ? L"There are no bounty hunts at the moment." : L"Offered Bounty Hunts:");
 		for (auto const& [targetId, target, initiator, cash, end] : global->bountyHunt)
 		{
@@ -82,31 +60,21 @@ namespace Plugins::BountyHunt
 	 */
 	void UserCmdBountyHunt(ClientId client, const OnlinePlayer& target, Credits prize, std::optional<uint> minutes)
 	{
-		if (!IsEnabled(client))
-			return;
-
 		if (prize == 0)
 		{
 			PrintUserCmdText(client, L"The bounty has to be more than 0 credits.");
 			return;
 		}
 
-		if (Hk::Player::GetRank(target.client).value() < global->config->levelProtect)
+		if (Hk::Player::GetRank(target.client).value() < global->config->minimumLevel)
 		{
 			PrintUserCmdText(client, L"Low level players may not be hunted.");
 			return;
 		}
 
-		// clamp the hunting time to configured range, or set default if not specified
-		uint time = minutes.value_or(0);
-		if (time)
-		{
-			time = std::min(global->config->maximumHuntTime, std::max(global->config->minimalHuntTime, time));
-		}
-		else
-		{
-			time = global->config->defaultHuntTime;
-		}
+		const auto& config = *global->config;
+		const uint time = minutes.value_or(0) ? std::clamp<uint>(*minutes, config.huntTime.minimum, std::max(config.huntTime.minimum, config.huntTime.maximum))
+		                                      : config.defaultHuntTime;
 
 		if (uint clientCash = Hk::Player::GetCash(client).value(); clientCash < prize)
 		{
@@ -196,10 +164,7 @@ namespace Plugins::BountyHunt
 	 */
 	void SendDeathMsg([[maybe_unused]] const std::wstring& msg, [[maybe_unused]] const SystemId& system, ClientId& clientVictim, ClientId& clientKiller)
 	{
-		if (global->config->enableBountyHunt)
-		{
-			BillCheck(clientVictim, clientKiller);
-		}
+		BillCheck(clientVictim, clientKiller);
 	}
 
 	void checkIfPlayerFled(ClientId client)
@@ -251,11 +216,9 @@ namespace Plugins::BountyHunt
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 using namespace Plugins::BountyHunt;
 
-REFL_AUTO(type(Config), field(enableBountyHunt, AttrHelp("Whether players can put a bounty on other players.")),
-    field(levelProtect, AttrHelp("Players below this level can't be hunted.")),
-    field(minimalHuntTime, AttrHelp("The shortest time that a hunt can take, in minutes.")),
-    field(maximumHuntTime, AttrHelp("The longest time that a hunt can take, in minutes.")),
-    field(defaultHuntTime, AttrHelp("How long a hunt takes if the player doesn't say it, in minutes.")));
+REFL_AUTO(type(Config), field(minimumLevel, AttrHelp("Players below this level can't be hunted. 0 switches it off.")),
+    field(huntTime, AttrHelp("The shortest and the longest time that players can choose for a hunt, in minutes.")),
+    field(defaultHuntTime, AttrHelp("How long a hunt takes if the player doesn't choose it, in minutes.")));
 
 DefaultDllMainSettings(LoadSettings);
 

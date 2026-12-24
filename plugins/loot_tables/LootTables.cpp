@@ -12,9 +12,6 @@
  * @paragraph adminCmds Admin Commands
  * There are no admin commands in this plugin.
  *
- * @paragraph configuration Configuration
- * No configuration file is needed.
- *
  * @paragraph ipc IPC Interfaces Exposed
  * This plugin does not expose any functionality.
  *
@@ -59,40 +56,19 @@ namespace Plugins::LootTables
 	{
 		// Get cShip from NPC?
 		CShip* ship = Hk::Player::CShipFromShipDestroyed(ecx);
-		for (auto const& lootTable : global->config->lootTables)
+		for (const auto& table : global->config->tables)
 		{
-			// Check if the killed Ship has an Item on board, which would trigger the loot table
-			if (!CheckForItem(ship, lootTable.triggerItemHashed))
-			{
-				// Drop nothing from this table
+			if (!(ship->is_player() ? table.fromPlayers : table.fromNpcs) || table.drops.empty())
 				continue;
-			}
-
-			// Check if the Loot Table in question applies to the destroyed ship
-			if (const bool isPlayer = ship->is_player(); !((isPlayer && lootTable.applyToPlayers) || (!isPlayer && lootTable.applyToNpcs)))
-			{
-				// Drop nothing from this table
+			if (!table.triggerItem.empty() && !CheckForItem(ship, table.triggerItemId))
 				continue;
-			}
 
-			// roll n times, depending on loottable
-			for (uint i = 0; i < lootTable.rollCount; i++)
+			std::vector<int> weights;
+			std::ranges::transform(table.drops, std::back_inserter(weights), &Drop::weight);
+			for (uint i = 0; i < table.rolls; i++)
 			{
-				// Accumulate weights
-				std::vector<int> weights;
-				weights.reserve(lootTable.dropWeights.size());
-				std::ranges::transform(lootTable.dropWeights, std::back_inserter(weights), [](const DropWeight& dw) { return dw.weighting; });
-
-				// Choose a random index
-				const auto chosenIndex = Hk::Math::RandomIndex(weights);
-
-				// Drop item corresponding to said index
-				Server.MineAsteroid(ship->iSystem,
-				    ship->get_position(),
-				    global->config->lootDropContainerHashed,
-				    lootTable.dropWeights[chosenIndex].itemHashed,
-				    lootTable.dropWeights[chosenIndex].dropCount,
-				    ship->GetOwnerPlayer());
+				if (const auto& drop = table.drops[Hk::Math::RandomIndex(weights)]; !drop.item.empty())
+					Server.MineAsteroid(ship->iSystem, ship->get_position(), global->container, drop.itemId, drop.count, ship->GetOwnerPlayer());
 			}
 		}
 	}
@@ -106,15 +82,12 @@ namespace Plugins::LootTables
 		auto config = Serializer::JsonToObject<Config>();
 
 		// Hash nicknames
-		config.lootDropContainerHashed = CreateID(config.lootDropContainer.c_str());
-
-		for (auto& lootTable : config.lootTables)
+		global->container = CreateID(config.container.c_str());
+		for (auto& table : config.tables)
 		{
-			lootTable.triggerItemHashed = CreateID(lootTable.triggerItem.c_str());
-			for (auto& dropWeight : lootTable.dropWeights)
-			{
-				dropWeight.itemHashed = CreateID(dropWeight.item.c_str());
-			}
+			table.triggerItemId = CreateID(table.triggerItem.c_str());
+			for (auto& drop : table.drops)
+				drop.itemId = CreateID(drop.item.c_str());
 		}
 
 		global->config = std::make_unique<Config>(std::move(config));
@@ -123,15 +96,14 @@ namespace Plugins::LootTables
 
 using namespace Plugins::LootTables;
 
-REFL_AUTO(type(DropWeight), field(weighting, AttrHelp("How likely this is, compared to the others in the table.")),
-    field(item, AttrPick(GameList::Goods), AttrHelp("What is dropped. If this is empty, nothing is.")),
-    field(dropCount, AttrHelp("How many of it are dropped.")));
-REFL_AUTO(type(LootTable), field(rollCount, AttrHelp("How often something is picked from the table.")),
-    field(applyToPlayers, AttrHelp("Whether players drop this.")), field(applyToNpcs, AttrHelp("Whether NPCs drop this.")),
-    field(triggerItem, AttrPick(GameList::Goods), AttrHelp("Only ships with this on board drop something.")),
-    field(dropWeights, AttrHelp("What can be dropped, and how likely it is.")));
-REFL_AUTO(type(Config), field(lootDropContainer, AttrPick(GameList::Equipment), AttrHelp("The container that floats in space with the loot.")),
-    field(lootTables, AttrHelp("What destroyed ships drop in addition to the loot of the game.")));
+REFL_AUTO(type(Drop), field(item, AttrPick(GameList::Goods), AttrHelp("What is dropped. If this is empty, nothing is.")),
+    field(count, AttrHelp("How many of it are dropped.")),
+    field(weight, AttrHelp("How likely this is, compared to the others in the table. With 2, it is twice as likely as with 1.")));
+REFL_AUTO(type(LootTable), field(triggerItem, AttrPick(GameList::Goods), AttrHelp("Only ships with this on board drop something. If this is empty, all do.")),
+    field(fromPlayers, AttrHelp("Whether players drop this.")), field(fromNpcs, AttrHelp("Whether NPCs drop this.")),
+    field(rolls, AttrHelp("How often something is picked from the table.")), field(drops, AttrHelp("What can be dropped, and how likely it is.")));
+REFL_AUTO(type(Config), field(container, AttrPick(GameList::Equipment), AttrHelp("The container that floats in space with the loot.")),
+    field(tables, AttrHelp("What destroyed ships drop in addition to the loot of the game.")));
 
 DefaultDllMainSettings(LoadSettings);
 

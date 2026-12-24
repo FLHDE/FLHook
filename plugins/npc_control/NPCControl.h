@@ -6,52 +6,43 @@
 
 namespace Plugins::NPCControl
 {
-	//! A struct that represents an npc that can be spawned
+	//! An NPC that can be created
 	struct Npc final : Reflectable
 	{
-		std::string shipArch = "ge_fighter";
+		std::string ship = "ge_fighter";
 		std::string loadout = "MP_ge_fighter";
-		std::string iff = "fc_fl_grp";
-		uint iffId = 0;
-		uint infocardId = 197808;
-		uint infocard2Id = 197809;
+		std::string faction = "li_n_grp";
+		uint nameId = 197808;
+		uint secondNameId = 197809;
 		std::string pilot = "pilot_pirate_ace";
-		std::string graph = "FIGHTER";
-
-		uint shipArchId = 0;
-		uint loadoutId = 0;
+		std::string behaviour = "FIGHTER";
 	};
 
-	// A struct that represents a fleet that can be spawned
+	//! NPCs that are created together
 	struct Fleet final : Reflectable
 	{
-		std::wstring name = L"example";
-		std::map<std::wstring, int> member = {{L"example", 5}};
+		std::map<std::wstring, int> npcs = {{L"example", 5}};
 	};
 
-	// A struct that represents an NPC that is spawned on startup
+	//! An NPC that is created when the server starts
 	struct StartupNpc final : Reflectable
 	{
-		std::wstring name = L"example";
+		std::wstring npc = L"example";
 		std::string system = "li01";
-		float spawnChance = 1;
-		std::vector<float> position = {-33367, 120, -28810};
-		std::vector<float> rotation = {0, 0, 0};
-
-		uint systemId = 0;
-		Matrix rotationMatrix = {0, 0, 0};
-		Vector positionVector = {0, 0, 0};
+		Vector position = {-33367, 120, -28810};
+		Vector rotation = {0, 0, 0};
+		float chance = 0;
 	};
 
 	//! Config data for this plugin
 	struct Config final : Reflectable
 	{
-		std::map<std::wstring, Npc> npcInfo = {{L"example", Npc()}};
-		std::map<std::wstring, Fleet> fleetInfo = {{L"example", Fleet()}};
-		std::vector<StartupNpc> startupNpcs = {StartupNpc()};
-		std::vector<uint> npcInfocardIds {197808};
-		//! The config file we load out of
 		std::string File() override { return "config/npc_control.json"; }
+
+		std::map<std::wstring, Npc> npcs = {{L"example", Npc()}};
+		std::map<std::wstring, Fleet> fleets = {{L"example", Fleet()}};
+		std::vector<StartupNpc> startupNpcs = {StartupNpc()};
+		std::vector<uint> randomNameIds = {197808};
 	};
 
 	//! Communicator class for this plugin. This is used by other plugins

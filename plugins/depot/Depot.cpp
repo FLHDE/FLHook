@@ -14,16 +14,6 @@
  * @paragraph adminCmds Admin Commands
  * None
  *
- * @paragraph configuration Configuration
- * @code
- * {
- *     "costPerStackStore": 100,
- *     "costPerStackWithdraw": 50,
- *     "restrictedBases": ["Li01_01_base", "Li01_02_base"],
- *     "restrictedItems": ["li_gun01_mark01","li_gun01_mark02"]
- * }
- * @endcode
- *
  * @paragraph ipc IPC Interfaces Exposed
  * This plugin does not expose any functionality.
  */
@@ -37,14 +27,12 @@ namespace Plugins::Depot
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
-		for (const auto& i : global->config.restrictedItems)
-		{
-			global->config.restrictedItemsHashed.emplace_back(CreateID(i.c_str()));
-		}
-		for (const auto& i : global->config.restrictedBases)
-		{
-			global->config.restrictedBasesHashed.emplace_back(CreateID(i.c_str()));
-		}
+		global->blockedItems.clear();
+		for (const auto& item : global->config.blockedItems)
+			global->blockedItems.emplace_back(CreateID(item.c_str()));
+		global->blockedBases.clear();
+		for (const auto& base : global->config.blockedBases)
+			global->blockedBases.emplace_back(CreateID(base.c_str()));
 		CreateSqlTables();
 	}
 
@@ -108,7 +96,7 @@ namespace Plugins::Depot
 			return 0;
 		}
 
-		if (std::ranges::find(global->config.restrictedBasesHashed, base.value()) != global->config.restrictedBasesHashed.end())
+		if (std::ranges::find(global->blockedBases, base.value()) != global->blockedBases.end())
 		{
 			PrintUserCmdText(client, L"Error: The base you're attempting to use depot on is restricted.");
 			return 0;
@@ -137,16 +125,15 @@ namespace Plugins::Depot
 			PrintUserCmdText(client, L"Error Invalid Item Quantity");
 			return;
 		}
-		if (std::ranges::find(global->config.restrictedItemsHashed, item.iArchId) != global->config.restrictedItemsHashed.end())
+		if (std::ranges::find(global->blockedItems, item.iArchId) != global->blockedItems.end())
 		{
 			PrintUserCmdText(client, L"Error: This item is restricted from being stored.");
 			return;
 		}
 
-		if (const uint cash = Hk::Player::GetCash(client).value(); cash < global->config.costPerStackStore)
+		if (const uint cash = Hk::Player::GetCash(client).value(); cash < global->config.depositCost)
 		{
-			PrintUserCmdText(
-			    client, std::format(L"Not enough credits. The fee for storing items at this station is {} credits.", global->config.costPerStackStore));
+			PrintUserCmdText(client, std::format(L"Not enough credits. The fee for storing items at this station is {} credits.", global->config.depositCost));
 			return;
 		}
 
@@ -156,7 +143,7 @@ namespace Plugins::Depot
 		const auto depotItem = GetOrAddItem(item.iArchId, sqlPlayerId, itemCount);
 
 		// Only after the database has been updated, so that nothing is lost if that fails.
-		Hk::Player::RemoveCash(client, global->config.costPerStackStore);
+		Hk::Player::RemoveCash(client, global->config.depositCost);
 		Hk::Player::RemoveCargo(client, static_cast<ushort>(item.iId), itemCount);
 
 		PrintUserCmdText(client, std::format(L"Successfully stored {} item(s) for a total of {}", itemCount, depotItem.quantity, depotItem.id));
@@ -249,10 +236,10 @@ namespace Plugins::Depot
 
 		const uint requestedCount = std::max(1u, count.value_or(1));
 
-		if (const uint cash = Hk::Player::GetCash(client).value(); cash < global->config.costPerStackWithdraw)
+		if (const uint cash = Hk::Player::GetCash(client).value(); cash < global->config.withdrawCost)
 		{
 			PrintUserCmdText(
-			    client, std::format(L"Not enough credits. The fee for withdrawing items at this station is {} credits.", global->config.costPerStackWithdraw));
+			    client, std::format(L"Not enough credits. The fee for withdrawing items at this station is {} credits.", global->config.withdrawCost));
 			return;
 		}
 
@@ -313,7 +300,7 @@ namespace Plugins::Depot
 			PrintUserCmdText(client, L"Internal server error. The item could not be withdrawn and is still in the depot.");
 			return;
 		}
-		Hk::Player::RemoveCash(client, global->config.costPerStackWithdraw);
+		Hk::Player::RemoveCash(client, global->config.withdrawCost);
 
 		Hk::Player::SaveChar(client);
 
@@ -339,10 +326,10 @@ namespace Plugins::Depot
 
 using namespace Plugins::Depot;
 
-REFL_AUTO(type(Config), field(restrictedBases, AttrPick(GameList::Bases), AttrHelp("The depot can't be used on these bases.")),
-    field(restrictedItems, AttrPick(GameList::Goods), AttrHelp("These items can't be put into the depot.")),
-    field(costPerStackWithdraw, AttrMin {0u}, AttrMax {100000u}, AttrHelp("What it costs to take one kind of item out of the depot, in credits.")),
-    field(costPerStackStore, AttrMin {0u}, AttrMax {100000u}, AttrHelp("What it costs to put one kind of item into the depot, in credits.")));
+REFL_AUTO(type(Config), field(blockedBases, AttrPick(GameList::Bases), AttrHelp("The depot can't be used on these bases.")),
+    field(blockedItems, AttrPick(GameList::Goods), AttrHelp("These items can't be put into the depot.")),
+    field(depositCost, AttrMin {0u}, AttrMax {100000u}, AttrHelp("What it costs to put one kind of item into the depot, in credits.")),
+    field(withdrawCost, AttrMin {0u}, AttrMax {100000u}, AttrHelp("What it costs to take one kind of item out of the depot, in credits.")));
 
 // Do things when the dll is loaded
 BOOL WINAPI DllMain([[maybe_unused]] const HINSTANCE& hinstDLL, [[maybe_unused]] const DWORD fdwReason, [[maybe_unused]] const LPVOID& lpvReserved)

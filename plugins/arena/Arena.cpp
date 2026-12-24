@@ -13,16 +13,6 @@
  * @paragraph adminCmds Admin Commands
  * There are no admin commands in this plugin.
  *
- * @paragraph configuration Configuration
- * @code
- * {
- *     "command": "arena",
- *     "restrictedSystem": "Li01",
- *     "targetBase": "Li02_01_Base",
- *     "targetSystem": "Li02"
- * }
- * @endcode
- *
  * @paragraph ipc IPC Interfaces Exposed
  * This plugin does not expose any functionality.
  *
@@ -53,11 +43,11 @@ namespace Plugins::Arena
 	/// Load the configuration
 	void LoadSettings()
 	{
-		Config conf = Serializer::JsonToObject<Config>();
-		conf.restrictedSystemId = CreateID(conf.restrictedSystem.c_str());
-		conf.targetBaseId = CreateID(conf.targetBase.c_str());
-		conf.targetSystemId = CreateID(conf.targetSystem.c_str());
-		global->config = std::make_unique<Config>(std::move(conf));
+		global->config = std::make_unique<Config>(Serializer::JsonToObject<Config>());
+		global->base = CreateID(global->config->base.c_str());
+		global->blockedSystems.clear();
+		for (const auto& system : global->config->blockedSystems)
+			global->blockedSystems.push_back(CreateID(system.c_str()));
 
 		// The server owner can choose the name of the first command.
 		commands[0].names = {L"/" + ToLower(stows(global->config->command))};
@@ -173,7 +163,7 @@ namespace Plugins::Arena
 			}
 
 			global->transferFlags[client] = ClientState::None;
-			MoveClient(client, global->config->targetBaseId);
+			MoveClient(client, global->base);
 			return;
 		}
 
@@ -206,8 +196,17 @@ namespace Plugins::Arena
 	 */
 	void UserCmd_Conn(ClientId client)
 	{
-		// Prohibit jump if in a restricted system or in the target system
-		if (SystemId system = Hk::Player::GetSystem(client).value(); system == global->config->restrictedSystemId || system == global->config->targetSystemId)
+		const auto* arena = Universe::get_base(global->base);
+		if (!arena)
+		{
+			PrintUserCmdText(client, L"ERR The arena is not available");
+			AddLog(LogType::Normal, LogLevel::Err, std::format("The base of the arena does not exist: {}", global->config->base));
+			return;
+		}
+
+		// Not in the arena itself, and not in a blocked system
+		const SystemId system = Hk::Player::GetSystem(client).value();
+		if (system == arena->systemId || std::ranges::find(global->blockedSystems, system) != global->blockedSystems.end())
 		{
 			PrintUserCmdText(client, L"ERR Cannot use command in this system or base");
 			return;
@@ -247,7 +246,7 @@ namespace Plugins::Arena
 			return;
 		}
 
-		if (!CheckReturnDock(client, global->config->targetBaseId))
+		if (!CheckReturnDock(client, global->base))
 		{
 			PrintUserCmdText(client, L"Not in correct base");
 			return;
@@ -267,9 +266,8 @@ namespace Plugins::Arena
 using namespace Plugins::Arena;
 
 REFL_AUTO(type(Config), field(command, AttrHelp("The command that brings players to the arena, without the slash.")),
-    field(targetBase, AttrPick(GameList::Bases), AttrHelp("The base in the arena system that players are brought to.")),
-    field(targetSystem, AttrPick(GameList::Systems), AttrHelp("The system of the arena.")),
-    field(restrictedSystem, AttrPick(GameList::Systems), AttrHelp("The command can't be used in this system.")));
+    field(base, AttrPick(GameList::Bases), AttrHelp("Where the command brings players to: a base in the system for the fights.")),
+    field(blockedSystems, AttrPick(GameList::Systems), AttrHelp("The command can't be used in these systems.")));
 
 DefaultDllMainSettings(LoadSettings);
 

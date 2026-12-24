@@ -6,53 +6,51 @@
 
 namespace Plugins::SolarControl
 {
-	struct StartupSolar final : Reflectable
+	//! A solar that can be created
+	struct Solar final : Reflectable
 	{
-		std::wstring name = L"largestation1";
-		std::string system = "li01";
-		std::vector<float> position = {-30367, 120, -25810};
-		std::vector<float> rotation = {0, 0, 0};
-
-		uint systemId {};
-		Vector pos {};
-		Matrix rot {};
-	};
-
-	struct SolarArch final : Reflectable
-	{
-		std::string solarArch = "largestation1";
+		std::string archetype = "largestation1";
 		std::string loadout;
-		std::string iff;
-		uint infocard = 197808;
+		std::string faction;
+		uint nameId = 197808;
 		std::string base;
 		std::string pilot;
-
-		uint solarArchId {};
-		uint loadoutId {};
-		uint baseId {};
 	};
 
-	struct SolarArchFormationComponent final : Reflectable
+	//! A solar that is created when the server starts
+	struct StartupSolar final : Reflectable
 	{
-		std::string solarArchName;
-		std::vector<float> relativePosition;
-		std::vector<float> rotation;
+		std::wstring solar = L"example";
+		std::string system = "li01";
+		Vector position = {-30367, 120, -25810};
+		Vector rotation = {0, 0, 0};
+		float chance = 0;
 	};
 
-	struct SolarArchFormation final : Reflectable
+	//! One of the solars in a formation
+	struct FormationPart final : Reflectable
 	{
-		std::vector<SolarArchFormationComponent> components;
+		std::wstring solar = L"example";
+		Vector position = {0, 0, 0};
+		Vector rotation = {0, 0, 0};
 	};
+
+	inline FormationPart CreateFormationPart(const Vector& position)
+	{
+		FormationPart part;
+		part.position = position;
+		return part;
+	}
 
 	struct Config final : Reflectable
 	{
-		std::vector<StartupSolar> startupSolars = {StartupSolar()};
-		std::map<std::wstring, SolarArch> solarArches = {{L"largestation1", SolarArch()}};
-		std::map<std::string, std::string> baseRedirects = {{"li01_01_base", "li01_02_base"}};
-		std::map<uint, uint> hashedBaseRedirects;
 		//! The config file we load out of
 		std::string File() override { return "config/solar_control.json"; }
-		std::map<std::wstring, SolarArchFormation> solarArchFormations;
+
+		std::map<std::wstring, Solar> solars = {{L"example", Solar()}};
+		std::vector<StartupSolar> startupSolars = {StartupSolar()};
+		std::map<std::wstring, std::vector<FormationPart>> formations = {{L"example", {CreateFormationPart({0, 0, 0}), CreateFormationPart({0, 0, 5000})}}};
+		std::map<std::string, std::string> baseRedirects = {{"intro1_base", "intro2_base"}};
 		float airlockDockRange = 1000.0f;
 	};
 
@@ -75,6 +73,7 @@ namespace Plugins::SolarControl
 		bool firstRun = true;
 		ReturnCode returnCode = ReturnCode::Default;
 		std::unique_ptr<Config> config = nullptr;
+		std::map<uint, uint> baseRedirects;
 		std::shared_ptr<spdlog::logger> log = nullptr;
 		SolarCommunicator* communicator = nullptr;
 		std::map<uint, uint> pendingRedirects;

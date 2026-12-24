@@ -7,8 +7,8 @@ namespace Plugins::Wardrobe
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/wardrobe.json"; }
-		std::map<std::string, std::string> heads = {{"ExampleHead", "ku_edo_head"}};
-		std::map<std::string, std::string> bodies = {{"ExampleBody", "ku_edo_body"}};
+		std::map<std::string, std::string> heads = {{"edo", "ku_edo_head"}, {"trent", "benchmark_male_head"}};
+		std::map<std::string, std::string> bodies = {{"edo", "ku_edo_body"}, {"journeyman", "pl_male1_journeyman_body"}};
 	};
 
 	//! Global data for this plugin

@@ -11,14 +11,6 @@
  * @paragraph adminCmds Admin Commands
  * None
  *
- * @paragraph configuration Configuration
- * @code
- * {
- *     "FilePath": "EXPORTS",
- *     "StatsFile": "stats.json"
- * }
- * @endcode
- *
  * @paragraph ipc IPC Interfaces Exposed
  * This plugin does not expose any functionality.
  */
@@ -35,15 +27,16 @@ namespace Plugins::ServerStatus
 	 */
 	void LoadSettings()
 	{
-		global->jsonFileName = Serializer::JsonToObject<FileName>();
-		if (!std::filesystem::exists(global->jsonFileName.FilePath))
+		global->config = Serializer::JsonToObject<Config>();
+		const auto folder = std::filesystem::path(global->config.file).parent_path();
+		if (!folder.empty() && !std::filesystem::exists(folder))
 		{
 			std::error_code ec;
-			std::filesystem::create_directories(global->jsonFileName.FilePath, ec);
+			std::filesystem::create_directories(folder, ec);
 			if (ec)
 			{
-				Console::ConWarn(std::format(
-				    "Server Status: unable to create the directory {} ({}). Stats will not be exported.", global->jsonFileName.FilePath, ec.message()));
+				Console::ConWarn(
+				    std::format("Server Status: unable to create the directory {} ({}). Stats will not be exported.", folder.string(), ec.message()));
 			}
 		}
 
@@ -116,7 +109,7 @@ namespace Plugins::ServerStatus
 	 */
 	void ExportJSON()
 	{
-		const auto statsPath = global->jsonFileName.FilePath + "\\" + global->jsonFileName.StatsFile;
+		const auto& statsPath = global->config.file;
 		std::ofstream out(statsPath);
 		if (!out.is_open())
 		{
@@ -191,8 +184,9 @@ namespace Plugins::ServerStatus
 } // namespace Plugins::ServerStatus
 
 using namespace Plugins::ServerStatus;
-REFL_AUTO(type(FileName), field(FilePath, AttrNotEmptyNotWhiteSpace<std::string> {}, AttrHelp("The folder for the file.")),
-    field(StatsFile, AttrNotEmptyNotWhiteSpace<std::string> {}, AttrHelp("The name of the file with the players who are online.")));
+REFL_AUTO(type(Config),
+    field(file, AttrNotEmptyNotWhiteSpace<std::string> {},
+        AttrHelp("Where the list of players who are online is saved, for example for a website. The folder is created if needed.")));
 
 DefaultDllMainSettings(LoadSettings);
 
@@ -202,7 +196,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->name("Server Status");
 	pi->shortName("server_status");
 	pi->mayUnload(true);
-	pi->settings<FileName>();
+	pi->settings<Config>();
 	pi->returnCode(&global->returncode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);
 	pi->versionMinor(PluginMinorVersion::VERSION_00);

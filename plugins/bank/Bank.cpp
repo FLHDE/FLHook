@@ -14,15 +14,6 @@
  * @paragraph adminCmds Admin Commands
  * There are no admin commands in this plugin.
  *
- * @paragraph configuration Configuration
- * @code
- * {
- *   "cashThreshold": 1800000000,
- *   "blockedSystems": [],
- *   "minimumTime": 0
- * }
- * @endcode
- *
  * @paragraph ipc IPC Interfaces Exposed
  * This plugin does not expose any functionality.
  *
@@ -42,10 +33,9 @@ namespace Plugins::Bank
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
+		global->blockedSystems.clear();
 		for (const auto& system : global->config.blockedSystems)
-		{
-			global->config.blockedSystemsHashed.emplace_back(CreateID(system.c_str()));
-		}
+			global->blockedSystems.emplace_back(CreateID(system.c_str()));
 
 		// bankPassword is not used, but databases from when this was the Cash Manager plugin require it to be set.
 		global->sql.exec("CREATE TABLE IF NOT EXISTS banks "
@@ -112,13 +102,13 @@ namespace Plugins::Bank
 			return false;
 		}
 
-		if (const auto& blocked = global->config.blockedSystemsHashed; std::ranges::find(blocked, system.value()) != blocked.end())
+		if (const auto& blocked = global->blockedSystems; std::ranges::find(blocked, system.value()) != blocked.end())
 		{
 			PrintUserCmdText(client, L"Error: You cannot use the bank in this system.");
 			return false;
 		}
 
-		if (global->config.minimumTime > 0)
+		if (global->config.minimumPlayTime > 0)
 		{
 			const auto timePlayed = Hk::Player::GetOnlineTime(ToWChar(Players.GetActiveCharacterName(client)));
 			if (timePlayed.has_error())
@@ -127,7 +117,7 @@ namespace Plugins::Bank
 				return false;
 			}
 
-			if (timePlayed.value() < static_cast<int64>(global->config.minimumTime))
+			if (timePlayed.value() < static_cast<int64>(global->config.minimumPlayTime) * 60)
 			{
 				PrintUserCmdText(client, L"Error: This character is too new to use the bank.");
 				return false;
@@ -203,7 +193,7 @@ namespace Plugins::Bank
 			return;
 		}
 
-		const uint threshold = global->config.cashThreshold;
+		const uint threshold = global->config.maximumCharacterValue;
 		if (shipValue.value() + amount > (threshold > 0 ? std::min(threshold, MaximumShipValue) : MaximumShipValue))
 		{
 			PrintUserCmdText(client, L"Error: That would make your ship value too high. Withdraw less, or lower your ship value first.");
@@ -238,13 +228,13 @@ using namespace Plugins::Bank;
 
 // REFL_AUTO must be global namespace
 REFL_AUTO(type(Config),
-    field(cashThreshold,
+    field(maximumCharacterValue,
         AttrHelp("Withdrawals are refused if they would bring the total value of a character (credits, ship and cargo) above this. Characters are corrupted at "
                  "around 2 billion, so that limit applies even if this is higher or 0.")),
     field(blockedSystems, AttrPick(GameList::Systems), AttrHelp("Credits can't be deposited or withdrawn in these systems.")),
-    field(minimumTime,
-        AttrHelp("How many seconds a character must have been played for before it can use the bank. This stops players from making new characters just to "
-                 "bank their starting credits.")));
+    field(minimumPlayTime,
+        AttrHelp("How many minutes a character must have been played before it can use the bank, for example 60. This stops players from making new characters "
+                 "just to bank their starting credits. 0 switches it off.")));
 
 DefaultDllMainSettings(LoadSettings);
 

@@ -36,18 +36,18 @@ namespace Plugins::SystemSensor
 		Mode mode = Mode::Off;
 	};
 
-	struct ReflectableSensor final : Reflectable
+	struct SensorSetting final : Reflectable
 	{
-		std::string systemId;
-		std::string equipId;
-		NetworkId networkId {};
+		std::string system = "fp7_system";
+		std::string equipment = "ge_s_scanner_01";
+		uint network = 1;
 	};
 
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/system_sensor.json"; }
 
-		std::vector<ReflectableSensor> sensors;
+		std::vector<SensorSetting> sensors = {SensorSetting()};
 	};
 
 	struct Global

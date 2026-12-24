@@ -19,14 +19,8 @@ namespace Plugins::Arena
 	{
 		std::string File() override { return "config/arena.json"; }
 		std::string command = "arena";
-		std::string targetBase;
-		std::string targetSystem;
-		std::string restrictedSystem;
-
-		// Non-reflectable fields
-		uint targetBaseId = 0;
-		uint targetSystemId = 0;
-		uint restrictedSystemId = 0;
+		std::string base = "li02_01_base";
+		std::vector<std::string> blockedSystems = {"fp7_system"};
 	};
 
 	//! Global data for this plugin
@@ -38,5 +32,7 @@ namespace Plugins::Arena
 		//! Return code for the plugin
 		ReturnCode returnCode = ReturnCode::Default;
 		std::unique_ptr<Config> config = nullptr;
+		uint base = 0;
+		std::vector<uint> blockedSystems;
 	};
 } // namespace Plugins::Arena

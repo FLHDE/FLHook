@@ -19,11 +19,9 @@ namespace Plugins::BountyHunt
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/bounty_hunt.json"; }
-		bool enableBountyHunt = true;
-		int levelProtect = 0;
-		uint minimalHuntTime = 1;
-		uint maximumHuntTime = 240;
-		uint defaultHuntTime = 30;
+		int minimumLevel = 0;
+		Range huntTime = {1, 240};
+		int defaultHuntTime = 30;
 	};
 
 	//! Global data for this plugin

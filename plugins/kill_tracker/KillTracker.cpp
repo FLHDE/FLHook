@@ -13,9 +13,6 @@
  * @paragraph adminCmds Admin Commands
  * There are no admin commands in this plugin.
  *
- * @paragraph configuration Configuration
- * No configuration file is needed.
- *
  * @paragraph ipc IPC Interfaces Exposed
  * This plugin does not expose any functionality.
  *
@@ -61,7 +58,7 @@ namespace Plugins::KillTracker
 
 		int numKills = Hk::Player::GetPvpKills(clientId).value();
 		PrintUserCmdText(client, std::format(L"PvP kills: {}", numKills));
-		if (global->config->enableNPCKillOutput)
+		if (global->config->showNpcKills)
 		{
 			std::wstring printCharname = Hk::Client::GetCharacterNameByID(clientId).value();
 			PrintNPCKills(client, printCharname, numKills);
@@ -131,7 +128,7 @@ namespace Plugins::KillTracker
 	void AddDamageEntry(
 	    const DamageList** damageList, const ushort& subObjId, const float& newHitPoints, [[maybe_unused]] const enum DamageEntry::SubObjFate& fate)
 	{
-		if (global->config->enableDamageTracking && g_DmgTo && subObjId == 1)
+		if (global->config->showDamage && g_DmgTo && subObjId == 1)
 		{
 			if (const auto& inflictor = (*damageList)->inflictorPlayerId; inflictor && g_DmgTo && inflictor != g_DmgTo)
 			{
@@ -159,6 +156,19 @@ namespace Plugins::KillTracker
 		global->damageArray[inflictor].fill(0.0f);
 	}
 
+	//! Tells everyone in the system if a player has reached a number of kills for which there is a message.
+	static void SendKillMessage(SystemId system, const std::vector<KillMessage>& messages, uint kills, const std::wstring& killer, const std::wstring& victim)
+	{
+		const auto message = std::ranges::find(messages, kills, &KillMessage::kills);
+		if (message == messages.end())
+			return;
+
+		auto text = ReplaceStr(message->message, L"%killer", killer);
+		text = ReplaceStr(text, L"%victim", victim);
+		text = ReplaceStr(text, L"%kills", std::to_wstring(kills));
+		Hk::Message::FMsgS(system, global->config->messageStyle.Apply(text));
+	}
+
 	/** @ingroup KillTracker
 	 * @brief Hook on SendDeathMessage, prints out the various messages this plugin is responsible for sending
 	 */
@@ -167,7 +177,7 @@ namespace Plugins::KillTracker
 		const auto victim = Hk::Client::GetCharacterNameByID(clientVictim);
 		const auto killer = Hk::Client::GetCharacterNameByID(clientKiller);
 
-		if (global->config->enableDamageTracking && clientVictim && clientKiller)
+		if (global->config->showDamage && clientVictim && clientKiller)
 		{
 			uint greatestInflictorId = 0;
 			float greatestDamageDealt = 0.0f;
@@ -186,50 +196,24 @@ namespace Plugins::KillTracker
 			// They may have left since then
 			if (const auto inflictor = Hk::Client::GetCharacterNameByID(greatestInflictorId); inflictor.has_value() && victim.has_value())
 			{
-				std::wstring victimName = victim.value();
-				std::wstring greatestInflictorName = inflictor.value();
-				auto damage = static_cast<uint>(ceil((greatestDamageDealt / totalDamageTaken) * 100));
-				std::wstring greatestDamageMessage =
-				    std::vformat(global->config->deathDamageTemplate, std::make_wformat_args(victimName, greatestInflictorName, damage));
-
-				greatestDamageMessage = Hk::Message::FormatMsg(MessageColor::Orange, MessageFormat::Normal, greatestDamageMessage);
-				Hk::Message::FMsgS(system, greatestDamageMessage);
+				const auto percent = static_cast<uint>(ceil((greatestDamageDealt / totalDamageTaken) * 100));
+				auto text = ReplaceStr(global->config->damageMessage, L"%victim", victim.value());
+				text = ReplaceStr(text, L"%player", inflictor.value());
+				text = ReplaceStr(text, L"%percent", std::to_wstring(percent));
+				Hk::Message::FMsgS(system, global->config->messageStyle.Apply(text));
 			}
 		}
 
 		if (clientKiller == clientVictim) // Self-destruction does not count as a kill
 			return;
 
-		// Messages relating to kill streaks
-		if (!global->killStreakTemplates.empty() && victim.has_value() && killer.has_value())
-		{
-			std::wstring killerName = killer.value();
-			std::wstring victimName = victim.value();
-			uint numKills = global->killStreaks[clientKiller];
+		if (killer.has_error())
+			return;
 
-			const auto templateMessage = global->killStreakTemplates.find(numKills);
-			if (templateMessage != global->killStreakTemplates.end())
-			{
-				std::wstring killStreakMessage = std::vformat(templateMessage->second, std::make_wformat_args(killerName, victimName, numKills));
-				killStreakMessage = Hk::Message::FormatMsg(MessageColor::Orange, MessageFormat::Normal, killStreakMessage);
-				Hk::Message::FMsgS(system, killStreakMessage);
-			}
-		}
-
-		// Messages relating to milestones
-		if (const auto kills = Hk::Player::GetPvpKills(clientKiller); !global->milestoneTemplates.empty() && killer.has_value() && kills.has_value())
-		{
-			std::wstring killerName = killer.value();
-			auto numServerKills = kills.value();
-
-			auto templateMessage = global->milestoneTemplates.find(numServerKills);
-			if (templateMessage != global->milestoneTemplates.end())
-			{
-				std::wstring milestoneMessage = std::vformat(templateMessage->second, std::make_wformat_args(killerName, numServerKills));
-				milestoneMessage = Hk::Message::FormatMsg(MessageColor::Orange, MessageFormat::Normal, milestoneMessage);
-				Hk::Message::FMsgS(system, milestoneMessage);
-			}
-		}
+		const auto victimName = victim.has_value() ? victim.value() : L"";
+		SendKillMessage(system, global->config->killStreakMessages, global->killStreaks[clientKiller], killer.value(), victimName);
+		if (const auto kills = Hk::Player::GetPvpKills(clientKiller); kills.has_value())
+			SendKillMessage(system, global->config->milestoneMessages, kills.value(), killer.value(), victimName);
 	}
 
 	/** @ingroup KillTracker
@@ -237,19 +221,12 @@ namespace Plugins::KillTracker
 	 */
 	void Disconnect(ClientId& client, [[maybe_unused]] EFLConnection conn)
 	{
-		if (global->config->enableDamageTracking)
+		if (global->config->showDamage)
 		{
 			clearDamageTaken(client);
 			clearDamageDone(client);
 		}
-		if (!global->killStreakTemplates.empty())
-		{
-			auto clientStreakEntry = global->killStreaks.find(client);
-			if (clientStreakEntry != global->killStreaks.end())
-			{
-				global->killStreaks.erase(clientStreakEntry);
-			}
-		}
+		global->killStreaks.erase(client);
 	}
 
 	/** @ingroup KillTracker
@@ -257,7 +234,7 @@ namespace Plugins::KillTracker
 	 */
 	void PlayerLaunch([[maybe_unused]] ShipId shipId, ClientId& client)
 	{
-		if (global->config->enableDamageTracking)
+		if (global->config->showDamage)
 		{
 			clearDamageTaken(client);
 			clearDamageDone(client);
@@ -271,7 +248,7 @@ namespace Plugins::KillTracker
 	 */
 	void CharacterSelect([[maybe_unused]] CHARACTER_ID const& cid, ClientId& client)
 	{
-		if (global->config->enableDamageTracking)
+		if (global->config->showDamage)
 		{
 			clearDamageTaken(client);
 			clearDamageDone(client);
@@ -291,26 +268,18 @@ namespace Plugins::KillTracker
 		global->config = std::make_unique<Config>(config);
 		for (auto& subArray : global->damageArray)
 			subArray.fill(0.0f);
-		for (auto const& killStreakTemplate : global->config->killStreakTemplates)
-		{
-			global->killStreakTemplates[killStreakTemplate.number] = killStreakTemplate.message;
-		}
-		for (auto const& milestoneTemplate : global->config->milestoneTemplates)
-		{
-			global->milestoneTemplates[milestoneTemplate.number] = milestoneTemplate.message;
-		}
 	}
 } // namespace Plugins::KillTracker
 
 using namespace Plugins::KillTracker;
 
-REFL_AUTO(type(KillMessage), field(number, AttrHelp("The number of kills.")), field(message, AttrHelp("The message.")));
-REFL_AUTO(type(Config), field(enableNPCKillOutput, AttrHelp("Lets players see how many NPCs of each ship they have killed.")),
-    field(deathDamageTemplate,
-        AttrHelp("The message about who did the most damage. {0} is the victim, {1} the player who did the most damage, and {2} the percentage.")),
-    field(enableDamageTracking, AttrHelp("Tells everyone in the system who did the most damage when a player is killed.")),
-    field(killStreakTemplates, AttrHelp("Messages for kills in a row. {0} is the killer, {1} the victim, and {2} the number of kills.")),
-    field(milestoneTemplates, AttrHelp("Messages for all kills of a player. {0} is the player.")));
+REFL_AUTO(type(KillMessage), field(kills, AttrHelp("The message is shown when the player has reached this number of kills.")),
+    field(message, AttrHelp("%killer, %victim and %kills are replaced.")));
+REFL_AUTO(type(Config), field(showNpcKills, AttrHelp("With /kills, players also see how many NPCs of each ship they have killed.")),
+    field(showDamage, AttrHelp("Tells everyone in the system who did the most damage when a player is killed.")),
+    field(damageMessage, AttrHelp("What they are told. %victim, %player, who did the most damage, and %percent are replaced.")),
+    field(killStreakMessages, AttrHelp("Messages for kills without dying.")), field(milestoneMessages, AttrHelp("Messages for all kills of a player.")),
+    field(messageStyle, AttrHelp("What all these messages look like.")));
 
 DefaultDllMainSettings(LoadSettings);
 

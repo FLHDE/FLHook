@@ -13,15 +13,6 @@
  * @paragraph adminCmds Admin Commands
  * None
  *
- * @paragraph configuration Configuration
- * @code
- * {
- *     "availableRestarts": {"zoner": 0},
- *     "enableRestartCost": false,
- *     "maxCash": 1000000,
- *     "maxRank": 5
- * }
- *
  * @paragraph ipc IPC Interfaces Exposed
  * This plugin does not expose any functionality.
  */
@@ -39,59 +30,46 @@ namespace Plugins::CharacterRestarts
 		global->config = std::make_unique<Config>(config);
 	}
 
+	/// The character file that a restart uses
+	static std::string GetRestartFile(const std::wstring& name)
+	{
+		return std::format("config\\restarts\\{}.fl", wstos(name));
+	}
+
 	/* User Commands */
 
 	void UserCmd_ShowRestarts(ClientId client)
 	{
-		if (global->config->availableRestarts.empty())
+		std::vector<std::wstring> lines;
+		for (const auto& [name, cost] : global->config->restarts)
 		{
-			PrintUserCmdText(client, L"There are no restarts available.");
-			return;
+			if (std::filesystem::exists(GetRestartFile(name)))
+				lines.push_back(cost ? std::format(L"{} - ${}", name, ToMoneyStr(cost)) : name);
 		}
 
-		PrintUserCmdText(client, L"You can use these restarts:");
-		for (const auto& [key, value] : global->config->availableRestarts)
-		{
-			if (global->config->enableRestartCost)
-			{
-				PrintUserCmdText(client, std::format(L"{} - ${}", key, value));
-			}
-			else
-			{
-				PrintUserCmdText(client, key);
-			}
-		}
+		PrintUserCmdText(client, lines.empty() ? L"There are no restarts available." : L"You can use these restarts:");
+		for (const auto& line : lines)
+			PrintUserCmdText(client, line);
 	}
 
 	void UserCmd_Restart(ClientId client, const std::wstring& restartTemplate)
 	{
 		// Get the character name for this connection.
 		const std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
-		std::string restartFile;
 
-		// Searching restart
-		std::filesystem::path directory = "config\\restarts";
-		if (!std::filesystem::exists(directory))
+		const auto restart = global->config->restarts.find(restartTemplate);
+		if (restart == global->config->restarts.end())
 		{
-			PrintUserCmdText(client, L"There has been an error with the restarts plugin. Please contact an Administrator.");
-			AddLog(LogType::Normal, LogLevel::Err, "Missing restarts folder in config folder.");
+			PrintUserCmdText(client, L"ERR Template does not exist");
 			return;
 		}
 
-		for (const auto& entity : std::filesystem::directory_iterator(directory))
+		const uint cost = restart->second;
+		const std::string restartFile = GetRestartFile(restartTemplate);
+		if (!std::filesystem::exists(restartFile))
 		{
-			if (entity.is_directory() || entity.path().extension().string() != ".fl")
-			{
-				continue;
-			}
-			if (entity.path().filename().string() == wstos(restartTemplate + L".fl"))
-			{
-				restartFile = entity.path().string();
-			}
-		}
-		if (restartFile.empty())
-		{
-			PrintUserCmdText(client, L"ERR Template does not exist");
+			PrintUserCmdText(client, L"There has been an error with the restarts plugin. Please contact an Administrator.");
+			AddLog(LogType::Normal, LogLevel::Err, std::format("The character file of a restart is missing: {}", restartFile));
 			return;
 		}
 
@@ -107,10 +85,10 @@ namespace Plugins::CharacterRestarts
 			return;
 		}
 
-		if (global->config->maxRank != 0)
+		if (global->config->maximumRank != 0)
 		{
 			const auto rank = Hk::Player::GetRank(characterName);
-			if (rank.has_error() || rank.value() > global->config->maxRank)
+			if (rank.has_error() || rank.value() > global->config->maximumRank)
 			{
 				PrintUserCmdText(client,
 				    L"ERR You must create a new char to "
@@ -126,7 +104,7 @@ namespace Plugins::CharacterRestarts
 			return;
 		}
 
-		if (global->config->maxCash != 0 && cash > global->config->maxCash)
+		if (global->config->maximumCash != 0 && cash > global->config->maximumCash)
 		{
 			PrintUserCmdText(client,
 			    L"ERR You must create a new char to "
@@ -134,17 +112,12 @@ namespace Plugins::CharacterRestarts
 			return;
 		}
 
-		uint newCash = cash.value();
-		if (global->config->enableRestartCost)
+		if (cash.value() < cost)
 		{
-			if (cash < global->config->availableRestarts[restartTemplate])
-			{
-				PrintUserCmdText(client,
-				    L"You need $" + std::to_wstring(global->config->availableRestarts[restartTemplate] - cash.value()) + L" more credits to use this template");
-				return;
-			}
-			newCash -= global->config->availableRestarts[restartTemplate];
+			PrintUserCmdText(client, std::format(L"You need ${} more credits to use this template", ToMoneyStr(cost - cash.value())));
+			return;
 		}
+		const uint newCash = cash.value() - cost;
 
 		const std::string file = Hk::Client::GetCharFilePath(Players.FindAccountFromClientID(client), characterName);
 		global->offlineChanges.Add(std::format("User restart {} for {}", restartFile, wstos(characterName)),
@@ -181,11 +154,11 @@ namespace Plugins::CharacterRestarts
 
 using namespace Plugins::CharacterRestarts;
 
-REFL_AUTO(type(Config), field(maxCash, AttrHelp("Characters with more credits than this can't be restarted.")),
-    field(maxRank, AttrHelp("Characters with a higher rank than this can't be restarted.")),
-    field(enableRestartCost, AttrHelp("Whether restarts cost credits.")),
-    field(availableRestarts,
-        AttrHelp("The restarts that players can choose, and what each costs. The name is that of its character file in the restarts folder.")));
+REFL_AUTO(type(Config), field(maximumCash, AttrHelp("Characters with more credits than this can't be restarted. 0 switches it off.")),
+    field(maximumRank, AttrHelp("Characters with a higher rank than this can't be restarted. 0 switches it off.")),
+    field(restarts, AttrColumns("Restart", "Cost"),
+        AttrHelp("The restarts that players can choose with /restart, and what each costs. Each needs a character file with its name in the folder "
+                 "config\\restarts, for example example.fl.")));
 
 DefaultDllMainSettings(LoadSettings);
 

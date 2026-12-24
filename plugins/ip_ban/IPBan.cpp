@@ -13,9 +13,6 @@
  * - authchar <charname> - Allow a character to connect even if they are in a restricted IP range.
  * - reloadbans - Reload the bans from file.
  *
- * @paragraph configuration Configuration
- * No configuration file is needed.
- *
  * @paragraph ipc IPC Interfaces Exposed
  * This plugin does not expose any functionality.
  *
@@ -77,7 +74,7 @@ namespace Plugins::IPBan
 			const auto isThisLogin = [&login](const std::string& ban) {
 				return ban == login->id || ban == login->secondId;
 			};
-			if (login->ip == ip && !login->id.empty() && std::ranges::any_of(global->loginIdBans.Bans, isThisLogin))
+			if (login->ip == ip && !login->id.empty() && std::ranges::any_of(global->config->bannedLoginIds, isThisLogin))
 			{
 				Console::ConWarn(std::format("* Kicking player on Id ban: ip={} id1={} id2={}", login->ip, login->id, login->secondId));
 				return true;
@@ -92,12 +89,12 @@ namespace Plugins::IPBan
 	static bool IsBanned(ClientId client)
 	{
 		const auto ip = wstos(Hk::Admin::GetPlayerIP(client));
-		return std::ranges::any_of(global->ipBans.Bans, [&ip](const std::string& ban) { return Wildcard::Fit(ban.c_str(), ip.c_str()); }) ||
+		return std::ranges::any_of(global->config->bannedIps, [&ip](const std::string& ban) { return Wildcard::Fit(ban.c_str(), ip.c_str()); }) ||
 		    IsLoginIdBanned(client, ip);
 	}
 
 	/** @ingroup IPBan
-	 * @brief Return true if this client is in in the AuthenticatedAccounts.json file indicating that the client can connect even if they are otherwise on a
+	 * @brief Return true if this client is on an allowed account, which can connect even if they are otherwise on a
 	 * restricted IP range.
 	 */
 	static bool IsAuthenticated(ClientId client)
@@ -109,57 +106,17 @@ namespace Plugins::IPBan
 
 		std::wstring directory = Hk::Client::GetAccountDirName(acc);
 
-		return (std::ranges::find(global->authenticatedAccounts.Accounts, directory) != global->authenticatedAccounts.Accounts.end());
+		return std::ranges::find(global->config->allowedAccounts, directory) != global->config->allowedAccounts.end();
 	}
 
-	/** @ingroup IPBan
-	 * @brief Reload IP Bans from file.
-	 */
-	static void ReloadIPBans()
-	{
-		global->ipBans = Serializer::JsonToObject<IPBans>();
-
-		if (FLHookConfig::i()->general.debugMode)
-			Console::ConInfo(std::format("Loading IP bans from {}", global->ipBans.File()));
-
-		Console::ConInfo(std::format("IP Bans [{}]", global->ipBans.Bans.size()));
-	}
-
-	/** @ingroup IPBan
-	 * @brief Reload Login Id bans from file.
-	 */
-	static void ReloadLoginIdBans()
-	{
-		global->loginIdBans = Serializer::JsonToObject<LoginIdBans>();
-
-		if (FLHookConfig::i()->general.debugMode)
-			Console::ConInfo(std::format("Loading Login Id bans from {}", global->loginIdBans.File()));
-
-		Console::ConInfo(std::format("Login Id Bans [{}]", global->loginIdBans.Bans.size()));
-	}
-
-	/** @ingroup IPBan
-	 * @brief Reload Authenticated Accounts from file.
-	 */
-	static void ReloadAuthenticatedAccounts()
-	{
-		global->authenticatedAccounts = Serializer::JsonToObject<AuthenticatedAccounts>();
-
-		if (FLHookConfig::i()->general.debugMode)
-			Console::ConInfo(std::format("Loading Authenticated Accounts from {}", global->authenticatedAccounts.File()));
-
-		Console::ConInfo(std::format("Authenticated Accounts [{}]", global->authenticatedAccounts.Accounts.size()));
-	}
-
-	/// Reload the ipbans file.
 	void LoadSettings()
 	{
 		auto config = Serializer::JsonToObject<Config>();
-		global->config = std::make_unique<Config>(config);
-
-		ReloadIPBans();
-		ReloadLoginIdBans();
-		ReloadAuthenticatedAccounts();
+		Console::ConInfo(std::format("{} IP addresses and {} login IDs are banned, {} accounts are always allowed",
+		    config.bannedIps.size(),
+		    config.bannedLoginIds.size(),
+		    config.allowedAccounts.size()));
+		global->config = std::make_unique<Config>(std::move(config));
 	}
 
 	/** @ingroup IPBan
@@ -174,7 +131,7 @@ namespace Plugins::IPBan
 		if (IsBanned(client) && !IsAuthenticated(client))
 		{
 			AddKickLog(client, "IP banned");
-			Hk::Player::MsgAndKick(client, global->config->BanMessage, delay);
+			Hk::Player::MsgAndKick(client, global->config->banMessage, delay);
 		}
 	}
 
@@ -211,9 +168,7 @@ namespace Plugins::IPBan
 	 */
 	void AdminCmd_ReloadBans(CCmds* cmds)
 	{
-		ReloadLoginIdBans();
-		ReloadIPBans();
-		ReloadAuthenticatedAccounts();
+		LoadSettings();
 		cmds->Print("OK");
 	}
 
@@ -230,10 +185,10 @@ namespace Plugins::IPBan
 		}
 
 		const auto directory = Hk::Client::GetAccountDirName(acc.value());
-		if (auto& accounts = global->authenticatedAccounts.Accounts; std::ranges::find(accounts, directory) == accounts.end())
+		if (auto& accounts = global->config->allowedAccounts; std::ranges::find(accounts, directory) == accounts.end())
 		{
 			accounts.push_back(directory);
-			Serializer::SaveToJson(global->authenticatedAccounts);
+			Serializer::SaveToJson(*global->config);
 		}
 		cmds->Print("OK");
 	}
@@ -250,10 +205,12 @@ namespace Plugins::IPBan
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 using namespace Plugins::IPBan;
-REFL_AUTO(type(IPBans), field(Bans))
-REFL_AUTO(type(LoginIdBans), field(Bans))
-REFL_AUTO(type(AuthenticatedAccounts), field(Accounts))
-REFL_AUTO(type(Config), field(BanMessage, AttrHelp("What banned players see before they are kicked.")));
+REFL_AUTO(type(Config), field(banMessage, AttrHelp("What banned players see before they are kicked.")),
+    field(bannedIps, AttrHelp("Players with one of these IP addresses are kicked. * stands for anything, for example 10.0.*, and ? for one character.")),
+    field(bannedLoginIds, AttrHelp("Players with one of these login IDs are kicked. The login IDs are in the login_ files in the folders of the accounts.")),
+    field(allowedAccounts,
+        AttrHelp("These accounts can join in any case. This is the name of the folder of the account, for example 12-3456abcd. The command .authchar adds the "
+                 "account of a character.")));
 
 DefaultDllMainSettings(LoadSettings);
 

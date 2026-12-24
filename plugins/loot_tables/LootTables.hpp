@@ -4,22 +4,27 @@
 
 namespace Plugins::LootTables
 {
-	struct DropWeight final : Reflectable
+	//! Something that can be dropped
+	struct Drop final : Reflectable
 	{
-		uint weighting = 2;
-		uint itemHashed = 0;
 		std::string item = "missile01_mark02_ammo";
-		uint dropCount = 3;
+		uint count = 3;
+		uint weight = 2;
+
+		// This is not in the file
+		uint itemId = 0;
 	};
 
 	struct LootTable final : Reflectable
 	{
-		uint rollCount = 5;
-		bool applyToPlayers = false;
-		bool applyToNpcs = false;
 		std::string triggerItem = "missile01_mark02";
-		uint triggerItemHashed = 0;
-		std::vector<DropWeight> dropWeights = {DropWeight()};
+		bool fromPlayers = false;
+		bool fromNpcs = false;
+		uint rolls = 5;
+		std::vector<Drop> drops = {Drop()};
+
+		// This is not in the file
+		uint triggerItemId = 0;
 	};
 
 	// Loadable json configuration
@@ -27,14 +32,14 @@ namespace Plugins::LootTables
 	{
 		// What json file to use / write to
 		std::string File() override { return "config/loot_tables.json"; }
-		std::string lootDropContainer = "lootcrate_ast_loot_metal";
-		uint lootDropContainerHashed = 0;
-		std::vector<LootTable> lootTables = {LootTable()};
+		std::string container = "lootcrate_ast_loot_metal";
+		std::vector<LootTable> tables = {LootTable()};
 	};
 
 	struct Global final
 	{
 		std::unique_ptr<Config> config = nullptr;
+		uint container = 0;
 		ReturnCode returncode = ReturnCode::Default;
 	};
 } // namespace Plugins::LootTables

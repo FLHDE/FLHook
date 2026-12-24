@@ -28,25 +28,6 @@
  * @paragraph adminCmds Admin Commands
  * There are no admin commands in this plugin.
  *
- * @paragraph configuration Configuration
- * @code
- * {
- *     "CustomHelp": false,
- *     "DisconnectSwearingInSpaceMsg": "%player has been kicked for swearing",
- *     "DisconnectSwearingInSpaceRange": 5000.0,
- *     "EnableDo": true,
- *     "EnableMe": true,
- *     "EnableSetMessage": false,
- *     "GreetingBannerLines": ["<TRA data="0xDA70D608" mask="-1"/><TEXT>Welcome to the server.</TEXT>"],
- *     "SpecialBannerLines": ["<TRA data="0x40B60000" mask="-1"/><TEXT>This is a special banner.</TEXT>"],
- *     "SpecialBannerTimeout": 5,
- *     "StandardBannerLines": ["<TRA data="0x40B60000" mask="-1"/><TEXT>Here is a standard banner.</TEXT>"],
- *     "StandardBannerTimeout": 60,
- *     "SuppressMistypedCommands": true,
- *     "SwearWords": [""]
- * }
- * @endcode
- *
  * @paragraph ipc IPC Interfaces Exposed
  * This plugin does not expose any functionality.
  *
@@ -81,13 +62,8 @@ namespace Plugins::Chat
 	 */
 	static void ShowGreetingBanner(int client)
 	{
-		for (const auto& line : global->config->greetingBannerLines)
-		{
-			if (line.starts_with(L"<TRA"))
-				Hk::Message::FMsg(client, line);
-			else
-				PrintUserCmdText(client, line);
-		}
+		for (const auto& line : global->config->greeting)
+			line.Send(client);
 	}
 
 	/** @ingroup Chat
@@ -99,47 +75,11 @@ namespace Plugins::Chat
 		ShowGreetingBanner(client);
 	}
 
-	/** @ingroup Chat
-	 * @brief Show the special banner to all players.
-	 */
-	static void ShowSpecialBanner()
+	static void SendToAll(const MessageLine& line)
 	{
 		PlayerData* playerData = nullptr;
 		while ((playerData = Players.traverse_active(playerData)))
-		{
-			ClientId client = playerData->iOnlineId;
-			for (const auto& line : global->config->specialBannerLines)
-			{
-				if (line.starts_with(L"<TRA"))
-					Hk::Message::FMsg(client, line);
-				else
-					PrintUserCmdText(client, line);
-			}
-		}
-	}
-
-	/** @ingroup Chat
-	 * @brief Show the next standard banner to all players.
-	 */
-	static void ShowStandardBanner()
-	{
-		if (global->config->standardBannerLines.empty())
-			return;
-
-		static size_t curStandardBanner = 0;
-		if (++curStandardBanner >= global->config->standardBannerLines.size())
-			curStandardBanner = 0;
-
-		PlayerData* playerData = nullptr;
-		while ((playerData = Players.traverse_active(playerData)))
-		{
-			ClientId client = playerData->iOnlineId;
-
-			if (global->config->standardBannerLines[curStandardBanner].starts_with(L"<TRA"))
-				Hk::Message::FMsg(client, global->config->standardBannerLines[curStandardBanner]);
-			else
-				PrintUserCmdText(client, global->config->standardBannerLines[curStandardBanner]);
-		}
+			line.Send(playerData->iOnlineId);
 	}
 
 	/** @ingroup Chat
@@ -180,7 +120,7 @@ namespace Plugins::Chat
 	 */
 	std::wstring GetPresetMessage(ClientId client, uint slot)
 	{
-		if (!global->config->enableSetMessage)
+		if (!global->config->allowSavedMessages)
 		{
 			PrintUserCmdText(client, L"Set commands disabled");
 			return L"";
@@ -233,17 +173,18 @@ namespace Plugins::Chat
 	 */
 	void OneSecondTimer()
 	{
-		if (static int specialBannerTimer = 0; ++specialBannerTimer > global->config->specialBannerTimeout)
+		const auto& config = *global->config;
+		static uint seconds = 0;
+		seconds++;
+
+		if (config.announcementInterval && seconds % config.announcementInterval == 0)
 		{
-			specialBannerTimer = 0;
-			ShowSpecialBanner();
+			for (const auto& line : config.announcement)
+				SendToAll(line);
 		}
 
-		if (static int standardBannerTimer = 0; ++standardBannerTimer > global->config->standardBannerTimeout)
-		{
-			standardBannerTimer = 0;
-			ShowStandardBanner();
-		}
+		if (config.tipInterval && seconds % config.tipInterval == 0 && !config.tips.empty())
+			SendToAll(config.tips[seconds / config.tipInterval % config.tips.size()]);
 	}
 
 	const std::vector<Timer> timers = {{OneSecondTimer, 1}};
@@ -314,9 +255,9 @@ namespace Plugins::Chat
 		if (const bool isGroup = (cIdTo == 0x10003 || !chatMsg.find(L"/g ") || !chatMsg.find(L"/group ")); !isGroup)
 		{
 			// If a restricted word appears in the message take appropriate action.
-			for (const auto& word : global->config->swearWords)
+			for (const auto& word : global->config->swearing.words)
 			{
-				if (chatMsg.find(word) != -1)
+				if (!word.empty() && chatMsg.find(ToLower(word)) != std::wstring::npos)
 				{
 					PrintUserCmdText(client, L"This is an automated message.");
 					PrintUserCmdText(client, L"Please do not swear or you may be sanctioned.");
@@ -333,15 +274,15 @@ namespace Plugins::Chat
 						        chatMsg)));
 
 						TempBanManager::i()->AddTempBan(client,
-						    global->config->swearingTempBanDuration,
-						    std::format(L"Swearing tempban for {} minutes.", global->config->swearingTempBanDuration));
+						    global->config->swearing.banDuration,
+						    std::format(L"Swearing tempban for {} minutes.", global->config->swearing.banDuration));
 
-						if (global->config->disconnectSwearingInSpaceRange > 0.0f)
+						if (global->config->swearing.messageRange > 0.0f)
 						{
-							std::wstring msg = global->config->disconnectSwearingInSpaceMsg;
-							msg = ReplaceStr(msg, L"%time", GetTimeString(FLHookConfig::i()->messages.dieMsg));
+							std::wstring msg = global->config->swearing.message;
+							msg = ReplaceStr(msg, L"%time", GetTimeString(FLHookConfig::i()->general.localTime));
 							msg = ReplaceStr(msg, L"%player", charname);
-							PrintLocalUserCmdText(client, msg, global->config->disconnectSwearingInSpaceRange);
+							PrintLocalUserCmdText(client, msg, global->config->swearing.messageRange);
 						}
 					}
 					return true;
@@ -387,7 +328,7 @@ namespace Plugins::Chat
 	/** @ingroup Chat
 	 * @brief When a chat message is sent to a client and this client has showchattime on insert the time on the line immediately before the chat message
 	 */
-	bool SendChat(ClientId& client, const uint& msgTarget, const uint& msgSize, void** rdlReader)
+	bool SendChat(ClientId& client, const uint& msgTarget, const uint& /*msgSize*/, void** /*rdlReader*/)
 	{
 		// Return immediately if the chat line is the time.
 		if (global->sendingTime)
@@ -397,26 +338,13 @@ namespace Plugins::Chat
 		if (msgTarget == 0x10004)
 			return false;
 
-		if (global->config->suppressMistypedCommands)
-		{
-			const std::wstring chatMsg = Hk::Message::ReadChatText(*rdlReader, msgSize);
-
-			// Find the ': ' which indicates the end of the sending player name.
-			const size_t textStartPos = chatMsg.find(L": ");
-			if (textStartPos != std::string::npos &&
-			    ((chatMsg.find(L": /") == textStartPos && chatMsg.find(L": //") != textStartPos) || chatMsg.find(L": .") == textStartPos))
-			{
-				return true;
-			}
-		}
-
 		if (global->info[client].showChatTime)
 		{
 			// Send time with gray color (BEBEBE) in small text (90) above the chat
 			// line.
 			global->sendingTime = true;
 			Hk::Message::FMsg(
-			    client, L"<TRA data=\"0xBEBEBE90\" mask=\"-1\"/><TEXT>" + XMLText(GetTimeString(FLHookConfig::i()->messages.dieMsg)) + L"</TEXT>");
+			    client, L"<TRA data=\"0xBEBEBE90\" mask=\"-1\"/><TEXT>" + XMLText(GetTimeString(FLHookConfig::i()->general.localTime)) + L"</TEXT>");
 			global->sendingTime = false;
 		}
 		return false;
@@ -427,7 +355,7 @@ namespace Plugins::Chat
 	 */
 	void UserCmd_SetMsg(ClientId client, uint slot, const Text& msg)
 	{
-		if (!global->config->enableSetMessage)
+		if (!global->config->allowSavedMessages)
 		{
 			PrintUserCmdText(client, L"Set commands disabled");
 			return;
@@ -451,7 +379,7 @@ namespace Plugins::Chat
 	 */
 	void UserCmd_ShowMsgs(ClientId client)
 	{
-		if (!global->config->enableSetMessage)
+		if (!global->config->allowSavedMessages)
 		{
 			PrintUserCmdText(client, L"Set commands disabled");
 			return;
@@ -682,18 +610,13 @@ namespace Plugins::Chat
 	 */
 	void UserCmd_Me(ClientId client, const Text& text)
 	{
-		if (global->config->enableMe)
+		if (global->config->allowMe)
 		{
 			const std::wstring charname = ToWChar(Players.GetActiveCharacterName(client));
 			SystemId systemId = Hk::Player::GetSystem(client).value();
 
 			// Encode message using the death message style (red text).
-			std::wstring XMLMsg = L"<TRA data=\"" + FLHookConfig::i()->messages.msgStyle.deathMsgStyle + L"\" mask=\"-1\"/> <TEXT>";
-			XMLMsg += charname + L" ";
-			XMLMsg += XMLText(text);
-			XMLMsg += L"</TEXT>";
-
-			RedText(XMLMsg, systemId);
+			RedText(FLHookConfig::i()->messages.styles.deaths.Apply(charname + L" " + text), systemId);
 		}
 		else
 		{
@@ -706,16 +629,12 @@ namespace Plugins::Chat
 	 */
 	void UserCmd_Do(ClientId client, const Text& text)
 	{
-		if (global->config->enableDo)
+		if (global->config->allowDo)
 		{
 			SystemId systemId = Hk::Player::GetSystem(client).value();
 
 			// Encode message using the death message style (red text).
-			std::wstring XMLMsg = L"<TRA data=\"" + FLHookConfig::i()->messages.msgStyle.deathMsgStyle + L"\" mask=\"-1\"/> <TEXT>";
-			XMLMsg += XMLText(text);
-			XMLMsg += L"</TEXT>";
-
-			RedText(XMLMsg, systemId);
+			RedText(FLHookConfig::i()->messages.styles.deaths.Apply(text), systemId);
 		}
 		else
 		{
@@ -748,18 +667,19 @@ namespace Plugins::Chat
 } // namespace Plugins::Chat
 
 using namespace Plugins::Chat;
-REFL_AUTO(type(Config), field(greetingBannerLines, AttrHelp("What players see when they log in, one line each.")),
-    field(specialBannerLines, AttrHelp("The special banner that is shown to everyone from time to time.")),
-    field(standardBannerLines, AttrHelp("The standard banner that is shown to everyone from time to time.")),
-    field(specialBannerTimeout, AttrHelp("How often the special banner is shown, in seconds.")),
-    field(standardBannerTimeout, AttrHelp("How often the standard banner is shown, in seconds.")),
-    field(suppressMistypedCommands, AttrHelp("Doesn't show mistyped commands to the other players.")),
-    field(enableSetMessage, AttrHelp("Lets players use /setmsg and /showmsg to save messages.")), field(enableMe, AttrHelp("Lets players use /me.")),
-    field(enableDo, AttrHelp("Lets players use /do.")),
-    field(disconnectSwearingInSpaceMsg, AttrHelp("What players nearby are told when someone is kicked for swearing.")),
-    field(disconnectSwearingInSpaceRange, AttrHelp("How far away this message is seen, in metres.")),
-    field(swearWords, AttrHelp("Players who write one of these words are banned for a time.")),
-    field(swearingTempBanDuration, AttrHelp("How long they are banned, in minutes.")));
+REFL_AUTO(type(Swearing), field(words, AttrHelp("Messages with one of these words are not sent, except in groups. Small and large letters don't matter.")),
+    field(banDuration, AttrHelp("How long players are banned the third time, in minutes.")),
+    field(message, AttrHelp("What players nearby are told about it. %player is replaced with the name, and %time with the time.")),
+    field(messageRange, AttrHelp("How far away this message is seen, in metres. 0 switches it off.")));
+REFL_AUTO(type(Config), field(greeting, AttrHelp("What players see when they log in.")),
+    field(tips, AttrHelp("One of these is shown to everyone from time to time, one after the other.")),
+    field(tipInterval, AttrHelp("After how many seconds the next tip is shown. 0 switches it off.")),
+    field(announcement, AttrHelp("All of these lines are shown to everyone from time to time, for example for an event or for the rules.")),
+    field(announcementInterval, AttrHelp("After how many seconds the announcement is shown again. 0 switches it off.")),
+    field(allowMe, AttrHelp("Lets players use /me, for example \"/me waves\" for \"Trent waves\".")),
+    field(allowDo, AttrHelp("Lets players use /do to describe something, for example \"/do Nomads appear\".")),
+    field(allowSavedMessages, AttrHelp("Lets players save messages with /setmsg, and send them with short commands such as /1.")),
+    field(swearing, AttrHelp("What happens to players who swear.")));
 
 DefaultDllMainSettings(LoadSettings);
 
