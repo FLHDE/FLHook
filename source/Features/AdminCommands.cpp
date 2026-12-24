@@ -610,46 +610,51 @@ static void Help(CCmds* admin)
 }
 
 const std::vector<Command> coreAdminCommands = {
-    AdminCommand(RIGHT_CASH, L"getcash", L"<charname>", GetCash, L"Shows how many credits a character has."),
-    AdminCommand(RIGHT_CASH, L"setcash", L"<charname> <amount>", SetCash, L"Sets how many credits a character has."),
-    AdminCommand(RIGHT_CASH, L"addcash", L"<charname> <amount>", AddCash, L"Gives credits to a character."),
-    AdminCommand(RIGHT_KICKBAN, L"kick", L"<charname> [reason]", Kick, L"Disconnects a player from the server."),
-    WithConfirmation(AdminCommand(RIGHT_KICKBAN, L"ban", L"<charname>", Ban, L"Bans the account of a character, and kicks the player.")),
-    AdminCommand(RIGHT_KICKBAN, L"tempban", L"<charname> <minutes>", TempBan, L"Bans the account of a character for some minutes, and kicks the player."),
-    AdminCommand(RIGHT_KICKBAN, L"unban", L"<charname>", Unban, L"Lifts the ban of an account."),
-    AdminCommand(RIGHT_BEAMKILL, L"beam", L"<charname> <base>", Beam, L"Moves a player to a base."),
-    WithConfirmation(AdminCommand(RIGHT_BEAMKILL, L"kill", L"<charname>", Kill, L"Destroys the ship of a player.")),
-    WithConfirmation(AdminCommand(RIGHT_REPUTATION, L"resetrep", L"<charname>", ResetRep, L"Sets the reputation of a character back to that of a new one.")),
-    AdminCommand(RIGHT_REPUTATION, L"setrep", L"<charname> <faction> <value>", SetRep, L"Sets how much a faction likes a character, from -1 (hostile) to 1 (friendly)."),
-    AdminCommand(RIGHT_REPUTATION, L"getrep", L"<charname> <faction>", GetRep, L"Shows how much a faction likes a character, from -1 (hostile) to 1 (friendly)."),
-    AdminCommand(RIGHT_MSG, L"msg", L"<charname> <text>", Msg, L"Sends a message to a player."),
+    AdminCommand(RIGHT_CASH, L"getcash", L"<player>", GetCash, L"Shows how many credits a character has."),
+    AdminCommand(RIGHT_CASH, L"setcash", L"<player> <amount>", SetCash, L"Sets how many credits a character has."),
+    AdminCommand(RIGHT_CASH, L"addcash", L"<player> <amount>", AddCash, L"Gives credits to a character."),
+    AdminCommand(RIGHT_KICKBAN, L"kick", L"<player> [reason]", Kick, L"Disconnects a player from the server."),
+    CannotBeUndone(AdminCommand(RIGHT_KICKBAN, L"ban", L"<player>", Ban, L"Bans the account of a character, and kicks the player.")),
+    AdminCommand(RIGHT_KICKBAN, L"tempban", L"<player> <minutes>", TempBan, L"Bans the account of a character for some minutes, and kicks the player."),
+    AdminCommand(RIGHT_KICKBAN, L"unban", L"<player>", Unban, L"Lifts the ban of an account."),
+    AdminCommand(RIGHT_BEAMKILL, L"beam", L"<player> <base>", Beam, L"Moves a player to a base."),
+    CannotBeUndone(AdminCommand(RIGHT_BEAMKILL, L"kill", L"<player>", Kill, L"Destroys the ship of a player.")),
+    CannotBeUndone(AdminCommand(RIGHT_REPUTATION, L"resetrep", L"<player>", ResetRep, L"Sets the reputation of a character back to that of a new one.")),
+    AdminCommand(
+        RIGHT_REPUTATION, L"setrep", L"<player> <faction> <value>", SetRep, L"Sets how much a faction likes a character, from -1 (hostile) to 1 (friendly)."),
+    AdminCommand(RIGHT_REPUTATION, L"getrep", L"<player> <faction>", GetRep, L"Shows how much a faction likes a character, from -1 (hostile) to 1 (friendly)."),
+    AdminCommand(RIGHT_MSG, L"msg", L"<player> <text>", Msg, L"Sends a message to a player."),
     AdminCommand(RIGHT_MSG, L"msgs", L"<system> <text>", MsgS, L"Sends a message to everyone in a system."),
     AdminCommand(RIGHT_MSG, L"msgu", L"<text>", MsgU, L"Sends a message to everyone on the server."),
-    AdminCommand(RIGHT_MSG, L"fmsg", L"<charname> <xmltext>", FMsg, L"Sends a message in the XML format of the game, for example with colors, to a player."),
+    AdminCommand(RIGHT_MSG, L"fmsg", L"<player> <xmltext>", FMsg, L"Sends a message in the XML format of the game, for example with colors, to a player."),
     AdminCommand(RIGHT_MSG, L"fmsgs", L"<system> <xmltext>", FMsgS, L"Sends a message in the XML format of the game to everyone in a system."),
     AdminCommand(RIGHT_MSG, L"fmsgu", L"<xmltext>", FMsgU, L"Sends a message in the XML format of the game to everyone on the server."),
-    AdminCommand(RIGHT_CARGO, L"enumcargo", L"<charname>", EnumCargo, L"Lists the cargo of a character, with the IDs that removecargo needs."),
-    AdminCommand(RIGHT_CARGO, L"addcargo", L"<charname> <good> <count> [mission]", AddCargo, L"Puts goods or equipment into the cargo hold of a character. With 1 as the last value, it is cargo of a mission."),
-    AdminCommand(RIGHT_CARGO, L"removecargo", L"<charname> <id> <count>", RemoveCargo, L"Removes something from the cargo hold of a character. enumcargo shows the IDs."),
-    AdminCommand(RIGHT_CHARACTERS, L"rename", L"<oldcharname> <newcharname>", Rename, L"Gives a character a new name. The player is kicked if they are online."),
-    WithConfirmation(AdminCommand(RIGHT_CHARACTERS, L"deletechar", L"<charname>", DeleteChar, L"Deletes a character.")),
-    AdminCommand(RIGHT_CHARACTERS, L"readcharfile", L"<charname>", ReadCharFile, L"Shows the file of a character."),
-    WithConfirmation(AdminCommand(RIGHT_CHARACTERS, L"writecharfile", L"<charname> <data>", WriteCharFile, L"Replaces the file of a character.")),
-    AdminCommand(RIGHT_OTHER, L"getclientid", L"<charname>", GetClientID, L"Shows the client ID of a player."),
-    AdminCommand(RIGHT_OTHER, L"getplayerinfo", L"<charname>", GetPlayerInfo, L"Shows where a player is, and their connection."),
+    AdminCommand(RIGHT_CARGO, L"enumcargo", L"<player>", EnumCargo, L"Lists the cargo of a character, with the IDs that removecargo needs."),
+    AdminCommand(RIGHT_CARGO, L"addcargo", L"<player> <good> <count> [mission]", AddCargo,
+        L"Puts goods or equipment into the cargo hold of a character. With 1 as the last value, it is cargo of a mission."),
+    AdminCommand(
+        RIGHT_CARGO, L"removecargo", L"<player> <id> <count>", RemoveCargo, L"Removes something from the cargo hold of a character. enumcargo shows the IDs."),
+    AdminCommand(RIGHT_CHARACTERS, L"rename", L"<player> <new name>", Rename, L"Gives a character a new name. The player is kicked if they are online."),
+    CannotBeUndone(AdminCommand(RIGHT_CHARACTERS, L"deletechar", L"<player>", DeleteChar, L"Deletes a character.")),
+    AdminCommand(RIGHT_CHARACTERS, L"readcharfile", L"<player>", ReadCharFile, L"Shows the file of a character."),
+    CannotBeUndone(AdminCommand(RIGHT_CHARACTERS, L"writecharfile", L"<player> <data>", WriteCharFile, L"Replaces the file of a character.")),
+    AdminCommand(RIGHT_OTHER, L"getclientid", L"<player>", GetClientID, L"Shows the client ID of a player."),
+    AdminCommand(RIGHT_OTHER, L"getplayerinfo", L"<player>", GetPlayerInfo, L"Shows where a player is, and their connection."),
     AdminCommand(RIGHT_OTHER, L"getplayers", L"", GetPlayers, L"Shows where all players are, and their connections."),
-    AdminCommand(RIGHT_OTHER, L"xgetplayerinfo", L"<charname>", XGetPlayerInfo, L"Shows where a player is, and their connection, in a form that is easier to read."),
+    AdminCommand(
+        RIGHT_OTHER, L"xgetplayerinfo", L"<player>", XGetPlayerInfo, L"Shows where a player is, and their connection, in a form that is easier to read."),
     AdminCommand(RIGHT_OTHER, L"xgetplayers", L"", XGetPlayers, L"Shows where all players are, and their connections, in a form that is easier to read."),
     AdminCommand(RIGHT_OTHER, L"getplayerids", L"", GetPlayerIds, L"Lists the players with their client IDs."),
-    AdminCommand(RIGHT_OTHER, L"getaccountdirname", L"<charname>", GetAccountDirName, L"Shows the folder of the account of a character."),
-    AdminCommand(RIGHT_OTHER, L"getcharfilename", L"<charname>", GetCharFileName, L"Shows the name of the file of a character."),
-    AdminCommand(RIGHT_OTHER, L"getgroupmembers", L"<charname>", GetGroupMembers, L"Lists the group that a player is in."),
-    AdminCommand(RIGHT_OTHER, L"isonserver", L"<charname>", IsOnServer, L"Shows whether a player is online."),
-    AdminCommand(RIGHT_OTHER, L"savechar", L"<charname>", SaveChar, L"Saves a character now."),
+    AdminCommand(RIGHT_OTHER, L"getaccountdirname", L"<player>", GetAccountDirName, L"Shows the folder of the account of a character."),
+    AdminCommand(RIGHT_OTHER, L"getcharfilename", L"<player>", GetCharFileName, L"Shows the name of the file of a character."),
+    AdminCommand(RIGHT_OTHER, L"getgroupmembers", L"<player>", GetGroupMembers, L"Lists the group that a player is in."),
+    AdminCommand(RIGHT_OTHER, L"isonserver", L"<player>", IsOnServer, L"Shows whether a player is online."),
+    AdminCommand(RIGHT_OTHER, L"savechar", L"<player>", SaveChar, L"Saves a character now."),
     AdminCommand(RIGHT_OTHER, L"moneyfixlist", L"", MoneyFixList, L"Lists the players whose credits still have to be corrected."),
     AdminCommand(RIGHT_OTHER, L"serverinfo", L"", ServerInfo, L"Shows the load of the server, whether there are NPCs, and how long it has been running."),
-    AdminCommand(RIGHT_SETTINGS, L"getreservedslot", L"<charname>", GetReservedSlot, L"Shows whether a character can join even if the server is full."),
-    AdminCommand(RIGHT_SETTINGS, L"setreservedslot", L"<charname> <value>", SetReservedSlot, L"Decides whether a character can join even if the server is full: 1 for yes, 0 for no."),
+    AdminCommand(RIGHT_SETTINGS, L"getreservedslot", L"<player>", GetReservedSlot, L"Shows whether a character can join even if the server is full."),
+    AdminCommand(RIGHT_SETTINGS, L"setreservedslot", L"<player> <value>", SetReservedSlot,
+        L"Decides whether a character can join even if the server is full: 1 for yes, 0 for no."),
     AdminCommand(RIGHT_PLUGINS, L"listplugins", L"", ListPlugins, L"Lists the plugins that are loaded."),
     AdminCommand(RIGHT_PLUGINS, L"loadplugins", L"", LoadPlugins, L"Loads all plugins in the folder that are not loaded yet."),
     AdminCommand(RIGHT_PLUGINS, L"loadplugin", L"<plugin filename>", LoadPlugin, L"Loads a plugin."),
@@ -657,25 +662,37 @@ const std::vector<Command> coreAdminCommands = {
     AdminCommand(RIGHT_PLUGINS, L"unloadplugin", L"<plugin shortname>", UnloadPlugin, L"Unloads a plugin until the server starts again."),
     AdminCommand(RIGHT_PLUGINS, L"enableplugin", L"<plugin filename>", EnablePlugin, L"Loads a plugin, now and each time the server starts."),
     AdminCommand(RIGHT_PLUGINS, L"disableplugin", L"<plugin filename>", DisablePlugin, L"Unloads a plugin, and no longer loads it when the server starts."),
-    AdminCommand(RIGHT_SUPERADMIN, L"getadmin", L"<charname>", GetAdmin, L"Shows the rights of an admin."),
-    WithConfirmation(AdminCommand(RIGHT_SUPERADMIN, L"setadmin", L"<charname> <rights>", SetAdmin, L"Makes a player an admin with these rights, separated by commas, for example superadmin or cash,kickban.")),
-    WithConfirmation(AdminCommand(RIGHT_SUPERADMIN, L"deladmin", L"<charname>", DelAdmin, L"Takes all rights from an admin.")),
-    OnlyInGame(AdminCommand(RIGHT_SUPERADMIN, L"chase", L"<charname>", Chase, L"Moves you to a player in the same system.")),
-    OnlyInGame(AdminCommand(RIGHT_SUPERADMIN, L"pull", L"<charname>", Pull, L"Moves a player in the same system to you.")),
+    AdminCommand(RIGHT_SUPERADMIN, L"getadmin", L"<player>", GetAdmin, L"Shows the rights of an admin."),
+    CannotBeUndone(AdminCommand(RIGHT_SUPERADMIN, L"setadmin", L"<player> <rights>", SetAdmin,
+        L"Makes a player an admin with these rights, separated by commas, for example superadmin or cash,kickban.")),
+    CannotBeUndone(AdminCommand(RIGHT_SUPERADMIN, L"deladmin", L"<player>", DelAdmin, L"Takes all rights from an admin.")),
+    OnlyInGame(AdminCommand(RIGHT_SUPERADMIN, L"chase", L"<player>", Chase, L"Moves you to a player in the same system.")),
+    OnlyInGame(AdminCommand(RIGHT_SUPERADMIN, L"pull", L"<player>", Pull, L"Moves a player in the same system to you.")),
     OnlyInGame(AdminCommand(RIGHT_SUPERADMIN, L"move", L"<x> <y> <z>", Move, L"Moves you to another place in the same system.")),
-    WithConfirmation(AdminCommand(RIGHT_SUPERADMIN, L"shutdown", L"[minutes]", Shutdown,
+    CannotBeUndone(AdminCommand(RIGHT_SUPERADMIN, L"shutdown", L"[minutes]", Shutdown,
         L"Saves and kicks all players, and shuts the server down. With a number of minutes, it warns the players and waits that long.")),
     AdminCommand(RIGHT_SUPERADMIN, L"cancelshutdown", L"", CancelShutdown, L"Stops a shutdown that is still waiting."),
     AdminCommand(RIGHT_NOTHING, L"help", L"", Help, L"Lists the commands that you can use."),
 };
 
-void AdminCmd_Process(CCmds* admin, const std::wstring& name, const std::wstring& arguments)
+void AdminCmd_Process(CCmds* admin, const std::wstring& text)
 {
+	const auto end = std::min(text.find(L' '), text.size());
+	auto name = text.substr(0, end);
+
+	// Programs can write "kick$ 5" for the player with the ID 5, and "kick& Bo" for a part of a name
+	auto search = admin->IsProgram() ? PlayerSearch::Name : PlayerSearch::Any;
+	if (name.ends_with(L'$') || name.ends_with(L'&'))
+	{
+		search = name.back() == L'$' ? PlayerSearch::Id : PlayerSearch::Any;
+		name.pop_back();
+	}
+
 	const auto* command = FindCommand(GetAdminCommands(), name).command;
 	if (!command)
 		admin->Print("ERR unknown command");
 	else if (!HasRight(admin, *command))
 		admin->Print("ERR No permission");
-	else if (const auto mistake = RunCommand(*command, arguments, 0, admin); !mistake.empty())
+	else if (const auto mistake = RunCommand(*command, text.substr(end), 0, admin, search); !mistake.empty())
 		admin->Print("ERR " + wstos(mistake));
 }

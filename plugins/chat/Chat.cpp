@@ -16,8 +16,7 @@
  * - r0 to r9 - Sends it to the last person who sent you a private message.
  * - target <message> - Send a message to previous/current target.
  * - reply <message> - Send a message to the last person to PM you.
- * - privatemsg <charname> <message> - Send private message to the specified player.
- * - privatemsg$ <clientid> <message> - Send private message to the specified client id.
+ * - privatemsg <player> <message> - Send private message to the specified player.
  * - factionmsg <tag> <message> - Send a message to the specified faction tag.
  * - lastpm - Shows the send of the last PM received.
  * - set chattime <on/off> - Enable time stamps on chat.
@@ -518,7 +517,7 @@ namespace Plugins::Chat
 	/** @ingroup Chat
 	 * @brief Send a private message to the specified charname. If the player is offline the message will be delivery when they next login.
 	 */
-	void UserCmd_PrivateMsg(ClientId client, const std::wstring& targetCharname, const Text& msg)
+	void UserCmd_PrivateMsg(ClientId client, const CharacterName& targetCharname, const Text& msg)
 	{
 		const std::wstring charname = ToWChar(Players.GetActiveCharacterName(client));
 
@@ -544,15 +543,6 @@ namespace Plugins::Chat
 			global->info[clientId.value()].lastPmClientId = client;
 			Hk::Message::SendPrivateChat(client, clientId.value(), msg);
 		}
-	}
-
-	/** @ingroup Chat
-	 * @brief Send a private message to the specified clientid.
-	 */
-	void UserCmd_PrivateMsgID(ClientId client, const OnlinePlayerById& target, const Text& msg)
-	{
-		global->info[target.client].lastPmClientId = client;
-		Hk::Message::SendPrivateChat(client, target.client, msg);
 	}
 
 	/** @ingroup Chat
@@ -662,8 +652,8 @@ namespace Plugins::Chat
 	    PlayerCommand(L"/t<0-9>", L"", UserCmd_TMsg, L"Sends your saved message with this number to your target, e.g. /t5."),
 	    PlayerCommand({L"/target", L"/t"}, L"<message>", UserCmd_SendToLastTarget, L"Send a message to previous/current target."),
 	    PlayerCommand({L"/reply", L"/r"}, L"<message>", UserCmd_ReplyToLastPMSender, L"Send a message to the last person to PM you."),
-	    PlayerCommand({L"/privatemsg$", L"/pm$"}, L"<clientid> <message>", UserCmd_PrivateMsgID, L"Send private message to the specified client id."),
-	    PlayerCommand({L"/privatemsg", L"/pm"}, L"<charname> <message>", UserCmd_PrivateMsg, L"Send private message to the specified character name."),
+	    PlayerCommand({L"/privatemsg", L"/pm"}, L"<player> <message>", UserCmd_PrivateMsg,
+	        L"Sends a message that only this player can read. If they are offline, they get it as mail."),
 	    PlayerCommand({L"/factionmsg", L"/fm"}, L"<tag> <message>", UserCmd_FactionMsg, L"Send a message to the specified faction tag."),
 	    PlayerCommand(L"/lastpm", L"", UserCmd_ShowLastPMSender, L"Shows the sender of the last PM received."),
 	    PlayerCommand(L"/set chattime", L"<on/off>", UserCmd_SetChatTime, L"Enable time stamps on chat."),

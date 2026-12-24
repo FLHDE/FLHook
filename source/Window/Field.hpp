@@ -20,7 +20,7 @@ namespace Window
 		Kind kind = Kind::Text;
 		bool isOptional = false;
 		bool isOneWord = false;
-		bool isCharacter = false; // offers the players who are online
+		bool isPlayer = false; // offers the players who are online
 		GameList list = GameList::None;
 		std::vector<std::wstring> choices; // for a text, these are only suggestions
 	};

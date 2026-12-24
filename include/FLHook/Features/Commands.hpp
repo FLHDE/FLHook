@@ -25,8 +25,9 @@
 //     Credits                           an amount of credits, e.g. 5000, 5,000, 5k or 1.5m
 //     bool                              "on" or "off"
 //     an enum                           the name of one of its values, in upper or lower case
-//     OnlinePlayer, OnlinePlayerById    a player who is online, found by the name of the character or by the client ID
-//     CharacterName                     any character. Admins can also use shortcuts for it, e.g. "setcash! 5k" for themselves
+//     OnlinePlayer                      a player who is online: the name, a part of it if nobody else has that, or the ID that /list shows. "target" is
+//                                       the player whose ship is targeted, and "me" is whoever typed the command
+//     CharacterName                     the same, or the whole name of a character that is offline
 //     Nickname<GameList::Systems>       the nickname of something of the game, e.g. of a system
 //     BaseName                          the name or the nickname of a base, only as the last argument
 //     std::optional of any of these     an argument that may be left out, only after those that may not
@@ -71,6 +72,13 @@ struct BaseName : Text
 {
 };
 
+//! So that these can be written with std::format like other texts
+template<typename T>
+    requires std::is_base_of_v<std::wstring, T>
+struct std::formatter<T, wchar_t> : std::formatter<std::wstring, wchar_t>
+{
+};
+
 struct Credits
 {
 	uint value = 0;
@@ -83,8 +91,12 @@ struct OnlinePlayer
 	std::wstring name;
 };
 
-struct OnlinePlayerById : OnlinePlayer
+//! What a word can be that stands for a player
+enum class PlayerSearch
 {
+	Any,
+	Name, // Programs on the admin socket must not get another player by mistake
+	Id,
 };
 
 //! What someone typed after the name of a command.
@@ -93,7 +105,9 @@ struct CommandInput
 	uint client = 0;        // who typed it, if it is a command for players
 	CCmds* admin = nullptr; // who typed it, if it is a command for admins
 	std::vector<std::wstring> words;
-	std::wstring mistake; // what is wrong with it
+	PlayerSearch search = PlayerSearch::Any;
+	bool canBeUndone = true; // Otherwise a part of a name is not enough for a player
+	std::wstring mistake;    // what is wrong with it
 
 	void Reject(const std::wstring& reason)
 	{
@@ -112,7 +126,6 @@ DLL void ReadArgument(CommandInput& input, size_t index, float& value);
 DLL void ReadArgument(CommandInput& input, size_t index, Credits& value);
 DLL void ReadArgument(CommandInput& input, size_t index, bool& value);
 DLL void ReadArgument(CommandInput& input, size_t index, OnlinePlayer& value);
-DLL void ReadArgument(CommandInput& input, size_t index, OnlinePlayerById& value);
 
 template<typename T>
     requires std::is_enum_v<T>
@@ -155,9 +168,7 @@ struct ArgumentInfo
 		Credits,
 		Switch, // "on" or "off"
 		Choice, // one of the choices
-		Character,
-		OnlinePlayer,
-		OnlinePlayerId,
+		Player,
 	};
 
 	Kind kind = Kind::Word;
@@ -177,7 +188,7 @@ struct Command
 	bool takesText = false; // whether the last argument is the rest of the line
 	std::function<void(CommandInput&)> run;
 	std::vector<ArgumentInfo> arguments;
-	bool needsConfirmation = false;
+	bool canBeUndone = true;
 	bool isOnlyInGame = false;
 
 	//! The first name and the usage, e.g. "/bank deposit <amount>".
@@ -236,12 +247,8 @@ ArgumentInfo DescribeArgument()
 		info.kind = Kind::Number;
 	else if constexpr (std::is_same_v<T, Credits>)
 		info.kind = Kind::Credits;
-	else if constexpr (std::is_same_v<T, CharacterName>)
-		info.kind = Kind::Character;
-	else if constexpr (std::is_same_v<T, OnlinePlayer>)
-		info.kind = Kind::OnlinePlayer;
-	else if constexpr (std::is_same_v<T, OnlinePlayerById>)
-		info.kind = Kind::OnlinePlayerId;
+	else if constexpr (std::is_same_v<T, CharacterName> || std::is_same_v<T, OnlinePlayer>)
+		info.kind = Kind::Player;
 	else if constexpr (std::is_enum_v<T>)
 	{
 		info.kind = Kind::Choice;
@@ -306,10 +313,10 @@ Command AdminCommand(uint right, const CommandNames& names, const std::wstring& 
 	    right, names, usage, description, [function](const CommandInput& input, const auto&... arguments) { function(input.admin, arguments...); });
 }
 
-//! For an admin command that can't be undone. The window of the server asks before it runs it.
-inline Command WithConfirmation(Command command)
+//! For a command that can't be undone. A part of a name is not enough for a player there, and the window of the server asks before it runs it.
+inline Command CannotBeUndone(Command command)
 {
-	command.needsConfirmation = true;
+	command.canBeUndone = false;
 	return command;
 }
 

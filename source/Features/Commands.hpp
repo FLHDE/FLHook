@@ -26,7 +26,7 @@ std::vector<const Command*> FindSubCommands(const CommandTables& tables, const s
 void CheckCommands(const std::string& owner, const std::vector<Command>& commands, CCmds* admin);
 
 //! Returns what is wrong with the arguments, or nothing if the command was run.
-std::wstring RunCommand(const Command& command, const std::wstring& arguments, uint client, CCmds* admin);
+std::wstring RunCommand(const Command& command, const std::wstring& arguments, uint client, CCmds* admin, PlayerSearch search = PlayerSearch::Any);
 
 bool UserCmd_Process(ClientId client, const std::wstring& text);
-void AdminCmd_Process(CCmds* admin, const std::wstring& name, const std::wstring& arguments);
+void AdminCmd_Process(CCmds* admin, const std::wstring& text);

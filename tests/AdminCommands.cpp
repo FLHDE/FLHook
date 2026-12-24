@@ -16,7 +16,7 @@ static Lines WithoutHostNames(Lines lines)
 	return lines;
 }
 
-TEST_CASE("Admins can list the players")
+TEST_CASE("Programs can list the players")
 {
 	const Player anna(L"Anna");
 	const Player bob(L"Bob");
@@ -24,45 +24,45 @@ TEST_CASE("Admins can list the players")
 	const std::wstring annasInfo = std::format(L"charname=Anna clientid={} ip=127.0.0.1 host= ping=50 base=li01_01_base system=li01", anna.client);
 	const std::wstring bobsInfo = std::format(L"charname=Bob clientid={} ip=127.0.0.1 host= ping=50 base= system=li01", bob.client);
 
-	CHECK(WithoutHostNames(RunAsAdmin(L"getplayers")) == Lines {annasInfo, bobsInfo, L"OK"});
-	CHECK(WithoutHostNames(RunAsAdmin(L"getplayerinfo Anna")) == Lines {annasInfo});
-	CHECK(WithoutHostNames(RunAsAdmin(std::format(L"getplayerinfo$ {}", bob.client))) == Lines {bobsInfo});
-	CHECK(RunAsAdmin(L"getclientid Bob") == Lines {std::format(L"clientid={}\nOK\n", bob.client)});
-	CHECK(RunAsAdmin(L"isonserver Bob") == Lines {L"onserver=yesOK\n"});
+	CHECK(WithoutHostNames(RunAsProgram(L"getplayers")) == Lines {annasInfo, bobsInfo, L"OK"});
+	CHECK(WithoutHostNames(RunAsProgram(L"getplayerinfo Anna")) == Lines {annasInfo});
+	CHECK(WithoutHostNames(RunAsProgram(std::format(L"getplayerinfo$ {}", bob.client))) == Lines {bobsInfo});
+	CHECK(RunAsProgram(L"getclientid Bob") == Lines {std::format(L"clientid={}\nOK\n", bob.client)});
+	CHECK(RunAsProgram(L"isonserver Bob") == Lines {L"onserver=yesOK\n"});
 }
 
-TEST_CASE("Admins can change the credits of a character")
+TEST_CASE("Programs can change the credits of a character")
 {
 	const Player anna(L"Anna");
-	CHECK(RunAsAdmin(L"setcash Anna 5000") == Lines {L"cash=5000\nOK\n"});
-	CHECK(RunAsAdmin(L"addcash Anna 1000") == Lines {L"cash=6000\nOK\n"});
+	CHECK(RunAsProgram(L"setcash Anna 5000") == Lines {L"cash=5000\nOK\n"});
+	CHECK(RunAsProgram(L"addcash Anna 1000") == Lines {L"cash=6000\nOK\n"});
 	CHECK(Hk::Player::GetCash(anna.client).value() == 6000);
 
 	anna.Leave();
-	CHECK(RunAsAdmin(L"addcash Anna 1") == Lines {L"cash=6001\nOK\n"});
-	CHECK(RunAsAdmin(L"getcash Anna") == Lines {L"cash=6001\nOK\n"});
+	CHECK(RunAsProgram(L"addcash Anna 1") == Lines {L"cash=6001\nOK\n"});
+	CHECK(RunAsProgram(L"getcash Anna") == Lines {L"cash=6001\nOK\n"});
 }
 
-TEST_CASE("Admins can beam a player to a base by its name")
+TEST_CASE("Programs can beam a player to a base by its name")
 {
 	const Player anna(L"Anna");
-	CHECK(RunAsAdmin(L"beam Anna Newark") == Lines {L"ERR: Player not in space"});
+	CHECK(RunAsProgram(L"beam Anna Newark") == Lines {L"ERR: Player not in space"});
 
 	anna.Launch();
-	CHECK(RunAsAdmin(L"beam Anna Nowhere") == Lines {L"ERR: Invalid base provided"});
-	CHECK(RunAsAdmin(L"beam Anna Newark") == Lines {L"Moved to Newark Station\nOK"});
+	CHECK(RunAsProgram(L"beam Anna Nowhere") == Lines {L"ERR: Invalid base provided"});
+	CHECK(RunAsProgram(L"beam Anna Newark") == Lines {L"Moved to Newark Station\nOK"});
 
 	// There is another Planet Manhattan, which is not in space
-	CHECK(RunAsAdmin(L"beam Anna Manhattan") == Lines {L"Moved to Planet Manhattan\nOK"});
+	CHECK(RunAsProgram(L"beam Anna Manhattan") == Lines {L"Moved to Planet Manhattan\nOK"});
 }
 
-TEST_CASE("Admins can change the cargo of a player")
+TEST_CASE("Programs can change the cargo of a player")
 {
 	const Player anna(L"Anna");
-	CHECK(RunAsAdmin(L"enumcargo Anna") == Lines {L"remainingholdsize=50", L"OK"});
-	CHECK(RunAsAdmin(L"addcargo Anna commodity_gold 3") == Lines {L"OK"});
+	CHECK(RunAsProgram(L"enumcargo Anna") == Lines {L"remainingholdsize=50", L"OK"});
+	CHECK(RunAsProgram(L"addcargo Anna commodity_gold 3") == Lines {L"OK"});
 
-	const auto cargo = RunAsAdmin(L"enumcargo Anna");
+	const auto cargo = RunAsProgram(L"enumcargo Anna");
 	REQUIRE(cargo.size() == 3);
 	CHECK(cargo[0] == L"remainingholdsize=47");
 	uint id = 0;
@@ -72,25 +72,57 @@ TEST_CASE("Admins can change the cargo of a player")
 	CHECK(item == CreateID("commodity_gold"));
 	CHECK(count == 3);
 
-	CHECK(RunAsAdmin(std::format(L"removecargo Anna {} 1", id)) == Lines {L"OK"});
-	CHECK(RunAsAdmin(L"enumcargo Anna").front() == L"remainingholdsize=48");
+	CHECK(RunAsProgram(std::format(L"removecargo Anna {} 1", id)) == Lines {L"OK"});
+	CHECK(RunAsProgram(L"enumcargo Anna").front() == L"remainingholdsize=48");
 }
 
-TEST_CASE("Admins can change a reputation")
+TEST_CASE("Programs can change a reputation")
 {
 	const Player anna(L"Anna");
-	CHECK(RunAsAdmin(L"setrep Anna li_n_grp 0.5") == Lines {L"OK"});
-	CHECK(RunAsAdmin(L"getrep Anna li_n_grp") == Lines {L"feelings=0.5", L"OK"});
+	CHECK(RunAsProgram(L"setrep Anna li_n_grp 0.5") == Lines {L"OK"});
+	CHECK(RunAsProgram(L"getrep Anna li_n_grp") == Lines {L"feelings=0.5", L"OK"});
 }
 
-TEST_CASE("Admins can rename and delete characters")
+TEST_CASE("Programs can rename and delete characters")
 {
 	const Player anna(L"Anna");
-	RunAsAdmin(L"setcash Anna 1234");
-	CHECK(RunAsAdmin(L"rename Anna Cleo") == Lines {L"OK"});
-	CHECK(RunAsAdmin(L"getcash Anna").front().starts_with(L"ERR"));
-	CHECK(RunAsAdmin(L"getcash Cleo") == Lines {L"cash=1234\nOK\n"});
+	RunAsProgram(L"setcash Anna 1234");
+	CHECK(RunAsProgram(L"rename Anna Cleo") == Lines {L"OK"});
+	CHECK(RunAsProgram(L"getcash Anna").front().starts_with(L"ERR"));
+	CHECK(RunAsProgram(L"getcash Cleo") == Lines {L"cash=1234\nOK\n"});
 
-	CHECK(RunAsAdmin(L"deletechar Cleo") == Lines {L"OK"});
-	CHECK(RunAsAdmin(L"getcash Cleo").front().starts_with(L"ERR"));
+	CHECK(RunAsProgram(L"deletechar Cleo") == Lines {L"OK"});
+	CHECK(RunAsProgram(L"getcash Cleo").front().starts_with(L"ERR"));
+}
+
+TEST_CASE("Programs only get the player that they mean")
+{
+	const Player anna(L"Anna");
+	const Player bob(L"Bobby");
+
+	CHECK(RunAsProgram(L"getcash Bob").front().starts_with(L"ERR"));
+	CHECK(RunAsProgram(std::format(L"getcash {}", bob.client)).front().starts_with(L"ERR"));
+	CHECK(RunAsProgram(std::format(L"getcash$ {}", bob.client)) == Lines {L"cash=1000\nOK\n"});
+	CHECK(RunAsProgram(L"getcash& Bob") == Lines {L"cash=1000\nOK\n"});
+	CHECK(RunAsProgram(L"getcash$ Bobby").front().starts_with(L"ERR"));
+}
+
+TEST_CASE("Admins can type a part of a name or an ID, and see whom it is about")
+{
+	const Player anna(L"Anna");
+	const Player bob(L"Bobby");
+
+	const Lines cashOfBob = {L"Player: Bobby", L"cash=1000\nOK\n"};
+	CHECK(RunAsAdmin(L"getcash bob") == cashOfBob);
+	CHECK(RunAsAdmin(std::format(L"getcash {}", bob.client)) == cashOfBob);
+	CHECK(RunAsAdmin(L"getcash Bobby") == Lines {cashOfBob.back()});
+
+	// What can't be undone needs the whole name
+	CHECK(RunAsAdmin(L"deletechar bob").front().find(L"Do you mean Bobby") != std::wstring::npos);
+	CHECK(RunAsAdmin(L"getcash Bobby") == Lines {cashOfBob.back()});
+
+	// A character who is offline is found first
+	bob.Leave();
+	const Player other(L"Bobby2");
+	CHECK(RunAsAdmin(L"getcash Bobby") == Lines {cashOfBob.back()});
 }

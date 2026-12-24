@@ -23,6 +23,8 @@ void Wait(uint seconds);
 
 //! Runs an admin command. Returns the answer.
 Lines RunAsAdmin(const std::wstring& command);
+//! The same for a program on the admin socket
+Lines RunAsProgram(const std::wstring& command);
 
 //! Somebody who plays on the server, in a new account with a new character. They leave at the end of the test.
 struct Player

@@ -584,8 +584,8 @@ namespace Plugins::Rename
 	    PlayerCommand(L"/droptag", L"<tag> <master password>", UserCmd_DropTag, L"Deletes a faction tag"),
 	    PlayerCommand(L"/tagpass", L"<tag> <master password> <rename password>", UserCmd_SetTagPass,
 	        L"Set the passwords. Master is to manage the tag. Rename is the password to give to people who you wish to use the tag with the /rename command."),
-	    PlayerCommand(L"/rename", L"<charname> [password]", UserCmd_Rename, L"Renames the current character"),
-	    PlayerCommand(L"/movechar", L"<charname> <code>", UserCmd_MoveChar, L"Move a character from a remote account into this one"),
+	    PlayerCommand(L"/rename", L"<new name> [password]", UserCmd_Rename, L"Renames the current character"),
+	    PlayerCommand(L"/movechar", L"<name> <code>", UserCmd_MoveChar, L"Move a character from a remote account into this one"),
 	    PlayerCommand(L"/movecode", L"<code>", UserCmd_SetMoveCharCode,
 	        L"Set the code that is needed to move this character to another account. The code \"none\" stops anyone from moving it."),
 	};
@@ -593,11 +593,11 @@ namespace Plugins::Rename
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	const std::vector adminCommands = {
-	    AdminCommand(RIGHT_SUPERADMIN, L"setaccmovecode", L"<charname> <code>", AdminCmd_SetAccMoveCode,
+	    AdminCommand(RIGHT_SUPERADMIN, L"setaccmovecode", L"<player> <code>", AdminCmd_SetAccMoveCode,
 	        L"Sets the code with which a character can be moved to another account."),
 	    AdminCommand(RIGHT_SUPERADMIN, L"showtags", L"", AdminCmd_ShowTags, L"Lists the tags that are reserved for clans."),
 	    AdminCommand(RIGHT_SUPERADMIN, L"addtag", L"<tag> <master password> <description>", AdminCmd_AddTag, L"Reserves a tag for a clan."),
-	    WithConfirmation(AdminCommand(RIGHT_SUPERADMIN, L"droptag", L"<tag>", AdminCmd_DropTag, L"Gives a reserved tag free again.")),
+	    CannotBeUndone(AdminCommand(RIGHT_SUPERADMIN, L"droptag", L"<tag>", AdminCmd_DropTag, L"Gives a reserved tag free again.")),
 	};
 
 	std::vector<TagData>::iterator TagList::FindTag(const std::wstring& tag)

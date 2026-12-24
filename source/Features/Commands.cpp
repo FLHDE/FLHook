@@ -1,5 +1,7 @@
 #include "Features/Commands.hpp"
 
+#include <ranges>
+
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Arguments
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -38,14 +40,6 @@ void ReadArgument(CommandInput& input, size_t index, std::wstring& value)
 void ReadArgument(CommandInput& input, size_t index, Text& value)
 {
 	value = Text {input.words[index]};
-}
-
-void ReadArgument(CommandInput& input, size_t index, CharacterName& value)
-{
-	// The first word of an admin command is its name, so the arguments start at 1.
-	value = CharacterName {input.admin ? input.admin->ArgCharname(static_cast<uint>(index) + 1) : input.words[index]};
-	if (value.empty())
-		input.Reject(L"You have not targeted a player.");
 }
 
 void ReadArgument(CommandInput& input, size_t index, uint& value)
@@ -112,31 +106,121 @@ void ReadArgument(CommandInput& input, size_t index, bool& value)
 		input.Reject(std::format(L"'{}' is not on or off.", input.words[index]));
 }
 
-//! Returns false if this client has no character in the game, e.g. because it is in the character menu.
-static bool FindOnlinePlayer(uint client, OnlinePlayer& player)
+//! Returns nothing if this client has no character in the game, e.g. because it is in the character menu.
+static std::optional<OnlinePlayer> GetOnlinePlayer(uint client)
 {
 	const auto name = Hk::Client::GetCharacterNameByID(client);
 	if (name.has_error() || Hk::Client::IsInCharSelectMenu(client))
-		return false;
+		return std::nullopt;
 
-	player.client = client;
-	player.name = name.value();
-	return true;
+	return OnlinePlayer {client, name.value()};
+}
+
+//! The players who are online and fit a word
+struct Matches
+{
+	std::optional<OnlinePlayer> withName;
+	std::optional<OnlinePlayer> withId;
+	std::vector<OnlinePlayer> withPart; // who have it somewhere in their name
+};
+
+static Matches FindMatches(const std::wstring& word, PlayerSearch search)
+{
+	Matches matches;
+	PlayerData* data = nullptr;
+	while ((data = Players.traverse_active(data)))
+	{
+		const auto player = GetOnlinePlayer(data->iOnlineId);
+		if (!player)
+			continue;
+
+		const auto name = ToLower(player->name);
+		if (search != PlayerSearch::Id && name == word)
+			matches.withName = player;
+		if (search != PlayerSearch::Name && std::to_wstring(player->client) == word)
+			matches.withId = player;
+		if (search == PlayerSearch::Any && !IsNumber(word) && name.find(word) != std::wstring::npos)
+			matches.withPart.push_back(*player);
+	}
+	return matches;
+}
+
+//! For "me" and "target", which are never taken for a name. Otherwise somebody with such a name would get what is not meant for them.
+static std::optional<OnlinePlayer> ReadMeOrTarget(CommandInput& input, const std::wstring& word)
+{
+	const uint client = input.admin ? Hk::Client::GetClientIdFromCharName(input.admin->GetAdminName()).value_or(0) : input.client;
+	if (word == L"me")
+		return GetOnlinePlayer(client);
+
+	const auto target = Hk::Player::GetTargetClientID(client);
+	const auto player = target ? GetOnlinePlayer(target.value()) : std::nullopt;
+	if (!player)
+		input.Reject(L"You have not targeted a player.");
+	return player;
+}
+
+//! Returns nothing if no player who is online fits the word, or if it is not clear which one is meant. Only then, the input is rejected.
+static std::optional<OnlinePlayer> FindOnlinePlayer(CommandInput& input, const std::wstring& typedWord)
+{
+	const auto word = ToLower(typedWord);
+	const bool isInGame = !input.admin || input.admin->IsPlayer();
+	if (isInGame && input.search == PlayerSearch::Any && (word == L"me" || word == L"target"))
+		return ReadMeOrTarget(input, word);
+
+	const auto [withName, withId, withPart] = FindMatches(word, input.search);
+	const bool isName = input.search == PlayerSearch::Any && Hk::Client::GetAccountByCharName(typedWord);
+	if (isName && withId && !(withName && withName->client == withId->client))
+	{
+		// Players can have a number as their name, so guessing could give somebody the credits that are meant for another
+		input.Reject(std::format(L"{} is the name of one player and the ID of another. Type {} for the one with the ID{}.",
+		    word,
+		    withId->name,
+		    withName ? std::format(L", or {} for the one with the name", withName->client) : L""));
+		return std::nullopt;
+	}
+
+	if (withName || withId)
+		return withName ? withName : withId;
+	if (isName || withPart.empty()) // the player with this name is offline
+		return std::nullopt;
+	if (withPart.size() == 1 && input.canBeUndone)
+		return withPart.front();
+
+	std::wstring names;
+	for (const auto& player : withPart | std::views::take(5))
+		names += std::format(L"{}{} ({})", names.empty() ? L"" : L", ", player.name, player.client);
+	if (withPart.size() == 1)
+		input.Reject(std::format(L"{} is not online. Do you mean {}?", typedWord, names));
+	else
+		input.Reject(std::format(L"Several players have {} in their name: {}{}", typedWord, names, withPart.size() > 5 ? L", ..." : L"."));
+	return std::nullopt;
+}
+
+static void RejectAsOffline(CommandInput& input, const std::wstring& word)
+{
+	input.Reject(IsNumber(word) ? std::format(L"There is no player with the ID {}.", word) : std::format(L"{} is not online.", word));
 }
 
 void ReadArgument(CommandInput& input, size_t index, OnlinePlayer& value)
 {
-	const auto& name = input.words[index];
-	if (const auto client = Hk::Client::GetClientIdFromCharName(name); client.has_error() || !FindOnlinePlayer(client.value(), value))
-		input.Reject(std::format(L"{} is not online.", name));
+	const auto& word = input.words[index];
+	if (const auto player = FindOnlinePlayer(input, word))
+		value = *player;
+	else
+		RejectAsOffline(input, word);
 }
 
-void ReadArgument(CommandInput& input, size_t index, OnlinePlayerById& value)
+void ReadArgument(CommandInput& input, size_t index, CharacterName& value)
 {
-	uint client = 0;
-	ReadArgument(input, index, client);
-	if (!FindOnlinePlayer(client, value))
-		input.Reject(std::format(L"There is no player with the ID {}.", client));
+	const auto& word = input.words[index];
+	const auto player = FindOnlinePlayer(input, word);
+	value = CharacterName {player ? player->name : word};
+	if (!player && input.search == PlayerSearch::Id)
+		RejectAsOffline(input, word);
+
+	// The word can also be an ID or a part of the name, so admins see whom it is about
+	if (player && input.admin && !input.admin->IsProgram() && ToLower(word) != ToLower(player->name))
+		input.admin->Print(std::format("Player: {}", wstos(player->name)));
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -258,9 +342,9 @@ static std::vector<std::wstring> SplitIntoWords(const Command& command, const st
 	return words;
 }
 
-std::wstring RunCommand(const Command& command, const std::wstring& arguments, uint client, CCmds* admin)
+std::wstring RunCommand(const Command& command, const std::wstring& arguments, uint client, CCmds* admin, PlayerSearch search)
 {
-	CommandInput input {client, admin, SplitIntoWords(command, arguments)};
+	CommandInput input {client, admin, SplitIntoWords(command, arguments), search, command.canBeUndone};
 	if (input.words.size() < command.required)
 		input.Reject(L"Something is missing.");
 	else if (input.words.size() > command.maximum)

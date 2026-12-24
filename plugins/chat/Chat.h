@@ -74,6 +74,4 @@ namespace Plugins::Chat
 		bool sendingTime = false;
 	};
 
-//! A random macro to make things easier
-#define HAS_FLAG(a, b) ((a).wscFlags.find(b) != -1)
 } // namespace Plugins::Chat

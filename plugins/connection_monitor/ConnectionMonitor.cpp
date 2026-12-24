@@ -408,40 +408,37 @@ namespace Plugins::ConnectionMonitor
 		admin->Print("OK");
 	}
 
-	const std::vector adminCommands = {
-	    AdminCommand(RIGHT_OTHER, L"getstats", L"", AdminCmdGetStats, L"Shows the ping, the loss and the lag of all players."),
-	};
-
 	/** @ingroup ConnectionMonitor
-	 * @brief Hook on admin commands. Lets the kick command of FLHook also log out players whose connection hangs.
+	 * @brief Replaces the kick command of FLHook, to also log out players whose connection hangs.
 	 */
-	bool ExecuteCommandString(CCmds* admin, const std::wstring& command)
+	void AdminCmdKick(CCmds* admin, const CharacterName& player, const std::optional<Text>& reason)
 	{
-		if (command != L"kick")
-			return false;
+		// Only a player who is still there can read a reason
+		const auto account = Hk::Client::GetAccountByCharName(player);
+		if (account.has_error() || reason)
+		{
+			if (const auto kicked = Hk::Player::KickReason(player, reason.value_or(Text {})); kicked.has_error())
+				admin->PrintError(kicked.error());
+			else
+				admin->Print("OK");
+			return;
+		}
 
-		// The default behaviour tells the admin that they do not have permission.
-		if (!(admin->rights & RIGHT_KICKBAN))
-			return false;
-
-		// Find by charname. If this fails, fall through to default behaviour.
-		const auto acc = Hk::Client::GetAccountByCharName(admin->ArgCharname(1));
-		if (acc.has_error())
-			return false;
-
-		// Logout.
-		global->returncode = ReturnCode::SkipAll;
-		acc.value()->ForceLogout();
+		account.value()->ForceLogout();
 		admin->Print("OK");
 
 		// If the client is still active then force the disconnect.
-		if (const auto client = Hk::Client::GetClientIdFromAccount(acc.value()); client.has_value())
+		if (const auto client = Hk::Client::GetClientIdFromAccount(account.value()); client.has_value())
 		{
 			admin->Print(std::format("Forcing logout on client={}", client.value()));
 			Players.logout(client.value());
 		}
-		return true;
 	}
+
+	const std::vector adminCommands = {
+	    AdminCommand(RIGHT_OTHER, L"getstats", L"", AdminCmdGetStats, L"Shows the ping, the loss and the lag of all players."),
+	    AdminCommand(RIGHT_KICKBAN, L"kick", L"<player> [reason]", AdminCmdKick, L"Disconnects a player from the server."),
+	};
 
 	/** @ingroup ConnectionMonitor
 	 * @brief Exposes functions for inter-plugin communication.
@@ -496,7 +493,6 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->emplaceHook(HookedCall::FLHook__TimerCheckKick, &TimerCheckKick);
 	pi->emplaceHook(HookedCall::IServerImpl__SPObjUpdate, &SPObjUpdate);
 	pi->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
-	pi->emplaceHook(HookedCall::FLHook__AdminCommand__Process, &ExecuteCommandString);
 
 	// Register plugin for IPC
 	global->communicator = new ConnectionMonitorCommunicator(ConnectionMonitorCommunicator::pluginName);

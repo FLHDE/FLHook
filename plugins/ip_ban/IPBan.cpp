@@ -194,7 +194,7 @@ namespace Plugins::IPBan
 	}
 
 	const std::vector adminCommands = {
-	    AdminCommand(RIGHT_SUPERADMIN, L"authchar", L"<charname>", AdminCmd_AuthenticateChar,
+	    AdminCommand(RIGHT_SUPERADMIN, L"authchar", L"<player>", AdminCmd_AuthenticateChar,
 	        L"Lets the account of a character join even if its IP address or login ID is banned."),
 	    AdminCommand(RIGHT_SUPERADMIN, L"reloadbans", L"", AdminCmd_ReloadBans, L"Reads the lists of banned IP addresses and login IDs again."),
 	};

@@ -105,7 +105,7 @@ namespace Window
 		if (info_.kind != FieldInfo::Kind::Text && info_.kind != FieldInfo::Kind::Number)
 			return false;
 		// There are too many texts, so they can only be searched
-		return info_.isCharacter || !info_.choices.empty() || (info_.list != GameList::None && info_.list != GameList::Texts);
+		return info_.isPlayer || !info_.choices.empty() || (info_.list != GameList::None && info_.list != GameList::Texts);
 	}
 
 	void Field::AddSearchButton()
@@ -150,7 +150,7 @@ namespace Window
 	void Field::FillList() const
 	{
 		auto items = info_.choices;
-		if (info_.isCharacter)
+		if (info_.isPlayer)
 		{
 			for (const auto& player : GetSnapshot().players)
 				items.push_back(player.name);
@@ -183,7 +183,7 @@ namespace Window
 			return 130;
 		if (info_.kind == FieldInfo::Kind::Lines)
 			return 700;
-		return info_.isOneWord || info_.isCharacter || !info_.choices.empty() ? 220 : 420;
+		return info_.isOneWord || info_.isPlayer || !info_.choices.empty() ? 220 : 420;
 	}
 
 	void Field::Move(int x, int y, int width, int labelWidth) const

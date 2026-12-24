@@ -37,7 +37,7 @@ namespace Window
 		std::wstring name;
 		std::wstring description;
 		std::vector<ArgumentView> arguments;
-		bool needsConfirmation = false;
+		bool canBeUndone = true;
 	};
 
 	struct SettingsView

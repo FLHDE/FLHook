@@ -104,8 +104,7 @@ REFL_AUTO(type(FLHookConfig::UserCommands),
     field(userCmdSetDieMsgSize, AttrName("Choose size of death messages"), AttrHelp("Lets players choose the size of these messages, with /set diemsgsize.")),
     field(userCmdSetChatFont, AttrName("Choose chat font"), AttrHelp("Lets players choose the font of the chat, with /set chatfont.")),
     field(userCmdIgnore, AttrName("Ignore players"), AttrHelp("Lets players ignore other players.")),
-    field(userCmdHelp, AttrName("Help"), AttrHelp("Lets players use /help.")),
-    field(userCmdMaxIgnoreList, AttrName("Maximum ignored players"), AttrHelp("How many players someone can ignore.")));
+    field(userCmdHelp, AttrName("Help"), AttrHelp("Lets players use /help.")));
 REFL_AUTO(type(FLHookConfig::Bans),
     field(banAccountOnMatch, AttrName("Also ban the account"),
         AttrHelp("Bans the account too if the IP address is in the list below, and doesn't only kick the player.")),

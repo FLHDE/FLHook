@@ -128,7 +128,6 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		bool userCmdSetChatFont = true;
 		bool userCmdIgnore = true;
 		bool userCmdHelp = true;
-		uint userCmdMaxIgnoreList = 0;
 	};
 
 	struct Bans final : Reflectable

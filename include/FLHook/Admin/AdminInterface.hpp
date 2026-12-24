@@ -39,31 +39,20 @@ class CCmds
   protected:
 	~CCmds() = default;
 
-  private:
-	bool bId = false;
-	bool bShortCut = false;
-	bool bSelf = false;
-	bool bTarget = false;
-
   public:
 	DWORD rights = 0;
 #ifdef FLHOOK
 	void ExecuteCommandString(const std::wstring& wscCmd);
 	void SetRightsByString(const std::string& scRightStr);
-	std::wstring wscCurCmdString;
 #endif
 
 	virtual void DoPrint(const std::string& text) = 0;
 	DLL void PrintError(Error err);
-	DLL std::wstring ArgCharname(uint iArg);
-	DLL int ArgInt(uint iArg) const;
-	DLL uint ArgUInt(uint iArg) const;
-	DLL float ArgFloat(uint iArg) const;
-	DLL std::wstring ArgStr(uint iArg) const;
-	DLL std::wstring ArgStrToEnd(uint iArg);
 	DLL void Print(const std::string& text);
 	DLL virtual std::wstring GetAdminName() { return L""; };
 	DLL virtual bool IsPlayer() { return false; }
+	//! Whether this is a program on the admin socket, and not somebody who can read
+	DLL virtual bool IsProgram() { return false; }
 };
 
 class CInGame final : public CCmds
@@ -97,4 +86,5 @@ class CSocket final : public CCmds
 	}
 	DLL void DoPrint(const std::string& text) override;
 	DLL std::wstring GetAdminName() override;
+	DLL bool IsProgram() override { return true; }
 };

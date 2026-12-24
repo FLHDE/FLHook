@@ -13,23 +13,16 @@ namespace Window
 			field.name.front() = static_cast<wchar_t>(towupper(field.name.front()));
 		field.isOptional = argument.info.isOptional;
 		field.isOneWord = argument.info.kind != Kind::Text;
-		field.isCharacter = argument.info.kind == Kind::Character || argument.info.kind == Kind::OnlinePlayer;
-		if (field.isCharacter)
-			field.name = L"Character";
+		field.isPlayer = argument.info.kind == Kind::Player;
 		field.list = argument.info.list;
 		field.choices = argument.info.choices;
-		if (argument.info.kind == Kind::Number || argument.info.kind == Kind::OnlinePlayerId)
+		if (argument.info.kind == Kind::Number)
 			field.kind = FieldInfo::Kind::Number;
 		else if (argument.info.kind == Kind::Switch)
 			field.kind = FieldInfo::Kind::Switch;
 		else if (argument.info.kind == Kind::Choice)
 			field.kind = FieldInfo::Kind::Choice;
 		return field;
-	}
-
-	static bool IsCharacter(const ArgumentView& argument)
-	{
-		return argument.info.kind == ArgumentInfo::Kind::Character;
 	}
 
 	void CommandForm::OnCreate()
@@ -63,7 +56,7 @@ namespace Window
 		fields_.clear();
 		for (size_t i = 0; i < command.arguments.size(); i++)
 		{
-			if (i == 0 && !character.empty() && IsCharacter(command.arguments[i]))
+			if (i == 0 && !character.empty() && command.arguments[i].info.kind == ArgumentInfo::Kind::Player)
 				continue;
 			fields_.push_back(std::make_unique<Field>(*this, ToField(command.arguments[i])));
 		}
@@ -132,7 +125,7 @@ namespace Window
 		}
 		SetText(mistake_, L"");
 
-		if (command_.needsConfirmation)
+		if (!command_.canBeUndone)
 		{
 			const auto question = std::format(L"{}\n\nDo you want to run \"{}\"?", command_.description, line);
 			if (MessageBoxW(GetAncestor(Handle(), GA_ROOT), question.c_str(), L"FLHook", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES)

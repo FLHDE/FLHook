@@ -3,16 +3,27 @@
 
 class Admin final : public CCmds
 {
+	bool isProgram_;
+
 	void DoPrint(const std::string& text) override { lines.push_back(stows(text)); }
+	bool IsProgram() override { return isProgram_; }
 
   public:
 	Lines lines;
+
+	explicit Admin(bool isProgram) : isProgram_(isProgram) { SetRightsByString("superadmin"); }
 };
 
 Lines RunAsAdmin(const std::wstring& command)
 {
-	Admin admin;
-	admin.SetRightsByString("superadmin");
+	Admin admin(false);
+	admin.ExecuteCommandString(command);
+	return admin.lines;
+}
+
+Lines RunAsProgram(const std::wstring& command)
+{
+	Admin admin(true);
 	admin.ExecuteCommandString(command);
 	return admin.lines;
 }
@@ -24,7 +35,7 @@ LoadedPlugin::LoadedPlugin(const std::string& name, const std::string& settings)
 	if (!settings.empty())
 		std::ofstream("config/" + name + ".json") << settings;
 
-	Admin admin;
+	Admin admin(false);
 	PluginManager::i()->load(stows(name), &admin, true);
 	CallPluginsAfter(HookedCall::FLHook__LoadSettings);
 }

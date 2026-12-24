@@ -9,7 +9,6 @@
  * All commands are prefixed with '/' unless explicitly specified.
  * - bounties - Lists the bounties that can be earned.
  * - bountyhunt <player> <amount> [timelimit] - Places a bounty on the specified player. When another player kills them, they gain <credits>.
- * - bountyhuntid <id> <amount> [timelimit] - Same as above but with an id instead of a player name. Use /list
  *
  * @paragraph adminCmds Admin Commands
  * There are no admin commands in this plugin.
@@ -108,14 +107,6 @@ namespace Plugins::BountyHunt
 	}
 
 	/** @ingroup BountyHunt
-	 * @brief User Command for /bountyhuntid. Creates a bounty against a specified player.
-	 */
-	void UserCmdBountyHuntID(ClientId client, const OnlinePlayerById& target, Credits prize, std::optional<uint> minutes)
-	{
-		UserCmdBountyHunt(client, target, prize, minutes);
-	}
-
-	/** @ingroup BountyHunt
 	 * @brief Checks for expired bounties.
 	 */
 	void BhTimeOutCheck()
@@ -197,10 +188,8 @@ namespace Plugins::BountyHunt
 	// Client command processing
 	const std::vector commands = {
 	    PlayerCommand(L"/bounties", L"", UserCmdBounties, L"Lists the bounties that you can earn."),
-	    PlayerCommand(L"/bountyhunt", L"<charname> <credits> [minutes]", UserCmdBountyHunt,
-	        L"Places a bounty on the specified player. When another player kills them, they gain <credits>."),
-	    PlayerCommand(
-	        L"/bountyhuntid", L"<id> <credits> [minutes]", UserCmdBountyHuntID, L"Same as /bountyhunt but with an id instead of a player name. Use /list"),
+	    CannotBeUndone(PlayerCommand(L"/bountyhunt", L"<player> <credits> [minutes]", UserCmdBountyHunt,
+	        L"Places a bounty on the specified player. When another player kills them, they gain <credits>.")),
 	};
 
 	// Load Settings

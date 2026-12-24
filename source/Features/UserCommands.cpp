@@ -113,152 +113,95 @@ static void UserCmd_SetChatFont(ClientId client, FontSize size, FontStyle style)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-//! Returns false, and tells the player why, if that is not possible.
-static bool AddToIgnoreList(ClientId client, const std::wstring& character, const std::wstring& flags)
+static void SaveIgnoreList(ClientId client)
 {
-	if (ClientInfo[client].lstIgnore.size() > FLHookConfig::i()->userCommands.userCmdMaxIgnoreList)
-	{
-		PrintUserCmdText(client, L"Error: Too many entries in the ignore list, please delete an entry first!");
-		return false;
-	}
-
-	// save to ini
-	const std::string scUserFile = GetUserFile(client);
-	IniWriteW(scUserFile, "IgnoreList", std::to_string((int)ClientInfo[client].lstIgnore.size() + 1), character + L" " + flags);
-
-	// save in ClientInfo
-	IGNORE_INFO ii;
-	ii.character = character;
-	ii.wscFlags = flags;
-	ClientInfo[client].lstIgnore.push_back(ii);
-	return true;
+	const std::string file = GetUserFile(client);
+	IniDelSection(file, "IgnoreList");
+	int number = 1;
+	for (const auto& [name, flags] : ClientInfo[client].lstIgnore)
+		IniWriteW(file, "IgnoreList", std::to_string(number++), name + L" " + flags);
 }
 
-static void UserCmd_Ignore(ClientId client, const std::wstring& character, const std::optional<std::wstring>& typedFlags)
+static std::wstring DescribeIgnored(const IGNORE_INFO& ignored)
 {
-	if (!FLHookConfig::i()->userCommands.userCmdIgnore)
+	const bool isTag = ignored.wscFlags.find(L'i') != std::wstring::npos;
+	const bool onlyPrivate = ignored.wscFlags.find(L'p') != std::wstring::npos;
+	return (isTag ? L"everyone with " + ignored.character + L" in their name" : ignored.character) + (onlyPrivate ? L" (only private messages)" : L"");
+}
+
+static void ShowIgnored(ClientId client)
+{
+	const auto& list = ClientInfo[client].lstIgnore;
+	if (list.empty())
 	{
-		PRINT_DISABLED()
+		PrintUserCmdText(client, L"You ignore nobody. Type /ignore <player> to no longer see what someone writes.");
 		return;
 	}
 
-	const auto flags = ToLower(typedFlags.value_or(L""));
-	if (flags.find_first_not_of(L"pi") != std::wstring::npos)
-	{
-		PrintUserCmdText(client,
-		    L"Error: The flags can only be p (only affects private chat), i (matches every name that contains this one), or both.\n"
-		    L"Example: \"/ignore fool pi\" ignores the private chat of all players whose name contains \"fool\".");
-		return;
-	}
-
-	if (AddToIgnoreList(client, character, flags))
-		PRINT_OK()
+	PrintUserCmdText(client, L"You ignore:");
+	int number = 1;
+	for (const auto& ignored : list)
+		PrintUserCmdText(client, std::format(L"{} = {}", number++, DescribeIgnored(ignored)));
+	PrintUserCmdText(client, L"Type /unignore and a number to read them again.");
 }
 
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-enum class IgnoreIdFlag
+enum class IgnoredMessages
 {
-	P,
+	Private,
 };
 
-static void UserCmd_IgnoreID(ClientId client, const OnlinePlayerById& target, std::optional<IgnoreIdFlag> onlyPrivateChat)
+static void AddToIgnoreList(ClientId client, const std::wstring& name, const std::wstring& flags)
 {
-	if (!FLHookConfig::i()->userCommands.userCmdIgnore)
+	constexpr size_t MAXIMUM = 100; // so that nobody can fill the disk
+
+	auto& list = ClientInfo[client].lstIgnore;
+	if (list.size() >= MAXIMUM)
 	{
-		PRINT_DISABLED()
+		PrintUserCmdText(client, L"You already ignore too many players. Type /ignore to see them, and /unignore to remove one.");
 		return;
 	}
 
-	if (AddToIgnoreList(client, target.name, onlyPrivateChat ? L"p" : L""))
-		PrintUserCmdText(client, std::format(L"OK, \"{}\" added to ignore list", target.name));
+	std::erase_if(list, [&name](const IGNORE_INFO& ignored) { return ToLower(ignored.character) == ToLower(name); });
+	list.push_back({name, flags});
+	SaveIgnoreList(client);
+	PrintUserCmdText(client, std::format(L"You now ignore {}.", DescribeIgnored(list.back())));
 }
 
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-static void UserCmd_IgnoreList(ClientId client)
+static void UserCmd_Ignore(ClientId client, const std::optional<CharacterName>& player, std::optional<IgnoredMessages> onlyPrivate)
 {
-	if (!FLHookConfig::i()->userCommands.userCmdIgnore)
-	{
-		PRINT_DISABLED()
-		return;
-	}
-
-	PrintUserCmdText(client, L"Id | Charactername | Flags");
-	int i = 1;
-	for (auto& ignore : ClientInfo[client].lstIgnore)
-	{
-		PrintUserCmdText(client, std::format(L"{} | {} | {}", i, ignore.character, ignore.wscFlags));
-		i++;
-	}
-
-	// send confirmation msg
-	PRINT_OK()
+	if (!player)
+		ShowIgnored(client);
+	else if (!Hk::Client::GetAccountByCharName(*player))
+		PrintUserCmdText(client, std::format(L"There is no player {}.", *player));
+	else
+		AddToIgnoreList(client, *player, onlyPrivate ? L"p" : L"");
 }
 
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-static void UserCmd_DelIgnore(ClientId client, const Text& ids)
+static void UserCmd_IgnoreTag(ClientId client, const std::wstring& tag, std::optional<IgnoredMessages> onlyPrivate)
 {
-	if (!FLHookConfig::i()->userCommands.userCmdIgnore)
+	AddToIgnoreList(client, tag, onlyPrivate ? L"pi" : L"i");
+}
+
+static void UserCmd_Unignore(ClientId client, uint number)
+{
+	auto& list = ClientInfo[client].lstIgnore;
+	if (number < 1 || number > list.size())
 	{
-		PRINT_DISABLED()
+		PrintUserCmdText(client, std::format(L"There is no number {} in your list. Type /ignore to see it.", number));
 		return;
 	}
 
-	std::wstring idToDelete = GetParam<std::wstring>(ids, L' ', 0);
+	const auto ignored = std::next(list.begin(), number - 1);
+	PrintUserCmdText(client, std::format(L"You no longer ignore {}.", DescribeIgnored(*ignored)));
+	list.erase(ignored);
+	SaveIgnoreList(client);
+}
 
-	const std::string scUserFile = GetUserFile(client);
-
-	if (!idToDelete.compare(L"*"))
-	{ // delete all
-		IniDelSection(scUserFile, "IgnoreList");
-		ClientInfo[client].lstIgnore.clear();
-		PRINT_OK()
-		return;
-	}
-
-	std::list<uint> lstDelete;
-	for (uint j = 1; !idToDelete.empty(); j++)
-	{
-		uint iId = ToInt(idToDelete);
-		if (!iId || iId > ClientInfo[client].lstIgnore.size())
-		{
-			PrintUserCmdText(client, L"Error: Invalid Id");
-			return;
-		}
-
-		lstDelete.push_back(iId);
-		idToDelete = GetParam<std::wstring>(ids, L' ', j);
-	}
-
-	lstDelete.sort(std::greater<uint>());
-
-	ClientInfo[client].lstIgnore.reverse();
-	for (const auto& del : lstDelete)
-	{
-		uint iCurId = ClientInfo[client].lstIgnore.size();
-		for (auto ignoreIt = ClientInfo[client].lstIgnore.begin(); ignoreIt != ClientInfo[client].lstIgnore.end(); ++ignoreIt)
-		{
-			if (iCurId == del)
-			{
-				ClientInfo[client].lstIgnore.erase(ignoreIt);
-				break;
-			}
-			iCurId--;
-		}
-	}
-	ClientInfo[client].lstIgnore.reverse();
-
-	// send confirmation msg
-	IniDelSection(scUserFile, "IgnoreList");
-	int i = 1;
-	for (const auto& ignore : ClientInfo[client].lstIgnore)
-	{
-		IniWriteW(scUserFile, "IgnoreList", std::to_string(i), ignore.character + L" " + ignore.wscFlags);
-		i++;
-	}
-	PRINT_OK()
+static void UserCmd_UnignoreAll(ClientId client)
+{
+	ClientInfo[client].lstIgnore.clear();
+	SaveIgnoreList(client);
+	PrintUserCmdText(client, L"You ignore nobody now.");
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -348,11 +291,6 @@ static void UserCmd_Invite(ClientId client, const std::optional<OnlinePlayer>& p
 	}
 
 	Invite_Player(client, Hk::Client::GetCharacterNameByID(target.value()).value());
-}
-
-static void UserCmd_InviteID(ClientId client, const OnlinePlayerById& player)
-{
-	Invite_Player(client, player.name);
 }
 
 static void UserCmd_FactionInvite(ClientId client, const std::wstring& tag)
@@ -628,19 +566,15 @@ const std::vector<Command> corePlayerCommands = {
     PlayerCommand(L"/set diemsg", L"<all/system/self/none>", UserCmd_SetDieMsg, L"Sets whose death messages you see."),
     PlayerCommand(L"/set diemsgsize", L"<small/default>", UserCmd_SetDieMsgSize, L"Sets the text size of death messages."),
     PlayerCommand(L"/set chatfont", L"<small/default/big> <default/bold/italic/underline>", UserCmd_SetChatFont, L"Sets the font of chat."),
-    PlayerCommand(L"/ignorelist", L"", UserCmd_IgnoreList, L"Lists currently ignored players."),
-    PlayerCommand(L"/delignore", L"<ids/*>", UserCmd_DelIgnore,
-        L"Removes the entries with these IDs from the ignore list, e.g. \"/delignore 1 3\", or all of them with *."),
-    PlayerCommand(L"/ignore", L"<name> [flags]", UserCmd_Ignore,
-        L"Suppresses chat messages from the specified player. Flag 'p' only suppresses private chat, 'i' allows for partial match."),
-    PlayerCommand(
-        L"/ignoreid", L"<client-id> [p]", UserCmd_IgnoreID, L"Suppresses chat messages from the specified player. Flag 'p' only suppresses private chat."),
+    PlayerCommand(L"/ignore", L"[player] [private]", UserCmd_Ignore,
+        L"Hides what a player writes, or only their private messages. Without a player, it shows whom you ignore."),
+    PlayerCommand(L"/ignore tag", L"<tag> [private]", UserCmd_IgnoreTag, L"Hides what everyone writes who has this in their name."),
+    PlayerCommand(L"/unignore", L"<number>", UserCmd_Unignore, L"Shows again what a player writes. The number is the one that /ignore shows."),
+    PlayerCommand(L"/unignore all", L"", UserCmd_UnignoreAll, L"Shows again what all players write."),
     PlayerCommand(L"/list", L"[name]", UserCmd_List,
         L"Lists the players who are online, with their ID, faction and ship. With a part of a name, only those with that name."),
     PlayerCommand(L"/id", L"", UserCmd_ID, L"Lists your player ID."),
-    PlayerCommand(
-        {L"/invite", L"/i"}, L"[name]", UserCmd_Invite, L"Sends a group invite to a player with the specified name, or target, if no name is provided."),
-    PlayerCommand({L"/invite$", L"/i$"}, L"<id>", UserCmd_InviteID, L"Sends a group invite to a player with the specified ID."),
+    PlayerCommand({L"/invite", L"/i"}, L"[player]", UserCmd_Invite, L"Invites a player to your group. Without a name, it is the one that you have targeted."),
     PlayerCommand({L"/factioninvite", L"/fi"}, L"<tag>", UserCmd_FactionInvite, L"Send a group invite to online members of the specified tag."),
     PlayerCommand(L"/flhookinfo", L"", UserCmd_FLHookInfo, L"Shows the version of FLHook and the running plugins."),
     PlayerCommand(L"/nextrestart", L"", UserCmd_NextRestart, L"Shows how long it is until the server restarts."),
@@ -649,7 +583,7 @@ const std::vector<Command> corePlayerCommands = {
     PlayerCommand(L"/mailread", L"<id>", UserCmdReadMail, L"Shows the mail with this ID."),
     PlayerCommand(L"/maillist", L"<page> [unread]", UserCmdListMail, L"Lists the mail on this page, or with unread only mail that you have not read."),
     PlayerCommand({L"/help", L"/h", L"/?"}, L"[page/command]", UserCmd_Help, L"Lists the available commands one page at a time, or shows what a command does."),
-    PlayerCommand(L"/givecash", L"<player> <amount>", UserCmdGiveCash, L"Gives credits to a player who is online."),
+    CannotBeUndone(PlayerCommand(L"/givecash", L"<player> <amount>", UserCmdGiveCash, L"Gives credits to a player who is online.")),
 };
 
 bool UserCmd_Process(ClientId client, const std::wstring& text)

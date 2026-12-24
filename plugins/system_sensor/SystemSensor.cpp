@@ -10,8 +10,7 @@
  * @paragraph cmds Player Commands
  * -net <all/jumponly/off> - if player has proper equipment, toggles his scanner between showing JG/TL transits,
  *   JG transits only, and disabling the feature
- * -showscan <name> - shows equipment and cargo carried by the specified player
- * -showscan$ <playerID> - same as above, but with the ID of the player, for names that are difficult to type
+ * -showscan <player> - shows equipment and cargo carried by the specified player
  *
  * @paragraph adminCmds Admin Commands
  * None
@@ -113,11 +112,6 @@ namespace Plugins::SystemSensor
 		}
 		PrintUserCmdText(client, eqList);
 		PrintUserCmdText(client, L"OK");
-	}
-
-	void UserCmd_ShowScanID(ClientId client, const OnlinePlayerById& player)
-	{
-		UserCmd_ShowScan(client, player);
 	}
 
 	void ClearClientInfo(ClientId& client)
@@ -253,8 +247,7 @@ namespace Plugins::SystemSensor
 	}
 	// Client command processing
 	const std::vector commands = {
-	    PlayerCommand(L"/showscan", L"<charname>", UserCmd_ShowScan, L"Shows equipment and cargo carried by the specified player."),
-	    PlayerCommand(L"/showscan$", L"<playerID>", UserCmd_ShowScanID, L"Same as /showscan, but with the ID of the player. Use /list to see it."),
+	    PlayerCommand(L"/showscan", L"<player>", UserCmd_ShowScan, L"Shows equipment and cargo carried by the specified player."),
 	    PlayerCommand(L"/net", L"<all/jumponly/off>", UserCmd_Net, L"Toggles your scanner between off, jump gates only, and both tradelanes and jump gates"),
 	};
 } // namespace Plugins::SystemSensor

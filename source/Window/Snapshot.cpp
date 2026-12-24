@@ -54,7 +54,7 @@ namespace Window
 			// Plugins come first, because they can replace a command of FLHook
 			if (command.isOnlyInGame || std::ranges::find(catalog.commands, name, &CommandView::name) != catalog.commands.end())
 				continue;
-			catalog.commands.push_back({owner, name, command.description, GetArguments(command), command.needsConfirmation});
+			catalog.commands.push_back({owner, name, command.description, GetArguments(command), command.canBeUndone});
 		}
 	}
 

@@ -44,6 +44,47 @@ TEST_CASE("Commands explain mistakes")
 	CHECK(Run(L" Anna 5 maybe") == L"'maybe' is not on or off." + usage);
 }
 
+TEST_CASE("A player can be named by a part of the name, or by the ID")
+{
+	const Player anna(L"Anna");
+	const Player bob(L"Bobby");
+	const Player cleo(L"Cleo[LN]");
+	const Player dora(L"Dora[LN]");
+
+	CHECK(Run(L" bob 5") == L"1 gives Bobby 5");
+	CHECK(Run(std::format(L" {} 5", bob.client)) == L"1 gives Bobby 5");
+	CHECK(Run(L" me 5") == L"1 gives Anna 5");
+	CHECK(Run(L" target 5").starts_with(L"You have not targeted a player."));
+	CHECK(Run(L" 200 5").starts_with(L"There is no player with the ID 200."));
+	CHECK(Run(L" [ln] 5").starts_with(std::format(L"Several players have [ln] in their name: Cleo[LN] ({}), Dora[LN] ({}).", cleo.client, dora.client)));
+
+	// What can't be undone is not done for somebody who only has a similar name
+	called.clear();
+	const auto mistake = RunCommand(CannotBeUndone(give), L" bob 5", 1, nullptr);
+	CHECK(mistake.starts_with(std::format(L"bob is not online. Do you mean Bobby ({})?", bob.client)));
+	CHECK(called.empty());
+}
+
+TEST_CASE("A number that is a name and also an ID is never taken for the wrong player")
+{
+	const Player anna(L"Anna");
+	const Player bob(L"Bob");
+	const auto idOfBob = std::to_wstring(bob.client);
+	{
+		const Player number(idOfBob);
+		CHECK(Run(std::format(L" {} 5", idOfBob))
+		        .starts_with(
+		            std::format(L"{} is the name of one player and the ID of another. Type Bob for the one with the ID, or {} for the one with the name.",
+		                idOfBob,
+		                number.client)));
+		CHECK(Run(std::format(L" {} 5", number.client)) == std::format(L"1 gives {} 5", idOfBob));
+		CHECK(Run(L" Bob 5") == L"1 gives Bob 5");
+	}
+	CHECK(Run(L" 255 5").starts_with(L"There is no player with the ID 255."));
+	const Player other(L"255");
+	CHECK(Run(L" 255 5") == L"1 gives 255 5");
+}
+
 TEST_CASE("The longest name of a command counts")
 {
 	const std::vector commands = {

@@ -272,7 +272,7 @@ namespace Plugins::KillTracker
 	}
 
 	const std::vector commands = {
-	    PlayerCommand(L"/kills", L"[charname]", UserCmd_Kills, L"Shows how many pvp kills you (or the player you named) have, and the title for them."),
+	    PlayerCommand(L"/kills", L"[player]", UserCmd_Kills, L"Shows how many pvp kills you (or the player you named) have, and the title for them."),
 	};
 
 	/** @ingroup KillTracker

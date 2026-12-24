@@ -25,14 +25,18 @@ TEST_CASE("Players can ignore others")
 	const Player anna(L"Anna");
 	const Player bob(L"Bob");
 
-	CHECK(anna.Say(L"/ignore Bob") == Lines {L"OK"});
-	CHECK(anna.Say(L"/ignorelist") == Lines {L"Id | Charactername | Flags", L"1 | Bob | ", L"OK"});
+	CHECK(anna.Say(L"/ignore Bob") == Lines {L"You now ignore Bob."});
+	CHECK(anna.Say(L"/ignore tag [LN] private") == Lines {L"You now ignore everyone with [LN] in their name (only private messages)."});
+	const Lines list = {
+	    L"You ignore:", L"1 = Bob", L"2 = everyone with [LN] in their name (only private messages)", L"Type /unignore and a number to read them again."};
+	CHECK(anna.Say(L"/ignore") == list);
 	bob.Say(L"Hello");
 	CHECK(anna.Read().empty());
 
-	CHECK(anna.Say(L"/delignore 1") == Lines {L"OK"});
+	CHECK(anna.Say(L"/unignore 1") == Lines {L"You no longer ignore Bob."});
 	bob.Say(L"Hello");
 	CHECK(anna.Read() == Lines {L"Bob: Hello"});
+	CHECK(anna.Say(L"/unignore 2") == Lines {L"There is no number 2 in your list. Type /ignore to see it."});
 }
 
 TEST_CASE("Players can give credits to others")
