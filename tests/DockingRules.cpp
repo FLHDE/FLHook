@@ -7,6 +7,11 @@ constexpr auto SETTINGS = R"({"rules": [
 
 const std::wstring ALLOWED = L"Traffic control alert: Anna has requested to dock";
 
+/**
+ * @brief Counts the fuel in the cargo hold.
+ * @param player The player.
+ * @return The number.
+ */
 static int CountFuel(const Player& player)
 {
 	return Hk::Player::CountCargo(player.client, CreateID("commodity_h_fuel"));

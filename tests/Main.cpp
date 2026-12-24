@@ -17,7 +17,10 @@ std::vector<std::string> TakeConsole()
 	return std::exchange(console, {});
 }
 
-//! The console of FLHook is a list here
+/**
+ * @brief Stands in for the console of FLHook, which is a list here.
+ * @param text The text.
+ */
 static void Write([[maybe_unused]] AdminConsole::Color color, const std::string& text)
 {
 	console.push_back(text);
@@ -28,7 +31,7 @@ static void Write([[maybe_unused]] AdminConsole::Color color, const std::string&
 		FAIL_CHECK(text);
 }
 
-//! Shows what FLHook has written to its console if a test fails
+/** @brief Shows what FLHook has written to its console if a test fails. */
 struct ConsoleOfFailedTests final : doctest::IReporter
 {
 	explicit ConsoleOfFailedTests(const doctest::ContextOptions&) {}
@@ -55,6 +58,10 @@ DOCTEST_REGISTER_LISTENER("console", 1, ConsoleOfFailedTests);
 
 static mstime waited = 0;
 
+/**
+ * @brief Stands in for the time of FLHook.
+ * @return The time in milliseconds, with what the tests have waited.
+ */
 static mstime GetTime()
 {
 	using namespace std::chrono;
@@ -70,7 +77,7 @@ void Wait(uint seconds)
 	}
 }
 
-//! What FLHook reads from FLServer.exe: the load of the server, the number of players and the window, which does not exist here
+/** @brief Creates what FLHook reads from FLServer.exe: the load of the server, the number of players and the window, which does not exist here. */
 static void FakeFLServer()
 {
 	static std::array<char, 0x210> statistics {};
@@ -82,12 +89,18 @@ static void FakeFLServer()
 	fakes.WriteValue(FLSERVER_ADDR(0x26C78), window.data());
 }
 
+/** @brief Writes the settings of FLHook. No plugins are loaded at the start. */
 static void WriteSettings()
 {
 	std::filesystem::remove_all("config");
 	std::ofstream("FLHook.json") << R"({"plugins": {"loadAllPlugins": false}})";
 }
 
+/**
+ * @brief Ends the tests if something at the start has not worked.
+ * @param isOk Whether it has worked.
+ * @param what What it is.
+ */
 static void Check(bool isOk, const char* what)
 {
 	if (isOk)
@@ -96,7 +109,7 @@ static void Check(bool isOk, const char* what)
 	std::exit(1);
 }
 
-//! Does what FLServer.exe does when it starts. FLHook starts like it always does, because the server calls it.
+/** @brief Does what FLServer.exe does when it starts. FLHook starts like it always does, because the server calls it. */
 static void StartServer()
 {
 	std::filesystem::remove_all("save");
@@ -128,6 +141,12 @@ static void StartServer()
 	IServerImplHook::Update();
 }
 
+/**
+ * @brief Starts the server, runs the tests, and checks that FLHook undoes its changes to the game.
+ * @param argc The number of arguments.
+ * @param argv The arguments, which are those of doctest.
+ * @return 0 if everything is fine.
+ */
 int main(int argc, char** argv)
 {
 	std::filesystem::current_path(std::filesystem::path(argv[0]).parent_path());

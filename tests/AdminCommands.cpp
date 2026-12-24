@@ -2,7 +2,11 @@
 
 // Programs that use the admin socket read these answers, so they have to stay the same.
 
-//! The host name of this computer can be anything
+/**
+ * @brief Removes the host name of this computer, because it can be anything.
+ * @param lines An answer of FLHook.
+ * @return The answer without it.
+ */
 static Lines WithoutHostNames(Lines lines)
 {
 	for (auto& line : lines)

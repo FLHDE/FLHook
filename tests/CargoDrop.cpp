@@ -1,6 +1,9 @@
 #include "Test.hpp"
 
-//! What floats in space
+/**
+ * @brief Finds what floats in space.
+ * @return How many there are of each item.
+ */
 static std::map<uint, uint> GetLoot()
 {
 	std::map<uint, uint> loot;

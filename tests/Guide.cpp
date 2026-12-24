@@ -19,11 +19,12 @@ namespace
 	const std::filesystem::path docs = DOCS_FOLDER;
 	const std::string END = "<!-- end -->";
 
-	//! All plugins with their default settings
+	/** @brief All plugins with their default settings. */
 	struct AllPlugins
 	{
 		std::vector<std::unique_ptr<LoadedPlugin>> plugins;
 
+		/** @brief Loads all plugins. */
 		AllPlugins()
 		{
 			for (const auto& file : std::filesystem::directory_iterator("plugins"))
@@ -34,12 +35,21 @@ namespace
 		}
 	};
 
+	/**
+	 * @brief Reads a file.
+	 * @param path The path of the file.
+	 * @return The text.
+	 */
 	std::string Read(const std::filesystem::path& path)
 	{
 		std::ifstream file(path, std::ios::binary);
 		return {std::istreambuf_iterator<char>(file), {}};
 	}
 
+	/**
+	 * @brief Finds the pages of the guide.
+	 * @return The files.
+	 */
 	std::vector<std::filesystem::path> GetPages()
 	{
 		std::vector<std::filesystem::path> pages;
@@ -51,6 +61,11 @@ namespace
 		return pages;
 	}
 
+	/**
+	 * @brief Finds a plugin. Throws an exception if it does not exist.
+	 * @param shortName The name of its page in the guide.
+	 * @return The plugin.
+	 */
 	std::shared_ptr<PluginData> FindPlugin(const std::string& shortName)
 	{
 		const auto plugin = std::ranges::find(*PluginManager::i(), shortName, &PluginData::shortName);
@@ -63,7 +78,11 @@ namespace
 	// Markdown
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	//! For the cell of a table
+	/**
+	 * @brief Changes a text for the cell of a table.
+	 * @param text The text.
+	 * @return The new text.
+	 */
 	std::string Escape(const std::string& text)
 	{
 		std::string escaped;
@@ -81,11 +100,23 @@ namespace
 		return escaped;
 	}
 
+	/**
+	 * @brief Shows a text as code.
+	 * @param text The text.
+	 * @return The new text.
+	 */
 	std::string Code(const std::string& text)
 	{
 		return "`" + ReplaceStr(text, std::string("|"), std::string("\\|")) + "`";
 	}
 
+	/**
+	 * @brief Puts several texts together.
+	 * @param texts The texts.
+	 * @param separator What is between them.
+	 * @param limit How many of them are shown. For the rest there is only their number.
+	 * @return The new text.
+	 */
 	std::string Join(const std::vector<std::string>& texts, const std::string& separator, size_t limit = SIZE_MAX)
 	{
 		std::string result;
@@ -98,17 +129,32 @@ namespace
 	// Settings
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	//! Whether it fits into one line of a table. All others get a table of their own.
+	/**
+	 * @brief Checks whether a setting fits into one line of a table. All others get a table of their own.
+	 * @param info The description of the setting.
+	 * @return True if that is the case.
+	 */
 	bool FitsIntoLine(const SettingInfo& info)
 	{
 		return Window::IsSimple(info) || (info.kind == Kind::Map && info.parts.front().kind != Kind::Group && Window::IsSimple(info.parts.front()));
 	}
 
+	/**
+	 * @brief Finds the name of a setting in the window.
+	 * @param info The description of the setting.
+	 * @return The name.
+	 */
 	std::string GetName(const SettingInfo& info)
 	{
 		return WStringToUtf8(Window::GetName(info));
 	}
 
+	/**
+	 * @brief Describes the default value of a setting.
+	 * @param info The description of the setting.
+	 * @param value The value.
+	 * @return The text for the guide.
+	 */
 	std::string DescribeValue(const SettingInfo& info, const json& value)
 	{
 		constexpr size_t MANY = 6;
@@ -136,7 +182,11 @@ namespace
 		}
 	}
 
-	//! What the help does not say, because the window shows it in another way
+	/**
+	 * @brief Describes what the help of a setting does not say, because the window shows it in another way.
+	 * @param info The description of the setting.
+	 * @return The text for the guide.
+	 */
 	std::string DescribeLimits(const SettingInfo& info)
 	{
 		constexpr double NO_LIMIT = 2147483647; // larger limits are only those of the type
@@ -154,6 +204,11 @@ namespace
 		return info.minimum > 0 ? std::format("At least {}.", info.minimum) : "";
 	}
 
+	/**
+	 * @brief Describes a setting.
+	 * @param info The description of the setting.
+	 * @return The text for the guide.
+	 */
 	std::string DescribeSetting(const SettingInfo& info)
 	{
 		std::vector<std::string> texts;
@@ -177,17 +232,23 @@ namespace
 		return Join(texts, " ");
 	}
 
-	//! Where in the page something is
+	/** @brief Where in the page something is. */
 	struct Place
 	{
-		std::string heading; //!< for example ##
-		std::string path;    //!< the settings that it is part of, for example "Messages > Styles"
+		std::string heading; // for example ##
+		std::string path;    // the settings that it is part of, for example "Messages > Styles"
 	};
 
 	void AddSettings(
 	    const SettingInfo& group, const json& values, const std::string& valueTitle, const Place& place, std::string& text, const std::string& firstRow = "");
 
-	//! A setting that has its own table
+	/**
+	 * @brief Adds a setting that has its own table.
+	 * @param info The description of the setting.
+	 * @param value The default value.
+	 * @param parent Where the setting belongs.
+	 * @param text The page.
+	 */
 	void AddSection(const SettingInfo& info, const json& value, const Place& parent, std::string& text)
 	{
 		const Place place = {parent.heading, parent.path.empty() ? GetName(info) : parent.path + " > " + GetName(info)};
@@ -216,6 +277,15 @@ namespace
 		AddSettings(item, entries.empty() ? item.initial : *entries.begin(), entries.empty() ? "Default" : "Example", place, text, nameRow);
 	}
 
+	/**
+	 * @brief Adds a table with settings, and after it those that have a table of their own.
+	 * @param group The group with the settings.
+	 * @param values The values that the table shows.
+	 * @param valueTitle The title of the column with the values.
+	 * @param place Where the table belongs.
+	 * @param text The page.
+	 * @param firstRow A row above the settings.
+	 */
 	void AddSettings(
 	    const SettingInfo& group, const json& values, const std::string& valueTitle, const Place& place, std::string& text, const std::string& firstRow)
 	{
@@ -232,6 +302,14 @@ namespace
 		}
 	}
 
+	/**
+	 * @brief Describes all settings of a file.
+	 * @param info The description of the setting.
+	 * @param file The path of the file.
+	 * @param owner FLHook or the name of the plugin.
+	 * @param heading The start of a title in the guide, for example "##".
+	 * @return The text for the guide.
+	 */
 	std::string CreateSettings(const SettingInfo& info, const std::string& file, const std::string& owner, const std::string& heading)
 	{
 		std::string text = std::format("These are in the file `{}`, and in the window under *Settings* > *{}*.", file, owner);
@@ -244,12 +322,17 @@ namespace
 	// Commands
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	//! Only to find out which right belongs to a name
+	/** @brief Only to find out which right belongs to a name. */
 	struct NobodySpecial final : CCmds
 	{
 		void DoPrint(const std::string& /*text*/) override {}
 	};
 
+	/**
+	 * @brief Finds the name of a right.
+	 * @param right The right.
+	 * @return The name.
+	 */
 	std::string GetRightName(uint right)
 	{
 		if (right == RIGHT_NOTHING)
@@ -279,6 +362,11 @@ namespace
 		return "";
 	}
 
+	/**
+	 * @brief Describes a command.
+	 * @param command The command.
+	 * @return The text for the guide.
+	 */
 	std::string DescribeCommand(const Command& command)
 	{
 		std::string text = Escape(WStringToUtf8(command.description));
@@ -294,6 +382,11 @@ namespace
 		return text;
 	}
 
+	/**
+	 * @brief Lists commands for players.
+	 * @param commands The commands.
+	 * @return The table for the guide.
+	 */
 	std::string CreatePlayerCommands(const std::vector<Command>& commands)
 	{
 		std::string text = "| Command | What it does |\n| --- | --- |\n";
@@ -302,6 +395,11 @@ namespace
 		return text;
 	}
 
+	/**
+	 * @brief Lists admin commands.
+	 * @param commands The commands.
+	 * @return The table for the guide.
+	 */
 	std::string CreateAdminCommands(const std::vector<Command>& commands)
 	{
 		std::string text = "| Command | What it does | Right |\n| --- | --- | --- |\n";
@@ -310,6 +408,11 @@ namespace
 		return text;
 	}
 
+	/**
+	 * @brief Lists the commands of a plugin.
+	 * @param plugin The plugin.
+	 * @return The tables for the guide.
+	 */
 	std::string CreateCommands(const PluginData& plugin)
 	{
 		std::string text;
@@ -320,7 +423,13 @@ namespace
 		return text;
 	}
 
-	//! A table for FLHook and one for each plugin that has some
+	/**
+	 * @brief Lists the commands of FLHook and those of the plugins.
+	 * @param ofFLHook The commands of FLHook.
+	 * @param ofPlugin Where a plugin has its commands.
+	 * @param create The function that creates a table.
+	 * @return The tables for the guide.
+	 */
 	std::string CreateAllCommands(
 	    const std::vector<Command>& ofFLHook, const std::vector<Command>* PluginData::* ofPlugin, std::string (*create)(const std::vector<Command>&))
 	{
@@ -340,6 +449,11 @@ namespace
 	// Pages
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+	/**
+	 * @brief Lists plugins with their descriptions.
+	 * @param shortNames The names of their pages, with a space between them.
+	 * @return The table for the guide.
+	 */
 	std::string CreatePluginList(const std::string& shortNames)
 	{
 		std::string text = "| Plugin | What it does |\n| --- | --- |\n";
@@ -352,6 +466,11 @@ namespace
 		return text;
 	}
 
+	/**
+	 * @brief Creates a part of the guide.
+	 * @param name What is in it, for example "settings of bank".
+	 * @return The text for the guide.
+	 */
 	std::string CreatePart(const std::string& name)
 	{
 		const auto isAbout = [&name](const std::string& what) {
@@ -377,7 +496,11 @@ namespace
 		throw std::runtime_error("The guide has a comment that nobody understands: " + name);
 	}
 
-	//! Creates everything again that is between two of the comments.
+	/**
+	 * @brief Creates everything again that is between two of the comments.
+	 * @param page The page.
+	 * @return The new page.
+	 */
 	std::string Update(const std::string& page)
 	{
 		static const std::regex start("<!-- ((settings of|commands of|description of|plugins:|all ).*?) -->\n");

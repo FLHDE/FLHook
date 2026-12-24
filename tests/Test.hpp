@@ -6,7 +6,7 @@
 
 #include <doctest/doctest.h>
 
-//! So that a failed test shows the texts
+/** @brief Lets doctest show texts when a test fails. */
 template<>
 struct doctest::StringMaker<std::wstring>
 {
@@ -15,64 +15,168 @@ struct doctest::StringMaker<std::wstring>
 
 using Lines = std::vector<std::wstring>;
 
-//! What FLHook has written to its console since the last time
+/**
+ * @brief Finds what FLHook has written to its console since the last time.
+ * @return The lines.
+ */
 std::vector<std::string> TakeConsole();
 
-//! Lets the server run as if this time had passed, for what FLHook only does after a while.
+/**
+ * @brief Lets the server run as if some time had passed, for what FLHook only does after a while.
+ * @param seconds The time in seconds.
+ */
 void Wait(uint seconds);
 
-//! Runs an admin command. Returns the answer.
+/**
+ * @brief Runs an admin command.
+ * @param command The command.
+ * @return The answer.
+ */
 Lines RunAsAdmin(const std::wstring& command);
-//! The same for a program on the admin socket
+
+/**
+ * @brief Runs an admin command for a program on the admin socket.
+ * @param command The command.
+ * @return The answer.
+ */
 Lines RunAsProgram(const std::wstring& command);
 
-//! Somebody who plays on the server, in a new account with a new character. They leave at the end of the test.
+/** @brief Somebody who plays on the server, in a new account with a new character. They leave at the end of the test. */
 struct Player
 {
 	uint client;
 	const std::wstring name;
 	const std::wstring account;
 
+	/**
+	 * @brief Connects a new player to the server, and selects their character.
+	 * @param name The name of the character.
+	 */
 	explicit Player(const std::wstring& name);
 	~Player();
 	Player(const Player&) = delete;
 	Player& operator=(const Player&) = delete;
 
-	//! Plays with this character. A new one is on Planet Manhattan.
+	/**
+	 * @brief Plays with a character. A new one is on Planet Manhattan.
+	 * @param character The name of the character.
+	 */
 	void Select(const std::wstring& character) const;
+
+	/** @brief Leaves the game to select another character. */
 	void GoToCharacterList() const;
-	//! Adds another character to the account.
+
+	/**
+	 * @brief Adds another character to the account.
+	 * @param character The name of the character.
+	 */
 	void CreateCharacter(const std::wstring& character) const;
+
+	/** @brief Undocks. */
 	void Launch() const;
-	//! Tells the server where the ship is. The game does this all the time.
+
+	/** @brief Tells the server where the ship is. The game does this all the time. */
 	void SendPosition() const;
-	//! Selects the ship of another player.
+
+	/**
+	 * @brief Selects the ship of another player.
+	 * @param other The other player.
+	 */
 	void Target(const Player& other) const;
-	//! Buys goods on the base. Returns what the player can read then.
+
+	/**
+	 * @brief Buys goods on the base.
+	 * @param good The nickname of the good.
+	 * @param count How many.
+	 * @return What the player can read then.
+	 */
 	Lines Buy(const std::string& good, int count) const;
+
+	/**
+	 * @brief Sells goods on the base.
+	 * @param good The nickname of the good.
+	 * @param count How many.
+	 * @return What the player can read then.
+	 */
 	Lines Sell(const std::string& good, int count) const;
-	//! Asks for permission to dock at an object in space. Returns what the player can read then.
+
+	/**
+	 * @brief Asks for permission to dock at an object in space.
+	 * @param object The nickname of the object.
+	 * @return What the player can read then.
+	 */
 	Lines AskToDock(const std::string& object) const;
+
+	/**
+	 * @brief Does not want to dock after all.
+	 * @return What the player can read then.
+	 */
 	Lines CancelDocking() const;
-	//! Hits the hull of a ship. If the damage is higher than what is left of it, the ship is destroyed. Returns what the server has written down.
+
+	/**
+	 * @brief Hits the hull of a ship. If the damage is higher than what is left of it, the ship is destroyed.
+	 * @param ship The ship.
+	 * @param damage The damage.
+	 * @return What the server has written down.
+	 */
 	DamageList Shoot(uint ship, float damage) const;
+
+	/** @brief Leaves the server. */
 	void Leave() const;
-	//! Connects to the server again, after they have left or were kicked. They still have to select a character.
+
+	/** @brief Connects to the server again, after they have left or were kicked. They still have to select a character. */
 	void ComeBack();
 
-	//! Writes in the chat. Returns what the player can read then.
+	/**
+	 * @brief Writes in the chat.
+	 * @param text What the player types.
+	 * @param to Who it is for.
+	 * @return What the player can read then.
+	 */
 	Lines Say(const std::wstring& text, uint to = SpecialChatIds::SYSTEM) const;
-	//! What was in the chat since the last time
+
+	/**
+	 * @brief Finds what was in the chat since the last time.
+	 * @return The lines.
+	 */
 	Lines Read() const;
 };
 
+/**
+ * @brief Finds the ship of a player.
+ * @param player The player.
+ * @return The ship.
+ */
 uint GetShip(const Player& player);
+
+/**
+ * @brief Finds the credits of a player.
+ * @param player The player.
+ * @return The number of credits.
+ */
 uint GetCash(const Player& player);
-//! Creates a Starflier of a faction in New York. Returns its ID.
+
+/**
+ * @brief Creates a Starflier of a faction in New York.
+ * @param faction The nickname of the faction.
+ * @return The ID of the ship.
+ */
 uint CreateNpc(const std::string& faction);
+
+/**
+ * @brief Finds the object that the server has for a ship.
+ * @param ship The ship.
+ * @return The object.
+ */
 IObjInspectImpl* GetInspect(uint ship);
 
-//! Calls the function that the server has at this address for this class of objects. FLHook replaces some of these functions in the tables of the classes.
+/**
+ * @brief Calls the function that the server has at an address for this class of objects. FLHook replaces some of these functions in the tables of the classes.
+ * @param address The address in the table.
+ * @param object The object.
+ * @param arguments The arguments of the function.
+ * @return What the function returns.
+ */
 template<typename... Arguments>
 int CallInTable(DWORD address, const IObjInspectImpl* object, Arguments... arguments)
 {
@@ -80,12 +184,17 @@ int CallInTable(DWORD address, const IObjInspectImpl* object, Arguments... argum
 	return CallVirtual<int>(SRV_ADDR(address) - table, object, arguments...);
 }
 
-//! Loads a plugin like the server does. Settings that the test does not give have their defaults. The plugin is unloaded at the end of the test.
+/** @brief Loads a plugin like the server does. Settings that the test does not give have their defaults. The plugin is unloaded at the end of the test. */
 class LoadedPlugin
 {
 	std::string name_;
 
   public:
+	/**
+	 * @brief Loads a plugin.
+	 * @param name The name of its file.
+	 * @param settings What is in its file with settings. If it is empty, the plugin has its default settings.
+	 */
 	explicit LoadedPlugin(const std::string& name, const std::string& settings = "");
 	~LoadedPlugin();
 	LoadedPlugin(const LoadedPlugin&) = delete;

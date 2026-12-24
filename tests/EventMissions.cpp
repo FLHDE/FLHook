@@ -5,6 +5,12 @@ constexpr auto SETTINGS = R"({
 	"npcMissions": {"Rogues in New York": {"system": "li01", "sector": "", "faction": "fc_x_grp", "amount": 2}}
 })";
 
+/**
+ * @brief Finds in the file of the plugin how far a mission is.
+ * @param kind What kind of mission it is.
+ * @param mission The name of the mission.
+ * @return The number.
+ */
 static int GetProgress(const std::string& kind, const std::string& mission)
 {
 	char folder[MAX_PATH];

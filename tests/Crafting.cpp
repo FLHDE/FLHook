@@ -7,6 +7,12 @@ constexpr auto SETTINGS = R"({"recipes": {
 	"commodity_mox_fuel": {"parts": {"no_such_item": 1}, "amount": 1}
 }})";
 
+/**
+ * @brief Counts how many of a good are in the cargo hold.
+ * @param player The player.
+ * @param good The nickname of the good.
+ * @return The number.
+ */
 static int Count(const Player& player, const std::string& good)
 {
 	return Hk::Player::CountCargo(player.client, CreateID(good.c_str()));

@@ -1,12 +1,20 @@
 #include "Test.hpp"
 
-//! The hooks of FLHook are in the table of virtual functions, so the call has to go through it.
+/**
+ * @brief Finds the server. The hooks of FLHook are in the table of virtual functions, so the call has to go through it.
+ * @return The server.
+ */
 static IServerImpl& GetServer()
 {
 	static IServerImpl* volatile server = &Server;
 	return *server;
 }
 
+/**
+ * @brief Connects somebody to the server, and logs them in.
+ * @param account The ID of the account. It is created if it does not exist.
+ * @return Their client ID.
+ */
 static ClientId Login(const std::wstring& account)
 {
 	const ClientId client = FakeNetwork::Connect();
@@ -18,6 +26,10 @@ static ClientId Login(const std::wstring& account)
 	return client;
 }
 
+/**
+ * @brief Creates an ID for an account.
+ * @return The ID.
+ */
 static std::wstring GetNewAccount()
 {
 	static uint accounts = 0;
@@ -122,7 +134,12 @@ Lines Player::CancelDocking() const
 	return Read();
 }
 
-/// Destroys a ship as the server does it. FLHook finds the damage behind the two arguments of the function.
+/**
+ * @brief Destroys a ship as the server does it. FLHook finds the damage behind the two arguments of the function.
+ * @param object The ship.
+ * @param killerShip The ship of the killer.
+ * @param damage The damage.
+ */
 static void DestroyShip(IObjInspectImpl* object, uint killerShip, const DamageList* damage)
 {
 	constexpr auto DESTROYED = static_cast<uint>(DestroyType::FUSE);
@@ -181,6 +198,8 @@ Lines Player::Read() const
 {
 	constexpr ushort CHAT = 0x105;
 #pragma pack(push, 1)
+
+	/** @brief A message for the chat, as the server sends it. */
 	struct ChatPacket
 	{
 		ushort type;

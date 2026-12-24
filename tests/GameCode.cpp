@@ -4,7 +4,13 @@
 
 #include <iostream>
 
-//! Reads a DLL from its file, and arranges it like Windows does when it is loaded to this address.
+/**
+ * @brief Reads a DLL from its file, and arranges it like Windows does when it is loaded to an address.
+ * @param path The file.
+ * @param header The header of the DLL.
+ * @param address The address.
+ * @return The memory of the DLL.
+ */
 static std::vector<char> ReadDll(const std::string& path, const IMAGE_NT_HEADERS* header, const char* address)
 {
 	std::ifstream stream(path, std::ios::binary);
@@ -34,6 +40,11 @@ static std::vector<char> ReadDll(const std::string& path, const IMAGE_NT_HEADERS
 	return dll;
 }
 
+/**
+ * @brief Compares the code of a DLL in memory with its file.
+ * @param name The name of the DLL.
+ * @return True if it is the same.
+ */
 static bool IsUnchanged(const std::string& name)
 {
 	const auto* memory = reinterpret_cast<const char*>(GetModuleHandleA(name.c_str()));

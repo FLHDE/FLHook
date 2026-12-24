@@ -1,6 +1,7 @@
 #include "Test.hpp"
 #include "Features/PluginManager.hpp"
 
+/** @brief The admin who loads and unloads the plugins. */
 class Admin final : public CCmds
 {
 	bool isProgram_;

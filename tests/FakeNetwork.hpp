@@ -8,13 +8,25 @@ namespace FakeNetwork
 {
 	using Packet = std::vector<std::byte>;
 
+	/** @brief Replaces the functions of the game that use the network. Has to be called before the server is started. */
 	void Install();
 
-	//! Somebody connects to the server. Returns their client ID.
+	/**
+	 * @brief Connects somebody to the server.
+	 * @return Their client ID.
+	 */
 	uint Connect();
 
+	/**
+	 * @brief Closes a connection, if the player was not kicked before.
+	 * @param client The player.
+	 */
 	void Disconnect(uint client);
 
-	//! What the server has sent to a player since the last time.
+	/**
+	 * @brief Finds what the server has sent to a player since the last time.
+	 * @param client The player.
+	 * @return The packets.
+	 */
 	std::vector<Packet> TakePackets(uint client);
 } // namespace FakeNetwork

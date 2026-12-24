@@ -1,11 +1,21 @@
 #include "Test.hpp"
 
+/**
+ * @brief Counts the nanobots of a player.
+ * @param player The player.
+ * @return The number.
+ */
 static int CountNanobots(const Player& player)
 {
 	return Hk::Player::CountCargo(player.client, CreateID("ge_s_repair_01"));
 }
 
-//! The player gets to the base with this character and a damaged ship. For the plugin it is the same as docking.
+/**
+ * @brief Lets a player get to the base with a damaged ship. For the plugin it is the same as docking.
+ * @param player The player.
+ * @param character The character that the player selects.
+ * @return What the player can read then.
+ */
 static Lines Arrive(const Player& player, const std::wstring& character)
 {
 	player.GoToCharacterList();

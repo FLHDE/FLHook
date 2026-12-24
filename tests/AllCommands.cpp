@@ -4,7 +4,11 @@
 
 // Runs every command of FLHook and of all plugins, to find those that crash or fail. What a command does is tested elsewhere.
 
-//! Something that fits an argument, for example "<amount>"
+/**
+ * @brief Finds something that fits an argument of a command.
+ * @param argument The name of the argument, for example "amount".
+ * @return The example.
+ */
 static std::wstring GetExample(const std::wstring& argument)
 {
 	static const std::vector<std::pair<std::wstring, std::wstring>> examples = {
@@ -26,7 +30,12 @@ static std::wstring GetExample(const std::wstring& argument)
 	return L"1";
 }
 
-//! Types the command with an example for each argument. The optional ones are in [ ].
+/**
+ * @brief Types a command with an example for each argument.
+ * @param syntax The command. The optional arguments are in [ ].
+ * @param withOptionalArguments Whether they are typed as well.
+ * @return What a player would type.
+ */
 static std::wstring GetText(const std::wstring& syntax, bool withOptionalArguments)
 {
 	std::wstring text;
@@ -46,12 +55,20 @@ static std::wstring GetText(const std::wstring& syntax, bool withOptionalArgumen
 	return text;
 }
 
+/**
+ * @brief Checks that FLHook has not written about an error.
+ * @param command The command, which is shown if it has.
+ */
 static void CheckConsole(const std::wstring& command)
 {
 	for (const auto& line : TakeConsole())
 		CHECK_MESSAGE(line.find("ERR") == std::string::npos, command, ": ", line);
 }
 
+/**
+ * @brief Runs all commands, with and without the optional arguments.
+ * @param player The player who types them.
+ */
 static void RunAll(const Player& player)
 {
 	for (const auto* command : GetPlayerCommands())

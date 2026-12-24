@@ -3,6 +3,13 @@
 
 static std::wstring called;
 
+/**
+ * @brief The function of the command in these tests. Writes down what it was called with.
+ * @param client Who has typed the command.
+ * @param player The first argument.
+ * @param amount The second argument.
+ * @param quietly The third argument, which is optional.
+ */
 static void Give(ClientId client, const OnlinePlayer& player, Credits amount, std::optional<bool> quietly)
 {
 	called = std::format(L"{} gives {} {}{}", client, player.name, amount.value, quietly.value_or(false) ? L" quietly" : L"");
@@ -10,7 +17,11 @@ static void Give(ClientId client, const OnlinePlayer& player, Credits amount, st
 
 static const Command give = PlayerCommand(L"/give", L"<player> <amount> [on/off]", Give, L"");
 
-//! Returns what the function was called with, or else what the player is told.
+/**
+ * @brief Runs the command.
+ * @param arguments What is typed after its name.
+ * @return What the function was called with, or what is wrong with the arguments.
+ */
 static std::wstring Run(const std::wstring& arguments)
 {
 	called.clear();

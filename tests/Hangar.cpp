@@ -4,7 +4,10 @@ static const Lines NO_SHIPS = {L"You have no ships in this hangar. Type /hangar 
 
 constexpr const char* WEAPON_GROUPS = "wg = 1, HpWeapon01\n";
 
-//! Gives a player a Defender with a gun, which nobody sells in this world
+/**
+ * @brief Gives a player a Defender with a gun, which nobody sells in this world.
+ * @param player The player.
+ */
 static void GiveDefender(const Player& player)
 {
 	uint id = 0;
@@ -14,17 +17,33 @@ static void GiveDefender(const Player& player)
 	REQUIRE_FALSE(Hk::Player::SetShip(player.client, CreateID("li_elite"), loadout, WEAPON_GROUPS).has_error());
 }
 
+/**
+ * @brief Checks whether a player flies a certain ship.
+ * @param player The player.
+ * @param ship The nickname of the ship.
+ * @return True if that is the case.
+ */
 static bool IsIn(const Player& player, const char* ship)
 {
 	return Players[player.client].shipArchetype == CreateID(ship);
 }
 
+/**
+ * @brief Checks whether a player has an item on their ship.
+ * @param player The player.
+ * @param item The nickname of the item.
+ * @return True if that is the case.
+ */
 static bool Has(const Player& player, const char* item)
 {
 	const auto& equipment = Players[player.client].equipDescList.equip;
 	return std::any_of(equipment.begin(), equipment.end(), [id = CreateID(item)](const EquipDesc& equip) { return equip.iArchId == id; });
 }
 
+/**
+ * @brief Lets a player leave and come back.
+ * @param player The player.
+ */
 static void Reconnect(Player& player)
 {
 	player.Leave();

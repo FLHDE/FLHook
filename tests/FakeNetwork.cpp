@@ -9,6 +9,12 @@ namespace FakeNetwork
 	static PatchList fakes;
 	static std::map<CDPClientProxy*, std::vector<Packet>> packets;
 
+	/**
+	 * @brief Replaces a function of the game.
+	 * @param library The DLL of the function.
+	 * @param function The name of the function, as the DLL exports it.
+	 * @param fake The function that is called instead.
+	 */
 	template<typename Function>
 	static void Replace(const char* library, const char* function, Function fake)
 	{
@@ -21,15 +27,25 @@ namespace FakeNetwork
 	// __fastcall with an unused second argument is how a function outside of a class can take the place of one inside.
 	using Unused = void*;
 
-	//! All players have the same address. Only the functions of DirectPlay that FLHook calls do something.
+	/** @brief All players have the same address. Only the functions of DirectPlay that FLHook calls do something. */
 	class DirectPlay
 	{
+		/**
+		 * @brief Stands in for the function of DirectPlay that finds the address of a client.
+		 * @param address Receives the address.
+		 * @return That it has worked.
+		 */
 		static HRESULT __stdcall GetClientAddress(DirectPlay* self, uint, DirectPlay** address, ulong)
 		{
 			*address = self;
 			return S_OK;
 		}
 
+		/**
+		 * @brief Stands in for the function of DirectPlay that finds a part of an address.
+		 * @param value Receives the IP address.
+		 * @return That it has worked.
+		 */
 		static HRESULT __stdcall GetComponentByName(DirectPlay*, const wchar_t*, wchar_t* value, ulong*, ulong*)
 		{
 			wcscpy_s(value, 16, L"127.0.0.1");
@@ -58,9 +74,18 @@ namespace FakeNetwork
 		void** table_ = functions_.data();
 
 	  public:
+		/**
+		 * @brief Finds what the game takes for an object of DirectPlay.
+		 * @return The object.
+		 */
 		void** const* Get() { return &table_; }
 	};
 
+	/**
+	 * @brief Stands in for the constructor of CDPServer.
+	 * @param server The memory for the object.
+	 * @return The object.
+	 */
 	static CDPServer* __fastcall CreateServer(CDPServer* server, Unused)
 	{
 		static DirectPlay directPlay;
@@ -69,30 +94,58 @@ namespace FakeNetwork
 		return server;
 	}
 
+	/**
+	 * @brief Keeps a packet for TakePackets, and does not send it.
+	 * @param connection The player who would get it.
+	 * @param data The packet.
+	 * @param size The size of the packet.
+	 * @return That it has worked.
+	 */
 	static bool __fastcall Send(CDPClientProxy* connection, Unused, const std::byte* data, ulong size)
 	{
 		packets[connection].emplace_back(data, data + size);
 		return true;
 	}
 
+	/**
+	 * @brief Forgets the packets of a player who leaves.
+	 * @param connection The connection of the player.
+	 * @return That it has worked.
+	 */
 	static bool __fastcall Close(CDPClientProxy* connection, Unused)
 	{
 		packets.erase(connection);
 		return true;
 	}
 
+	/**
+	 * @brief Stands in for functions with one argument that do not have to do anything.
+	 * @return That it has worked.
+	 */
 	static bool __stdcall Accept(void*)
 	{
 		return true;
 	}
+
+	/**
+	 * @brief Stands in for functions with two arguments that do not have to do anything.
+	 * @return That it has worked.
+	 */
 	static bool __stdcall AcceptTwo(void*, ulong)
 	{
 		return true;
 	}
+
+	/** @brief Stands in for functions without a result that do not have to do anything. */
 	static void __stdcall Ignore(void*)
 	{
 	}
 
+	/**
+	 * @brief Tells the server about the connection of a player.
+	 * @param statistics Receives the values.
+	 * @return That it has worked.
+	 */
 	static bool __fastcall GetStatistics(CDPClientProxy*, Unused, DPN_CONNECTION_INFO* statistics)
 	{
 		*statistics = {};
@@ -100,7 +153,12 @@ namespace FakeNetwork
 		return true;
 	}
 
-	//! The game shows some errors in a window
+	/**
+	 * @brief Prints an error that the game would show in a window.
+	 * @param text The text.
+	 * @param title The title of the window.
+	 * @return That the game should go on.
+	 */
 	static int WINAPI PrintMessage(HWND, const char* text, const char* title, UINT)
 	{
 		std::cerr << title << ": " << text << "\n";
@@ -126,7 +184,11 @@ namespace FakeNetwork
 		Replace("user32.dll", "MessageBoxA", PrintMessage);
 	}
 
-	//! Calls one of the virtual functions that the game calls when DirectPlay has a new connection or has lost one
+	/**
+	 * @brief Calls one of the virtual functions that the game calls when DirectPlay has a new connection or has lost one.
+	 * @param connection The connection.
+	 * @param function The number of the function.
+	 */
 	static void Call(CDPClientProxy* connection, int function)
 	{
 		const auto* functions = *reinterpret_cast<void***>(connection);

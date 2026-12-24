@@ -1,11 +1,13 @@
 #include "Test.hpp"
 
+/** @brief An enum in the settings. */
 enum class Size
 {
 	Small,
 	Large,
 };
 
+/** @brief A group in the settings. */
 struct Freighter final : Reflectable
 {
 	std::string name = "Rhino";
@@ -13,6 +15,7 @@ struct Freighter final : Reflectable
 	int turrets = 0;
 };
 
+/** @brief Settings with each kind of value. */
 struct Example final : Reflectable
 {
 	std::string File() override { return "tests.json"; }
@@ -26,7 +29,11 @@ struct Example final : Reflectable
 REFL_AUTO(type(Freighter), field(name), field(guns, AttrMin {1}), field(turrets))
 REFL_AUTO(type(Example), field(hour, AttrMax {23u}), field(speed), field(size), field(tags), field(ships))
 
-//! Reads settings as if they were in a file with this text.
+/**
+ * @brief Reads settings as if they were in a file.
+ * @param text The text of the file.
+ * @return The settings.
+ */
 static Example Read(const std::string& text)
 {
 	std::ofstream("tests.json") << text;

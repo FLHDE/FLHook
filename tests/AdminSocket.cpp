@@ -6,6 +6,11 @@
 constexpr int PORT = 21919;
 constexpr int UNICODE_PORT = 21920;
 
+/**
+ * @brief Finds the address of a port on this computer.
+ * @param port The port.
+ * @return The address.
+ */
 static sockaddr_in GetAddress(int port)
 {
 	sockaddr_in address {};
@@ -15,12 +20,17 @@ static sockaddr_in GetAddress(int port)
 	return address;
 }
 
-//! Opens the ports for the programs of this computer only, so that Windows does not ask whether its firewall should allow it.
+/** @brief Opens the ports for the programs of this computer only, so that Windows does not ask whether its firewall should allow it. */
 class OpenSocket
 {
 	FLHookConfig::Socket settings_ = FLHookConfig::c()->socket;
 
   public:
+	/**
+	 * @brief Opens the admin socket.
+	 * @param address The address that programs connect to.
+	 * @param password The password, which is that of a superadmin.
+	 */
 	explicit OpenSocket(const std::string& address = "127.0.0.1", const std::wstring& password = L"Secret")
 	{
 		auto& settings = FLHookConfig::i()->socket;
@@ -32,6 +42,8 @@ class OpenSocket
 		(void)TakeConsole();
 		AdminSocket::Open();
 	}
+
+	/** @brief Closes the admin socket, and goes back to the settings from before. */
 	~OpenSocket()
 	{
 		AdminSocket::Close();
@@ -41,12 +53,16 @@ class OpenSocket
 	OpenSocket& operator=(const OpenSocket&) = delete;
 };
 
-//! A program that is connected to the admin socket
+/** @brief A program that is connected to the admin socket. */
 class Program
 {
 	SOCKET socket_ = socket(AF_INET, SOCK_STREAM, 0);
 
   public:
+	/**
+	 * @brief Connects to the admin socket.
+	 * @param port The port.
+	 */
 	explicit Program(int port)
 	{
 		const auto address = GetAddress(port);
@@ -57,7 +73,10 @@ class Program
 	Program(const Program&) = delete;
 	Program& operator=(const Program&) = delete;
 
-	//! Waits for up to a second
+	/**
+	 * @brief Waits for up to a second for an answer.
+	 * @return The answer, or an empty text.
+	 */
 	std::string Read() const
 	{
 		for (int i = 0; i < 100; i++)
@@ -76,6 +95,11 @@ class Program
 		return "";
 	}
 
+	/**
+	 * @brief Sends a command, and waits for the answer.
+	 * @param command The command.
+	 * @return The answer.
+	 */
 	std::string Send(const std::string& command) const
 	{
 		const std::string line = command + "\r\n";
