@@ -53,3 +53,18 @@ TEST_CASE("Bounty Hunt: the credits are returned if the player leaves")
 	CHECK(GetCash(anna) == 1000);
 	bob.ComeBack();
 }
+
+TEST_CASE("Bounty Hunt: a bounty ends even if the character that has paid for it was deleted")
+{
+	const LoadedPlugin plugin("bounty_hunt");
+	const Player anna(L"Anna");
+	const Player bob(L"Bob");
+	{
+		const Player cleo(L"Cleo");
+		cleo.Say(L"/bounty place Bob 400 2");
+		anna.Say(L"/bounty place Bob 300 10");
+	}
+	bob.Leave();
+	CHECK(anna.Say(L"/bounty") == Lines {L"There are no bounties at the moment."});
+	CHECK(GetCash(anna) == 1000);
+}

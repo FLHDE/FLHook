@@ -12,14 +12,13 @@ namespace Plugins::BountyHunt
 	 */
 	bool PayBounty(const BountyHunt& bounty, const std::wstring& character)
 	{
-		const auto cashError = Hk::Player::AddCash(character, bounty.cash);
-		if (cashError.has_error())
-		{
-			Console::ConWarn(
-			    std::format("Unable to pay a bounty of {} credits to {}: {}", bounty.cash, wstos(character), wstos(Hk::Err::ErrGetText(cashError.error()))));
-			return false;
-		}
-		return true;
+		const auto payment = Hk::Player::AddCash(character, bounty.cash);
+		if (payment.has_value() || payment.error() == Error::CharacterDoesNotExist) // nobody misses the credits if the character was deleted
+			return true;
+
+		Console::ConWarn(
+		    std::format("Unable to pay a bounty of {} credits to {}: {}", bounty.cash, wstos(character), wstos(Hk::Err::ErrGetText(payment.error()))));
+		return false;
 	}
 
 	/**
