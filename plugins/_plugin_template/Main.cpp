@@ -6,7 +6,7 @@ namespace Plugins::Template
 {
 	const auto global = std::make_unique<Global>();
 
-	/** @brief Reads the settings. It is also called when the plugin is loaded again. */
+	/** @brief Reads the settings. It is called again when an admin has changed them, while the plugin is running. */
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();

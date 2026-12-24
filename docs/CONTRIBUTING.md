@@ -85,7 +85,7 @@ ctest --preset tests
 
 To run only some of them, start the program yourself, for example `build\tests\ReleaseWithDebug\EXE\tests.exe -tc=Rename*`.
 
-- `tests\*.cpp`: the tests. `Rename.cpp` is a good example, and `Test.hpp` lists what a test can do. New files are found by themselves.
+- `tests\*.cpp`: the tests. `Rename.cpp` is a good example, and `Test.hpp` lists what a test can do. New files are found by themselves. No test may need another one to run before it.
 - `tests\world`: a tiny world with three systems. If a test needs something that is not in there, add it.
 - `tests\game`: the DLLs of the game that the server consists of.
 
@@ -96,6 +96,8 @@ To run only some of them, start the program yourself, for example `build\tests\R
 Copy `plugins\_plugin_template`, give the copy the name of your plugin, and add that name to the list of plugins in `CMakeLists.txt`. All `.cpp` files in the folder are compiled, and the name of the folder is the name of the DLL. Use the same name for `shortName` and for the configuration file.
 
 The template shows how to add settings and commands for players and admins. The window offers both without more work: `AttrHelp` explains a setting, and `AttrPick` tells which list of the game it is chosen from. `include\FLHook\Serialization\Attributes.hpp` has more of these, and `SettingTypes.hpp` next to it has types that many settings need, for example for a colored line of text. `include\FLHook\Features\Commands.hpp` explains what they can take as arguments.
+
+When an admin changes the settings, `LoadSettings` is called again while the plugin is running, so it has to replace everything that it has read before. The plugin keeps all else that it knows. A plugin without `LoadSettings` is unloaded and loaded again instead.
 
 ## Updating the Guide
 

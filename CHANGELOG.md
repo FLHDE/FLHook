@@ -134,7 +134,7 @@ Admin socket:
 - `isonserver` answers in a way that DS Process Manager understands, and `kickban`, which it sends too, works.
 
 For players:
-- Deaths that nobody has caused, such as flying into a sun, had no message.
+- Deaths that nobody has caused, such as flying into a sun, had no message, and no event on the admin socket.
 - Amounts such as `5000m` and `5o00` were read as something else.
 - Ignoring the private messages of one player blocked those of everybody.
 - `/ignorelist` and `/maillist` showed wrong names and page numbers, and mail that had been read still counted as unread.

@@ -11,7 +11,7 @@ First describe the NPCs under *Settings* > *NPC Control*: what they fly, what is
 3. `.aifollow Bob` lets them follow Bob, and `.aicome` calls them to you.
 4. `.aidestroy` destroys them.
 
-Orders are for all NPCs that were created like this. If you have targeted one of them, `.aifollow`, `.aicancel` and `.aidestroy` are only for that one.
+Orders are for all NPCs that were created like this. If you have targeted one of them, they are only for that one. `.aifollow` and `.aicome` leave out NPCs in other systems, because they can't get to you from there.
 
 NPCs attack whoever is an enemy of their faction, like all others in the game.
 
