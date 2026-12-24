@@ -1,6 +1,11 @@
 #include "Commands/Commands.hpp"
 
-/** Beam a player to a base. Works across systems but needs improvement of the path selection algorithm */
+/**
+ * @brief The command beam: moves a player to a base, also in another system.
+ * @param admin Who has typed the command.
+ * @param player The name of the character.
+ * @param baseName The name or the nickname of the base.
+ */
 static void Beam(CCmds* admin, const CharacterName& player, const BaseName& baseName)
 {
 	try
@@ -13,13 +18,17 @@ static void Beam(CCmds* admin, const CharacterName& player, const BaseName& base
 		admin->Print(moved + "\nOK", moved + ".");
 	}
 	catch (...)
-	{ // exception, kick player
+	{
 		Hk::Player::Kick(player);
 		admin->Fail("This did not work, so the player was kicked.");
 	}
 }
 
-/** Chase a player. Only works in system as you'd need a client hook to do across system */
+/**
+ * @brief The command chase: moves an admin to a player. Only works in the same system, because another one would need a client hook.
+ * @param admin Who has typed the command.
+ * @param player The name of the character.
+ */
 static void Chase(CCmds* admin, const CharacterName& player)
 {
 	const auto adminInfo = Hk::Admin::GetPlayerInfo(admin->GetAdminName(), false);
@@ -47,7 +56,11 @@ static void Chase(CCmds* admin, const CharacterName& player)
 	Hk::Player::RelocateClient(adminInfo.value().client, pos, ornt);
 }
 
-/** Pull a player to you. Only works in system as you'd need a client hook to move their system **/
+/**
+ * @brief The command pull: moves a player to an admin. Only works in the same system, because another one would need a client hook.
+ * @param admin Who has typed the command.
+ * @param player The name of the character.
+ */
 static void Pull(CCmds* admin, const CharacterName& player)
 {
 	const auto adminInfo = Hk::Admin::GetPlayerInfo(admin->GetAdminName(), false);
@@ -82,7 +95,13 @@ static void Pull(CCmds* admin, const CharacterName& player)
 	admin->Ok();
 }
 
-/** Move to location */
+/**
+ * @brief The command move: moves an admin to another place in the same system.
+ * @param admin Who has typed the command.
+ * @param x The new position from left to right on the map.
+ * @param y The new position above or below the plane of the map.
+ * @param z The new position from top to bottom on the map.
+ */
 static void Move(CCmds* admin, float x, float y, float z)
 {
 	const auto adminInfo = Hk::Admin::GetPlayerInfo(admin->GetAdminName(), false);

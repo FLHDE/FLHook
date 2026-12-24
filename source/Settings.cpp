@@ -1,11 +1,6 @@
 ﻿#include "Global.hpp"
 #include <refl.hpp>
 
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// setting variables
-
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
 std::string FLHookConfig::File()
 {
 	return "FLHook.json";
@@ -23,7 +18,6 @@ void LoadSettings()
 		    static_cast<int>(config.socket.encryptionKey.length()));
 	}
 
-	// NoPVP
 	config.general.noPVPSystemsHashed.clear();
 	for (const auto& system : config.general.noPVPSystems)
 	{
@@ -32,7 +26,6 @@ void LoadSettings()
 		config.general.noPVPSystemsHashed.emplace_back(systemId);
 	}
 
-	// No Beam Bases
 	config.general.noBeamBasesHashed = CreateIDs(config.general.noBeamBases);
 
 	auto ptr = std::make_unique<FLHookConfig>(config);

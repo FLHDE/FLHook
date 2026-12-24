@@ -6,6 +6,7 @@
 #include <string>
 #include <utility>
 
+/** @brief What an ID belongs to. */
 enum class IdType
 {
 	Client,
@@ -18,12 +19,61 @@ enum class IdType
 
 namespace Hk::Solar
 {
+	/**
+	 * @brief Finds the system of an object in space.
+	 * @param spaceObjId The object in space.
+	 * @return The system, or an error.
+	 */
 	DLL cpp::result<const SystemId, Error> GetSystemBySpaceId(uint spaceObjId);
+
+	/**
+	 * @brief Finds where something is.
+	 * @param id A client ID, or an object in space.
+	 * @param type Which of the two it is.
+	 * @return The position and the rotation, or an error.
+	 */
 	DLL cpp::result<std::pair<Vector, Matrix>, Error> GetLocation(uint id, IdType type);
+
+	/**
+	 * @brief Finds the mass of an object in space.
+	 * @param spaceObjId The object in space.
+	 * @return The mass, or an error.
+	 */
 	DLL cpp::result<float, Error> GetMass(uint spaceObjId);
+
+	/**
+	 * @brief Finds how an object in space moves.
+	 * @param spaceObjId The object in space.
+	 * @return The velocity, and how fast it turns, or an error.
+	 */
 	DLL cpp::result<std::pair<Vector, Vector>, Error> GetMotion(uint spaceObjId);
+
+	/**
+	 * @brief Finds the type of an object in space.
+	 * @param spaceObjId The object in space.
+	 * @return One of the values that start with OBJ_, or an error.
+	 */
 	DLL cpp::result<uint, Error> GetType(uint spaceObjId);
+
+	/**
+	 * @brief Finds a base by its nickname, or by its name or a part of it.
+	 * @param targetBaseName The name.
+	 * @return The base, or an error.
+	 */
 	DLL cpp::result<Universe::IBase*, Error> GetBaseByWildcard(const std::wstring& targetBaseName);
+
+	/**
+	 * @brief Finds the faction that a base belongs to.
+	 * @param solarId The base as an object in space.
+	 * @return The ID of the faction, or an error.
+	 */
 	DLL cpp::result<uint, Error> GetAffiliation(BaseId solarId);
+
+	/**
+	 * @brief Finds what a good costs at a base.
+	 * @param baseId The base.
+	 * @param goodId The ID of the good.
+	 * @return The price, or an error.
+	 */
 	DLL cpp::result<float, Error> GetCommodityPrice(BaseId baseId, GoodId goodId);
 } // namespace Hk::Solar

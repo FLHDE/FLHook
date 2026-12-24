@@ -94,7 +94,6 @@ namespace Hk::Client
 		return GetCharFileName(player, false);
 	}
 
-	/// The file of a character of this account, whether it exists or not.
 	std::string GetCharFilePath(const CAccount* acc, const std::wstring& character)
 	{
 		return GetAccountFolder(acc) + wstos(GetCharFileName(character, true).value()) + ".fl";

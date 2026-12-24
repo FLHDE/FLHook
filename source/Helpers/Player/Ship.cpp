@@ -2,7 +2,6 @@
 
 namespace Hk::Player
 {
-	// returns ship instance ID
 	cpp::result<const ShipId, Error> GetShip(const std::variant<uint, std::wstring>& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -16,7 +15,6 @@ namespace Hk::Player
 		return ship;
 	}
 
-	// returns Ship Type
 	cpp::result<const uint, Error> GetShipID(const std::variant<uint, std::wstring>& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);

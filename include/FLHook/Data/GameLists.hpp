@@ -2,7 +2,7 @@
 
 // The lists that the window of the server offers, most of them of things in the game that have a nickname
 
-//! What a nickname can be the name of
+/** @brief What a nickname can be the name of. */
 enum class GameList
 {
 	None,

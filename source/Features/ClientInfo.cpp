@@ -37,7 +37,7 @@ void ClearClientInfo(ClientId client)
 
 	info->bSpawnProtected = false;
 
-	// Reset the dmg list if this client was the inflictor
+	// The next player with this ID has not damaged anyone yet
 	for (auto& i : ClientInfo)
 	{
 		if (i.dmgLast.inflictorPlayerId == client)
@@ -55,15 +55,12 @@ void LoadUserSettings(ClientId client)
 
 	const std::string scUserFile = Hk::Client::GetSettingsFile(Players.FindAccountFromClientID(client));
 
-	// read diemsg settings
 	info->dieMsg = (DIEMSGTYPE)IniGetI(scUserFile, "settings", "DieMsg", DIEMSG_ALL);
 	info->dieMsgSize = (CHATSIZE)IniGetI(scUserFile, "settings", "DieMsgSize", CS_DEFAULT);
 
-	// read chatstyle settings
 	info->chatSize = (CHATSIZE)IniGetI(scUserFile, "settings", "ChatSize", CS_DEFAULT);
 	info->chatStyle = (CHATSTYLE)IniGetI(scUserFile, "settings", "ChatStyle", CST_DEFAULT);
 
-	// read ignorelist
 	info->lstIgnore.clear();
 	for (int i = 1;; i++)
 	{

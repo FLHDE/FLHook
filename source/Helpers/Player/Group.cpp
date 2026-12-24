@@ -32,7 +32,6 @@ namespace Hk::Player
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
 
-		// hey, at least it works! beware of the VC optimiser.
 		st6::vector<uint> vMembers;
 		pub::Player::GetGroupMembers(client, vMembers);
 

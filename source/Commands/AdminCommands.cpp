@@ -1,11 +1,21 @@
 #include "Commands/Commands.hpp"
 
+/**
+ * @brief Checks whether an admin may use a command.
+ * @param admin The admin.
+ * @param command The command.
+ * @return True if that is the case.
+ */
 static bool HasRight(const CCmds* admin, const Command& command)
 {
 	// RIGHT_SUPERADMIN is every right at once, so all the bits have to be there and not just one of them.
 	return (admin->rights & command.right) == command.right;
 }
 
+/**
+ * @brief The command help: lists the commands that an admin can use.
+ * @param admin Who has typed the command.
+ */
 static void Help(CCmds* admin)
 {
 	CallPluginsBefore(HookedCall::FLHook__AdminCommand__Help, admin);

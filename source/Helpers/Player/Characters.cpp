@@ -2,7 +2,10 @@
 
 namespace Hk::Player
 {
-	/// What the game needs to create a character, from the first faction in newcharacter.ini
+	/**
+	 * @brief Finds what the game needs to create a character, from the first faction in newcharacter.ini.
+	 * @return The values for the game, or an error.
+	 */
 	static cpp::result<SCreateCharacterInfo, Error> GetNewCharacterInfo()
 	{
 		INI_Reader ini;
@@ -41,7 +44,12 @@ namespace Hk::Player
 		return info;
 	}
 
-	/// Does what the server does when a player creates a character. Nobody may be logged in to the account.
+	/**
+	 * @brief Does what the server does when a player creates a character. Nobody may be logged in to the account.
+	 * @param acc The account.
+	 * @param name The name of the character.
+	 * @param info What GetNewCharacterInfo has found.
+	 */
 	static void CreateCharacter(CAccount* acc, const std::wstring& name, SCreateCharacterInfo info)
 	{
 		// The server has room for one more client than there can be players
@@ -59,7 +67,7 @@ namespace Hk::Player
 
 	cpp::result<void, Error> NewCharacter(CAccount* acc, std::wstring& character)
 	{
-		Hk::Client::LockAccountAccess(acc, true); // kick player if online
+		Hk::Client::LockAccountAccess(acc, true); // this kicks the player too
 		Hk::Client::UnlockAccountAccess(acc);
 
 		const auto info = GetNewCharacterInfo();
@@ -72,13 +80,20 @@ namespace Hk::Player
 
 	void DeleteCharacter(CAccount* acc, const std::wstring& character)
 	{
-		Hk::Client::LockAccountAccess(acc, true); // kick player if online
+		Hk::Client::LockAccountAccess(acc, true); // this kicks the player too
 		st6::wstring str(ToUShort(character.c_str()));
 		Players.DeleteCharacterFromName(str);
 		Hk::Client::UnlockAccountAccess(acc);
 	}
 
-	/// Gives a character another name or another account. Nobody may be logged in to the accounts.
+	/**
+	 * @brief Gives a character another name or another account. Nobody may be logged in to the accounts.
+	 * @param oldAcc The account until now.
+	 * @param oldName The name until now.
+	 * @param newAcc The new account, or the same.
+	 * @param newName The new name, or the same.
+	 * @return An error if it did not work.
+	 */
 	static cpp::result<void, Error> ReplaceCharacter(CAccount* oldAcc, const std::wstring& oldName, CAccount* newAcc, const std::wstring& newName)
 	{
 		const auto info = GetNewCharacterInfo();
@@ -117,7 +132,7 @@ namespace Hk::Player
 
 		for (CAccount* acc : {oldAccount.value(), account})
 		{
-			Hk::Client::LockAccountAccess(acc, true); // kick player if online
+			Hk::Client::LockAccountAccess(acc, true); // this kicks the player too
 			Hk::Client::UnlockAccountAccess(acc);
 		}
 		return ReplaceCharacter(oldAccount.value(), character, account, character);
@@ -153,7 +168,7 @@ namespace Hk::Player
 		if (wscNewCharname.empty())
 			return cpp::fail(Error::CharacterNameTooShort);
 
-		Hk::Client::LockAccountAccess(acc, true); // kick player if online
+		Hk::Client::LockAccountAccess(acc, true); // this kicks the player too
 		Hk::Client::UnlockAccountAccess(acc);
 		return ReplaceCharacter(acc, oldCharName, acc, wscNewCharname);
 	}

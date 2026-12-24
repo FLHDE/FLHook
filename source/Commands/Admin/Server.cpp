@@ -1,6 +1,10 @@
 #include "Commands/Commands.hpp"
 #include "Features/ShutdownTimer.hpp"
 
+/**
+ * @brief The command serverinfo: shows the load of the server, whether there are NPCs, and how long it has been running.
+ * @param admin Who has typed the command.
+ */
 static void ServerInfo(CCmds* admin)
 {
 	const uint seconds = Hk::Time::GetUptimeInSeconds();
@@ -20,6 +24,11 @@ static void ServerInfo(CCmds* admin)
 	        minutes % 60));
 }
 
+/**
+ * @brief The command shutdown: saves and kicks all players, and shuts the server down.
+ * @param admin Who has typed the command.
+ * @param minutes How long it waits and warns the players, if at all.
+ */
 static void Shutdown(CCmds* admin, std::optional<uint> minutes)
 {
 	if (minutes.value_or(0) == 0)
@@ -34,6 +43,10 @@ static void Shutdown(CCmds* admin, std::optional<uint> minutes)
 	admin->Ok();
 }
 
+/**
+ * @brief The command cancelshutdown: stops a shutdown that is still waiting.
+ * @param admin Who has typed the command.
+ */
 static void CancelShutdown(CCmds* admin)
 {
 	if (ShutdownTimer::Cancel())

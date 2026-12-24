@@ -7,17 +7,28 @@
 #include <functional>
 #include <vector>
 
-/* Changes the code of the game, and remembers what was there before. All of it is undone when the list is destroyed. In a plugin, that is when the plugin is
- * unloaded if the list is static.
- *
- * What FLHook changes until it is unloaded is in source/Hooks/Install.cpp. Changes that end earlier have a list of their own, and so does each plugin. */
+/**
+ * @brief Changes the code of the game, and remembers what was there before. All of it is undone when the list is destroyed. In a plugin, that is when the
+ * plugin is unloaded if the list is static. What FLHook changes until it is unloaded is in source/Hooks/Install.cpp. Changes that end earlier have a list of
+ * their own, and so does each plugin.
+ */
 class PatchList
 {
 	std::vector<std::function<void()>> undo;
 
+	/**
+	 * @brief Changes some bytes.
+	 * @param address The address.
+	 * @param bytes The new bytes.
+	 * @param size The number of bytes.
+	 */
 	DLL void Write(void* address, const void* bytes, size_t size);
 
-	// Calls and jumps contain the distance from the next instruction
+	/**
+	 * @brief Writes where a call or a jump goes to, which is stored as the distance from the next instruction.
+	 * @param address The address of the distance.
+	 * @param function The function that it goes to.
+	 */
 	template<typename Function>
 	void WriteDistance(char* address, Function function)
 	{
@@ -26,19 +37,36 @@ class PatchList
 
   public:
 	PatchList() = default;
+
+	/** @brief Puts back what was there before. */
 	~PatchList() { Undo(); }
 	PatchList(const PatchList&) = delete;
 	PatchList& operator=(const PatchList&) = delete;
 
+	/**
+	 * @brief Changes some bytes.
+	 * @param address The address.
+	 * @param bytes The new bytes.
+	 */
 	void Write(void* address, const std::vector<byte>& bytes) { Write(address, bytes.data(), bytes.size()); }
 
+	/**
+	 * @brief Changes a value.
+	 * @param address The address.
+	 * @param value The new value.
+	 */
 	template<typename T>
 	void WriteValue(void* address, const T& value)
 	{
 		Write(address, &value, sizeof(value));
 	}
 
-	/// Replaces a pointer to a function, for example in the table of functions of an object. Stores the one that was there in original.
+	/**
+	 * @brief Replaces a pointer to a function, for example in the table of functions of an object.
+	 * @param address The address of the pointer.
+	 * @param function The new function.
+	 * @param original Receives the function that was there. Can be null.
+	 */
 	template<typename Function, typename Original = FARPROC>
 	void ReplacePointer(void* address, Function function, Original* original = nullptr)
 	{
@@ -47,7 +75,12 @@ class PatchList
 		WriteValue(address, function);
 	}
 
-	/// Lets a call go to another function. Stores the one that was called before in original.
+	/**
+	 * @brief Lets a call go to another function.
+	 * @param address The address of the call.
+	 * @param function The new function.
+	 * @param original Receives the function that was called before. Can be null.
+	 */
 	template<typename Function, typename Original = FARPROC>
 	void ReplaceCall(char* address, Function function, Original* original = nullptr)
 	{
@@ -61,7 +94,11 @@ class PatchList
 		WriteDistance(distance, function);
 	}
 
-	/// Replaces what is at the address with a call of the function
+	/**
+	 * @brief Replaces what is at an address with a call.
+	 * @param address The address.
+	 * @param function The function that is called.
+	 */
 	template<typename Function>
 	void Call(void* address, Function function)
 	{
@@ -69,7 +106,11 @@ class PatchList
 		WriteDistance(static_cast<char*>(address) + 1, function);
 	}
 
-	/// Replaces what is at the address with a jump to the function
+	/**
+	 * @brief Replaces what is at an address with a jump.
+	 * @param address The address.
+	 * @param function The function that it jumps to.
+	 */
 	template<typename Function>
 	void Jump(void* address, Function function)
 	{
@@ -77,7 +118,11 @@ class PatchList
 		WriteDistance(static_cast<char*>(address) + 1, function);
 	}
 
-	/// Like Jump, but the detour can be lifted for a moment to call the function of the game
+	/**
+	 * @brief Replaces a function like Jump, but the detour can be lifted for a moment to call the function of the game.
+	 * @param detour The detour for the function of the game.
+	 * @param function The new function.
+	 */
 	template<typename Function>
 	void Detour(FunctionDetour<Function>& detour, Function function)
 	{
@@ -85,6 +130,6 @@ class PatchList
 		undo.emplace_back([&detour] { detour.UnDetour(); });
 	}
 
-	/// Puts back what was there before, the last change first
+	/** @brief Puts back what was there before, the last change first. */
 	DLL void Undo();
 };

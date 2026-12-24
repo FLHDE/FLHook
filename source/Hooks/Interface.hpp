@@ -8,7 +8,11 @@
  * Most of them only write the call to the debug log, call the plugins, the function of the game, and then the plugins again. They are listed in
  * ClientInterface.cpp and ServerInterface.cpp. Where FLHook itself has something to do, the function is in the file of its topic. */
 
-// The value of an argument for the debug log. Structs and lists are not written out.
+/**
+ * @brief Writes the value of an argument for the debug log. Structs and lists are not written out.
+ * @param value The value.
+ * @return The text.
+ */
 template<typename T>
 std::string ToLogText(const T& value)
 {
@@ -26,7 +30,12 @@ std::string ToLogText(const T& value)
 		return "...";
 }
 
-// Use LOG_CALL(client, shipId) to log "FunctionName(client = 1, shipId = 2)".
+/**
+ * @brief Writes a call to the debug log. Use LOG_CALL(client, shipId) to log "FunctionName(client = 1, shipId = 2)".
+ * @param function The name of the function.
+ * @param names The names of the arguments, separated by commas.
+ * @param args The values of the arguments.
+ */
 template<typename... Args>
 void LogCall(const char* function, const char* names, const Args&... args)
 {
@@ -73,6 +82,7 @@ void LogCall(const char* function, const char* names, const Args&... args)
 
 namespace IServerImplHook
 {
+	/** @brief A function of the server that FLHook replaces. */
 	struct ServerFunction
 	{
 		FARPROC function;
@@ -81,43 +91,97 @@ namespace IServerImplHook
 	extern const std::vector<ServerFunction> functions;
 
 	// Server.cpp
+
+	/** @brief Called when the server starts. */
 	bool __stdcall Startup(SStartupInfo const& si);
+
+	/** @brief Called again and again while the server runs. */
 	int __stdcall Update();
+
+	/** @brief Called when the server stops. */
 	void __stdcall Shutdown();
 
 	// Connection.cpp
+
+	/** @brief Called when somebody connects to the server. */
 	void __stdcall OnConnect(ClientId client);
+
+	/** @brief Called when a player logs in to an account. */
 	void __stdcall Login(SLoginInfo const& li, ClientId client);
+
+	/** @brief Called when a player leaves the server. */
 	void __stdcall DisConnect(ClientId client, EFLConnection conn);
 
 	// Character.cpp
+
+	/** @brief Called when a player opens the character menu. */
 	void __stdcall CharacterInfoReq(ClientId client, bool _genArg1);
+
+	/** @brief Called when a player selects a character. */
 	void __stdcall CharacterSelect(CHARACTER_ID const& cid, ClientId client);
 
 	// Chat.cpp
+
+	/** @brief Called when a player sends a chat message. */
 	void __stdcall SubmitChat(CHAT_ID cidFrom, ulong size, void const* rdlReader, CHAT_ID cidTo, int _genArg1);
 
 	// Docking.cpp
+
+	/** @brief Called when a player docks at a base. */
 	void __stdcall BaseEnter(uint baseId, ClientId client);
+
+	/** @brief Called when a player leaves a base. */
 	void __stdcall BaseExit(uint baseId, ClientId client);
+
+	/** @brief Called when the ship of a player appears in space. */
 	void __stdcall PlayerLaunch(uint shipId, ClientId client);
+
+	/** @brief Called when the ship of a player has finished the launch from a base. */
 	void __stdcall LaunchComplete(uint baseId, uint shipId);
 
 	// Trade.cpp
+
+	/** @brief Called when a player sells something. */
 	void __stdcall GFGoodSell(SGFGoodSellInfo const& _genArg1, ClientId client);
+
+	/** @brief Called when two players start to trade. */
 	void __stdcall InitiateTrade(ClientId client1, ClientId client2);
+
+	/** @brief Called when two players finish their trade. */
 	void __stdcall TerminateTrade(ClientId client, int accepted);
 
 	// Flight.cpp
+
+	/** @brief Called when a player tells the server where their ship is. */
 	void __stdcall SPObjUpdate(SSPObjUpdateInfo const& ui, ClientId client);
+
+	/** @brief Called when a player switches a piece of equipment on or off. */
 	void __stdcall ActivateEquip(ClientId client, XActivateEquip const& aq);
+
+	/** @brief Called when a player switches cruise on or off. */
 	void __stdcall ActivateCruise(ClientId client, XActivateCruise const& ac);
+
+	/** @brief Called when a player switches the thruster on or off. */
 	void __stdcall ActivateThrusters(ClientId client, XActivateThrusters const& at);
+
+	/** @brief Called when a player enters a trade lane. */
 	void __stdcall GoTradelane(ClientId client, XGoTradelane const& gt);
+
+	/** @brief Called when a player leaves a trade lane. */
 	void __stdcall StopTradelane(ClientId client, uint shipId, uint tradelaneRing1, uint tradelaneRing2);
+
+	/** @brief Called when a player leaves a system. */
 	void __stdcall SystemSwitchOutComplete(uint shipId, ClientId client);
+
+	/** @brief Called when a player arrives in a system. */
 	void __stdcall JumpInComplete(uint systemId, uint shipId);
+
+	/** @brief Called when a player fires a weapon. */
 	void __stdcall FireWeapon(ClientId client, XFireWeaponInfo const& fwi);
+
+	/** @brief Called when a shot of a player hits something. */
 	void __stdcall SPMunitionCollision(SSPMunitionCollisionInfo const& mci, ClientId client);
+
+	/** @brief Called when a player collides with something. */
 	void __stdcall SPObjCollision(SSPObjCollisionInfo const& oci, ClientId client);
 } // namespace IServerImplHook

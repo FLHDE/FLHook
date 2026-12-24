@@ -2,6 +2,11 @@
 
 #include <ranges>
 
+/**
+ * @brief The command /help: lists the commands, or shows what one of them does.
+ * @param client The player.
+ * @param pageOrCommand The number of the page, or the name of the command.
+ */
 static void UserCmd_Help(ClientId client, const std::optional<Text>& pageOrCommand)
 {
 	constexpr uint commandsPerPage = 10;

@@ -18,7 +18,7 @@
 #include <string>
 #include <vector>
 
-//! The version of the headers in this folder. It gets into each plugin when that is compiled, and FLHook does not load a plugin that does not fit.
+/** @brief The version of the headers in this folder. It gets into each plugin when that is compiled, and FLHook does not load a plugin that does not fit. */
 struct PluginVersion
 {
 	int major = 0; // Raise this if all plugins have to be compiled again
@@ -28,12 +28,17 @@ struct PluginVersion
 constexpr PluginVersion CurrentVersion = {0, 1};
 
 #ifndef FLHOOK
+/**
+ * @brief Tells FLHook for which version the plugin was made.
+ * @param version Receives the version.
+ */
 extern "C" EXPORT inline void ExportPluginVersion(PluginVersion* version)
 {
 	*version = CurrentVersion;
 }
 #endif
 
+/** @brief What happens after a plugin has handled something. */
 enum class ReturnCode
 {
 	Default = 0,
@@ -42,11 +47,18 @@ enum class ReturnCode
 	SkipAll = SkipPlugins | SkipFunctionCall,
 };
 
+/**
+ * @brief Combines two codes.
+ * @param a The first code.
+ * @param b The second code.
+ * @return The bits that are set in both.
+ */
 inline ReturnCode operator&(ReturnCode a, ReturnCode b)
 {
 	return ReturnCode(static_cast<uint>(a) & static_cast<uint>(b));
 }
 
+/** @brief A function that is called regularly. */
 struct Timer
 {
 	std::function<void()> func;
@@ -54,6 +66,7 @@ struct Timer
 	mstime lastTime = 0;
 };
 
+/** @brief A function of a plugin that FLHook calls. */
 class PluginHook
 {
   public:
@@ -66,6 +79,13 @@ class PluginHook
 	int priority_;
 
   public:
+	/**
+	 * @brief Lets FLHook call a function of the plugin.
+	 * @param targetFunction The function of the game or of FLHook that it is about.
+	 * @param hookFunction The function of the plugin.
+	 * @param step Whether it is called before or after the other function.
+	 * @param priority Plugins with a higher number are called first.
+	 */
 	template<typename Func>
 	PluginHook(HookedCall targetFunction, Func* hookFunction, HookStep step = HookStep::Before, int priority = 0)
 	    : targetFunction_(targetFunction), hookFunction_(reinterpret_cast<FunctionType*>(hookFunction)), step_(step), priority_(priority)
@@ -77,41 +97,109 @@ class PluginHook
 
 #define PluginCall(name, ...) (*(name))(__VA_ARGS__)
 
-// Inherit from this to define a IPC (Inter-Plugin Communication) class.
+/** @brief Lets plugins call each other. A plugin that offers functions inherits from this. */
 class DLL PluginCommunicator
 {
   public:
 	using EventSubscription = void (*)(int id, void* dataPack);
+
+	/**
+	 * @brief Tells all listeners that something has happened.
+	 * @param id The number of the event.
+	 * @param dataPack What the event is about.
+	 */
 	void Dispatch(int id, void* dataPack) const;
+
+	/**
+	 * @brief Adds a function that is called for each event.
+	 * @param listener The name of the plugin that listens.
+	 * @param event The function.
+	 */
 	void AddListener(const std::string& listener, EventSubscription event);
 
 	std::string plugin;
 	explicit PluginCommunicator(std::string plugin) : plugin(std::move(plugin)) {}
 
+	/**
+	 * @brief Offers functions to other plugins.
+	 * @param communicator The object with the functions.
+	 */
 	static void ExportPluginCommunicator(PluginCommunicator* communicator);
+
+	/**
+	 * @brief Finds the functions that another plugin offers.
+	 * @param plugin The name of the other plugin.
+	 * @param subscription A function that is called for its events, or null.
+	 * @return The object with the functions, or null if the other plugin is not loaded.
+	 */
 	static PluginCommunicator* ImportPluginCommunicator(const std::string& plugin, PluginCommunicator::EventSubscription subscription = nullptr);
 
   private:
 	std::map<std::string, EventSubscription> listeners;
 };
 
+/** @brief What a plugin tells FLHook about itself. */
 struct PluginInfo
 {
+	/**
+	 * @brief Sets the name of the plugin.
+	 * @param name The name, e.g. "Bank".
+	 */
 	DLL void name(const char* name);
+
+	/**
+	 * @brief Sets the short name of the plugin.
+	 * @param shortName The name for commands like .loadplugin, e.g. "bank".
+	 */
 	DLL void shortName(const char* shortName);
-	//! One or two sentences for the admins of the server, about what the plugin does. The window shows them, and the guide in docs is made from them.
+
+	/**
+	 * @brief Describes what the plugin does, for the admins of the server. The window shows this, and the guide in docs is made from it.
+	 * @param description One or two sentences.
+	 */
 	DLL void description(const char* description);
-	//! With false, the plugin can only be loaded when the server starts, and stays until it stops.
+
+	/**
+	 * @brief Decides whether the plugin can be loaded and unloaded while the server is running.
+	 * @param unload With false, it can only be loaded when the server starts, and stays until it stops.
+	 */
 	DLL void mayUnload(bool unload);
+
+	/**
+	 * @brief Decides whether FLHook sets the return code to its default before each call.
+	 * @param reset Whether it does.
+	 */
 	DLL void autoResetCode(bool reset);
+
+	/**
+	 * @brief Tells FLHook where the plugin has its return code.
+	 * @param returnCode The variable.
+	 */
 	DLL void returnCode(ReturnCode* returnCode);
+
+	/**
+	 * @brief Lets FLHook call a function of the plugin.
+	 * @param hook The function, and when it is called.
+	 */
 	DLL void addHook(const PluginHook& hook);
+
+	/** @brief Adds commands for players. */
 	DLL void commands(const std::vector<Command>*);
+
+	/** @brief Adds commands for admins. */
 	DLL void adminCommands(const std::vector<Command>*);
+
+	/** @brief Adds functions that are called again and again. */
 	DLL void timers(const std::vector<Timer>*);
+
+	/**
+	 * @brief Lets the admins of the server change the settings in the window.
+	 * @param file The file with the settings.
+	 * @param info The description of the settings.
+	 */
 	DLL void settings(const std::string& file, SettingInfo info);
 
-	//! Lets the admins of the server change the settings in the window. T is the class that is read from the file.
+	/** @brief Lets the admins of the server change the settings in the window. T is the class that is read from the file. */
 	template<typename T>
 	void settings()
 	{
@@ -119,6 +207,10 @@ struct PluginInfo
 	}
 
 #ifdef FLHOOK
+	/**
+	 * @brief Lets FLHook call one of its own functions, as if it were from a plugin.
+	 * @param args The same as for PluginHook.
+	 */
 	template<typename... Args>
 	void addHook(Args&&... args)
 	{
@@ -135,6 +227,10 @@ struct PluginInfo
 	std::string settingsFile_;
 	SettingInfo settings_;
 #else
+	/**
+	 * @brief Lets FLHook call a function of the plugin.
+	 * @param args The same as for PluginHook.
+	 */
 	template<typename... Args>
 	void emplaceHook(Args&&... args)
 	{

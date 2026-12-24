@@ -20,6 +20,11 @@ _GetShipInspect GetShipInspect;
 st6_malloc_t st6_malloc;
 st6_free_t st6_free;
 
+/**
+ * @brief Finds a DLL that is loaded. Throws an exception if it is not.
+ * @param name The name without ".dll".
+ * @return The DLL.
+ */
 static HMODULE FindModule(const std::string& name)
 {
 	const HMODULE module = GetModuleHandle(name.c_str());

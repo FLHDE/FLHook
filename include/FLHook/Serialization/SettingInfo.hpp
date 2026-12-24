@@ -10,8 +10,10 @@
 #include <utility>
 #include <vector>
 
+/** @brief Describes a setting, and the settings in it. */
 struct SettingInfo
 {
+	/** @brief What kind of value a setting has. */
 	enum class Kind
 	{
 		Switch,
@@ -36,7 +38,7 @@ struct SettingInfo
 	std::vector<std::pair<std::string, int>> choices;
 	std::vector<std::string> options; // suggestions for a text, or for the keys of a map
 	std::string source;               // the map in the settings whose keys are the suggestions
-	//! The settings in a group. For a list or a map, this is one, which stands for each of the values in it.
+	// The settings in a group. For a list or a map, this is one, which stands for each of the values in it.
 	std::vector<SettingInfo> parts;
 	nlohmann::json initial;
 };

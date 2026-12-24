@@ -3,6 +3,7 @@
 
 namespace Window
 {
+	/** @brief The page with all admin commands. */
 	class CommandsPage final : public Page
 	{
 		HWND searchLabel_ = nullptr;
@@ -10,6 +11,7 @@ namespace Window
 		List list_;
 		CommandForm form_;
 
+		/** @brief Lists the commands that fit what was entered in the search field. */
 		void ShowMatches()
 		{
 			const auto& catalog = GetSnapshot().catalog;
@@ -26,6 +28,7 @@ namespace Window
 			list_.SetRows(std::move(rows));
 		}
 
+		/** @brief Shows the fields of the command that is selected. */
 		void ShowForm()
 		{
 			const auto* row = list_.GetSelected();

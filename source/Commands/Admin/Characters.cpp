@@ -1,11 +1,22 @@
 #include "Commands/Commands.hpp"
 
+/**
+ * @brief The command getcash: shows how many credits a character has.
+ * @param admin Who has typed the command.
+ * @param player The name of the character.
+ */
 static void GetCash(CCmds* admin, const CharacterName& player)
 {
 	if (const auto cash = Hk::Player::GetCash(player); !admin->HasFailed(cash))
 		admin->Print(std::format("cash={}\nOK\n", cash.value()), std::format("{} has {} credits.", wstos(player), wstos(ToMoneyStr(cash.value()))));
 }
 
+/**
+ * @brief The command setcash: sets how many credits a character has.
+ * @param admin Who has typed the command.
+ * @param player The name of the character.
+ * @param amount The number of credits.
+ */
 static void SetCash(CCmds* admin, const CharacterName& player, Credits amount)
 {
 	const auto cash = Hk::Player::GetCash(player);
@@ -16,22 +27,46 @@ static void SetCash(CCmds* admin, const CharacterName& player, Credits amount)
 	GetCash(admin, player);
 }
 
+/**
+ * @brief The command addcash: gives credits to a character.
+ * @param admin Who has typed the command.
+ * @param player The name of the character.
+ * @param amount The number of credits.
+ */
 static void AddCash(CCmds* admin, const CharacterName& player, Credits amount)
 {
 	if (!admin->HasFailed(Hk::Player::AddCash(player, amount)))
 		GetCash(admin, player);
 }
 
+/**
+ * @brief The command resetrep: sets the reputation of a character back to that of a new one.
+ * @param admin Who has typed the command.
+ * @param player The name of the character.
+ */
 static void ResetRep(CCmds* admin, const CharacterName& player)
 {
 	admin->Answer(Hk::Player::ResetRep(player));
 }
 
+/**
+ * @brief The command setrep: sets how much a faction likes a character.
+ * @param admin Who has typed the command.
+ * @param player The name of the character.
+ * @param repGroup The faction.
+ * @param value From -1 (hostile) to 1 (friendly).
+ */
 static void SetRep(CCmds* admin, const CharacterName& player, const Nickname<GameList::Factions>& repGroup, float value)
 {
 	admin->Answer(Hk::Player::SetRep(player, repGroup, value));
 }
 
+/**
+ * @brief The command getrep: shows how much a faction likes a character.
+ * @param admin Who has typed the command.
+ * @param player The name of the character.
+ * @param repGroup The faction.
+ */
 static void GetRep(CCmds* admin, const CharacterName& player, const Nickname<GameList::Factions>& repGroup)
 {
 	const auto rep = Hk::Player::GetRep(player, repGroup);
@@ -42,6 +77,11 @@ static void GetRep(CCmds* admin, const CharacterName& player, const Nickname<Gam
 	admin->Ok();
 }
 
+/**
+ * @brief The command enumcargo: lists the cargo of a character.
+ * @param admin Who has typed the command.
+ * @param player The name of the character.
+ */
 static void EnumCargo(CCmds* admin, const CharacterName& player)
 {
 	int holdSize = 0;
@@ -67,26 +107,57 @@ static void EnumCargo(CCmds* admin, const CharacterName& player)
 	admin->Ok();
 }
 
+/**
+ * @brief The command addcargo: puts something in the cargo hold of a character.
+ * @param admin Who has typed the command.
+ * @param player The name of the character.
+ * @param good The good.
+ * @param count How many.
+ * @param mission 1 if it belongs to a mission, so that it can't be sold.
+ */
 static void AddCargo(CCmds* admin, const CharacterName& player, const Nickname<GameList::Goods>& good, uint count, std::optional<uint> mission)
 {
 	admin->Answer(Hk::Player::AddCargo(player, good, static_cast<int>(count), mission.value_or(0) != 0));
 }
 
+/**
+ * @brief The command removecargo: takes something from the cargo hold of a character.
+ * @param admin Who has typed the command.
+ * @param player The name of the character.
+ * @param id The number that enumcargo shows.
+ * @param count How many.
+ */
 static void RemoveCargo(CCmds* admin, const CharacterName& player, uint id, uint count)
 {
 	admin->Answer(Hk::Player::RemoveCargo(player, static_cast<ushort>(id), static_cast<int>(count)));
 }
 
+/**
+ * @brief The command rename: gives a character another name.
+ * @param admin Who has typed the command.
+ * @param player The name of the character.
+ * @param newName The new name.
+ */
 static void Rename(CCmds* admin, const CharacterName& player, const std::wstring& newName)
 {
 	admin->Answer(Hk::Player::Rename(player, newName, false));
 }
 
+/**
+ * @brief The command deletechar: deletes a character.
+ * @param admin Who has typed the command.
+ * @param player The name of the character.
+ */
 static void DeleteChar(CCmds* admin, const CharacterName& player)
 {
 	admin->Answer(Hk::Player::Rename(player, L"", true));
 }
 
+/**
+ * @brief The command readcharfile: shows the file of a character.
+ * @param admin Who has typed the command.
+ * @param player The name of the character.
+ */
 static void ReadCharFile(CCmds* admin, const CharacterName& player)
 {
 	const auto lines = Hk::Player::ReadCharFile(player);
@@ -99,11 +170,22 @@ static void ReadCharFile(CCmds* admin, const CharacterName& player)
 	admin->Ok();
 }
 
+/**
+ * @brief The command writecharfile: replaces the file of a character.
+ * @param admin Who has typed the command.
+ * @param player The name of the character.
+ * @param data The new content.
+ */
 static void WriteCharFile(CCmds* admin, const CharacterName& player, const Text& data)
 {
 	admin->Answer(Hk::Player::WriteCharFile(player, data));
 }
 
+/**
+ * @brief The command getaccountdirname: shows in which folder the files of an account are.
+ * @param admin Who has typed the command.
+ * @param player The name of the character.
+ */
 static void GetAccountDirName(CCmds* admin, const CharacterName& player)
 {
 	const auto account = Hk::Client::GetAccountByCharName(player);
@@ -114,17 +196,32 @@ static void GetAccountDirName(CCmds* admin, const CharacterName& player)
 	admin->Print(std::format("dirname={}\nOK", folder), std::format("The folder of the account is {}.", folder));
 }
 
+/**
+ * @brief The command getcharfilename: shows the name of the file of a character.
+ * @param admin Who has typed the command.
+ * @param player The name of the character.
+ */
 static void GetCharFileName(CCmds* admin, const CharacterName& player)
 {
 	if (const auto fileName = Hk::Client::GetCharFileName(player); !admin->HasFailed(fileName))
 		admin->Print(std::format("filename={}", wstos(fileName.value())), std::format("The file of {} is {}.fl.", wstos(player), wstos(fileName.value())));
 }
 
+/**
+ * @brief The command savechar: saves a character.
+ * @param admin Who has typed the command.
+ * @param player The name of the character.
+ */
 static void SaveChar(CCmds* admin, const CharacterName& player)
 {
 	admin->Answer(Hk::Player::SaveChar(player));
 }
 
+/**
+ * @brief The command getreservedslot: shows whether a player can join when the server is almost full.
+ * @param admin Who has typed the command.
+ * @param player The name of the character.
+ */
 static void GetReservedSlot(CCmds* admin, const CharacterName& player)
 {
 	const auto reservedSlot = Hk::Player::GetReservedSlot(player);
@@ -136,6 +233,12 @@ static void GetReservedSlot(CCmds* admin, const CharacterName& player)
 	admin->Ok();
 }
 
+/**
+ * @brief The command setreservedslot: decides whether a player can join when the server is almost full.
+ * @param admin Who has typed the command.
+ * @param player The name of the character.
+ * @param value 1 for a reserved slot, and 0 for none.
+ */
 static void SetReservedSlot(CCmds* admin, const CharacterName& player, uint value)
 {
 	admin->Answer(Hk::Player::SetReservedSlot(player, value != 0));

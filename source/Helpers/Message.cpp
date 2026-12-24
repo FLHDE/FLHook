@@ -24,8 +24,6 @@ namespace Hk::Message
 		return {};
 	}
 
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
 	cpp::result<void, Error> MsgS(const std::variant<std::wstring, uint>& system, const std::wstring& message)
 	{
 		uint systemId = 0;
@@ -39,7 +37,6 @@ namespace Hk::Message
 			systemId = std::get<uint>(system);
 		}
 
-		// prepare xml
 		const std::wstring xml = L"<TRA data=\"0xE6C68400\" mask=\"-1\"/><TEXT>" + XMLText(message) + L"</TEXT>";
 		uint ret = 0;
 		char buffer[1024];
@@ -47,8 +44,6 @@ namespace Hk::Message
 			return cpp::fail(err.error());
 
 		const CHAT_ID ci = {0};
-
-		// for all players in system...
 
 		CoreGlobals::i()->messageSystem = true;
 		for (const ClientId player : Hk::Client::GetClientsInSystem(systemId))
@@ -60,8 +55,6 @@ namespace Hk::Message
 
 		return {};
 	}
-
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	cpp::result<void, Error> MsgU(const std::wstring& message)
 	{
@@ -80,8 +73,6 @@ namespace Hk::Message
 		return {};
 	}
 
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
 	cpp::result<void, Error> FMsgEncodeXML(const std::wstring& xmlString, char* buffer, uint size, uint& ret)
 	{
 		XMLReader rdr;
@@ -97,14 +88,10 @@ namespace Hk::Message
 		return {};
 	}
 
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
 	void FMsgSendChat(ClientId client, const char* buffer, uint size)
 	{
 		IEngineHook::SendChatPacket(client, 0x10000, size, buffer);
 	}
-
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	cpp::result<void, Error> FMsg(ClientId client, const std::wstring& xmlString)
 	{
@@ -127,8 +114,6 @@ namespace Hk::Message
 		return FMsg(client, xmlString);
 	}
 
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
 	cpp::result<void, Error> FMsgS(const std::variant<std::wstring, uint>& system, const std::wstring& xmlString)
 	{
 		uint systemId = 0;
@@ -141,13 +126,11 @@ namespace Hk::Message
 		{
 			systemId = std::get<uint>(system);
 		}
-		// encode xml std::string
 		char szBuf[0xFFFF];
 		uint iRet = 0;
 		if (const auto err = FMsgEncodeXML(xmlString, szBuf, sizeof(szBuf), iRet); err.has_error())
 			return cpp::fail(err.error());
 
-		// for all players in system...
 		for (const ClientId player : Hk::Client::GetClientsInSystem(systemId))
 		{
 			FMsgSendChat(player, szBuf, iRet);
@@ -156,18 +139,14 @@ namespace Hk::Message
 		return {};
 	}
 
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
 	cpp::result<void, Error> FMsgU(const std::wstring& xmlString)
 	{
-		// encode xml std::string
 		char szBuf[0xFFFF];
 		uint iRet = 0;
 		const auto err = FMsgEncodeXML(xmlString, szBuf, sizeof(szBuf), iRet);
 		if (err.has_error())
 			return cpp::fail(err.error());
 
-		// for all players
 		for (const ClientId client : Hk::Client::GetClients())
 			FMsgSendChat(client, szBuf, iRet);
 
@@ -184,7 +163,6 @@ namespace Hk::Message
 		return text;
 	}
 
-	// Whether the player ignores the sender with /ignore. Entries with the flag "p" only apply to private messages.
 	bool IsIgnored(ClientId client, const std::wstring& sender, bool isPrivate)
 	{
 		const std::wstring name = ToLower(sender);
@@ -197,7 +175,6 @@ namespace Hk::Message
 		});
 	}
 
-	// The font that the player chose with /set chatfont, for the end of the data in a TRA tag
 	std::wstring GetChatFormat(ClientId client)
 	{
 		uint format = 0;
@@ -216,9 +193,6 @@ namespace Hk::Message
 		return std::format(L"{:02X}", format);
 	}
 
-	/** Format a chat std::string in accordance with the receiver's preferences and
-	send it. Will check that the receiver accepts messages from sender and
-	refuses to send if necessary. */
 	cpp::result<void, Error> FormatSendChat(uint toClientId, const std::wstring& sender, const std::wstring& text, const std::wstring& textColor)
 	{
 		if (IsIgnored(toClientId, sender, false))
@@ -236,7 +210,6 @@ namespace Hk::Message
 		return {};
 	}
 
-	/** Send a player to player message */
 	cpp::result<void, Error> SendPrivateChat(uint fromClientId, uint toClientId, const std::wstring& text)
 	{
 		const auto wscSender = Client::GetCharacterNameByID(fromClientId);
@@ -256,27 +229,21 @@ namespace Hk::Message
 		return FormatSendChat(fromClientId, wscSender.value(), text, L"19BD3A");
 	}
 
-	/** Send a player to system message */
 	void SendSystemChat(uint fromClientId, const std::wstring& text)
 	{
 		const std::wstring wscSender = ToWChar(Players.GetActiveCharacterName(fromClientId));
 
-		// Get the player's current system.
 		uint systemId = 0;
 		pub::Player::GetSystem(fromClientId, systemId);
 
-		// For all players in system...
 		for (const ClientId player : Hk::Client::GetClientsInSystem(systemId))
 		{
-			// Send the message a player in this system.
 			FormatSendChat(player, wscSender, text, L"E6C684");
 		}
 	}
 
-	/** Send a player to local system message */
 	void SendLocalSystemChat(uint fromClientId, const std::wstring& text)
 	{
-		// Don't even try to send an empty message
 		if (text.empty())
 		{
 			return;
@@ -289,7 +256,6 @@ namespace Hk::Message
 			return;
 		}
 
-		// Get the player's current system and location in the system.
 		uint systemId = 0;
 		pub::Player::GetSystem(fromClientId, systemId);
 
@@ -300,7 +266,6 @@ namespace Hk::Message
 		Matrix mFromShipDir {};
 		pub::SpaceObj::GetLocation(iFromShip, vFromShipLoc, mFromShipDir);
 
-		// For all players in system...
 		for (const ClientId player : Hk::Client::GetClientsInSystem(systemId))
 		{
 			uint ship = 0;
@@ -310,21 +275,17 @@ namespace Hk::Message
 			Matrix mShipDir {};
 			pub::SpaceObj::GetLocation(ship, vShipLoc, mShipDir);
 
-			// Cheat in the distance calculation. Ignore the y-axis
-			// Is player within scanner range (15K) of the sending char.
+			// Only players in the range of the scanner. The height is ignored.
 			if (static_cast<float>(sqrt(pow(vShipLoc.x - vFromShipLoc.x, 2) + pow(vShipLoc.z - vFromShipLoc.z, 2))) > 14999.0f)
 				continue;
 
-			// Send the message a player in this system.
 			FormatSendChat(player, wscSender.value(), text, L"FF8F40");
 		}
 	}
 
-	/** Send a player to group message */
 	void SendGroupChat(uint fromClientId, const std::wstring& text)
 	{
 		auto wscSender = ToWChar(Players.GetActiveCharacterName(fromClientId));
-		// Format and send the message a player in this group.
 		auto lstMembers = Hk::Player::GetGroupMembers(wscSender);
 		if (lstMembers.has_error())
 		{
@@ -355,14 +316,12 @@ void PrintUserCmdText(ClientId client, const std::wstring& text)
 	}
 	else
 	{
-		// Split text into two strings, one from the beginning to the character before newLineChar, and one after newLineChar till the end.
-		// It will then recursively call itself for each new line char until the original text is all displayed.
+		// The first line, and then the others in the same way
 		PrintUserCmdText(client, text.substr(0, newLineChar));
 		PrintUserCmdText(client, text.substr(newLineChar + 1, std::wstring::npos));
 	}
 }
 
-/// Print message to all ships within the specific number of meters of the player.
 void PrintLocalUserCmdText(ClientId client, const std::wstring& msg, float distance)
 {
 	uint ship = 0;
@@ -375,7 +334,6 @@ void PrintLocalUserCmdText(ClientId client, const std::wstring& msg, float dista
 	uint iSystem = 0;
 	pub::Player::GetSystem(client, iSystem);
 
-	// For all players in system...
 	for (const ClientId client2 : Hk::Client::GetClientsInSystem(iSystem))
 	{
 		uint ship2 = 0;
@@ -385,7 +343,6 @@ void PrintLocalUserCmdText(ClientId client, const std::wstring& msg, float dista
 		Matrix rot2 {};
 		pub::SpaceObj::GetLocation(ship2, pos2, rot2);
 
-		// Is player within the specified range of the sending char.
 		if (Hk::Math::Distance3D(pos, pos2) > distance)
 			continue;
 

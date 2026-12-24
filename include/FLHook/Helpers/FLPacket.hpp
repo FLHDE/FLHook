@@ -4,8 +4,10 @@
 #include <FLHook/Types.hpp>
 #include <FLHook/Windows.hpp>
 
-// Use the class to create and send packets of inconstant size.
+/** @brief A packet with any size. Create makes one, and SendTo sends it. */
 #pragma pack(push, 1)
+
+/** @brief A packet with any size. Create makes one, and SendTo sends it. */
 class FLPACKET
 {
   private:
@@ -14,12 +16,20 @@ class FLPACKET
 	byte kind;
 	byte type;
 
+	/**
+	 * @brief Creates a packet. SendTo frees it.
+	 * @param size The number of bytes of its content.
+	 * @param type Who can send such a packet.
+	 * @param kind The number of the packet.
+	 * @return The packet.
+	 */
 	static FLPACKET* Create(uint size, byte type, byte kind);
 
   public:
-	// This is content of your packet. You may want to reinterpretate it as pointer to packet data struct for convenience.
+	// The content, which goes on after this one byte. Cast it to a struct that fits the kind of the packet.
 	byte content[1];
 
+	/** @brief The types of packets that both the server and the client send. */
 	enum CommonPacket
 	{
 		FLPACKET_COMMON_00,
@@ -54,6 +64,7 @@ class FLPACKET
 		FLPACKET_COMMON_TRACTOROBJECTS
 	};
 
+	/** @brief The types of packets that the server sends. */
 	enum ServerPacket
 	{
 		FLPACKET_SERVER_00,
@@ -150,6 +161,7 @@ class FLPACKET
 		FLPACKET_SERVER_MISSIONSAVEA
 	};
 
+	/** @brief The types of packets that the client sends. */
 	enum ClientPacket
 	{
 		FLPACKET_CLIENT_00,
@@ -226,16 +238,35 @@ class FLPACKET
 		FLPACKET_CLIENT_RTCDONE
 	};
 
-	// Common packets are being sent from server to client and from client to server.
+	/**
+	 * @brief Creates a packet that both the server and the client can send. SendTo frees it.
+	 * @param size The number of bytes of its content.
+	 * @param kind Which packet.
+	 * @return The packet.
+	 */
 	DLL static FLPACKET* Create(uint size, CommonPacket kind);
 
-	// Server packets are being sent only from server to client.
+	/**
+	 * @brief Creates a packet that only the server sends. SendTo frees it.
+	 * @param size The number of bytes of its content.
+	 * @param kind Which packet.
+	 * @return The packet.
+	 */
 	DLL static FLPACKET* Create(uint size, ServerPacket kind);
 
-	// Client packets are being sent only from client to server. Can't imagine why you ever need to create such a packet at side of server.
+	/**
+	 * @brief Creates a packet that only the client sends. SendTo frees it.
+	 * @param size The number of bytes of its content.
+	 * @param kind Which packet.
+	 * @return The packet.
+	 */
 	DLL static FLPACKET* Create(uint size, ClientPacket kind);
 
-	// Returns true if sent succesfully, false if not. Frees memory allocated for packet.
+	/**
+	 * @brief Sends the packet to a player, and frees its memory.
+	 * @param client The player.
+	 * @return True if it was sent.
+	 */
 	DLL bool SendTo(ClientId client);
 };
 #pragma pack(pop)

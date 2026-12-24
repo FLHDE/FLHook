@@ -8,6 +8,7 @@
 #include <variant>
 #include <vector>
 
+/** @brief What the engine of a ship does. */
 enum EngineState
 {
 	ES_CRUISE,
@@ -17,6 +18,7 @@ enum EngineState
 	ES_TRADELANE
 };
 
+/** @brief What kind of equipment something is. */
 enum EquipmentType
 {
 	ET_GUN,
@@ -40,82 +42,222 @@ enum EquipmentType
 namespace Hk::Client
 {
 	/**
-	 * Gets the current client id of the account.
-	 * @param acc CAccount
-	 * @returns On success : Client id of the active user of the account.
-	 * @returns On fail : [PlayerNotLoggedIn] The function could not find a client id associated with the account id.
+	 * @brief Finds the player who is logged in to an account.
+	 * @param acc The account.
+	 * @return The client ID. The error is PlayerNotLoggedIn if there is none.
 	 */
 	DLL cpp::result<const uint, Error> GetClientIdFromAccount(const CAccount* acc);
 
+	/**
+	 * @brief Finds the account of a player.
+	 * @param client The player.
+	 * @return The ID of the account.
+	 */
 	DLL std::wstring GetAccountIdByClientID(ClientId client);
 
+	/**
+	 * @brief Finds the account of a player.
+	 * @param client The player.
+	 * @return The account.
+	 */
 	DLL CAccount* GetAccountByClientID(ClientId client);
 
 	/**
-	 * Gets the current client id of the character.
-	 * @param character Wide string of the character name
-	 * @returns On success : current client Id associated with that character name
-	 * @returns On fail : [CharacterDoesNotExist] The function could not find a client id associated with this character name.
+	 * @brief Finds the player who is playing a character.
+	 * @param character The name of the character.
+	 * @return The client ID, or an error.
 	 */
 	DLL cpp::result<const uint, Error> GetClientIdFromCharName(const std::wstring& character);
 
 	/**
-	 * Checks to see if the client Id is valid
-	 * @param client Client Id
-	 * @returns If Valid: true
-	 * @returns If Not Valid: false
+	 * @brief Checks whether there is a player with this ID.
+	 * @param client The player.
+	 * @return True if that is the case.
 	 */
 	DLL bool IsValidClientID(ClientId client);
 
 	/**
-	 * Gets the account of the character
-	 * @param character Wide string of the character name
-	 * @returns On success : the account Id for that character
-	 * @returns On fail : [CharacterDoesNotExist] The function could not find the account id associated with this character name.
+	 * @brief Finds the account of a character, who does not have to be online.
+	 * @param character The name of the character.
+	 * @return The account. The error is CharacterDoesNotExist if there is no such character.
 	 */
 	DLL cpp::result<CAccount*, Error> GetAccountByCharName(const std::wstring& character);
 
 	/**
-	 * Gets the account id in a wide string
-	 * @param acc The account
-	 * @returns On success : wide string of account Id
-	 * @returns On fail : [CannotGetAccount] The function could not find the account.
+	 * @brief Finds the ID of an account.
+	 * @param acc The account.
+	 * @return The ID, or an error.
 	 */
 	DLL cpp::result<const std::wstring, Error> GetAccountID(CAccount* acc);
 
 	/**
-	 * Gets the account id in a wide string
-	 * @param fileName The account
-	 * @returns On success : wide string of account Id
-	 * @returns On fail : [CannotGetAccount] The function could not find the account.
+	 * @brief Checks whether the file of a character is encrypted.
+	 * @param fileName The name of the file.
+	 * @return True if that is the case.
 	 */
 	DLL bool IsEncoded(const std::string& fileName);
 
+	/**
+	 * @brief Checks whether a player has not chosen a character yet.
+	 * @param player The player.
+	 * @return True if that is the case.
+	 */
 	DLL bool IsInCharSelectMenu(const uint& player);
 
+	/**
+	 * @brief Finds the character of a player.
+	 * @param client The player.
+	 * @return The name. The error is CharacterNotSelected if the player has not chosen one yet.
+	 */
 	DLL cpp::result<const std::wstring, Error> GetCharacterNameByID(ClientId& client);
+
+	/**
+	 * @brief Finds the player for a text like "id 5".
+	 * @param player The text.
+	 * @return The client ID, or an error.
+	 */
 	DLL cpp::result<const uint, Error> ResolveID(const std::wstring& player);
+
+	/**
+	 * @brief Finds the player for a text like "sc Bob", if there is only one whose name contains this.
+	 * @param wscShortcut The text.
+	 * @return The client ID, or an error.
+	 */
 	DLL cpp::result<ClientId, Error> ResolveShortCut(const std::wstring& wscShortcut);
+
+	/**
+	 * @brief Finds the player who is flying a ship.
+	 * @param ship The ship.
+	 * @return The player. The error is InvalidShip if it belongs to nobody.
+	 */
 	DLL cpp::result<ClientId, Error> GetClientIdByShip(ShipId ship);
+
+	/**
+	 * @brief Finds the folder of an account.
+	 * @param acc The account.
+	 * @return The name of the folder.
+	 */
 	DLL std::wstring GetAccountDirName(const CAccount* acc);
-	//! The path of the folder with the files of the account. It ends with a backslash.
+
+	/**
+	 * @brief Finds the folder with the files of an account.
+	 * @param acc The account.
+	 * @return The path, which ends with a backslash.
+	 */
 	DLL std::string GetAccountFolder(const CAccount* acc);
-	//! The file with what the players of an account have set with commands
+
+	/**
+	 * @brief Finds the file with what the players of an account have set with commands.
+	 * @param acc The account.
+	 * @return The path.
+	 */
 	DLL std::string GetSettingsFile(const CAccount* acc);
+
+	/**
+	 * @brief Finds the file of a character.
+	 * @param player The player, as client ID or name of the character.
+	 * @return The name of the file without ".fl", or an error.
+	 */
 	DLL cpp::result<const std::wstring, Error> GetCharFileName(const std::variant<uint, std::wstring>& player);
+
+	/**
+	 * @brief Finds the file of a character.
+	 * @param player The player, as client ID or name of the character.
+	 * @param returnValueIfNoFile Whether the name is also returned if there is no such file.
+	 * @return The name of the file without ".fl", or an error.
+	 */
 	DLL cpp::result<const std::wstring, Error> GetCharFileName(const std::variant<uint, std::wstring>& player, bool returnValueIfNoFile);
+
+	/**
+	 * @brief Finds the file of a character, whether it exists or not.
+	 * @param acc The account.
+	 * @param character The name of the character.
+	 * @return The path.
+	 */
 	DLL std::string GetCharFilePath(const CAccount* acc, const std::wstring& character);
+
+	/**
+	 * @brief Finds the nickname of a base.
+	 * @param baseId The base.
+	 * @return The nickname, or an error.
+	 */
 	DLL cpp::result<const std::wstring, Error> GetBaseNickByID(uint baseId);
+
+	/**
+	 * @brief Finds in which system a player is.
+	 * @param client The player.
+	 * @return The nickname of the system, or an error.
+	 */
 	DLL cpp::result<const std::wstring, Error> GetPlayerSystem(ClientId client);
+
+	/**
+	 * @brief Finds the nickname of a system.
+	 * @param systemId The system.
+	 * @return The nickname, or an error.
+	 */
 	DLL cpp::result<const std::wstring, Error> GetSystemNickByID(uint systemId);
-	//! Everyone who is connected, also those who have not chosen a character yet
+
+	/**
+	 * @brief Finds everyone who is connected, also those who have not chosen a character yet.
+	 * @return The players.
+	 */
 	DLL std::vector<uint> GetClients();
+
+	/**
+	 * @brief Finds everyone who is in a system.
+	 * @param system The system.
+	 * @return The players.
+	 */
 	DLL std::vector<uint> GetClientsInSystem(SystemId system);
+
+	/**
+	 * @brief Stops anyone from logging in to an account.
+	 * @param acc The account.
+	 * @param bKick Whether a player who is logged in is kicked.
+	 * @return An error if it did not work.
+	 */
 	DLL cpp::result<void, Error> LockAccountAccess(CAccount* acc, bool bKick);
+
+	/**
+	 * @brief Allows to log in to an account again.
+	 * @param acc The account.
+	 * @return An error if it did not work.
+	 */
 	DLL cpp::result<void, Error> UnlockAccountAccess(CAccount* acc);
+
+	/**
+	 * @brief Plays a sound for a player.
+	 * @param client The player.
+	 * @param soundId The ID of the sound.
+	 * @return An error if it did not work.
+	 */
 	DLL cpp::result<void, Error> PlaySoundEffect(ClientId client, uint soundId);
+
+	/**
+	 * @brief Finds what a base sells, with ships and equipment.
+	 * @param baseId The base.
+	 * @param lstItems Receives the IDs of the goods.
+	 */
 	DLL void GetItemsForSale(uint baseId, std::list<uint>& lstItems);
+
+	/**
+	 * @brief Finds the ship of a player as an object of the game, which knows more than the functions in pub.
+	 * @param client The player.
+	 * @return The ship, or an error.
+	 */
 	DLL cpp::result<IObjInspectImpl*, Error> GetInspect(ClientId client);
+
+	/**
+	 * @brief Finds what the engine of a player is doing.
+	 * @param client The player.
+	 * @return Whether it is a trade lane, cruise, the thruster, the engine, or nothing.
+	 */
 	DLL EngineState GetEngineState(ClientId client);
+
+	/**
+	 * @brief Finds what kind of equipment an item is.
+	 * @param eq The item.
+	 * @return The kind.
+	 */
 	DLL EquipmentType GetEqType(Archetype::Equipment* eq);
 } // namespace Hk::Client

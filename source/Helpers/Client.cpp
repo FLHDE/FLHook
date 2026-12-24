@@ -133,7 +133,7 @@ namespace Hk::Client
 		std::string base;
 		base.resize(1024);
 		pub::GetBaseNickname(base.data(), base.capacity(), baseId);
-		base.resize(1024); // Without calling another core function will result in length not being updated
+		base.resize(1024); // room for the text, whose length is only known later
 
 		if (base.empty())
 			return cpp::fail(Error::InvalidBase);
@@ -146,7 +146,7 @@ namespace Hk::Client
 		std::string system;
 		system.resize(1024);
 		pub::GetSystemNickname(system.data(), system.capacity(), systemId);
-		system.resize(1024); // Without calling another core function will result in length not being updated
+		system.resize(1024); // room for the text, whose length is only known later
 
 		if (system.empty())
 			return cpp::fail(Error::InvalidSystem);
@@ -207,6 +207,11 @@ namespace Hk::Client
 			return ES_KILLED;
 	}
 
+	/**
+	 * @brief Finds what kind of gun this is.
+	 * @param gun The gun.
+	 * @return A gun, a missile, a torpedo or a cruise disruptor.
+	 */
 	static EquipmentType GetGunType(const Archetype::Gun* gun)
 	{
 		const uint hardpointType = gun->get_hp_type_by_index(0);
@@ -256,17 +261,15 @@ namespace Hk::Client
 
 	uint ExtractClientID(const std::variant<uint, std::wstring>& player)
 	{
-		// If index is 0, we just use the client Id we are given
 		if (!player.index())
 		{
 			const uint id = std::get<uint>(player);
 			return IsValidClientID(id) ? id : -1;
 		}
 
-		// Otherwise we have a character name
 		const std::wstring characterName = std::get<std::wstring>(player);
 
-		// Check if its an id string
+		// The name can also be "id 5"
 		if (characterName.rfind(L"id ", 0) != std::wstring::npos)
 		{
 			const auto val = ResolveID(characterName);

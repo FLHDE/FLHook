@@ -3,8 +3,11 @@
 namespace IEngineHook
 {
 
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
+	/**
+	 * @brief Called by Naked__DisconnectPacketSent when a player leaves. The ship stays for a while if the settings say so.
+	 * @param client The player.
+	 * @return 0 if the player must not disappear yet.
+	 */
 	int __stdcall DisconnectPacketSent(ClientId client)
 	{
 		TRY_HOOK
@@ -12,17 +15,15 @@ namespace IEngineHook
 			uint ship = 0;
 			pub::Player::GetShip(client, ship);
 			if (FLHookConfig::i()->general.disconnectDelay && ship)
-			{ // in space
+			{
 				ClientInfo[client].tmF1TimeDisconnect = Hk::Time::GetUnixMiliseconds() + FLHookConfig::i()->general.disconnectDelay;
-				return 0; // don't pass on
+				return 0; // the server doesn't get to know it yet
 			}
 		}
 		CATCH_HOOK({})
 
-		return 1; // pass on
+		return 1;
 	}
-
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	FARPROC g_OldDisconnectPacketSent;
 

@@ -2,7 +2,10 @@
 
 namespace IServerImplHook
 {
-	// Cash that was added while the player was in the character menu or had selected another character
+	/**
+	 * @brief Gives a player the credits that were added while they were in the character menu or had selected another character.
+	 * @param client The player.
+	 */
 	static void AddPendingCash(ClientId client)
 	{
 		const std::wstring charName = ToLower(ToWChar(Players.GetActiveCharacterName(client)));
@@ -15,28 +18,29 @@ namespace IServerImplHook
 		pending.erase(entry);
 	}
 
+	/**
+	 * @brief Tells the admin socket who has docked, and starts to measure how long the player does nothing.
+	 * @param baseId The base.
+	 * @param client The player.
+	 */
 	static void BaseEnter__InnerAfter(uint baseId, ClientId client)
 	{
 		TRY_HOOK
 		{
 			AddPendingCash(client);
 
-			// anti base-idle
+			// For the setting antiBaseIdle
 			ClientInfo[client].iBaseEnterTime = static_cast<uint>(time(nullptr));
 
-			// event
 			ProcessEvent(std::format(L"baseenter char={} id={} base={} system={}",
 			    ToWCharSafe(Players.GetActiveCharacterName(client)),
 			    client,
 			    Hk::Client::GetBaseNickByID(baseId).value(),
 			    Hk::Client::GetPlayerSystem(client).value()));
 
-			// print to log if the char has too much money
 			if (const wchar_t* wszCharname = ToWChar(Players.GetActiveCharacterName(client)); wszCharname)
 			{
-				// Pass the character name, not the client id, to preserve the
-				// original code path: with a name, ExtractClientID resolves it
-				// and skips SaveChar when the name can't be mapped to a client.
+				// With the name instead of the ID, GetShipValue does not save the character if the name doesn't belong to a player who is online
 				const std::wstring charname = wszCharname;
 				if (const auto value = Hk::Player::GetShipValue(charname); value.has_value() && value.value() > 2100000000)
 				{
@@ -58,6 +62,11 @@ namespace IServerImplHook
 		CallPluginsAfter(HookedCall::IServerImpl__BaseEnter, baseId, client);
 	}
 
+	/**
+	 * @brief Remembers which base a player leaves.
+	 * @param baseId The base.
+	 * @param client The player.
+	 */
 	static void BaseExit__Inner(uint baseId, ClientId client)
 	{
 		TRY_HOOK
@@ -68,6 +77,11 @@ namespace IServerImplHook
 		CATCH_HOOK({})
 	}
 
+	/**
+	 * @brief Tells the admin socket who has left a base.
+	 * @param baseId The base.
+	 * @param client The player.
+	 */
 	static void BaseExit__InnerAfter(uint baseId, ClientId client)
 	{
 		TRY_HOOK
@@ -93,6 +107,11 @@ namespace IServerImplHook
 		CallPluginsAfter(HookedCall::IServerImpl__BaseExit, baseId, client);
 	}
 
+	/**
+	 * @brief Remembers the ship of a player.
+	 * @param shipId The ship.
+	 * @param client The player.
+	 */
 	static void PlayerLaunch__Inner(uint shipId, ClientId client)
 	{
 		TRY_HOOK
@@ -108,6 +127,11 @@ namespace IServerImplHook
 		CATCH_HOOK({})
 	}
 
+	/**
+	 * @brief Tells the admin socket who has appeared in space.
+	 * @param shipId The ship.
+	 * @param client The player.
+	 */
 	static void PlayerLaunch__InnerAfter([[maybe_unused]] uint shipId, ClientId client)
 	{
 		TRY_HOOK
@@ -116,7 +140,6 @@ namespace IServerImplHook
 			{
 				ClientInfo[client].iLastExitedBaseId = 1;
 
-				// event
 				ProcessEvent(std::format(L"spawn char={} id={} system={}",
 				    ToWCharSafe(Players.GetActiveCharacterName(client)),
 				    client,
@@ -138,6 +161,10 @@ namespace IServerImplHook
 		CallPluginsAfter(HookedCall::IServerImpl__PlayerLaunch, shipId, client);
 	}
 
+	/**
+	 * @brief Starts the time in which a player can't be damaged, and tells the admin socket who has launched.
+	 * @param shipId The ship.
+	 */
 	static void LaunchComplete__Inner(uint, uint shipId)
 	{
 		TRY_HOOK
@@ -147,11 +174,9 @@ namespace IServerImplHook
 				return;
 
 			const ClientId client = found.value();
-			ClientInfo[client].tmSpawnTime = Hk::Time::GetUnixMiliseconds(); // save for anti-dockkill
-			// is there spawnprotection?
+			ClientInfo[client].tmSpawnTime = Hk::Time::GetUnixMiliseconds(); // for the setting antiDockKill
 			ClientInfo[client].bSpawnProtected = FLHookConfig::i()->general.antiDockKill > 0;
 
-			// event
 			ProcessEvent(std::format(L"launch char={} id={} base={} system={}",
 			    ToWCharSafe(Players.GetActiveCharacterName(client)),
 			    client,

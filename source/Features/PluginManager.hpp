@@ -1,6 +1,7 @@
 #pragma once
 #include <FLHook.hpp>
 
+/** @brief A plugin that is loaded. */
 struct PluginData
 {
 	std::string name;
@@ -17,6 +18,7 @@ struct PluginData
 	std::shared_ptr<PluginInfo> pInfo = nullptr;
 };
 
+/** @brief A function of a plugin that FLHook calls. */
 struct PluginHookData
 {
 	HookedCall targetFunction;
@@ -26,42 +28,96 @@ struct PluginHookData
 	std::shared_ptr<PluginData> plugin;
 };
 
+/**
+ * @brief Sorts the plugins, so that those with a higher priority are called first.
+ * @param lhs The first plugin.
+ * @param rhs The second plugin.
+ * @return True if the first one is called before the second one.
+ */
 inline bool operator<(const PluginHookData& lhs, const PluginHookData& rhs)
 {
 	return lhs.priority > rhs.priority;
 }
 
+/**
+ * @brief Finds where the plugins for a step of a function are in the list.
+ * @param target The function.
+ * @param step Before or after it.
+ * @return The position.
+ */
 constexpr size_t GetHookIndex(HookedCall target, HookStep step)
 {
 	return static_cast<size_t>(target) * magic_enum::enum_count<HookStep>() + static_cast<size_t>(step);
 }
 
+/** @brief Loads plugins, and calls their functions. */
 class PluginManager : public Singleton<PluginManager>
 {
 	std::array<std::vector<PluginHookData>, GetHookIndex(HookedCall::Count, HookStep::Before)> pluginHooks_;
 	std::vector<std::shared_ptr<PluginData>> plugins_;
 	uint version_ = 0;
 
+	/**
+	 * @brief Forgets all plugins.
+	 * @param free Whether their DLLs are unloaded too.
+	 */
 	void clearData(bool free);
+
+	/**
+	 * @brief Adds the hooks of a plugin, except those that can't work.
+	 * @param plugin The plugin.
+	 * @param adminInterface Who gets to know how it went.
+	 */
 	void addHooks(const std::shared_ptr<PluginData>& plugin, CCmds* adminInterface);
 
   public:
 	PluginManager();
 	~PluginManager();
 
+	/** @brief Loads all plugins in the folder that are not loaded yet. */
 	void loadAll(bool, CCmds*);
+
+	/** @brief Unloads all plugins. */
 	void unloadAll();
 
+	/**
+	 * @brief Loads a plugin.
+	 * @param fileName The name of the DLL, with or without ".dll".
+	 */
 	void load(const std::wstring& fileName, CCmds*, bool);
+
+	/**
+	 * @brief Unloads a plugin.
+	 * @param shortName The short name of the plugin.
+	 * @return The name of its DLL, which is empty if the plugin has to stay loaded, or an error.
+	 */
 	cpp::result<std::wstring, Error> unload(const std::string& shortName);
 
-	//! Whether the settings say that the plugin is loaded when the server starts. The name is that of the file, with or without ".dll".
+	/**
+	 * @brief Checks whether a plugin is loaded when the server starts.
+	 * @param fileName The name of the DLL, with or without ".dll".
+	 * @return True if that is the case.
+	 */
 	static bool isLoadedOnStart(const std::wstring& fileName);
+
+	/**
+	 * @brief Decides whether a plugin is loaded when the server starts, and saves the settings.
+	 * @param fileName The name of the DLL, with or without ".dll".
+	 * @param isLoaded Whether it is loaded.
+	 */
 	static void setLoadedOnStart(const std::wstring& fileName, bool isLoaded);
-	//! Returns nothing if the plugin is not loaded.
+
+	/**
+	 * @brief Finds a plugin.
+	 * @param fileName The name of the DLL, with or without ".dll".
+	 * @return The plugin, or null if it is not loaded.
+	 */
 	std::shared_ptr<const PluginData> find(const std::wstring& fileName) const;
 
-	//! Is another one each time a plugin was loaded or unloaded.
+	/**
+	 * @brief A number that is another one each time a plugin was loaded or unloaded.
+	 * @return The number.
+	 */
 	uint GetVersion() const { return version_; }
 
 	auto begin() { return plugins_.begin(); }
@@ -69,6 +125,14 @@ class PluginManager : public Singleton<PluginManager>
 	auto begin() const { return plugins_.begin(); }
 	auto end() const { return plugins_.end(); }
 
+	/**
+	 * @brief Calls all plugins that have a function for this.
+	 * @param target The function of the game or of FLHook that it is about.
+	 * @param step Before or after it.
+	 * @param skipFunctionCall Receives whether a plugin wants to replace the function.
+	 * @param args The arguments of the function.
+	 * @return What the last plugin has returned that was called.
+	 */
 	template<typename ReturnType, typename... Args>
 	ReturnType callPlugins(HookedCall target, HookStep step, bool& skipFunctionCall, Args&&... args) const
 	{
@@ -113,6 +177,12 @@ class PluginManager : public Singleton<PluginManager>
 	}
 };
 
+/**
+ * @brief Calls the plugins before a function.
+ * @param target The function.
+ * @param args The arguments of the function.
+ * @return Whether the function must not be called, because a plugin replaces it. If it returns something, there is also the value from the plugin.
+ */
 template<typename ReturnType = void, typename... Args>
 auto CallPluginsBefore(HookedCall target, Args&&... args)
 {
@@ -129,6 +199,11 @@ auto CallPluginsBefore(HookedCall target, Args&&... args)
 	}
 }
 
+/**
+ * @brief Calls the plugins after a function.
+ * @param target The function.
+ * @param args The arguments of the function.
+ */
 template<typename... Args>
 void CallPluginsAfter(HookedCall target, Args&&... args)
 {
@@ -136,6 +211,13 @@ void CallPluginsAfter(HookedCall target, Args&&... args)
 	PluginManager::i()->callPlugins<void>(target, HookStep::After, dontCare, std::forward<Args>(args)...);
 }
 
+/**
+ * @brief Calls the plugins at one of the steps in the middle of a function.
+ * @param target The function.
+ * @param step The step.
+ * @param args The arguments of the function.
+ * @return True if the rest of the function must not be called.
+ */
 template<typename... Args>
 bool CallPluginsOther(HookedCall target, HookStep step, Args&&... args)
 {

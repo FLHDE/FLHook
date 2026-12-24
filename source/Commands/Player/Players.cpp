@@ -1,6 +1,10 @@
 #include "Commands/Commands.hpp"
 
-//! The name of the faction that the player belongs to, or nothing if there is none.
+/**
+ * @brief Finds the faction that a player belongs to.
+ * @param client The player.
+ * @return What players call it, or an empty text if there is none.
+ */
 static std::wstring GetFactionName(ClientId client)
 {
 	const auto nickname = Hk::Player::GetAffiliation(client);
@@ -14,6 +18,11 @@ static std::wstring GetFactionName(ClientId client)
 	return Hk::Message::GetWStringFromIdS(name);
 }
 
+/**
+ * @brief The command /list: lists the players who are online, with their ID, faction and ship.
+ * @param client The player.
+ * @param name A part of a name, to list only those with that name.
+ */
 static void UserCmd_List(ClientId client, const std::optional<Text>& name)
 {
 	uint count = 0;
@@ -33,11 +42,20 @@ static void UserCmd_List(ClientId client, const std::optional<Text>& name)
 	PrintUserCmdText(client, count == 1 ? L"1 player" : std::format(L"{} players", count));
 }
 
+/**
+ * @brief The command /id: shows the client ID of the player.
+ * @param client The player.
+ */
 static void UserCmd_ID(ClientId client)
 {
 	PrintUserCmdText(client, std::format(L"Your ID is {}.", client));
 }
 
+/**
+ * @brief Invites a player to a group, the same as when the game sends /i.
+ * @param client The player who invites.
+ * @param characterName The name of the other player.
+ */
 static void Invite_Player(ClientId client, const std::wstring& characterName)
 {
 	std::wstring XML = L"<TEXT>/i " + XMLText(characterName) + L"</TEXT>";
@@ -57,6 +75,11 @@ static void Invite_Player(ClientId client, const std::wstring& characterName)
 	PrintUserCmdText(client, std::format(L"You have invited {} to your group.", characterName));
 }
 
+/**
+ * @brief The command /invite: invites a player to a group.
+ * @param client The player who invites.
+ * @param player The other player. Without one, it is the one who is targeted.
+ */
 static void UserCmd_Invite(ClientId client, const std::optional<OnlinePlayer>& player)
 {
 	if (player)
@@ -75,6 +98,11 @@ static void UserCmd_Invite(ClientId client, const std::optional<OnlinePlayer>& p
 	Invite_Player(client, Hk::Client::GetCharacterNameByID(target.value()).value());
 }
 
+/**
+ * @brief The command /factioninvite: invites everyone who has the same tag in their name to a group.
+ * @param client The player who invites.
+ * @param tag The part of the name.
+ */
 static void UserCmd_FactionInvite(ClientId client, const std::wstring& tag)
 {
 	if (tag.size() < 3)
@@ -102,6 +130,12 @@ static void UserCmd_FactionInvite(ClientId client, const std::wstring& tag)
 		PrintUserCmdText(client, L"Nobody else who is online has this in their name.");
 }
 
+/**
+ * @brief The command /givecash: gives credits to another player.
+ * @param client The player who gives them.
+ * @param target The player who gets them.
+ * @param cash The number of credits.
+ */
 static void UserCmdGiveCash(ClientId client, const OnlinePlayer& target, Credits cash)
 {
 	if (client == target.client)

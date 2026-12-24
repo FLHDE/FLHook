@@ -6,6 +6,7 @@
 #include <string>
 #include <variant>
 
+/** @brief How important a line in the log is. */
 enum class LogLevel : int
 {
 	Trace,
@@ -16,6 +17,7 @@ enum class LogLevel : int
 	Critical
 };
 
+/** @brief Which log a line belongs to. */
 enum class LogType : int
 {
 	Normal,
@@ -28,26 +30,91 @@ enum class LogType : int
 	PerfTimers
 };
 
+/**
+ * @brief Opens the log files.
+ * @return True if all of them could be opened.
+ */
 DLL bool InitLogs();
+
+/**
+ * @brief Writes a line to a log.
+ * @param LogType Which log.
+ * @param lvl How important it is. This decides the color in the console.
+ * @param str The line.
+ */
 DLL void AddLog(LogType LogType, LogLevel lvl, const std::string& str);
 
 #ifdef FLHOOK
-//! Whether anyone reads the debug messages. Use this if it takes time to put the message together.
+/**
+ * @brief Checks whether anyone reads the debug messages. Use this if it takes time to put the message together.
+ * @return True if that is the case.
+ */
 bool IsDebugLogUsed();
 #endif
 
+/**
+ * @brief Writes a player to the log of cheaters, tells everybody, and kicks the player. If the reason starts with "#", it is only written to the log.
+ * @param client The player.
+ * @param bBan Whether the player is banned too.
+ * @param reason The reason.
+ */
 DLL void HandleCheater(ClientId client, bool bBan, const std::string& reason);
+
+/**
+ * @brief Writes a player to the log of cheaters.
+ * @param player The player, as client ID or name of the character.
+ * @param reason The reason.
+ * @return Always true.
+ */
 DLL bool AddCheaterLog(const std::variant<uint, std::wstring>& player, const std::string& reason);
+
+/**
+ * @brief Writes to the log that a player is being kicked.
+ * @param client The player.
+ * @param reason The reason.
+ * @return Always true.
+ */
 DLL bool AddKickLog(ClientId client, const std::string& reason);
+
+/**
+ * @brief Writes to the log that a player has connected.
+ * @param client The player.
+ * @param reason The reason.
+ * @return Always true.
+ */
 DLL bool AddConnectLog(ClientId client, const std::string& reason);
 
-//! Writes to the window of the server.
+/** @brief Writes to the window of the server. */
 class DLL Console
 {
   public:
+	/**
+	 * @brief Writes a line to the console.
+	 * @param str The line.
+	 */
 	static void ConPrint(const std::string& str);
+
+	/**
+	 * @brief Writes an error to the console.
+	 * @param str The line.
+	 */
 	static void ConErr(const std::string& str);
+
+	/**
+	 * @brief Writes a warning to the console.
+	 * @param str The line.
+	 */
 	static void ConWarn(const std::string& str);
+
+	/**
+	 * @brief Writes an information to the console.
+	 * @param str The line.
+	 */
 	static void ConInfo(const std::string& str);
+
+	/**
+	 * @brief Writes a line to the console if the debug mode is on.
+	 * @param str The line.
+	 */
 	static void ConDebug(const std::string& str);
 };

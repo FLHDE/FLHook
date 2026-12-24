@@ -3,7 +3,7 @@
 
 namespace Window
 {
-	//! Shows what is in a map or in a list as a table, and below it the settings of the chosen row
+	/** @brief Shows what is in a map or in a list as a table, and below it the settings of the chosen row. */
 	class ItemsEditor final : public Panel
 	{
 		using Path = nlohmann::json::json_pointer;
@@ -27,21 +27,75 @@ namespace Window
 		HWND down_ = nullptr;
 		HWND empty_ = nullptr;
 
+		/**
+		 * @brief Checks whether the items have names.
+		 * @return True if that is the case.
+		 */
 		bool IsMap() const { return info_ && info_->kind == SettingInfo::Kind::Map; }
+
+		/**
+		 * @brief Finds what the names of the items are called.
+		 * @return The name of the first column.
+		 */
 		std::string GetKeyName() const { return row_.parts.front().name; }
+
+		/**
+		 * @brief Finds the values of an item for its row in the table and for the form.
+		 * @param path Where the item is in the setting.
+		 * @return The values with their names.
+		 */
 		nlohmann::json ToRow(const Path& path) const;
+
+		/** @brief Finds out which columns the table needs. */
 		void DescribeRow();
+
+		/**
+		 * @brief Calculates the columns. Those for texts get wider if there is space for it.
+		 * @param width The width of the table on a normal screen.
+		 * @return The columns.
+		 */
 		std::vector<Column> GetColumns(int width) const;
 
+		/** @brief Fills the table with all items. */
 		void ShowRows();
+
+		/** @brief Shows the form for the selected item. */
 		void ShowSelected();
+
+		/**
+		 * @brief Selects an item, and shows its form.
+		 * @param path Where the item is in the setting.
+		 */
 		void Select(const Path& path);
+
+		/**
+		 * @brief Takes over what was entered, and reports what is wrong with it.
+		 * @return False if there is a mistake.
+		 */
 		bool TakeAndReport();
+
+		/** @brief Called when another row is selected. Goes back to the row before if there is a mistake in what was entered. */
 		void ChangeSelection();
+
+		/**
+		 * @brief Opens a part of the item that has a place of its own in the tree.
+		 * @param part The name of the part.
+		 */
 		void Open(const std::string& part);
 
+		/**
+		 * @brief Adds an item.
+		 * @param isCopy Whether it is a copy of the selected one, and not a new one.
+		 */
 		void AddItem(bool isCopy);
+
+		/** @brief Removes the selected item. */
 		void RemoveItem();
+
+		/**
+		 * @brief Moves the selected item up or down.
+		 * @param by The number of places. It is negative to move it up.
+		 */
 		void MoveItem(int by);
 
 		void OnCreate() override;
@@ -49,16 +103,39 @@ namespace Window
 		std::optional<LRESULT> OnMessage(UINT message, WPARAM wParam, LPARAM lParam) override;
 
 	  public:
-		//! The function is called with the path of what should be shown in the tree.
+		/**
+		 * @brief Calls a function to show something in the tree.
+		 * @param handler Gets the path of what should be shown.
+		 */
 		void OnOpen(std::function<void(const std::string&)> handler) { open_ = std::move(handler); }
-		//! The function is called with what is wrong with what was entered, or with an empty text.
+
+		/**
+		 * @brief Calls a function when what was entered has been checked.
+		 * @param handler Gets what is wrong with it, or an empty text.
+		 */
 		void OnReport(std::function<void(const std::wstring&)> handler) { report_ = std::move(handler); }
+
+		/**
+		 * @brief Calls a function when something was changed.
+		 * @param handler The function.
+		 */
 		void OnChange(std::function<void()> handler) { onChange_ = std::move(handler); }
 
+		/**
+		 * @brief Shows a setting that is a list or a map.
+		 * @param key Which setting this is.
+		 * @param info The description of the setting.
+		 * @param items The items, which are changed directly.
+		 */
 		void ShowItems(const std::string& key, const SettingInfo& info, nlohmann::json& items);
-		//! Has to be called before what is shown is deleted.
+
+		/** @brief Removes what is shown. Has to be called before that is deleted. */
 		void Clear();
-		//! Takes over what was entered. Returns what is wrong if there is a mistake.
+
+		/**
+		 * @brief Takes over what was entered.
+		 * @return What is wrong if there is a mistake, or an empty text.
+		 */
 		std::wstring Take();
 	};
 } // namespace Window

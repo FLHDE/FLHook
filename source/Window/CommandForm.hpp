@@ -4,7 +4,7 @@
 
 namespace Window
 {
-	//! Has a field for each argument of an admin command, and a button to run it.
+	/** @brief Has a field for each argument of an admin command, and a button to run it. */
 	class CommandForm final : public Panel
 	{
 		CommandView command_;
@@ -14,14 +14,26 @@ namespace Window
 		HWND run_ = nullptr;
 		HWND mistake_ = nullptr;
 
+		/** @brief Runs the command, or tells what is wrong with what was entered. */
 		void Run();
 		void OnCreate() override;
 		void OnSize(int width, int height) override;
 
 	  public:
-		//! If a character is given, the form does not ask for it.
+		/**
+		 * @brief Shows the fields for the arguments of a command.
+		 * @param command The command.
+		 * @param character The character that the command is about, if the page already knows it.
+		 */
 		void Show(const CommandView& command, const std::wstring& character = L"");
+
+		/** @brief Removes the fields. */
 		void Clear();
+
+		/**
+		 * @brief The command whose fields are shown.
+		 * @return The command, which has no name if there is none.
+		 */
 		const CommandView& GetCommand() const { return command_; }
 	};
 } // namespace Window

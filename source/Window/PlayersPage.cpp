@@ -3,7 +3,7 @@
 
 namespace Window
 {
-	//! What can be done with the selected player. Each button opens the form of a command.
+	// What can be done with the selected player. Each button opens the form of a command.
 	constexpr std::pair<const wchar_t*, const wchar_t*> PLAYER_ACTIONS[] = {
 	    {L"Message", L"msg"},
 	    {L"Beam", L"beam"},
@@ -16,12 +16,17 @@ namespace Window
 	    {L"Ban", L"ban"},
 	};
 
+	/** @brief The page with the players, and what can be done with them. */
 	class PlayersPage final : public Page
 	{
 		List list_;
 		std::vector<HWND> buttons_;
 		CommandForm form_;
 
+		/**
+		 * @brief Shows the form of a command for the selected player.
+		 * @param commandName The name of the command.
+		 */
 		void Open(const std::wstring& commandName)
 		{
 			const auto* player = list_.GetSelected();
@@ -30,6 +35,7 @@ namespace Window
 				form_.Show(*command, player->key);
 		}
 
+		/** @brief Switches the buttons on or off when another player is selected. */
 		void OnSelect()
 		{
 			const auto* player = list_.GetSelected();

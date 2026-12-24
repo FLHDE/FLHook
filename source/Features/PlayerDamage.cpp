@@ -1,6 +1,10 @@
 #include "Features/PlayerDamage.hpp"
 
-/// Players cannot be damaged for a while after they have launched. They cannot damage others in that time either.
+/**
+ * @brief Checks whether a player cannot be damaged yet because they have just launched. They cannot damage others in that time either.
+ * @param client The player.
+ * @return True if that is the case.
+ */
 static bool IsSpawnProtected(ClientId client)
 {
 	auto& info = ClientInfo[client];
@@ -9,6 +13,11 @@ static bool IsSpawnProtected(ClientId client)
 	return info.bSpawnProtected;
 }
 
+/**
+ * @brief Checks whether a player is in a system where players can't damage each other.
+ * @param client The player.
+ * @return True if that is the case.
+ */
 static bool IsInNoPVPSystem(ClientId client)
 {
 	uint systemId = 0;

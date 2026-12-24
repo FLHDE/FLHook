@@ -24,8 +24,6 @@ void CCmds::ExecuteCommandString(const std::wstring& text)
 	}
 }
 
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
 void CCmds::SetRightsByString(const std::string& scRights)
 {
 	rights = RIGHT_NOTHING;
@@ -61,8 +59,6 @@ void CCmds::SetRightsByString(const std::string& scRights)
 	if (scRightStr.find("special3") != -1)
 		rights |= RIGHT_SPECIAL3;
 }
-
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 void CCmds::Print(const std::string& text)
 {

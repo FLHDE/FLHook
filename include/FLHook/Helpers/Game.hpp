@@ -41,7 +41,11 @@ extern DLL IClientImpl* FakeClient;
 extern DLL IClientImpl* HookClient;
 extern DLL char* OldClient;
 
-//! The IDs of things with these nicknames, for example from the settings
+/**
+ * @brief Finds the IDs of things, for example from the settings.
+ * @param nicknames Their nicknames.
+ * @return The IDs.
+ */
 inline std::vector<uint> CreateIDs(const std::vector<std::string>& nicknames)
 {
 	std::vector<uint> ids;
@@ -51,6 +55,10 @@ inline std::vector<uint> CreateIDs(const std::vector<std::string>& nicknames)
 	return ids;
 }
 
+/**
+ * @brief Finds the window of the server itself.
+ * @return The window.
+ */
 inline HWND GetFLServerHwnd()
 {
 	// The window is a member of an object, to which there is a pointer in the memory of the server

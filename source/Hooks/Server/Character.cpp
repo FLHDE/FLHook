@@ -4,6 +4,11 @@
 
 namespace IServerImplHook
 {
+	/**
+	 * @brief Lets a player who presses F1 in space wait before they get to the character menu.
+	 * @param client The player.
+	 * @return False if the player has to wait.
+	 */
 	static bool CharacterInfoReq__Inner(ClientId client, bool)
 	{
 		TRY_HOOK
@@ -11,11 +16,11 @@ namespace IServerImplHook
 			if (!ClientInfo[client].bCharSelected)
 				ClientInfo[client].bCharSelected = true;
 			else
-			{ // pushed f1
+			{ // they were playing, and have pressed F1
 				uint shipId = 0;
 				pub::Player::GetShip(client, shipId);
 				if (shipId)
-				{ // in space
+				{
 					ClientInfo[client].tmF1Time = Hk::Time::GetUnixMiliseconds() + FLHookConfig::i()->general.antiF1;
 					return false;
 				}
@@ -26,6 +31,10 @@ namespace IServerImplHook
 		return true;
 	}
 
+	/**
+	 * @brief Kicks a player whose character the server can't read.
+	 * @param client The player.
+	 */
 	static void CharacterInfoReq__Catch(ClientId client)
 	{
 		AddKickLog(client, "Corrupt charfile?");
@@ -56,6 +65,12 @@ namespace IServerImplHook
 
 	static std::wstring g_CharBefore;
 
+	/**
+	 * @brief Remembers the character until now, and reads the values that FLHook has stored for the new one.
+	 * @param cid The new character.
+	 * @param client The player.
+	 * @return False if the character can't be used.
+	 */
 	static bool CharacterSelect__Inner(const CHARACTER_ID& cid, ClientId client)
 	{
 		try
@@ -77,7 +92,12 @@ namespace IServerImplHook
 		return true;
 	}
 
-	/// Bans the player if there is less than nothing of something in the cargo hold. Returns false if the player may not play.
+	/**
+	 * @brief Bans a player if there is less than nothing of something in the cargo hold.
+	 * @param client The player.
+	 * @param charName The name of the character.
+	 * @return False if the player may not play.
+	 */
 	static bool CheckCargo(ClientId client, const std::wstring& charName)
 	{
 		int freeSpace = 0;
@@ -98,11 +118,12 @@ namespace IServerImplHook
 		return false;
 	}
 
-	/// Gives the player a random name for the radio, e.g. "Navy Lambda 1-6".
+	/**
+	 * @brief Gives a player a random callsign for the radio, e.g. "Navy Lambda 1-6".
+	 * @param client The player.
+	 */
 	static void ChooseFormation(ClientId client)
 	{
-		// Numbers are between 1-20 (inclusive)
-		// Formations are between 1-29 (inclusive)
 		auto& info = ClientInfo[client];
 		info.formationNumber1 = Hk::Math::RandomInt(1, 20);
 		info.formationNumber2 = Hk::Math::RandomInt(1, 20);
@@ -110,6 +131,10 @@ namespace IServerImplHook
 			info.formationTag = formations[Hk::Math::RandomInt(0, formations.size() - 1)];
 	}
 
+	/**
+	 * @brief Prepares everything for a character that has just been selected.
+	 * @param client The player.
+	 */
 	static void CharacterSelect__InnerAfter(ClientId client)
 	{
 		TRY_HOOK
@@ -130,7 +155,6 @@ namespace IServerImplHook
 			if (FLHookConfig::i()->general.persistGroup)
 				Hk::Player::AddToGroup(client, ClientInfo[client].iGroupId);
 
-			// event
 			const std::wstring dir = Hk::Client::GetAccountDirName(Players.FindAccountFromClientID(client));
 			auto pi = Hk::Admin::GetPlayerInfo(client, false);
 			ProcessEvent(std::format(L"login char={} accountdirname={} id={} ip={}", charName, dir, client, pi.value().wscIP));

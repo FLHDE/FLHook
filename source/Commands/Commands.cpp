@@ -10,6 +10,12 @@ std::vector<Command> JoinTables(std::initializer_list<std::vector<Command>> tabl
 	return all;
 }
 
+/**
+ * @brief Collects commands from all plugins and from FLHook itself.
+ * @param table Which table of a plugin.
+ * @param coreCommands The commands of FLHook.
+ * @return The commands, those of the plugins first.
+ */
 static CommandList GetCommands(const std::vector<Command>* PluginData::* table, const std::vector<Command>& coreCommands)
 {
 	CommandList commands;
@@ -27,7 +33,11 @@ static CommandList GetCommands(const std::vector<Command>* PluginData::* table, 
 	return commands;
 }
 
-//! Whether it is in the list of the settings. "/bank" there stands for "/bank deposit" and "/bank withdraw".
+/**
+ * @brief Checks whether a command is switched off in the settings. "/bank" there stands for "/bank deposit" and "/bank withdraw".
+ * @param command The command.
+ * @return True if that is the case.
+ */
 static bool IsDisabled(const Command& command)
 {
 	const auto& name = command.partOf.empty() ? command.names.front() : command.partOf;
@@ -49,7 +59,12 @@ CommandList GetAdminCommands()
 	return GetCommands(&PluginData::adminCommands, GetCoreAdminCommands());
 }
 
-//! Returns how much of the text is the name, not counting the number that some names end with, or 0 if the text is another command.
+/**
+ * @brief Finds how much of a text is the name of a command, not counting the number that some names end with.
+ * @param name The name of a command.
+ * @param text What has been typed, in lower case.
+ * @return The number of characters, or 0 if the text is another command.
+ */
 static size_t GetNameLength(const std::wstring& name, const std::wstring& text)
 {
 	const auto length = std::min(name.find(L'<'), name.size());
@@ -106,6 +121,12 @@ void CheckCommands(const std::string& owner, const std::vector<Command>& command
 	}
 }
 
+/**
+ * @brief Splits the arguments of a command into words. If the last argument is a text, the rest of the line is one word.
+ * @param command The command.
+ * @param text What has been typed after the name.
+ * @return The words.
+ */
 static std::vector<std::wstring> SplitIntoWords(const Command& command, const std::wstring& text)
 {
 	std::vector<std::wstring> words;

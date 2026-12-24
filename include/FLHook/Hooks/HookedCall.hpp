@@ -2,12 +2,14 @@
 
 // Everything that a plugin can have a function called for
 
+/** @brief Whether a plugin is called before or after the server does something. */
 enum class HookStep
 {
 	Before,
 	After
 };
 
+/** @brief Everything that a plugin can have a function called for. */
 enum class HookedCall
 {
 	IEngine__CShip__Init,

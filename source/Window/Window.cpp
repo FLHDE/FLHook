@@ -34,7 +34,11 @@ namespace Window
 		return *currentSnapshot;
 	}
 
-	//! Takes what the other threads have left there.
+	/**
+	 * @brief Takes what the other threads have left there.
+	 * @param value Where they have left it. It is empty after that.
+	 * @return What was there.
+	 */
 	template<typename T>
 	static T Take(T& value)
 	{
@@ -44,7 +48,7 @@ namespace Window
 		return result;
 	}
 
-	//! The console: what FLHook writes, and a line to type commands
+	/** @brief The console: what FLHook writes, and a line to type commands. */
 	class ConsolePanel final : public Panel
 	{
 		LineView lines_;
@@ -53,6 +57,7 @@ namespace Window
 		std::vector<std::wstring> history_;
 		size_t historyPosition_ = 0;
 
+		/** @brief Runs the command that was entered. */
 		void Run()
 		{
 			const auto command = Trim(GetText(input_));
@@ -66,6 +71,10 @@ namespace Window
 			historyPosition_ = history_.size();
 		}
 
+		/**
+		 * @brief Shows a command that was entered before.
+		 * @param position The number of the command.
+		 */
 		void ShowFromHistory(size_t position)
 		{
 			historyPosition_ = std::min(position, history_.size());
@@ -92,7 +101,13 @@ namespace Window
 		}
 
 	  public:
+		/**
+		 * @brief Adds lines to the console.
+		 * @param lines The lines.
+		 */
 		void Show(const std::vector<Line>& lines) const { lines_.Append(lines); }
+
+		/** @brief Lets the admin type a command. */
 		void Focus() const { SetFocus(input_); }
 
 		bool OnKey(HWND control, WPARAM key) override
@@ -112,6 +127,11 @@ namespace Window
 		}
 	};
 
+	/**
+	 * @brief Describes how long the server has been running.
+	 * @param seconds The time in seconds.
+	 * @return For example "3 h 20 min".
+	 */
 	static std::wstring GetUptime(uint seconds)
 	{
 		const uint minutes = seconds / 60;
@@ -128,6 +148,7 @@ namespace Window
 		return std::format(L"{}:{:02}", seconds / 60, seconds % 60);
 	}
 
+	/** @brief The window with the tabs and the console. */
 	class MainWindow final : public Panel
 	{
 		HWND status_ = nullptr;
@@ -166,6 +187,10 @@ namespace Window
 			ShowPage(0);
 		}
 
+		/**
+		 * @brief Shows another page.
+		 * @param index The number of the page.
+		 */
 		void ShowPage(size_t index)
 		{
 			if (index >= pages_.size())
@@ -197,6 +222,7 @@ namespace Window
 				MoveWindow(page->Handle(), area.left, area.top, area.right - area.left, area.bottom - area.top, TRUE);
 		}
 
+		/** @brief Updates the line about the server at the bottom of the window. */
 		void ShowStatus() const
 		{
 			const auto& snapshot = GetSnapshot();
@@ -211,7 +237,10 @@ namespace Window
 			SetText(status_, status);
 		}
 
-		//! The space between the tabs and the console can be moved up and down.
+		/**
+		 * @brief Moves the border between the pages and the console.
+		 * @param y The new place in pixels.
+		 */
 		void MoveConsole(int y)
 		{
 			RECT area {};
@@ -281,7 +310,9 @@ namespace Window
 		bool OnKey(HWND control, WPARAM key) override { return console_.OnKey(control, key) || pages_[current_]->OnKey(control, key); }
 	};
 
-	//! Without this, the controls look as in Windows 95. It has to be asked for, because FLServer is older than their newer look.
+	/**
+	 * @brief Makes the controls look as in newer versions of Windows, and not as in Windows 95. It has to be asked for, because FLServer is older than that.
+	 */
 	static void UseNewerControls()
 	{
 		ACTCTXW context {sizeof(context)};
@@ -300,6 +331,10 @@ namespace Window
 		}
 	}
 
+	/**
+	 * @brief Handles everything that happens to the window until it is closed.
+	 * @param main The window.
+	 */
 	static void ShowMessages(Panel& main)
 	{
 		MSG message {};
@@ -307,6 +342,11 @@ namespace Window
 			HandleMessage(main, message);
 	}
 
+	/**
+	 * @brief Shows the window, on a thread of its own.
+	 * @param opened An event that is set when the window is open.
+	 * @return 1 if the window can't be opened.
+	 */
 	static DWORD WINAPI Run(LPVOID opened)
 	{
 		UseNewerControls();
@@ -361,7 +401,12 @@ namespace Window
 		CloseHandle(thread);
 	}
 
-	//! Leaves something for the window. It only gets a message if it does not already have one about earlier things.
+	/**
+	 * @brief Leaves something for the window. It only gets a message if it does not already have one about earlier things.
+	 * @param list Where it is left.
+	 * @param value What is left there.
+	 * @param message The message that tells the window about it.
+	 */
 	template<typename T>
 	static void Leave(std::vector<T>& list, T value, UINT message)
 	{

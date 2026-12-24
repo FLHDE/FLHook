@@ -10,9 +10,10 @@ namespace Window
 	using Kind = SettingInfo::Kind;
 	using nlohmann::json;
 
-	//! The settings of FLHook and of all plugins, in a tree
+	/** @brief The settings of FLHook and of all plugins, in a tree. */
 	class SettingsPage final : public Page
 	{
+		/** @brief A file with settings, and what was changed in it. */
 		struct Document
 		{
 			std::shared_ptr<const SettingsView> view;
@@ -21,6 +22,7 @@ namespace Window
 			std::wstring problem; // if the file can't be read
 		};
 
+		/** @brief A place in the tree. */
 		struct Node
 		{
 			Document* document = nullptr;
@@ -28,6 +30,10 @@ namespace Window
 			json::json_pointer path;
 			bool isDocument = false;
 
+			/**
+			 * @brief Identifies this place in the tree.
+			 * @return The file and the path in it.
+			 */
 			std::string GetKey() const { return document->view->file + path.to_string(); }
 		};
 
@@ -52,6 +58,12 @@ namespace Window
 		// The tree
 		///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+		/**
+		 * @brief Adds a line to the tree.
+		 * @param parent The line above it, or null.
+		 * @param text The text.
+		 * @return The line.
+		 */
 		HTREEITEM AddItem(HTREEITEM parent, const std::wstring& text) const
 		{
 			TVINSERTSTRUCTW item {};
@@ -62,9 +74,19 @@ namespace Window
 			return reinterpret_cast<HTREEITEM>(SendMessageW(tree_, TVM_INSERTITEMW, 0, reinterpret_cast<LPARAM>(&item)));
 		}
 
-		//! Whether something in a map or in a list has a place in the tree. Most only have a row in a table.
+		/**
+		 * @brief Checks whether something in a map or in a list has a place in the tree. Most only have a row in a table.
+		 * @param info The description of the setting.
+		 * @return True if that is the case.
+		 */
 		static bool HasOwnPlace(const SettingInfo& info) { return info.kind == Kind::Group ? !std::ranges::all_of(info.parts, IsSimple) : !IsSimple(info); }
 
+		/**
+		 * @brief Adds a setting to the tree, with the settings in it.
+		 * @param parent The line above it, or null.
+		 * @param text The text.
+		 * @param node The setting.
+		 */
 		void AddNode(HTREEITEM parent, const std::wstring& text, Node node)
 		{
 			// If there is nothing but one list, it is shown at once
@@ -107,8 +129,17 @@ namespace Window
 			}
 		}
 
+		/**
+		 * @brief Finds the name of a file in the tree.
+		 * @param document The file.
+		 * @return The name, with a star if there are changes that are not saved.
+		 */
 		static std::wstring GetTitle(const Document& document) { return stows(document.view->owner) + (document.saved == document.edited ? L"" : L" *"); }
 
+		/**
+		 * @brief Selects a place in the tree.
+		 * @param key The place, see Node::GetKey.
+		 */
 		void SelectNode(const std::string& key)
 		{
 			const auto node = std::ranges::find_if(nodes_, [&key](const auto& entry) { return entry.second.GetKey() == key; });
@@ -116,7 +147,7 @@ namespace Window
 				SendMessageW(tree_, TVM_SELECTITEM, TVGN_CARET, reinterpret_cast<LPARAM>(node->first));
 		}
 
-		//! Fills the tree again, and leaves open and selected what was.
+		/** @brief Fills the tree again, and leaves open and selected what was. */
 		void ShowTree()
 		{
 			std::set<std::string> open;
@@ -145,6 +176,7 @@ namespace Window
 			ShowCurrent();
 		}
 
+		/** @brief Updates the names of the files in the tree. */
 		void ShowTitles() const
 		{
 			for (const auto& [item, node] : nodes_)
@@ -162,6 +194,7 @@ namespace Window
 		// What is chosen in the tree
 		///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+		/** @brief Shows the settings for the selected place in the tree. */
 		void ShowCurrent()
 		{
 			const auto node = nodes_.find(reinterpret_cast<HTREEITEM>(SendMessageW(tree_, TVM_GETNEXTITEM, TVGN_CARET, 0)));
@@ -212,6 +245,11 @@ namespace Window
 			OnSize(area.right, area.bottom);
 		}
 
+		/**
+		 * @brief Splits a path.
+		 * @param path The path.
+		 * @return The names in it.
+		 */
 		static std::vector<std::string> SplitPath(json::json_pointer path)
 		{
 			std::vector<std::string> parts;
@@ -220,11 +258,22 @@ namespace Window
 			return parts;
 		}
 
+		/**
+		 * @brief Finds a part of a group.
+		 * @param group The group.
+		 * @param name The name of the part.
+		 * @return The description of the part.
+		 */
 		static const SettingInfo* GetPart(const SettingInfo& group, const std::string& name)
 		{
 			return &*std::ranges::find(group.parts, name, &SettingInfo::name);
 		}
 
+		/**
+		 * @brief Finds the name of a part of the current file.
+		 * @param path Where it is in the file.
+		 * @return The name for the window.
+		 */
 		std::wstring GetPartName(const json::json_pointer& path) const
 		{
 			const auto& parent = current_->document->edited.at(path.parent_pointer());
@@ -238,7 +287,10 @@ namespace Window
 			return info->kind == Kind::Group ? GetName(*GetPart(*info, path.back())) : Utf8ToWString(path.back());
 		}
 
-		//! Suggests names from the same settings, or from those of another plugin.
+		/**
+		 * @brief Suggests names from the same settings, or from those of another plugin.
+		 * @param info The description of the setting.
+		 */
 		void AddSuggestions(SettingInfo& info) const
 		{
 			if (!info.source.empty())
@@ -260,12 +312,17 @@ namespace Window
 				AddSuggestions(part);
 		}
 
+		/**
+		 * @brief Shows a part of what is shown now.
+		 * @param path Where it is, starting from the current place.
+		 */
 		void OpenPart(const json::json_pointer& path)
 		{
 			if (current_)
 				SelectNode(current_->document->view->file + (current_->path / path).to_string());
 		}
 
+		/** @brief Explains when the settings are used. */
 		void ShowNote() const
 		{
 			if (!current_)
@@ -279,6 +336,10 @@ namespace Window
 				    note_, L"To use the saved settings, the plugin is started again. It forgets what it has not saved, for example bets that are still open.");
 		}
 
+		/**
+		 * @brief Shows what is wrong with what was entered.
+		 * @param mistake The mistake, or an empty text.
+		 */
 		void Report(const std::wstring& mistake)
 		{
 			isMistake_ = !mistake.empty();
@@ -301,7 +362,10 @@ namespace Window
 			return reinterpret_cast<LRESULT>(GetSysColorBrush(COLOR_BTNFACE));
 		}
 
-		//! Takes over what was entered. Returns whether there is no mistake in it.
+		/**
+		 * @brief Takes over what was entered.
+		 * @return False if there is a mistake in it.
+		 */
 		bool TakeEntered()
 		{
 			if (!current_ || !current_->document->problem.empty())
@@ -318,6 +382,10 @@ namespace Window
 		// The files
 		///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+		/**
+		 * @brief Reads a file. If that fails, the problem is shown instead of its settings.
+		 * @param document The file.
+		 */
 		static void Read(Document& document)
 		{
 			document.problem.clear();
@@ -333,7 +401,7 @@ namespace Window
 			document.edited = document.saved;
 		}
 
-		//! Reads all files again, except those with changes that were not saved yet.
+		/** @brief Reads all files again, except those with changes that were not saved yet. */
 		void ReadAll()
 		{
 			catalog_ = GetSnapshot().catalog;
@@ -359,6 +427,7 @@ namespace Window
 			ShowTree();
 		}
 
+		/** @brief Saves the changes of the current file. */
 		void Save()
 		{
 			if (!TakeEntered() || !current_)
@@ -376,6 +445,7 @@ namespace Window
 			ShowTitles();
 		}
 
+		/** @brief Forgets the changes of the current file. */
 		void Undo()
 		{
 			if (!current_)
@@ -384,6 +454,11 @@ namespace Window
 			ShowTree();
 		}
 
+		/**
+		 * @brief Handles what the tree reports.
+		 * @param message What has happened.
+		 * @return What Windows gets as the answer.
+		 */
 		LRESULT HandleTree(const NMHDR& message)
 		{
 			if (isChanging_)

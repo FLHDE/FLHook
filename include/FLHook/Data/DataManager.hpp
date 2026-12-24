@@ -8,6 +8,7 @@
 #include <map>
 #include <string>
 
+/** @brief A light that ships and solars can have. */
 struct Light
 {
 	std::string nickname;
@@ -29,6 +30,7 @@ struct Light
 	float blinkDuration = 0;
 };
 
+/** @brief What FLHook reads from the files of the game. */
 class DLL DataManager : public Singleton<DataManager>
 {
   private:
@@ -36,6 +38,7 @@ class DLL DataManager : public Singleton<DataManager>
 	std::map<EquipId, Light> lights;
 
   public:
+	/** @brief Finds out where the data of the game is. */
 	DataManager()
 	{
 		INI_Reader ini;
@@ -54,10 +57,20 @@ class DLL DataManager : public Singleton<DataManager>
 	DataManager(const DataManager&) = delete;
 
 #ifdef FLHOOK
+	/** @brief Reads all lights of the game. */
 	void LoadLights();
 #endif
 
-	// Lights
+	/**
+	 * @brief All lights of the game.
+	 * @return The lights with their IDs.
+	 */
 	const std::map<EquipId, Light>& GetLights() const;
+
+	/**
+	 * @brief Finds a light.
+	 * @param hash The ID of the light.
+	 * @return The light, or an error.
+	 */
 	cpp::result<const Light&, Error> FindLightByHash(EquipId hash) const;
 };

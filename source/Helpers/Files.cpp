@@ -2,6 +2,11 @@
 
 // Names of characters can have letters that are not in the code page of the computer. In INI files they are written as four digits for each letter.
 
+/**
+ * @brief Writes a text so that it can be in an INI file with any letters.
+ * @param text The text.
+ * @return Four hexadecimal digits for each letter.
+ */
 static std::string EncodeText(const std::wstring& text)
 {
 	std::string encoded;
@@ -10,6 +15,11 @@ static std::string EncodeText(const std::wstring& text)
 	return encoded;
 }
 
+/**
+ * @brief Reads a text that EncodeText has written.
+ * @param encoded The digits.
+ * @return The text.
+ */
 static std::wstring DecodeText(const std::string& encoded)
 {
 	std::wstring text;

@@ -4,6 +4,7 @@
 
 namespace Hk::Ini
 {
+	/** @brief What FLHook and the plugins have stored for a character. */
 	struct FLHOOK_PLAYER_DATA
 	{
 		std::string charfilename;
@@ -25,6 +26,11 @@ namespace Hk::Ini
 		clients.erase(client);
 	}
 
+	/**
+	 * @brief Reads the file of a character, also if it is encrypted.
+	 * @param path The path of the file.
+	 * @return The content.
+	 */
 	static std::string ReadCharacterFile(const std::string& path)
 	{
 		std::ifstream file(path, std::ios::binary);
@@ -74,7 +80,6 @@ namespace Hk::Ini
 
 			IniWrite(scCharFileNew, "Player", wstos(wscKey), wstos(wscValue));
 
-			// keep decoded
 			DeleteFile(scCharFile.c_str());
 			MoveFile(scCharFileNew.c_str(), scCharFile.c_str());
 		}

@@ -173,6 +173,7 @@ Plugins:
 - `ctest` starts the server of the game with FLHook and all plugins, and tries what players and admins do.
 - Commands and settings are defined once, with their types and explanations. Help, window, guide and checks use these.
 - The code is sorted by topic, `docs/CONTRIBUTING.md` tells where things are. Crash dumps and the log say more about errors.
+- Every function has a comment with its arguments and its result, which Visual Studio shows.
 - Removed the template for Visual Studio, Doxygen and `sonar-project.properties`.
 
 ## 4.0.33

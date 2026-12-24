@@ -10,11 +10,29 @@
 
 namespace Hk::Message
 {
+	/**
+	 * @brief Finds a text of the game.
+	 * @param iIdS The number of the text.
+	 * @return The text, or an empty one if there is none with this number.
+	 */
 	DLL std::wstring GetWStringFromIdS(uint iIdS);
-	//! What players call a good or a piece of equipment.
+
+	/**
+	 * @brief Finds what players call a good or a piece of equipment.
+	 * @param archId The ID of the item.
+	 * @return The name, or an empty text if there is no such item.
+	 */
 	DLL std::wstring GetItemName(uint archId);
-	//! Calls the function for each text of the game, with the number that GetWStringFromIdS needs.
+
+	/**
+	 * @brief Calls a function for each text of the game.
+	 * @param function Gets the number that GetWStringFromIdS needs, and the text.
+	 */
 	DLL void ForEachString(const std::function<void(uint id, const std::wstring& text)>& function);
+
+	/** @brief Loads the DLLs with the texts of the game. */
 	DLL void LoadStringDLLs();
+
+	/** @brief Frees the DLLs with the texts of the game. */
 	DLL void UnloadStringDLLs();
 } // namespace Hk::Message

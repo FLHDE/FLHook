@@ -31,6 +31,10 @@ namespace AdminConsole
 
 	static HANDLE thread;
 
+	/**
+	 * @brief Reads what is typed in the text console, on a thread of its own.
+	 * @return Never returns.
+	 */
 	static DWORD WINAPI ReadCommands(LPVOID /*unused*/)
 	{
 		while (true)
@@ -47,11 +51,17 @@ namespace AdminConsole
 		}
 	}
 
+	/**
+	 * @brief Keeps the server running when somebody clicks the X of the text console.
+	 * @param event What has happened to the console.
+	 * @return True if Windows should do nothing.
+	 */
 	static BOOL WINAPI IgnoreClose(DWORD event)
 	{
 		return event == CTRL_CLOSE_EVENT;
 	}
 
+	/** @brief Opens the text console, for servers without the window of FLHook. */
 	static void OpenTextConsole()
 	{
 		AllocConsole();
@@ -67,6 +77,7 @@ namespace AdminConsole
 		thread = CreateThread(nullptr, 0, ReadCommands, nullptr, 0, nullptr);
 	}
 
+	/** @brief Closes the text console. */
 	static void CloseTextConsole()
 	{
 		TerminateThread(thread, 0);
@@ -78,6 +89,7 @@ namespace AdminConsole
 	// Output
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+	/** @brief Where the admins can see what FLHook writes. */
 	enum class State
 	{
 		Closed,
@@ -89,7 +101,11 @@ namespace AdminConsole
 	static State state = State::Closed;
 	static std::vector<std::pair<Color, std::string>> waitingLines; // what was written before it was opened
 
-	//! The bits of the colors in the console of Windows are blue, green, red and bright.
+	/**
+	 * @brief Finds how a color of the console looks in the window. The bits of the colors in the console of Windows are blue, green, red and bright.
+	 * @param color The color.
+	 * @return The color as red, green and blue.
+	 */
 	static COLORREF ToRgb(Color color)
 	{
 		const auto bits = static_cast<uint>(color);
@@ -98,6 +114,11 @@ namespace AdminConsole
 		return RGB(bits & 4 ? level : rest, bits & 2 ? level : rest, bits & 1 ? level : rest);
 	}
 
+	/**
+	 * @brief Shows a line in the window or in the text console.
+	 * @param color The color.
+	 * @param text The line.
+	 */
 	static void WriteLine(Color color, const std::string& text)
 	{
 		if (state == State::Window)

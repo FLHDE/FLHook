@@ -1,16 +1,20 @@
 #pragma once
 #include "Global.hpp"
 
-/* The functions in this folder are called for what the game does inside of itself, for example when a ship is damaged.
- *
- * Those with __fastcall stand in for a function that belongs to an object. The object is the first argument, and the second one has no meaning: it is only
- * there because the game passes the others on the stack. Where that isn't possible, because the game is in the middle of a function, there is one with Naked__
- * in the name. It takes the arguments from where the game has them, and calls the function without it.
- *
- * Hooks/Install.cpp stores the functions of the game that were replaced in the variables here. */
+/**
+ * @brief The functions in this folder are called for what the game does inside of itself, for example when a ship is damaged. Those with __fastcall stand in
+ * for a function that belongs to an object. The object is the first argument, and the second one has no meaning: it is only there because the game passes the
+ * others on the stack. Where that isn't possible, because the game is in the middle of a function, there is one with Naked__ in the name. It takes the
+ * arguments from where the game has them, and calls the function without it. Hooks/Install.cpp stores the functions of the game that were replaced in the
+ * variables here.
+ */
 namespace IEngineHook
 {
-	//! The ship or solar for which the server has this
+	/**
+	 * @brief Finds the ship or solar for which the server has this.
+	 * @param inspect The object of the server.
+	 * @return The ship or solar.
+	 */
 	inline CSimple* GetObjectOf(const void* inspect)
 	{
 		return static_cast<CSimple* const*>(inspect)[4];
@@ -18,6 +22,15 @@ namespace IEngineHook
 
 	// CharacterFile.cpp
 	extern FARPROC g_OldUpdateFile;
+
+	/**
+	 * @brief Replaces the function that saves a character. Adds the section [flhook], and encrypts the file unless the settings say otherwise.
+	 * @param player The data of the player.
+	 * @param filename The name of the file.
+	 * @param savetime The time of the game.
+	 * @param b Not known, but the function of the game needs it.
+	 * @return What the function of the game returns, which is 0 if it failed.
+	 */
 	int __fastcall UpdateFile(PlayerData* player, void*, char* filename, const wchar_t* savetime, int b);
 
 	// Damage.cpp
@@ -25,50 +38,193 @@ namespace IEngineHook
 	extern FARPROC g_OldDamageHit;
 	extern FARPROC g_OldDamageHit2;
 	extern FARPROC g_OldNonGunWeaponHitsBase;
+
+	/**
+	 * @brief Replaces the function for hits by missiles, torpedoes and mines.
+	 * @param inspect The object that is hit.
+	 * @param missile The missile, torpedo or mine.
+	 * @param damage The damage.
+	 * @return 1 if the hit has no effect.
+	 */
 	int __fastcall GuidedHit(char* inspect, void*, char* missile, DamageList* damage);
+
+	/**
+	 * @brief Replaces the function that adds the damage of one part of a ship to a list. The game doesn't tell here which ship it is, so the functions that are
+	 * called before this one store it in g_DmgTo.
+	 * @param dmgList The list.
+	 * @param subObjId The part of the ship.
+	 * @param hitPts How much of the part is left.
+	 * @param fate Whether the part is destroyed.
+	 */
 	void __fastcall AddDamageEntry(DamageList* dmgList, void*, unsigned short subObjId, float hitPts, DamageEntry::SubObjFate fate);
+
+	/**
+	 * @brief Replaces the function that damages the hull of something.
+	 * @param inspect The object that is hit.
+	 * @param hitPoints How much damage it is.
+	 * @param damage The list for the damage.
+	 * @return What the function of the game returns.
+	 */
 	int __fastcall DamageHit(char* inspect, void*, uint hitPoints, DamageList* damage);
+
+	/**
+	 * @brief Replaces the function that damages a piece of equipment.
+	 * @param inspect The object that is hit.
+	 * @param equipment The piece of equipment.
+	 * @param hitPoints How much damage it is.
+	 * @param damage The list for the damage.
+	 * @return What the function of the game returns.
+	 */
 	int __fastcall DamageHit2(char* inspect, void*, void* equipment, uint hitPoints, DamageList* damage);
+
+	/**
+	 * @brief Replaces the function for hits by missiles, torpedoes and mines on a base. AddDamageEntry needs to know how much was left before.
+	 * @param inspect The object that is hit.
+	 * @param missile The missile, torpedo or mine.
+	 * @param damage The damage.
+	 * @return What the function of the game returns.
+	 */
 	int __fastcall NonGunWeaponHitsBase(char* inspect, void*, char* missile, DamageList* damage);
 
 	// Death.cpp
 	extern FARPROC g_OldShipDestroyed;
+
+	/**
+	 * @brief Calls ShipDestroyed before the function of the game. The game gives this function only two arguments. The damage is what its caller has on the
+	 * stack behind them.
+	 */
 	void Naked__ShipDestroyed();
+
+	/**
+	 * @brief Called when a base is destroyed.
+	 * @param objectId The base as an object in space.
+	 * @param clientBy The player who has destroyed it.
+	 */
 	void BaseDestroyed(uint objectId, ClientId clientBy);
 
 	// Disconnect.cpp
 	extern FARPROC g_OldDisconnectPacketSent;
+
+	/** @brief Calls DisconnectPacketSent before the function of the game, and leaves that out if the player must not disappear yet. */
 	void Naked__DisconnectPacketSent();
 
 	// Docking.cpp
+
+	/**
+	 * @brief Replaces the function that answers a ship that wants to dock, or that docks it.
+	 * @param shipId The ship.
+	 * @param spaceId The object with the docking port.
+	 * @param dockPortIndex The number of the port, starting with 0. It is -1 if the ship can't dock.
+	 * @param response What the ship gets to know.
+	 * @return What the function of the game returns.
+	 */
 	int __cdecl DockCall(const uint& shipId, const uint& spaceId, int dockPortIndex, DOCK_HOST_RESPONSE response);
+
+	/**
+	 * @brief Replaces the function that finds where a ship starts when it leaves a base.
+	 * @param obj The object with the docking port.
+	 * @param position Receives the position.
+	 * @param orientation Receives the rotation.
+	 * @param dock The number of the port.
+	 * @return What the function of the game returns.
+	 */
 	bool __fastcall LaunchPosition(CEqObj& obj, void*, Vector& position, Matrix& orientation, int dock);
 
 	// Reputation.cpp
 	extern FARPROC g_OldLoadReputationFromCharacterFile;
+
+	/**
+	 * @brief Replaces the function that forgets a reputation, and frees the memory that the server forgets.
+	 * @param p1 The reputation.
+	 * @return What the function of the game returns.
+	 */
 	int __cdecl FreeReputationVibe(int const& p1);
+
+	/** @brief Calls LoadReputationFromCharacterFile before the function of the game, and leaves that out if the reputation is not valid. */
 	void Naked__LoadReputationFromCharacterFile();
 
 	// SaveFolder.cpp
+
+	/** @brief Finds the folder with the accounts, which can be chosen in dacom.ini. */
 	void FindSaveFolder();
+
+	/**
+	 * @brief Replaces the function of the game that finds the folder with the accounts.
+	 * @param path Receives the path.
+	 * @return Always true.
+	 */
 	bool GetSaveFolder(char* path);
 
 	// SendChat.cpp
+
+	/**
+	 * @brief Replaces the function that sends a chat message to a player. Uses the font that the player has chosen, and leaves out whom they ignore.
+	 * @param client The player.
+	 * @param clientTo The kind of chat, or the player for a private message.
+	 * @param size The number of bytes.
+	 * @param rdl The message.
+	 */
 	void __stdcall SendChat(ClientId client, ClientId clientTo, uint size, void* rdl);
-	//! Sends a text to a player without looking at it again
+
+	/**
+	 * @brief Sends a text to a player without looking at it again.
+	 * @param client The player.
+	 * @param clientTo The kind of chat.
+	 * @param size The number of bytes.
+	 * @param rdl The message.
+	 */
 	void SendChatPacket(ClientId client, ClientId clientTo, uint size, const void* rdl);
 
 	// SendComm.cpp
 	extern FunctionDetour<decltype(&pub::SpaceObj::SendComm)> sendCommDetour;
+
+	/**
+	 * @brief Replaces the function that sends a voice line. NPCs call players by the callsign that they have.
+	 * @param fromShipId The ship that speaks.
+	 * @param toShipId The ship that listens.
+	 * @param voiceId The voice.
+	 * @param costume The face.
+	 * @param infocardId The number of the name.
+	 * @param a5 The parts of the line.
+	 * @param a6 The number of parts.
+	 * @param infocardId2 The number of the second name.
+	 * @param a8 How long it waits.
+	 * @param a9 Not known, but the function of the game needs it.
+	 * @return What the function of the game returns.
+	 */
 	int SendComm(uint fromShipId, uint toShipId, uint voiceId, const Costume* costume, uint infocardId, uint* a5, int a6, uint infocardId2, float a8, bool a9);
 
 	// Ship.cpp
 	extern FARPROC g_OldInitCShip;
 	extern FARPROC g_OldDestroyCShip;
+
+	/**
+	 * @brief Replaces the function that creates a ship.
+	 * @param ship The ship.
+	 * @param parameters What the ship is made of.
+	 * @return What the function of the game returns.
+	 */
 	int __fastcall CShip__Init(CShip* ship, void*, const void* parameters);
+
+	/**
+	 * @brief Replaces the function that removes a ship.
+	 * @param ship The ship.
+	 * @param flags Whether its memory is freed too.
+	 * @return What the function of the game returns.
+	 */
 	void* __fastcall CShip__Destroy(CShip* ship, void*, uint flags);
 
 	// Time.cpp
+
+	/**
+	 * @brief Replaces the function that moves the clock of the game.
+	 * @param interval The seconds since the last time.
+	 */
 	void __cdecl UpdateTime(double interval);
+
+	/**
+	 * @brief Replaces the function that lets the server do its work.
+	 * @param interval The seconds since the last time.
+	 */
 	void __stdcall ElapseTime(float interval);
 } // namespace IEngineHook

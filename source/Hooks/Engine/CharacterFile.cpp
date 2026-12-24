@@ -1,7 +1,7 @@
 #include "Hooks/Engine/Engine.hpp"
 #include "Helpers/Helpers.hpp"
 
-/* The game writes the character files itself. This adds the [flhook] section with what FLHook and the plugins have stored. */
+/** @brief The game writes the character files itself. This adds the [flhook] section with what FLHook and the plugins have stored. */
 namespace IEngineHook
 {
 	FARPROC g_OldUpdateFile;
@@ -11,11 +11,9 @@ namespace IEngineHook
 		if (!player || !filename || !g_OldUpdateFile)
 			return 0;
 
-		// Call the original save charfile function
 		const int retv = CallMember<int>(g_OldUpdateFile, player, filename, savetime, b);
 
-		// Readd the flhook section.
-		// This runs inside a native FLServer callback, so nothing may escape here.
+		// Add the section again, which the server has not saved. The server has called this, so no exception may get out of it.
 		if (retv)
 		{
 			try
@@ -36,10 +34,7 @@ namespace IEngineHook
 					if (!saveFile.is_open())
 						return retv;
 
-					// Copy old version that we plan to rewrite.
-					// tellg() returns pos_type(-1) if the stream failed. Casting
-					// that to a size_t yields SIZE_MAX, which makes the
-					// std::string below throw std::length_error("string too long").
+					// The file is read first, because all of it is written again. tellg returns -1 if it can't be read, which would be an enormous size.
 					const std::streampos endPos = saveFile.tellg();
 					if (endPos == std::streampos(-1))
 						return retv;
@@ -49,7 +44,6 @@ namespace IEngineHook
 					saveFile.seekg(0);
 					saveFile.read(buffer.data(), size);
 
-					// Reset the file pointer so we can start overwriting
 					saveFile.seekg(0);
 					buffer = FlcDecode(buffer);
 					buffer += Hk::Ini::GetSavedLines(client);

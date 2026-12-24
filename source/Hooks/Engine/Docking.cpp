@@ -4,10 +4,8 @@ namespace IEngineHook
 {
 	int __cdecl DockCall(const uint& shipId, const uint& spaceId, int dockPortIndex, DOCK_HOST_RESPONSE response)
 	{
-		//	dockPortIndex == -1, response -> 2 --> Dock Denied!
-		//	dockPortIndex == -1, response -> 3 --> Dock in Use
-		//	dockPortIndex != -1, response -> 4 --> Dock ok, proceed (dockPortIndex starts from 0 for docking point 1)
-		//	dockPortIndex == -1, response -> 5 --> The ship is not docking anymore, for example because the player has cancelled it
+		// If dockPortIndex is -1, the response is 2 (denied), 3 (somebody else is docking there) or 5 (the ship is not docking anymore, for example because the
+		// player has canceled it). Otherwise, the ship can dock: the response is 4, and dockPortIndex is the number of the docking point, starting with 0.
 
 		if (CallPluginsBefore(HookedCall::IEngine__DockCall, shipId, spaceId, dockPortIndex, response))
 			return 0;
@@ -15,7 +13,6 @@ namespace IEngineHook
 		int retVal = 0;
 		TRY_HOOK
 		{
-			// Print out a message when a player ship docks.
 			if (FLHookConfig::c()->messages.dockingMessages && response == PROCEED_DOCK)
 			{
 				const auto client = Hk::Client::GetClientIdByShip(shipId);
@@ -26,7 +23,6 @@ namespace IEngineHook
 					PrintLocalUserCmdText(client.value(), wscMsg, 15000);
 				}
 			}
-			// Actually dock
 			retVal = pub::SpaceObj::Dock(shipId, spaceId, dockPortIndex, response);
 		}
 		CATCH_HOOK({})

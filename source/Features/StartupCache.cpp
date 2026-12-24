@@ -6,23 +6,26 @@ namespace StartupCache
 	// What is only changed while the server starts
 	static PatchList patches;
 
-	// The number of characters loaded.
 	static int chars_loaded = 0;
 
-	// The original function read charname function
+	// The function of server.dll that reads a name
 	using _ReadCharacterName = int(__stdcall*)(const char* filename, st6::wstring* str);
 	_ReadCharacterName ReadCharName;
 
-	// map of acc_char_path to char name
+	// The names of the characters, by the folder and the file
 	static std::map<std::string, std::wstring> cache;
 
-	// A fast alternative to the built in read character name function in server.dll
+	/**
+	 * @brief Replaces the function of server.dll that reads the name of a character from its file, which is slow. Names that are in the cache don't need the
+	 * file.
+	 * @param filename The path of the file.
+	 * @param str Receives the name.
+	 * @return 1 if it worked.
+	 */
 	static int __stdcall Cb_ReadCharacterName(const char* filename, st6::wstring* str)
 	{
 		Console::ConDebug("Read character - " + std::string(filename));
 
-		// If this account/charfile can be found in the character return
-		// then name immediately.
 		std::string acc_path(&filename[CoreGlobals::c()->accPath.length()]);
 		if (auto i = cache.find(acc_path); i != cache.end())
 		{
@@ -30,22 +33,21 @@ namespace StartupCache
 			return 1;
 		}
 
-		// Otherwise use the original FL function to load the char name
-		// and cache the result and report that this is an uncached file
 		ReadCharName(filename, str);
 		cache[acc_path] = ToWChar(str->c_str());
 		return 1;
 	}
 
+	/** @brief An entry in the file with the names. */
 	struct NameInfo
 	{
-		char acc_path[27]; // accdir(11)/charfile(11).fl + terminator
-		wchar_t name[25];  // max name is 24 chars + terminator
+		char acc_path[27]; // folder (11), slash, file (11), ".fl" and the end of the text
+		wchar_t name[25];  // up to 24 letters, and the end of the text
 	};
 
+	/** @brief Reads the cache from its file. */
 	static void LoadCache()
 	{
-		// Open the name cache file and load it into memory.
 		std::string scPath = CoreGlobals::c()->accPath + "namecache.bin";
 
 		Console::ConInfo("Loading character name cache");
@@ -65,9 +67,9 @@ namespace StartupCache
 		Console::ConInfo(std::format("Loaded {} names", cache.size()));
 	}
 
+	/** @brief Writes the cache to its file. */
 	static void SaveCache()
 	{
-		// Save the name cache file
 		std::string scPath = CoreGlobals::c()->accPath + "namecache.bin";
 
 		FILE* file = nullptr;
@@ -94,7 +96,6 @@ namespace StartupCache
 		cache.clear();
 	}
 
-	// Call from Startup
 	void Init()
 	{
 		// Skip the search for the files that mark admins and banned accounts: pop the registers, restore esp, ret 4
@@ -103,11 +104,9 @@ namespace StartupCache
 		// Read the names of characters from the cache
 		patches.ReplaceCall(SRV_ADDR(0x717BE), Cb_ReadCharacterName, &ReadCharName);
 
-		// Load the cache
 		LoadCache();
 	}
 
-	// Call from Startup_AFTER
 	void Done()
 	{
 		SaveCache();

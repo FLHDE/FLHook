@@ -1,6 +1,11 @@
 #include "Features/DeathMessages.hpp"
 
-/// The message the way the game sends it, or nothing if it cannot be encoded.
+/**
+ * @brief Converts a message about a death to what the game sends.
+ * @param style The color and the size.
+ * @param msg The message.
+ * @return The converted message, or nothing if this is not possible.
+ */
 static std::vector<char> EncodeDeathMessage(const TextStyle& style, const std::wstring& msg)
 {
 	std::vector<char> encoded(0xFFFF);
@@ -12,6 +17,13 @@ static std::vector<char> EncodeDeathMessage(const TextStyle& style, const std::w
 	return encoded;
 }
 
+/**
+ * @brief Sends a message about a death to everyone who wants to see it.
+ * @param msg The message.
+ * @param systemId The system where it happened.
+ * @param clientVictim The player who died.
+ * @param clientKiller The player who did it, or 0.
+ */
 static void SendDeathMessage(const std::wstring& msg, uint systemId, ClientId clientVictim, ClientId clientKiller)
 {
 	CallPluginsBefore(HookedCall::IEngine__SendDeathMessage, msg, systemId, clientVictim, clientKiller);
@@ -43,7 +55,12 @@ static void SendDeathMessage(const std::wstring& msg, uint systemId, ClientId cl
 	}
 }
 
-/// What the player was killed with, for the text of the message
+/**
+ * @brief Describes with what a player was killed.
+ * @param cause The cause.
+ * @param unknown The text for all other causes.
+ * @return The text for the message.
+ */
 static std::wstring GetKillType(DamageCause cause, const std::wstring& unknown)
 {
 	switch (cause)

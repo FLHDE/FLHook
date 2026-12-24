@@ -11,6 +11,11 @@
 
 namespace SqlHelpers
 {
+	/**
+	 * @brief Opens a database, and creates it if there is none. If that is not possible, the database is only in memory, see IsTemporary.
+	 * @param path The path of the file, in the folder with the accounts.
+	 * @return The database.
+	 */
 	inline SQLite::Database Create(const std::string_view& path)
 	{
 		char dataPath[MAX_PATH] {};
@@ -43,8 +48,12 @@ namespace SqlHelpers
 		}
 	};
 
-	//! True if Create could not open the file, which means everything in this database is lost at the next restart. Anything that
-	//! holds what players own should refuse to work in that case.
+	/**
+	 * @brief Checks whether Create could not open the file, which means everything in this database is lost at the next restart. Anything that holds what
+	 * players own should refuse to work in that case.
+	 * @param database The database.
+	 * @return True if that is the case.
+	 */
 	inline bool IsTemporary(const SQLite::Database& database)
 	{
 		return database.getFilename() == ":memory:";

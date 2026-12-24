@@ -54,6 +54,25 @@ To check that each header for plugins works on its own, which it has to, use thi
 cmake --build build --config Release --target FLHook_verify_interface_header_sets
 ```
 
+## Comments
+
+Every function has a comment that says what it does. Visual Studio shows it when you point at the name of the function. If the function is declared in a header, the comment belongs there, and otherwise above the function itself:
+
+```cpp
+/**
+ * @brief Gives a character credits, all of them or none if the character would have more than the server allows.
+ * @param player The player, as client ID or name of the character.
+ * @param uAmount The number of credits.
+ * @return An error if it did not work.
+ */
+DLL cpp::result<void, Error> AddCash(const std::variant<uint, std::wstring>& player, uint uAmount);
+```
+
+- Types have a `@brief` as well. Constructors only need one if they do something unexpected.
+- For a command, write what a player types, for example `The command /bank deposit: moves credits from the character to the bank.`
+- Everything else gets a plain `//`, and only if the code does not already tell it, for example why something is done.
+- Leave out authors and dates. Git knows them, and the readme names everyone who has worked on the plugins.
+
 ## Running the Tests
 
 The tests start the real server of the game inside a program, together with FLHook and all plugins. Then they do what players and admins do, and check the answers. You don't need the game for this, and nobody else can connect to that server. These commands build and run them:

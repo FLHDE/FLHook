@@ -1,6 +1,6 @@
 #include "Data/GameLists.hpp"
 
-//! What to read from the files that freelancer.ini lists under a name. Without headers, everything that has a nickname is read.
+/** @brief What to read from the files that freelancer.ini lists under a name. Without headers, everything that has a nickname is read. */
 struct Source
 {
 	const char* files;
@@ -57,7 +57,6 @@ void GameLists::ReadFile(const std::string& path, GameList list, std::initialize
 	ini.close();
 }
 
-//! The systems have many zones and objects, but only those with asteroids and those that lead to another system are something to choose.
 void GameLists::ReadSystem(const std::string& path)
 {
 	INI_Reader ini;
@@ -160,7 +159,12 @@ void GameLists::ReadFiles()
 	});
 }
 
-//! Gives things the name of what they belong to, if they have none of their own.
+/**
+ * @brief Gives things the name of what they belong to, if they have none of their own.
+ * @param items The things.
+ * @param others What they can belong to.
+ * @param getOther Finds the nickname of what a thing belongs to.
+ */
 static void TakeNames(
     std::vector<GameListItem>& items, const std::vector<GameListItem>& others, const std::function<std::string(const GameListItem&)>& getOther)
 {

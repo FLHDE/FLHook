@@ -77,7 +77,6 @@ namespace Hk::Player
 		return playerFactionRep;
 	}
 
-	/// Get the nickname of the faction that the player is affiliated with, e.g. li_n_grp.
 	cpp::result<std::wstring, Error> GetAffiliation(const std::variant<uint, std::wstring>& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);

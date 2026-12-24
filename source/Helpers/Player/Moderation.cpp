@@ -124,7 +124,6 @@ namespace Hk::Player
 		return {};
 	}
 
-	// Anti cheat checking code by mc_horst. Will always return okay if the user is in space.
 	cpp::result<void, Error> AntiCheat(ClientId client)
 	{
 		if (Hk::Player::GetShip(client).has_value())

@@ -33,6 +33,7 @@ std::wstring CSocket::GetAdminName()
 
 namespace AdminSocket
 {
+	/** @brief A port for one kind of text. */
 	struct Listener
 	{
 		const char* name {};
@@ -42,6 +43,7 @@ namespace AdminSocket
 		SOCKET s = INVALID_SOCKET;
 	};
 
+	/** @brief A program that is connected. */
 	struct Connection
 	{
 		CSocket socket;
@@ -114,7 +116,11 @@ namespace AdminSocket
 		connections.clear();
 	}
 
-	/// Whether there is a new connection, or something to read. Does not wait for it.
+	/**
+	 * @brief Checks whether there is a new connection, or something to read. Does not wait for it.
+	 * @param s The socket.
+	 * @return True if that is the case.
+	 */
 	static bool IsReady(SOCKET s)
 	{
 		FD_SET fds;
@@ -124,6 +130,7 @@ namespace AdminSocket
 		return select(0, &fds, nullptr, nullptr, &noTime) != 0;
 	}
 
+	/** @brief Accepts everyone who wants to connect. */
 	static void AcceptConnections()
 	{
 		for (const auto& listener : listeners)
@@ -147,7 +154,12 @@ namespace AdminSocket
 		}
 	}
 
-	/// Returns false if the connection is to be closed.
+	/**
+	 * @brief Runs a command, or checks the password if there was none yet.
+	 * @param socket The connection.
+	 * @param text The line that has arrived.
+	 * @return False if the connection is to be closed.
+	 */
 	static bool ProcessCommand(CSocket& socket, const std::wstring& text)
 	{
 		if (ToLower(text).starts_with(L"quit"))
@@ -197,7 +209,11 @@ namespace AdminSocket
 		return true;
 	}
 
-	/// Reads what has arrived, and executes the commands in it. Returns false if the connection is to be closed.
+	/**
+	 * @brief Reads what has arrived, and runs the commands in it.
+	 * @param connection The connection.
+	 * @return False if the connection is to be closed.
+	 */
 	static bool ReadCommands(Connection& connection)
 	{
 		auto& [socket, pending] = connection;
@@ -277,7 +293,6 @@ namespace AdminSocket
 	}
 } // namespace AdminSocket
 
-/// Sends an event to all connections that asked for events, and to the plugins.
 void ProcessEvent(const std::wstring& text)
 {
 	CallPluginsBefore(HookedCall::FLHook__ProcessEvent, text);

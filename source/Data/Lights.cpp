@@ -6,6 +6,11 @@ constexpr std::pair<const char*, float Light::*> NUMBERS[] = {
 constexpr std::pair<const char*, Vector Light::*> COLORS[] = {{"color", &Light::color}, {"min_color", &Light::minColor}, {"glow_color", &Light::glowColor}};
 constexpr std::pair<const char*, bool Light::*> SWITCHES[] = {{"always_on", &Light::alwaysOn}, {"docking_light", &Light::dockingLight}};
 
+/**
+ * @brief Reads one value of a light.
+ * @param ini The open INI file.
+ * @param light The light.
+ */
 static void ReadValue(INI_Reader& ini, Light& light)
 {
 	for (const auto& [name, member] : NUMBERS)
@@ -41,6 +46,12 @@ static void ReadValue(INI_Reader& ini, Light& light)
 	}
 }
 
+/**
+ * @brief Reads a light.
+ * @param ini The open INI file.
+ * @param lights The lights so far, because a light can take over the values of another one.
+ * @return The light.
+ */
 static Light ReadLight(INI_Reader& ini, const std::map<EquipId, Light>& lights)
 {
 	Light light;

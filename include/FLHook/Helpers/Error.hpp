@@ -8,6 +8,7 @@
 
 #include <string>
 
+/** @brief Why a function did not work. ErrGetText has the texts for them. */
 enum class Error
 {
 	NicknameNotFound,
@@ -51,5 +52,10 @@ enum class Error
 
 namespace Hk::Err
 {
+	/**
+	 * @brief Describes an error. Both admins and players read these texts, and they can be about themselves or about somebody else.
+	 * @param Err The error.
+	 * @return The text.
+	 */
 	DLL std::wstring ErrGetText(Error Err);
 } // namespace Hk::Err

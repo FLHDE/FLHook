@@ -4,7 +4,12 @@
 
 using AdminConsole::Color;
 
-//! Writes a line that starts with the time and the DLL that the address is in.
+/**
+ * @brief Writes a line that starts with the time and the name of a DLL.
+ * @param color The color.
+ * @param text The line.
+ * @param caller An address in the DLL that writes the line.
+ */
 static void Log(Color color, const std::string& text, void* caller)
 {
 	std::string source;

@@ -9,7 +9,10 @@ float g_LastHitPts;
 
 namespace IEngineHook
 {
-	/// Stores who is hit, because AddDamageEntry cannot find that out.
+	/**
+	 * @brief Stores who is hit, because AddDamageEntry cannot find that out.
+	 * @param inspect The object that is hit.
+	 */
 	static void SetTarget(const char* inspect)
 	{
 		const auto* target = GetObjectOf(inspect);
@@ -17,11 +20,13 @@ namespace IEngineHook
 		g_DmgToSpaceId = target->get_id();
 	}
 
-	/**************************************************************************************************************
-	Called when a torp/missile/mine/wasp hits a ship
-	**************************************************************************************************************/
-
-	/// Returns 1 if the hit has no effect
+	/**
+	 * @brief Checks whether a missile, torpedo or mine that hits a player has an effect.
+	 * @param ecx The object that is hit.
+	 * @param p1 The missile, torpedo or mine.
+	 * @param dmgList The damage.
+	 * @return 1 if the hit has no effect.
+	 */
 	static int CheckGuidedHit(char* ecx, char* p1, DamageList* dmgList)
 	{
 		auto [rval, skip] = CallPluginsBefore<int>(HookedCall::IEngine__GuidedHit, ecx, p1, dmgList);
@@ -32,12 +37,12 @@ namespace IEngineHook
 		{
 			SetTarget(ecx);
 			if (const ClientId client = g_DmgTo)
-			{ // a player was hit
+			{
 				uint inflictorShip = 0;
 				memcpy(&inflictorShip, p1 + 4, 4);
 				const auto clientInflictor = Hk::Client::GetClientIdByShip(inflictorShip);
 				if (clientInflictor.has_error())
-					return 0; // hit by npc
+					return 0; // an NPC has hit them
 
 				if (!AllowPlayerDamage(clientInflictor.value(), client))
 					return 1;
@@ -46,7 +51,7 @@ namespace IEngineHook
 				    ((dmgList->get_cause() == DamageCause::CruiseDisrupter || dmgList->get_cause() == DamageCause::UnkDisrupter) &&
 				        !ClientInfo[client].bCruiseActivated))
 				{
-					dmgList->set_cause(DamageCause::DummyDisrupter); // change to sth else, so client won't recognize it as a disruptor
+					dmgList->set_cause(DamageCause::DummyDisrupter); // so that the game does not take it for a disruptor
 				}
 			}
 		}
@@ -64,25 +69,19 @@ namespace IEngineHook
 		return CallMember<int>(g_OldGuidedHit, inspect, missile, damage);
 	}
 
-	/**************************************************************************************************************
-	Called when ship was damaged
-	The game doesn't tell here which ship it is, so the functions that are called before this one store it in g_DmgTo.
-	**************************************************************************************************************/
-
 	void __fastcall AddDamageEntry(DamageList* dmgList, void*, unsigned short subObjId, float hitPts, enum DamageEntry::SubObjFate fate)
 	{
 		if (CallPluginsBefore(HookedCall::IEngine__AddDamageEntry, dmgList, subObjId, hitPts, fate))
 			return;
 
-		// check if we got damaged by a cd with changed behaviour
+		// A disruptor that GuidedHit has changed
 		if (dmgList->get_cause() == DamageCause::DummyDisrupter)
 		{
-			// check if player should be protected (f.e. in a docking cut scene)
+			// Nobody can be hurt while they dock, for example
 			bool unk1 = false;
 			bool unk2 = false;
 			float unk = 0;
 			pub::SpaceObj::GetInvincible(ClientInfo[g_DmgTo].ship, unk1, unk2, unk);
-			// if so, suppress the damage
 			if (unk1 && unk2)
 				return;
 		}
@@ -94,10 +93,9 @@ namespace IEngineHook
 			hitPts = std::max<float>(hitPts, 0);
 		}
 
-		bool allowDamage = true; // npcs always do damage
+		bool allowDamage = true; // NPCs always do
 		if (dmgList->is_inflictor_a_player() && g_DmgTo)
 		{
-			// lets see if player should do damage to other player
 			const auto dmgFrom = Hk::Client::GetClientIdByShip(dmgList->get_inflictor_id());
 			allowDamage = dmgFrom.has_value() && AllowPlayerDamage(dmgFrom.value(), g_DmgTo);
 		}
@@ -107,7 +105,7 @@ namespace IEngineHook
 
 		TRY_HOOK
 		{
-			// check for base kill (when hull health = 0)
+			// A base is destroyed when nothing is left of its hull
 			if (hitPts == 0 && subObjId == 1)
 			{
 				uint type = 0;
@@ -117,7 +115,7 @@ namespace IEngineHook
 					BaseDestroyed(g_DmgToSpaceId, clientKiller.value());
 			}
 
-			if (g_DmgTo && subObjId == 1) // only save hits on the hull (subObjId=1)
+			if (g_DmgTo && subObjId == 1) // 1 is the hull
 			{
 				ClientInfo[g_DmgTo].dmgLast = *dmgList;
 			}
@@ -130,10 +128,10 @@ namespace IEngineHook
 		g_DmgToSpaceId = 0;
 	}
 
-	/**************************************************************************************************************
-	Called when ship was damaged
-	**************************************************************************************************************/
-
+	/**
+	 * @brief Tells the plugins that something is about to be damaged, and stores what it is.
+	 * @param inspect The object that is hit.
+	 */
 	static void BeforeDamage(char* inspect)
 	{
 		CallPluginsBefore(HookedCall::IEngine__DamageHit, inspect);
@@ -159,10 +157,6 @@ namespace IEngineHook
 		BeforeDamage(inspect);
 		return CallMember<int>(g_OldDamageHit2, inspect, equipment, hitPoints, damage);
 	}
-
-	/**************************************************************************************************************
-	Called when a missile, torpedo or mine hits a base
-	**************************************************************************************************************/
 
 	FARPROC g_OldNonGunWeaponHitsBase;
 

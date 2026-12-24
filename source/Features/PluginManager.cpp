@@ -3,7 +3,7 @@
 
 using ExportPluginInfoT = void (*)(PluginInfo*);
 
-// Map of plugins to their relative communicators, if they have any.
+// By the name of the plugin
 static std::map<std::string, PluginCommunicator*> pluginCommunicators;
 void PluginCommunicator::ExportPluginCommunicator(PluginCommunicator* communicator)
 {
@@ -78,6 +78,12 @@ constexpr HookedCall hooksWithoutBefore[] = {
     HookedCall::FLHook__MoveCharacter,
 };
 
+/**
+ * @brief Checks whether plugins can be called at a step of a function.
+ * @param call The function.
+ * @param step Before or after it.
+ * @return True if that is the case.
+ */
 static bool HasStep(HookedCall call, HookStep step)
 {
 	if (step == HookStep::After)
@@ -103,7 +109,7 @@ cpp::result<std::wstring, Error> PluginManager::unload(const std::string& name)
 	if (pluginIterator == end())
 		return cpp::fail(Error::PluginNotFound);
 
-	// Still needed after erase()
+	// A copy, because it is still needed after erase()
 	const auto plugin = *pluginIterator; // NOLINT(performance-unnecessary-copy-initialization)
 
 	if (!plugin->mayUnload)
@@ -136,7 +142,12 @@ void PluginManager::unloadAll()
 	clearData(true);
 }
 
-/// Returns why the plugin was not made for this FLHook, or an empty text.
+/**
+ * @brief Checks whether a plugin was made for this version of FLHook.
+ * @param dll The plugin.
+ * @param dllName The name of its DLL.
+ * @return What is wrong, or an empty text.
+ */
 static std::string GetProblemWithVersion(HMODULE dll, const std::string& dllName)
 {
 	const auto getVersion = reinterpret_cast<void (*)(PluginVersion*)>(GetProcAddress(dll, "ExportPluginVersion"));
@@ -156,7 +167,13 @@ static std::string GetProblemWithVersion(HMODULE dll, const std::string& dllName
 	    CurrentVersion.minor);
 }
 
-/// Returns why the plugin can't be used, or an empty text.
+/**
+ * @brief Checks whether a plugin can be used.
+ * @param info What the plugin has told about itself.
+ * @param dllName The name of its DLL.
+ * @param startup Whether the server is just starting.
+ * @return What is wrong, or an empty text.
+ */
 static std::string GetProblemWithPlugin(const PluginInfo& info, const std::string& dllName, bool startup)
 {
 	if (info.shortName_.empty() || info.name_.empty())
@@ -165,8 +182,7 @@ static std::string GetProblemWithPlugin(const PluginInfo& info, const std::strin
 	if (!info.returnCode_)
 		return std::format("{} has no return code.", dllName);
 
-	// plugins that may not unload are interpreted as crucial plugins that can
-	// also not be loaded after FLServer startup
+	// A plugin that can't be unloaded is important to the server, so it can't be loaded later than all others either
 	if (!info.mayUnload_ && !startup)
 		return std::format("{} can only be loaded when the server starts.", dllName);
 
@@ -277,12 +293,21 @@ void PluginManager::load(const std::wstring& fileName, CCmds* adminInterface, bo
 	adminInterface->Print(std::format("Plugin {} loaded ({})", plugin->shortName, wstos(plugin->dllName)));
 }
 
-//! Returns the name of a file without the folder and ".dll".
+/**
+ * @brief Finds the name of a plugin from its file.
+ * @param file The file, with or without the folder and ".dll".
+ * @return The name in lower case.
+ */
 static std::wstring ToPluginName(const std::filesystem::path& file)
 {
 	return ToLower(file.extension() == L".dll" ? file.stem().wstring() : file.filename().wstring());
 }
 
+/**
+ * @brief Checks whether a plugin is in the list of the settings.
+ * @param fileName The name of the DLL, with or without ".dll".
+ * @return True if that is the case.
+ */
 static bool IsInSettings(const std::wstring& fileName)
 {
 	return std::ranges::any_of(FLHookConfig::c()->plugins.plugins, [&](const auto& plugin) { return ToPluginName(plugin) == ToPluginName(fileName); });
@@ -290,7 +315,7 @@ static bool IsInSettings(const std::wstring& fileName)
 
 bool PluginManager::isLoadedOnStart(const std::wstring& fileName)
 {
-	// When all plugins are loaded on startup, the configured ones are those to leave out.
+	// If all plugins are loaded, those in the settings are the exceptions
 	return IsInSettings(fileName) != FLHookConfig::c()->plugins.loadAllPlugins;
 }
 

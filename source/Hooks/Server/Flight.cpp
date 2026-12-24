@@ -2,9 +2,15 @@
 
 namespace IServerImplHook
 {
+	/**
+	 * @brief Kicks players whose position can't be right, because it could crash the server.
+	 * @param ui The position and the speed.
+	 * @param client The player.
+	 * @return False if the server must not get to know the position.
+	 */
 	static bool SPObjUpdate__Inner(const SSPObjUpdateInfo& ui, ClientId client)
 	{
-		// NAN check
+		// A position that is no number
 		if (isnan(ui.vPos.x) || isnan(ui.vPos.y) || isnan(ui.vPos.z) || isnan(ui.vDir.w) || isnan(ui.vDir.x) || isnan(ui.vDir.y) || isnan(ui.vDir.z) ||
 		    isnan(ui.fThrottle))
 		{
@@ -13,7 +19,7 @@ namespace IServerImplHook
 			return false;
 		}
 
-		// Denormalized check
+		// A direction whose length is not about 1
 		if (float n = ui.vDir.w * ui.vDir.w + ui.vDir.x * ui.vDir.x + ui.vDir.y * ui.vDir.y + ui.vDir.z * ui.vDir.z; n > 1.21f || n < 0.81f)
 		{
 			AddLog(LogType::Normal, LogLevel::Err, std::format("Non-normalized quaternion found in SPObjUpdate for id={}", client));
@@ -21,7 +27,7 @@ namespace IServerImplHook
 			return false;
 		}
 
-		// Far check
+		// A position far outside of every system
 		if (abs(ui.vPos.x) > 1e7f || abs(ui.vPos.y) > 1e7f || abs(ui.vPos.z) > 1e7f)
 		{
 			AddLog(LogType::Normal, LogLevel::Err, std::format("Ship position out of bounds in SPObjUpdate for id={}", client));
@@ -43,6 +49,11 @@ namespace IServerImplHook
 		CallPluginsAfter(HookedCall::IServerImpl__SPObjUpdate, ui, client);
 	}
 
+	/**
+	 * @brief Remembers whether the engine of a player is on.
+	 * @param client The player.
+	 * @param aq The piece of equipment.
+	 */
 	static void ActivateEquip__Inner(ClientId client, const XActivateEquip& aq)
 	{
 		TRY_HOOK
@@ -61,7 +72,7 @@ namespace IServerImplHook
 					{
 						ClientInfo[client].bEngineKilled = !aq.bActivate;
 						if (!aq.bActivate)
-							ClientInfo[client].bCruiseActivated = false; // enginekill enabled
+							ClientInfo[client].bCruiseActivated = false; // the ship drifts now
 					}
 				}
 			}
@@ -80,6 +91,11 @@ namespace IServerImplHook
 		CallPluginsAfter(HookedCall::IServerImpl__ActivateEquip, client, aq);
 	}
 
+	/**
+	 * @brief Remembers whether a player uses cruise.
+	 * @param client The player.
+	 * @param ac Whether it is on.
+	 */
 	static void ActivateCruise__Inner(ClientId client, const XActivateCruise& ac)
 	{
 		TRY_HOOK
@@ -100,6 +116,11 @@ namespace IServerImplHook
 		CallPluginsAfter(HookedCall::IServerImpl__ActivateCruise, client, ac);
 	}
 
+	/**
+	 * @brief Remembers whether a player uses the thruster.
+	 * @param client The player.
+	 * @param at Whether it is on.
+	 */
 	static void ActivateThrusters__Inner(ClientId client, const XActivateThrusters& at)
 	{
 		TRY_HOOK
@@ -120,12 +141,21 @@ namespace IServerImplHook
 		CallPluginsAfter(HookedCall::IServerImpl__ActivateThrusters, client, at);
 	}
 
+	/**
+	 * @brief Remembers that a player is in a trade lane.
+	 * @param client The player.
+	 */
 	static void GoTradelane__Inner(ClientId client)
 	{
 		if (client <= MaxClientId && client > 0)
 			ClientInfo[client].bTradelane = true;
 	}
 
+	/**
+	 * @brief Writes to the log where a player was when a trade lane has crashed.
+	 * @param client The player.
+	 * @param gtl The rings.
+	 */
 	static void GoTradelane__Catch(ClientId client, const XGoTradelane& gtl)
 	{
 		uint system = 0;
@@ -149,6 +179,10 @@ namespace IServerImplHook
 		CallPluginsAfter(HookedCall::IServerImpl__GoTradelane, client, gt);
 	}
 
+	/**
+	 * @brief Remembers that a player is no longer in a trade lane.
+	 * @param client The player.
+	 */
 	static void StopTradelane__Inner(ClientId client, uint, uint, uint)
 	{
 		if (client <= MaxClientId && client > 0)
@@ -165,6 +199,10 @@ namespace IServerImplHook
 		CallPluginsAfter(HookedCall::IServerImpl__StopTradelane, client, shipId, tradelaneRing1, tradelaneRing2);
 	}
 
+	/**
+	 * @brief Tells the admin socket who has left a system.
+	 * @param client The player.
+	 */
 	static void SystemSwitchOutComplete__InnerAfter(uint, ClientId client)
 	{
 		TRY_HOOK
@@ -184,6 +222,11 @@ namespace IServerImplHook
 		CallPluginsAfter(HookedCall::IServerImpl__SystemSwitchOutComplete, shipId, client);
 	}
 
+	/**
+	 * @brief Tells the admin socket who has arrived in a system.
+	 * @param systemId The system.
+	 * @param shipId The ship.
+	 */
 	static void JumpInComplete__InnerAfter(uint systemId, uint shipId)
 	{
 		TRY_HOOK
@@ -192,7 +235,6 @@ namespace IServerImplHook
 			if (client.has_error())
 				return;
 
-			// event
 			ProcessEvent(std::format(L"jumpin char={} id={} system={}",
 			    ToWCharSafe(Players.GetActiveCharacterName(client.value())),
 			    client.value(),
@@ -220,6 +262,10 @@ namespace IServerImplHook
 		CallPluginsAfter(HookedCall::IServerImpl__FireWeapon, client, fwi);
 	}
 
+	/**
+	 * @brief Remembers which player was hit, because the function for the damage does not get to know that.
+	 * @param mci What was hit by what.
+	 */
 	static void SPMunitionCollision__Inner(const SSPMunitionCollisionInfo& mci, uint)
 	{
 		TRY_HOOK

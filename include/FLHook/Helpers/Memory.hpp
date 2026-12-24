@@ -7,7 +7,11 @@
 
 #include <algorithm>
 
-/// Reverses the order of the bytes in each group of four
+/**
+ * @brief Reverses the order of the bytes in each group of four.
+ * @param data The bytes.
+ * @param length The number of bytes. Nothing happens if it is not a multiple of four.
+ */
 inline void SwapBytes(char* data, uint length)
 {
 	if (length % 4)
@@ -17,20 +21,37 @@ inline void SwapBytes(char* data, uint length)
 		std::reverse(data + i, data + i + 4);
 }
 
-/// An address in a DLL or in the server itself, as the distance from where it was loaded
+/**
+ * @brief Finds an address in a DLL or in the server itself.
+ * @param module The DLL.
+ * @param offset The distance from where it was loaded.
+ * @return The address.
+ */
 inline char* ModuleAddress(void* module, DWORD offset)
 {
 	return static_cast<char*>(module) + offset;
 }
 
-/// Calls a function of the game that belongs to an object, for example one that has no name.
+/**
+ * @brief Calls a function of the game that belongs to an object, for example one that has no name.
+ * @param function The address of the function.
+ * @param object The object.
+ * @param arguments The arguments of the function.
+ * @return What the function returns.
+ */
 template<typename Return, typename... Arguments>
 Return CallMember(const void* function, const void* object, Arguments... arguments)
 {
 	return reinterpret_cast<Return(__thiscall*)(const void*, Arguments...)>(const_cast<void*>(function))(object, arguments...);
 }
 
-/// The same for a virtual function. The offset is its place in the table of functions.
+/**
+ * @brief Calls a virtual function of the game that belongs to an object.
+ * @param offset The place of the function in the table of the object, in bytes.
+ * @param object The object.
+ * @param arguments The arguments of the function.
+ * @return What the function returns.
+ */
 template<typename Return, typename... Arguments>
 Return CallVirtual(DWORD offset, const void* object, Arguments... arguments)
 {
@@ -38,6 +59,12 @@ Return CallVirtual(DWORD offset, const void* object, Arguments... arguments)
 	return CallMember<Return>(*reinterpret_cast<const void* const*>(table + offset), object, arguments...);
 }
 
+/**
+ * @brief Changes the memory of the server, also where it is write-protected.
+ * @param pAddress The address.
+ * @param pMem The new bytes.
+ * @param iSize The number of bytes.
+ */
 inline void WriteProcMem(void* pAddress, const void* pMem, int iSize)
 {
 	HANDLE hProc = OpenProcess(PROCESS_VM_OPERATION | PROCESS_VM_WRITE | PROCESS_VM_READ, FALSE, GetCurrentProcessId());
@@ -47,6 +74,12 @@ inline void WriteProcMem(void* pAddress, const void* pMem, int iSize)
 	CloseHandle(hProc);
 }
 
+/**
+ * @brief Reads the memory of the server.
+ * @param pAddress The address.
+ * @param pMem Receives the bytes.
+ * @param iSize The number of bytes.
+ */
 inline void ReadProcMem(void* pAddress, void* pMem, int iSize)
 {
 	HANDLE hProc = OpenProcess(PROCESS_VM_OPERATION | PROCESS_VM_WRITE | PROCESS_VM_READ, FALSE, GetCurrentProcessId());
@@ -56,7 +89,13 @@ inline void ReadProcMem(void* pAddress, void* pMem, int iSize)
 	CloseHandle(hProc);
 }
 
-/// Changes a call or a jump in a module, so that it goes to another function. Returns the function to which it went before.
+/**
+ * @brief Changes a call or a jump, so that it goes to another function.
+ * @param module The DLL that contains it.
+ * @param installAddress The distance of the call from where the DLL was loaded.
+ * @param hookFunction The function that is called from now on.
+ * @return The function that was called before.
+ */
 template<typename T>
 FARPROC PatchCallAddr(void* module, DWORD installAddress, T* hookFunction)
 {

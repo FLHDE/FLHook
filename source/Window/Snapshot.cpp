@@ -34,7 +34,11 @@ namespace Window
 	// Taking it. All of this runs on the thread of the game.
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	//! Takes the names of the arguments from the usage, e.g. "<charname> <amount>".
+	/**
+	 * @brief Finds the arguments of a command, with their names from the usage, e.g. "<charname> <amount>".
+	 * @param command The command.
+	 * @return The arguments.
+	 */
 	static std::vector<ArgumentView> GetArguments(const Command& command)
 	{
 		std::vector<ArgumentView> arguments;
@@ -48,6 +52,12 @@ namespace Window
 		return arguments;
 	}
 
+	/**
+	 * @brief Adds the admin commands of a plugin, except those that nobody can use in the window.
+	 * @param catalog Receives the commands.
+	 * @param owner The name of the plugin.
+	 * @param commands The commands.
+	 */
 	static void AddCommands(Catalog& catalog, const std::string& owner, const std::vector<Command>& commands)
 	{
 		for (const auto& command : commands)
@@ -60,7 +70,11 @@ namespace Window
 		}
 	}
 
-	//! For the setting that switches commands off
+	/**
+	 * @brief Adds the commands for players, for the setting that switches them off.
+	 * @param catalog Receives the commands.
+	 * @param commands The commands.
+	 */
 	static void AddPlayerCommands(Catalog& catalog, const std::vector<Command>& commands)
 	{
 		const auto add = [&items = catalog.playerCommands](const std::string& name, const std::wstring& description) {
@@ -77,6 +91,10 @@ namespace Window
 		}
 	}
 
+	/**
+	 * @brief Collects the commands and settings of FLHook and all plugins.
+	 * @return The commands and settings.
+	 */
 	static std::shared_ptr<const Catalog> TakeCatalog()
 	{
 		static const auto coreSettings =
@@ -101,6 +119,10 @@ namespace Window
 		return catalog;
 	}
 
+	/**
+	 * @brief Finds all plugins in the folder, also those that are not loaded.
+	 * @return The plugins.
+	 */
 	static std::vector<PluginView> GetPlugins()
 	{
 		std::vector<PluginView> plugins;

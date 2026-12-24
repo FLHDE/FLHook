@@ -3,6 +3,7 @@
 
 namespace Window
 {
+	/** @brief The page with the chat, where admins can write to players. */
 	class ChatPage final : public Page
 	{
 		LineView lines_;
@@ -12,6 +13,11 @@ namespace Window
 		HWND send_ = nullptr;
 		std::vector<std::wstring> commands_; // one for each recipient in the list
 
+		/**
+		 * @brief Finds the color for a kind of chat.
+		 * @param kind The kind.
+		 * @return The color.
+		 */
 		static COLORREF GetColor(ChatMessage::Kind kind)
 		{
 			switch (kind)
@@ -27,13 +33,18 @@ namespace Window
 			}
 		}
 
+		/**
+		 * @brief Adds somebody to whom the admin can write.
+		 * @param name What the list shows.
+		 * @param command The command that sends the message.
+		 */
 		void AddRecipient(const std::wstring& name, const std::wstring& command)
 		{
 			SendMessageW(recipient_, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(name.c_str()));
 			commands_.push_back(command);
 		}
 
-		//! Everyone, the systems with players in them, and the players
+		/** @brief Fills the list of those to whom the admin can write: everyone, the systems with players in them, and the players. */
 		void FillRecipients()
 		{
 			const auto previous = GetText(recipient_);
@@ -54,6 +65,7 @@ namespace Window
 			SendMessageW(recipient_, CB_SETCURSEL, index == CB_ERR ? 0 : index, 0);
 		}
 
+		/** @brief Sends what has been entered. */
 		void Send()
 		{
 			const auto text = Trim(GetText(text_));

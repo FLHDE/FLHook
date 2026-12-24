@@ -1,23 +1,26 @@
 ﻿#include "Global.hpp"
 
-// Reads the zones and jump points of all systems from the files of the game, so that plugins can find out where something is
+/** @brief Reads the zones and jump points of all systems from the files of the game, so that plugins can find out where something is. */
 namespace Hk::ZoneUtilities
 {
 	using LootableZones = std::multimap<uint, LootableZone, std::less<>>;
 
-	/** A map of system id to system info */
+	// All of these by the ID of the system
 	static std::map<uint, SystemInfo> mapSystems;
 
-	/** A map of system id to zones */
 	static std::multimap<uint, Zone> allZones;
 
-	/** A map of system id to JumpPoint info */
 	static std::multimap<uint, JumpPoint> JumpPoints;
 
-	/** A zone that causes more damage per second than this kills everybody who stays in it */
+	// A zone that causes more damage per second than this kills everybody who stays in it
 	constexpr int DEATH_ZONE_DAMAGE = 250;
 
-	/** Multiply mat1 by mat2 and return the result */
+	/**
+	 * @brief Multiplies two matrices.
+	 * @param mat1 The first matrix.
+	 * @param mat2 The second matrix.
+	 * @return The result.
+	 */
 	static TransformMatrix MultiplyMatrix(const TransformMatrix& mat1, const TransformMatrix& mat2)
 	{
 		TransformMatrix result = {0};
@@ -28,7 +31,12 @@ namespace Hk::ZoneUtilities
 		return result;
 	}
 
-	/** Return the matrix that converts a position in the system to one relative to a zone. The rotation is in degrees. */
+	/**
+	 * @brief Prepares the check whether something is inside a zone.
+	 * @param position The center of the zone.
+	 * @param rotation The rotation of the zone in degrees.
+	 * @return The matrix that converts a position in the system to one relative to the zone.
+	 */
 	static TransformMatrix SetupTransform(const Vector& position, const Vector& rotation)
 	{
 		constexpr float RADIANS = std::numbers::pi_v<float> / 180;
@@ -43,7 +51,11 @@ namespace Hk::ZoneUtilities
 		return MultiplyMatrix(MultiplyMatrix(MultiplyMatrix(move, rotateX), rotateY), rotateZ);
 	}
 
-	/** Call a function for every section of a file in the data folder of the game */
+	/**
+	 * @brief Calls a function for every section of a file of the game.
+	 * @param file The file, in the data folder.
+	 * @param read The function.
+	 */
 	static void ForEachSection(const std::string& file, const std::function<void(INI_Reader&)>& read)
 	{
 		INI_Reader ini;
@@ -55,20 +67,26 @@ namespace Hk::ZoneUtilities
 		ini.close();
 	}
 
+	/**
+	 * @brief Reads a nickname.
+	 * @param ini The open INI file.
+	 * @return The nickname in lower case.
+	 */
 	static std::string GetName(INI_Reader& ini)
 	{
 		return ToLower(std::string(ini.get_value_string()));
 	}
 
+	/**
+	 * @brief Reads three numbers.
+	 * @param ini The open INI file.
+	 * @return The numbers.
+	 */
 	static Vector GetVector(INI_Reader& ini)
 	{
 		return {ini.get_value_float(0), ini.get_value_float(1), ini.get_value_float(2)};
 	}
 
-	/**
-	Parse the specified ini file (usually in the data/solar/asteriods) and retrieve
-	the lootable zone details.
-	*/
 	void ReadLootableZone(LootableZones& zones, const std::string& systemNick, const std::string& defaultZoneNick, const std::string& file)
 	{
 		ForEachSection(file, [&](INI_Reader& ini) {
@@ -106,7 +124,6 @@ namespace Hk::ZoneUtilities
 		});
 	}
 
-	/** Read the asteroid sections out of the system ini */
 	void ReadSystemLootableZones(LootableZones& zones, const std::string& systemNick, const std::string& file)
 	{
 		ForEachSection("universe\\" + file, [&](INI_Reader& ini) {
@@ -126,6 +143,12 @@ namespace Hk::ZoneUtilities
 		});
 	}
 
+	/**
+	 * @brief Reads a zone.
+	 * @param ini The open INI file.
+	 * @param systemNick The nickname of the system.
+	 * @return The zone.
+	 */
 	static Zone ReadZone(INI_Reader& ini, const std::string& systemNick)
 	{
 		Zone zone;
@@ -160,7 +183,12 @@ namespace Hk::ZoneUtilities
 		return zone;
 	}
 
-	/** Read an object of a system. Only jump points have a destination. */
+	/**
+	 * @brief Reads an object of a system.
+	 * @param ini The open INI file.
+	 * @param systemNick The nickname of the system.
+	 * @return The object. Only jump points have a destination.
+	 */
 	static JumpPoint ReadJumpPoint(INI_Reader& ini, const std::string& systemNick)
 	{
 		JumpPoint jump;
@@ -182,7 +210,6 @@ namespace Hk::ZoneUtilities
 		return jump;
 	}
 
-	/** Read the zones and jump points of a system. The lootable zones get their position and size. */
 	void ReadSystemZones(LootableZones& zones, const std::string& systemNick, const std::string& file)
 	{
 		ForEachSection("universe\\" + file, [&](INI_Reader& ini) {
@@ -207,7 +234,6 @@ namespace Hk::ZoneUtilities
 		});
 	}
 
-	/** Read all systems in the universe ini. Has to be called before the functions below. The list for the lootable zones is optional. */
 	void ReadUniverse(LootableZones* zones)
 	{
 		mapSystems.clear();
@@ -240,6 +266,12 @@ namespace Hk::ZoneUtilities
 		});
 	}
 
+	/**
+	 * @brief Checks whether a position is in a zone. Zones are ellipsoids.
+	 * @param zone The zone.
+	 * @param pos The position.
+	 * @return True if that is the case.
+	 */
 	static bool IsInside(const Zone& zone, const Vector& pos)
 	{
 		const auto& m = zone.transform.d;
@@ -251,6 +283,14 @@ namespace Hk::ZoneUtilities
 		return x * x + y * y + z * z <= 1;
 	}
 
+	/**
+	 * @brief Finds the zone at a position.
+	 * @param systemId The system.
+	 * @param pos The position.
+	 * @param rlz Receives the zone.
+	 * @param onlyDeathZones Whether only zones count that damage ships.
+	 * @return False if there is none.
+	 */
 	static bool FindZone(uint systemId, const Vector& pos, Zone& rlz, bool onlyDeathZones)
 	{
 		const auto [start, end] = allZones.equal_range(systemId);
@@ -264,26 +304,22 @@ namespace Hk::ZoneUtilities
 		return true;
 	}
 
-	/** Return true if the position is in a zone, and which one it is */
 	bool InZone(uint systemId, const Vector& pos, Zone& rlz)
 	{
 		return FindZone(systemId, pos, rlz, false);
 	}
 
-	/** Return true if the position is in a death zone, and which one it is */
 	bool InDeathZone(uint systemId, const Vector& pos, Zone& rlz)
 	{
 		return FindZone(systemId, pos, rlz, true);
 	}
 
-	/** Return a pointer to the system info object for the specified system Id, or nullptr if there is no such system */
 	SystemInfo* GetSystemInfo(uint systemId)
 	{
 		const auto system = mapSystems.find(systemId);
 		return system == mapSystems.end() ? nullptr : &system->second;
 	}
 
-	/** Show all zones with something to mine in the console */
 	void PrintZones()
 	{
 		LootableZones zones;

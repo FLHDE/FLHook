@@ -3,7 +3,6 @@
 
 std::string MailManager::GetCharacterName(const std::variant<uint, std::wstring>& character)
 {
-	// If character is uint
 	if (!character.index())
 	{
 		const auto name = Hk::Client::GetCharacterNameByID(std::get<uint>(character));
@@ -13,7 +12,6 @@ std::string MailManager::GetCharacterName(const std::variant<uint, std::wstring>
 		return wstos(name.value());
 	}
 
-	// Validate that the name is correct
 	if (const auto acc = Hk::Client::GetAccountByCharName(std::get<std::wstring>(character)); acc.has_error())
 		return "";
 
@@ -22,9 +20,8 @@ std::string MailManager::GetCharacterName(const std::variant<uint, std::wstring>
 
 MailManager::MailManager()
 {
-	// This runs from a Singleton, so an escaping exception terminates FLServer. A database sat on a
-	// read-only disk can still fail to accept writes after it has been opened, so swallow the failure
-	// and let the individual mail operations report their own errors instead.
+	// Nothing catches exceptions here, so they would end the server. A database on a disk that can't be written to can be opened, and only fails now. Later,
+	// each command reports its own problem.
 	try
 	{
 		if (db.tableExists("items"))
@@ -107,8 +104,8 @@ cpp::result<std::vector<MailManager::MailItem>, std::string> MailManager::GetMai
 	{
 		if (ignoreRead)
 		{
-			SQLite::Statement getUnreadMail(
-			    db, "SELECT id, subject, author, body, timestamp FROM items WHERE unread = TRUE AND characterName = ? ORDER BY timestamp DESC LIMIT 15 OFFSET ?;");
+			SQLite::Statement getUnreadMail(db,
+			    "SELECT id, subject, author, body, timestamp FROM items WHERE unread = TRUE AND characterName = ? ORDER BY timestamp DESC LIMIT 15 OFFSET ?;");
 			getUnreadMail.bind(1, characterName);
 			getUnreadMail.bind(2, (page - 1) * 15);
 
@@ -224,9 +221,8 @@ cpp::result<int64, std::string> MailManager::PurgeAllMail(const std::variant<uin
 		return cpp::fail(GetErrorCode(ErrorTypes::InvalidCharacter));
 	}
 
-	SQLite::Statement deleteMail = readMailOnly 
-		? SQLite::Statement(db, "DELETE FROM items WHERE unread = FALSE AND characterName = ?;") 
-		: SQLite::Statement(db, "DELETE FROM items WHERE characterName = ?;");
+	SQLite::Statement deleteMail = readMailOnly ? SQLite::Statement(db, "DELETE FROM items WHERE unread = FALSE AND characterName = ?;")
+	                                            : SQLite::Statement(db, "DELETE FROM items WHERE characterName = ?;");
 	deleteMail.bind(1, characterName);
 
 	try
@@ -292,7 +288,7 @@ cpp::result<int64, std::string> MailManager::GetUnreadMail(const std::variant<ui
 	}
 	catch (SQLite::Exception& ex)
 	{
-		// Reached on login, so an escaping exception would kill the server rather than one connection.
+		// This runs when a player logs in. An exception would end the server, and not only this connection.
 		return cpp::fail(std::format("The unread mail can't be counted: {}", ex.getErrorStr()));
 	}
 
@@ -333,7 +329,7 @@ void MailManager::CleanUpOldMail()
 			}
 		}
 	}
-    catch (SQLite::Exception& ex)
+	catch (SQLite::Exception& ex)
 	{
 		AddLog(LogType::Normal, LogLevel::Err, std::format("Unable to delete the mail of characters that no longer exist: {}", ex.getErrorStr()));
 	}

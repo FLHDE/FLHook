@@ -15,6 +15,7 @@
 	#pragma warning(disable : 4091)
 	#include <DbgHelp.h>
 
+/** @brief A crash, as a C++ exception. */
 struct SEHException
 {
 	SEHException(uint code, EXCEPTION_POINTERS* ep) : code(code), record(*ep->ExceptionRecord), context(*ep->ContextRecord) {}
@@ -25,11 +26,27 @@ struct SEHException
 	EXCEPTION_RECORD record;
 	CONTEXT context;
 
+	/**
+	 * @brief Turns a crash into an exception, so that it can be caught.
+	 * @param code The kind of crash.
+	 * @param ep Where it happened.
+	 */
 	static void Translator(uint code, EXCEPTION_POINTERS* ep) { throw SEHException(code, ep); }
 };
 
+/**
+ * @brief Writes a file about a crash, which can be opened in Visual Studio.
+ * @param ex The crash. With null, the file only has the state of the server.
+ */
 DLL void WriteMiniDump(SEHException* ex);
+
+/** @brief Writes details about the crash that is being handled to the log. */
 DLL void AddExceptionInfoLog();
+
+/**
+ * @brief Writes details about a crash to the log.
+ * @param ex The crash, or null for the one that is being handled.
+ */
 DLL void AddExceptionInfoLog(SEHException* ex);
 	#define TRY_HOOK \
 		try          \

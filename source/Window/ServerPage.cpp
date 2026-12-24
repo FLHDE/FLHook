@@ -8,11 +8,16 @@ namespace Window
 	constexpr WPARAM MENU_ACCOUNTS = 32774;
 	constexpr WPARAM MENU_NEWS = 32778;
 
+	/**
+	 * @brief Does the same as an entry in the menu of the window of FLServer.
+	 * @param entry The number of the entry.
+	 */
 	static void OpenFromMenu(WPARAM entry)
 	{
 		AdminConsole::RunLater([entry] { PostMessageW(GetFLServerHwnd(), WM_COMMAND, entry, 0); });
 	}
 
+	/** @brief Brings the window of FLServer to the front. */
 	static void ShowFLServer()
 	{
 		AdminConsole::RunLater([] {
@@ -21,6 +26,7 @@ namespace Window
 		});
 	}
 
+	/** @brief The page about the server, for example to shut it down. */
 	class ServerPage final : public Page
 	{
 		HWND shutdownTitle_ = nullptr;

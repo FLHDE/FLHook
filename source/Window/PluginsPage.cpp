@@ -3,6 +3,7 @@
 
 namespace Window
 {
+	/** @brief The page with the plugins, where they can be switched on and off. */
 	class PluginsPage final : public Page
 	{
 		List list_;
@@ -11,6 +12,10 @@ namespace Window
 		HWND note_ = nullptr;
 		HWND description_ = nullptr;
 
+		/**
+		 * @brief Finds the selected plugin.
+		 * @return The plugin, or null if none is selected.
+		 */
 		const PluginView* GetSelected() const
 		{
 			const auto* row = list_.GetSelected();
@@ -19,21 +24,28 @@ namespace Window
 			return plugin == plugins.end() ? nullptr : &*plugin;
 		}
 
-		//! If it can't be loaded or unloaded now, the switch is about the next start.
+		/**
+		 * @brief Checks whether a plugin is switched on. If it can't be loaded or unloaded now, the switch is about the next start.
+		 * @param plugin The plugin.
+		 * @return True if that is the case.
+		 */
 		static bool IsOn(const PluginView& plugin) { return plugin.isLoaded && !plugin.mayUnload ? plugin.isLoadedOnStart : plugin.isLoaded; }
 
+		/** @brief Switches the selected plugin on or off. */
 		void Switch() const
 		{
 			if (const auto* plugin = GetSelected())
 				AdminConsole::Execute((IsOn(*plugin) ? L"disableplugin " : L"enableplugin ") + plugin->file);
 		}
 
+		/** @brief Loads the selected plugin again. */
 		void Reload() const
 		{
 			if (const auto* plugin = GetSelected())
 				AdminConsole::Execute(L"reloadplugin " + stows(plugin->shortName));
 		}
 
+		/** @brief Shows what can be done with the selected plugin. */
 		void ShowButtons() const
 		{
 			const auto* plugin = GetSelected();

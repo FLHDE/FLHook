@@ -4,6 +4,7 @@
 
 // Colours and formats for Hk::Message::FormatMsg
 
+/** @brief The colors for messages. */
 enum class MessageColor
 {
 	AliceBlue = 0xF0F8FF,
@@ -148,6 +149,7 @@ enum class MessageColor
 	YellowGreen = 0x9ACD32,
 };
 
+/** @brief The formats for messages. They can be combined. */
 enum class MessageFormat
 {
 	Normal = 0x0,
@@ -168,6 +170,7 @@ enum class MessageFormat
 	BigAndBold = Big | Bold,
 };
 
+/** @brief Tells magic_enum that the values are bits. */
 template<>
 struct magic_enum::customize::enum_range<MessageFormat>
 {

@@ -7,6 +7,10 @@ namespace Window
 {
 	constexpr auto PANEL_CLASS = L"FLHookPanel";
 
+	/**
+	 * @brief Finds the DLL that the window belongs to.
+	 * @return FLHook itself.
+	 */
 	static HINSTANCE GetInstance()
 	{
 		return GetModuleHandleW(L"FLHook.dll");
@@ -213,6 +217,12 @@ namespace Window
 		notifyHandlers_[control] = std::move(handler);
 	}
 
+	/**
+	 * @brief Checks whether a control is of a class.
+	 * @param window The control.
+	 * @param type The name of the class.
+	 * @return True if that is the case.
+	 */
 	static bool HasClass(HWND window, const wchar_t* type)
 	{
 		wchar_t name[32] {};
@@ -220,7 +230,11 @@ namespace Window
 		return _wcsicmp(name, type) == 0;
 	}
 
-	//! The mouse wheel is for what the mouse is over. Windows sends it to what was clicked last, where it could change a value without being noticed.
+	/**
+	 * @brief Sends the mouse wheel to what the mouse is over. Windows sends it to what was clicked last, where it could change a value without being
+	 * noticed.
+	 * @param message The message of Windows.
+	 */
 	static void SendWheelToMouse(MSG& message)
 	{
 		HWND target = WindowFromPoint({GET_X_LPARAM(message.lParam), GET_Y_LPARAM(message.lParam)});
@@ -257,7 +271,12 @@ namespace Window
 	// List
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	//! Compares numbers by their value, so 9 comes before 10.
+	/**
+	 * @brief Compares two cells of a table. Numbers are compared by their value, so 9 comes before 10.
+	 * @param left The first text.
+	 * @param right The second text.
+	 * @return True if the first one comes before the second one.
+	 */
 	static bool IsBefore(const std::wstring& left, const std::wstring& right)
 	{
 		wchar_t* leftEnd = nullptr;

@@ -1,9 +1,5 @@
 ﻿#include "Features/Timers.hpp"
 
-/*************************************************************************************************************
-check if temporary ban has expired
-**************************************************************************************************************/
-
 void TimerTempBanCheck()
 {
 	const auto* config = FLHookConfig::c();
@@ -13,11 +9,11 @@ void TimerTempBanCheck()
 	}
 }
 
-/**************************************************************************************************************
-check if players should be kicked
-**************************************************************************************************************/
-
-/// Kicks the player when their kick time has expired. Returns false if they have none.
+/**
+ * @brief Kicks a player when their time has come, after somebody has decided to kick them.
+ * @param client The player.
+ * @return False if nobody wants to kick them.
+ */
 static bool IsBeingKicked(ClientId client)
 {
 	if (!ClientInfo[client].tmKickTime)
@@ -31,6 +27,10 @@ static bool IsBeingKicked(ClientId client)
 	return true;
 }
 
+/**
+ * @brief Kicks a player who does nothing at a base for too long.
+ * @param client The player.
+ */
 static void KickIfIdleInBase(ClientId client)
 {
 	const uint limit = FLHookConfig::c()->general.antiBaseIdle;
@@ -47,6 +47,10 @@ static void KickIfIdleInBase(ClientId client)
 	}
 }
 
+/**
+ * @brief Kicks a player who does nothing in the character menu for too long.
+ * @param client The player.
+ */
 static void KickIfIdleInCharMenu(ClientId client)
 {
 	const uint limit = FLHookConfig::c()->general.antiCharMenuIdle;
@@ -88,10 +92,6 @@ void TimerCheckKick()
 	CATCH_HOOK({})
 }
 
-/**************************************************************************************************************
-Check if NPC spawns should be disabled
-**************************************************************************************************************/
-
 void TimerNPCAndF1Check()
 {
 	CallPluginsBefore(HookedCall::FLHook__TimerNPCAndF1Check);
@@ -101,7 +101,7 @@ void TimerNPCAndF1Check()
 		for (const ClientId client : Hk::Client::GetClients())
 		{
 			if (ClientInfo[client].tmF1Time && (Hk::Time::GetUnixMiliseconds() >= ClientInfo[client].tmF1Time))
-			{ // f1
+			{ // they have pressed F1 in space, and the wait is over
 				Server.CharacterInfoReq(client, false);
 				ClientInfo[client].tmF1Time = 0;
 			}
@@ -118,7 +118,7 @@ void TimerNPCAndF1Check()
 
 		const auto* config = FLHookConfig::c();
 		if (config->general.disableNPCSpawns && (CoreGlobals::c()->serverLoadInMs >= config->general.disableNPCSpawns))
-			Hk::Admin::ChangeNPCSpawn(true); // serverload too high, disable npcs
+			Hk::Admin::ChangeNPCSpawn(true); // the load is too high
 		else
 			Hk::Admin::ChangeNPCSpawn(false);
 	}

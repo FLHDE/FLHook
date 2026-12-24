@@ -11,6 +11,7 @@
 #include <memory>
 #include <string>
 
+/** @brief What FLHook knows about the server. */
 struct DLL CoreGlobals : Singleton<CoreGlobals>
 {
 	uint damageToClientId = 0;
@@ -31,6 +32,7 @@ struct DLL CoreGlobals : Singleton<CoreGlobals>
 
 namespace IServerImplHook
 {
+	/** @brief What is known about a message while the server handles it. */
 	struct SubmitData
 	{
 		bool inSubmitChat = false;

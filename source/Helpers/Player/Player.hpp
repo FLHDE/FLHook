@@ -11,10 +11,19 @@
 
 namespace Hk::Player
 {
-	/// The path of the file of a character, which is the active one if the player is given by client ID
+	/**
+	 * @brief Finds the file of a character, which is the active one if the player is given by client ID.
+	 * @param player The player, as client ID or name of the character.
+	 * @return The path, or an error.
+	 */
 	cpp::result<std::string, Error> GetCharFilePath(const std::variant<uint, std::wstring>& player);
 
-	/// Calls a function with the path of the file of a character, or of a decrypted copy if the file is encrypted. Returns what the function returns.
+	/**
+	 * @brief Calls a function with the path of the file of a character, or of a decrypted copy if the file is encrypted.
+	 * @param player The player, as client ID or name of the character.
+	 * @param read The function.
+	 * @return What the function returns, or an error.
+	 */
 	template<typename F>
 	cpp::result<std::invoke_result_t<F, const std::string&>, Error> ReadFromCharFile(const std::variant<uint, std::wstring>& player, const F& read)
 	{

@@ -28,6 +28,11 @@ Updated 2022 to use proper C++ syntax and work in memory ~ Laz
 /* Very Secret Key - this is Microsoft Security In Action[tm] */
 const char gene[] = "Gene";
 
+/**
+ * @brief Reads a file.
+ * @param input The path of the file.
+ * @return The content, or an empty text if it can't be read.
+ */
 std::string ReadFile(const char* input)
 {
 	std::ifstream file(input, std::ios::binary);
@@ -65,7 +70,7 @@ std::string FlcDecode(std::string& input)
 	{
 		auto c = static_cast<byte>(((&input[0]) + 4)[i]);
 		auto k = static_cast<byte>((gene[i % 4] + i) % 256);
-		
+
 		byte r = c ^ (k | 0x80);
 
 		output += r;

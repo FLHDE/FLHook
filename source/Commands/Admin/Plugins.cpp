@@ -1,5 +1,9 @@
 #include "Commands/Commands.hpp"
 
+/**
+ * @brief The command listplugins: lists the plugins that are loaded.
+ * @param admin Who has typed the command.
+ */
 static void ListPlugins(CCmds* admin)
 {
 	for (const auto& data : PluginManager::ir())
@@ -8,18 +12,32 @@ static void ListPlugins(CCmds* admin)
 	admin->Ok();
 }
 
+/**
+ * @brief The command loadplugins: loads all plugins in the folder that are not loaded yet.
+ * @param admin Who has typed the command.
+ */
 static void LoadPlugins(CCmds* admin)
 {
 	PluginManager::i()->loadAll(false, admin);
 	admin->Ok();
 }
 
+/**
+ * @brief The command loadplugin: loads a plugin.
+ * @param admin Who has typed the command.
+ * @param fileName The name of the DLL.
+ */
 static void LoadPlugin(CCmds* admin, const Text& fileName)
 {
 	PluginManager::i()->load(fileName, admin, false);
 	admin->Ok();
 }
 
+/**
+ * @brief The command reloadplugin: unloads a plugin and loads it again.
+ * @param admin Who has typed the command.
+ * @param shortName The short name of the plugin.
+ */
 static void ReloadPlugin(CCmds* admin, const Text& shortName)
 {
 	const auto unloadedPlugin = PluginManager::i()->unload(wstos(shortName));
@@ -30,12 +48,22 @@ static void ReloadPlugin(CCmds* admin, const Text& shortName)
 	admin->Ok();
 }
 
+/**
+ * @brief The command unloadplugin: unloads a plugin until the server starts again.
+ * @param admin Who has typed the command.
+ * @param shortName The short name of the plugin.
+ */
 static void UnloadPlugin(CCmds* admin, const Text& shortName)
 {
 	if (!admin->HasFailed(PluginManager::i()->unload(wstos(shortName))))
 		admin->Ok();
 }
 
+/**
+ * @brief The command enableplugin: loads a plugin, now and each time the server starts.
+ * @param admin Who has typed the command.
+ * @param fileName The name of the DLL.
+ */
 static void EnablePlugin(CCmds* admin, const Text& fileName)
 {
 	PluginManager::setLoadedOnStart(fileName, true);
@@ -44,6 +72,11 @@ static void EnablePlugin(CCmds* admin, const Text& fileName)
 	admin->Ok();
 }
 
+/**
+ * @brief The command disableplugin: unloads a plugin, and no longer loads it when the server starts.
+ * @param admin Who has typed the command.
+ * @param fileName The name of the DLL.
+ */
 static void DisablePlugin(CCmds* admin, const Text& fileName)
 {
 	PluginManager::setLoadedOnStart(fileName, false);

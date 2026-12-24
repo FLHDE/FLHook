@@ -7,9 +7,14 @@ namespace ShutdownTimer
 	static bool isRestart = false;  // whether it is one of the daily restarts
 	static time_t lastRestart = 0;  // the last one that was announced, so that it does not start over after it has been canceled
 
-	//! When to warn the players, in seconds before the shutdown
+	// When to warn the players, in seconds before the shutdown
 	constexpr uint WARNINGS[] = {3600, 1800, 900, 600, 300, 120, 60, 30, 10};
 
+	/**
+	 * @brief Finds when the players are warned the next time.
+	 * @param secondsLeft The seconds until the server shuts down.
+	 * @return The seconds that are left then, or 0 if there is no other warning.
+	 */
 	static uint GetNextWarning(uint secondsLeft)
 	{
 		const auto* warning = std::ranges::find_if(WARNINGS, [secondsLeft](uint time) { return time < secondsLeft; });
@@ -30,13 +35,22 @@ namespace ShutdownTimer
 		return count(minutes / 60, L"hour") + (minutes % 60 ? L" " + count(minutes % 60, L"minute") : L"");
 	}
 
+	/**
+	 * @brief Tells everyone how long it is until the server shuts down.
+	 * @param secondsLeft The seconds until then.
+	 */
 	static void Warn(uint secondsLeft)
 	{
 		Hk::Message::MsgU(std::format(L"The server {} in {}.", isRestart ? L"restarts" : L"shuts down", DescribeTime(secondsLeft)));
 		nextWarning = GetNextWarning(secondsLeft);
 	}
 
-	//! The first time after this that the clock of the computer shows the time of day.
+	/**
+	 * @brief Finds when the clock of the computer shows a time of day the next time.
+	 * @param timeOfDay The time of day.
+	 * @param after The moment from which on it counts.
+	 * @return The moment.
+	 */
 	static time_t GetNext(const FLHookConfig::TimeOfDay& timeOfDay, time_t after)
 	{
 		tm day {};
@@ -55,7 +69,10 @@ namespace ShutdownTimer
 		return today > after ? today : onDay(1);
 	}
 
-	//! Returns nothing if there are no daily restarts.
+	/**
+	 * @brief Finds the next daily restart.
+	 * @return The moment, or nothing if there are no daily restarts.
+	 */
 	static std::optional<time_t> GetNextRestart()
 	{
 		std::optional<time_t> next;
@@ -116,7 +133,7 @@ namespace ShutdownTimer
 		return std::nullopt;
 	}
 
-	//! Starts the countdown if it is time for one of the daily restarts.
+	/** @brief Starts the countdown if it is time for one of the daily restarts. */
 	static void CheckRestart()
 	{
 		const auto next = GetNextRestart();

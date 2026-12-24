@@ -14,10 +14,12 @@
 #include <string>
 #include <vector>
 
+/** @brief The settings of FLHook itself, from FLHook.json. */
 struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 {
 	std::string File() override;
 
+	/** @brief Settings that don't belong to any of the other groups. */
 	struct General final : Reflectable
 	{
 		bool openWindow = true;
@@ -71,12 +73,14 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		std::vector<uint> noBeamBasesHashed;
 	};
 
+	/** @brief Which plugins are loaded when the server starts. */
 	struct Plugins final : Reflectable
 	{
 		bool loadAllPlugins = true;
 		std::vector<std::string> plugins;
 	};
 
+	/** @brief What the messages of FLHook look like. */
 	struct MessageStyles final : Reflectable
 	{
 		TextStyle echo = {static_cast<MessageColor>(0x00AA00), MessageFormat::Small};
@@ -87,6 +91,7 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		TextStyle kick = {MessageColor::Red, MessageFormat::BigAndWide};
 	};
 
+	/** @brief What the players are told when somebody dies. */
 	struct DeathMessages final : Reflectable
 	{
 		std::wstring killedByAdmin = L"Death: %victim was killed by an admin";
@@ -96,6 +101,7 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		std::wstring suicide = L"Death: %victim committed suicide";
 	};
 
+	/** @brief What the players see in the chat. */
 	struct Message final : Reflectable
 	{
 		bool defaultLocalChat = false;
@@ -109,6 +115,7 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		DeathMessages deaths;
 	};
 
+	/** @brief The admin socket, and who can use it. */
 	struct Socket final : Reflectable
 	{
 		bool activated = false;
@@ -123,24 +130,28 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		std::map<std::wstring, std::string> passRightsMap = {{L"SuperSecret", "superadmin"}};
 	};
 
+	/** @brief Who can't connect to the server. */
 	struct Bans final : Reflectable
 	{
 		bool banAccountOnMatch = false;
 		std::vector<std::wstring> banWildcardsAndIPs;
 	};
 
+	/** @brief A time of the day. */
 	struct TimeOfDay final : Reflectable
 	{
 		uint hour = 4;
 		uint minute = 0;
 	};
 
+	/** @brief The daily restarts of the server. */
 	struct Restarts final : Reflectable
 	{
 		std::vector<TimeOfDay> times;
 		uint warningTime = 10;
 	};
 
+	/** @brief How players are called on the radio. */
 	struct Callsign final : Reflectable
 	{
 		std::vector<int> allowedFormations = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29};

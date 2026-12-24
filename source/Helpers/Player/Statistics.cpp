@@ -18,7 +18,6 @@ namespace Hk::Player
 		return static_cast<int>(rank);
 	}
 
-	/// Get online time.
 	cpp::result<int, Error> GetOnlineTime(const std::variant<uint, std::wstring>& player)
 	{
 		return ReadFromCharFile(player, [](const std::string& file) { return IniGetI(file, "mPlayer", "total_time_played", 0); });

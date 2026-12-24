@@ -45,19 +45,35 @@ struct __vcrt_ptd
 #endif
 };
 
+/**
+ * @brief A function of the C++ runtime that finds one member of its data about the thread.
+ * @return The address of the member.
+ */
 extern "C" __vcrt_ptd* __cdecl __current_exception_context();
 
+/**
+ * @brief Finds what the C++ runtime knows about the exception of this thread.
+ * @return The data of the runtime.
+ */
 inline const __vcrt_ptd* GetExceptionData()
 {
 	// The runtime only gives the address of one member
 	return reinterpret_cast<const __vcrt_ptd*>(reinterpret_cast<const BYTE*>(__current_exception_context()) - offsetof(__vcrt_ptd, _curcontext));
 }
 
+/**
+ * @brief Finds the exception that is being handled.
+ * @return What has happened, or null outside of a catch block.
+ */
 inline const EXCEPTION_RECORD* GetCurrentExceptionRecord()
 {
 	return static_cast<const EXCEPTION_RECORD*>(GetExceptionData()->_curexception);
 }
 
+/**
+ * @brief Finds the state of the processor for the exception that is being handled.
+ * @return The registers, or null outside of a catch block.
+ */
 inline const _CONTEXT* GetCurrentExceptionContext()
 {
 	return static_cast<const _CONTEXT*>(GetExceptionData()->_curcontext);

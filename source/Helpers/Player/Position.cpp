@@ -50,7 +50,6 @@ namespace Hk::Player
 		return system;
 	}
 
-	/// Return true if this player is within the specified distance of any other player.
 	bool IsInRange(ClientId client, float fDistance)
 	{
 		const auto lstMembers = GetGroupMembers(ToWChar(Players.GetActiveCharacterName(client)));
@@ -69,7 +68,6 @@ namespace Hk::Player
 		uint iSystem = 0;
 		pub::Player::GetSystem(client, iSystem);
 
-		// For all players in system...
 		for (const ClientId client2 : Client::GetClientsInSystem(iSystem))
 		{
 			uint ship2 = 0;
@@ -79,11 +77,10 @@ namespace Hk::Player
 			Matrix rot2 {};
 			pub::SpaceObj::GetLocation(ship2, pos2, rot2);
 
-			// Ignore players who are in your group.
+			// The others in the group don't count
 			if (std::ranges::find(lstMembers.value(), client2, &GroupMember::client) != lstMembers.value().end())
 				continue;
 
-			// Is player within the specified range of the sending char.
 			if (Hk::Math::Distance3D(pos, pos2) < fDistance)
 				return true;
 		}
@@ -96,18 +93,15 @@ namespace Hk::Player
 		RETURN_IF_OFFLINE(client);
 		uint baseId = 0;
 
-		// check if ship in space
 		if (const auto ship = Hk::Player::GetShip(client); ship.has_error())
 		{
 			return cpp::fail(ship.error());
 		}
 
-		// if basename was passed as string
 		if (baseVar.index() == 1)
 		{
 			const std::string baseName = wstos(std::get<std::wstring>(baseVar));
 
-			// get base id
 			if (pub::GetBaseID(baseId, baseName.c_str()) == -4)
 			{
 				return cpp::fail(Error::InvalidBaseName);
@@ -132,9 +126,9 @@ namespace Hk::Player
 			return cpp::fail(Error::InvalidBase);
 		}
 
-		pub::Player::ForceLand(client, baseId); // beam
+		pub::Player::ForceLand(client, baseId);
 
-		// if not in the same system, emulate F1 charload
+		// In another system, the player has to select the character again
 		if (base->systemId != iSysId)
 		{
 			Server.BaseEnter(baseId, client);
@@ -153,7 +147,6 @@ namespace Hk::Player
 		return {};
 	}
 
-	/** Move the client to the specified location */
 	void RelocateClient(ClientId client, Vector vDestination, const Matrix& mOrientation)
 	{
 		Quaternion qRotation = Math::MatrixToQuaternion(mOrientation);
@@ -177,7 +170,6 @@ namespace Hk::Player
 		pub::SpaceObj::Relocate(ClientInfo[client].ship, iSystem, vDestination, mOrientation);
 	}
 
-	/** Dock the client immediately. Plugins can forbid this, the same as when players dock by themselves. */
 	cpp::result<void, Error> InstantDock(ClientId client, uint iDockObj)
 	{
 		RETURN_IF_OFFLINE(client);
@@ -219,7 +211,7 @@ namespace Hk::Player
 		RETURN_IF_OFFLINE(client);
 
 		BestPathInfo bpi {};
-		bpi.iWaypointStartIndex = 1; // Use 1 as start index so the waypoints of the player get overwritten
+		bpi.iWaypointStartIndex = 1; // this replaces the waypoints that the player has
 		bpi.iStartSysId = iStartSysId;
 		bpi.vStartPos = vStartPos;
 		bpi.iTargetSysId = iTargetSysId;
@@ -229,7 +221,7 @@ namespace Hk::Player
 		bpi.iDunno3 = 0;
 		bpi.iDunno4 = 0;
 
-		// The original asm code sets 52 as size for the struct. So better hard code it instead of sizeof in case someone messes up the struct in a commit.
+		// The game uses this size too, whatever sizeof says
 		Server.RequestBestPath(client, reinterpret_cast<uchar*>(&bpi), 52);
 
 		return {};

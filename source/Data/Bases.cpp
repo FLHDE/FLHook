@@ -46,7 +46,7 @@ bool LoadBaseMarket()
 		}
 
 		if (!biBase)
-			continue; // base not found
+			continue;
 
 		ini.read_value();
 

@@ -56,53 +56,60 @@
 #include <tuple>
 #include <vector>
 
+/** @brief The rest of the line, which can have spaces. */
 struct Text : std::wstring
 {
 };
 
+/** @brief The name of a character that exists, whether it is online or not. */
 struct CharacterName : std::wstring
 {
 };
 
-//! FLHook does not check whether it exists, because each command has its own answer for that.
+/** @brief The nickname of something in the game. FLHook does not check whether it exists, because each command has its own answer for that. */
 template<GameList List>
 struct Nickname : std::wstring
 {
 };
 
+/** @brief The name of a base, or a part of it. */
 struct BaseName : Text
 {
 };
 
-// So that these can be written with std::format like other texts
+/** @brief Lets std::format write it like any other text. */
 template<>
 struct std::formatter<Text, wchar_t> : std::formatter<std::wstring, wchar_t>
 {
 };
 
+/** @brief Lets std::format write it like any other text. */
 template<>
 struct std::formatter<CharacterName, wchar_t> : std::formatter<std::wstring, wchar_t>
 {
 };
 
+/** @brief Lets std::format write it like any other text. */
 template<>
 struct std::formatter<BaseName, wchar_t> : std::formatter<std::wstring, wchar_t>
 {
 };
 
+/** @brief A number of credits. It can be written as 5k or 1.5m. */
 struct Credits
 {
 	uint value = 0;
 	operator uint() const { return value; }
 };
 
+/** @brief A player who is on the server. */
 struct OnlinePlayer
 {
 	uint client = 0;
 	std::wstring name;
 };
 
-//! What a word can be that stands for a player
+/** @brief What a word can be that stands for a player. */
 enum class PlayerSearch
 {
 	Any,
@@ -110,7 +117,7 @@ enum class PlayerSearch
 	Id,
 };
 
-//! What someone typed after the name of a command.
+/** @brief What someone typed after the name of a command. */
 struct CommandInput
 {
 	uint client = 0;        // who typed it, if it is a command for players
@@ -120,6 +127,10 @@ struct CommandInput
 	bool canBeUndone = true; // Otherwise a part of a name is not enough for a player
 	std::wstring mistake;    // what is wrong with it
 
+	/**
+	 * @brief Refuses a command. If there are several reasons, only the first one is shown.
+	 * @param reason What is wrong with it.
+	 */
 	void Reject(const std::wstring& reason)
 	{
 		if (mistake.empty())
@@ -127,17 +138,39 @@ struct CommandInput
 	}
 };
 
-// Each of these reads one word of the input, or rejects the input. Plugins can add their own for other types.
+/**
+ * @brief Reads one word of the input, or rejects the input. Plugins can add more of these functions for other types.
+ * @param input What has been typed, and by whom.
+ * @param index The number of the word.
+ * @param value Receives what has been read.
+ */
 DLL void ReadArgument(CommandInput& input, size_t index, std::wstring& value);
+
+/** @brief Reads the rest of the line. */
 DLL void ReadArgument(CommandInput& input, size_t index, Text& value);
+
+/** @brief Reads the name of a character, who does not have to be online. */
 DLL void ReadArgument(CommandInput& input, size_t index, CharacterName& value);
+
+/** @brief Reads a whole number. */
 DLL void ReadArgument(CommandInput& input, size_t index, uint& value);
+
+/** @brief Reads a whole number, which can be negative. */
 DLL void ReadArgument(CommandInput& input, size_t index, int& value);
+
+/** @brief Reads a number. */
 DLL void ReadArgument(CommandInput& input, size_t index, float& value);
+
+/** @brief Reads an amount of credits, e.g. 5000, 5,000, 5k or 1.5m. */
 DLL void ReadArgument(CommandInput& input, size_t index, Credits& value);
+
+/** @brief Reads "on" or "off". */
 DLL void ReadArgument(CommandInput& input, size_t index, bool& value);
+
+/** @brief Finds a player who is online. */
 DLL void ReadArgument(CommandInput& input, size_t index, OnlinePlayer& value);
 
+/** @brief Reads the name of one of the values of an enum, in upper or lower case. */
 template<typename T>
     requires std::is_enum_v<T>
 void ReadArgument(CommandInput& input, size_t index, T& value)
@@ -155,12 +188,14 @@ void ReadArgument(CommandInput& input, size_t index, T& value)
 	input.Reject(std::format(L"'{}' is not one of these: {}.", word, names));
 }
 
+/** @brief Reads the nickname of something of the game. */
 template<GameList List>
 void ReadArgument(CommandInput& input, size_t index, Nickname<List>& value)
 {
 	ReadArgument(input, index, static_cast<std::wstring&>(value));
 }
 
+/** @brief Reads an argument that can be left out. */
 template<typename T>
 void ReadArgument(CommandInput& input, size_t index, std::optional<T>& value)
 {
@@ -168,9 +203,10 @@ void ReadArgument(CommandInput& input, size_t index, std::optional<T>& value)
 		ReadArgument(input, index, value.emplace());
 }
 
-//! Describes an argument for the window of the server.
+/** @brief Describes an argument for the window of the server. */
 struct ArgumentInfo
 {
+	/** @brief What can be typed. */
 	enum class Kind
 	{
 		Word,
@@ -188,6 +224,7 @@ struct ArgumentInfo
 	std::vector<std::wstring> choices;
 };
 
+/** @brief A command for players or admins. */
 struct Command
 {
 	std::vector<std::wstring> names; // in lower case, first the one that /help shows. "/s<slot>" is "/s" and a number, which is the first argument
@@ -204,11 +241,14 @@ struct Command
 	bool isOnlyInGame = false;
 	bool isOnlyForPrograms = false;
 
-	//! The first name and the usage, e.g. "/bank deposit <amount>".
+	/**
+	 * @brief How the command has to be typed.
+	 * @return The first name and the usage, e.g. "/bank deposit <amount>".
+	 */
 	std::wstring Syntax() const { return usage.empty() ? names.front() : names.front() + L" " + usage; }
 };
 
-//! One name, or a list of the name and its shortcuts.
+/** @brief One name, or a list of the name and its shortcuts. */
 struct CommandNames
 {
 	std::vector<std::wstring> names;
@@ -232,17 +272,24 @@ constexpr auto ListOfArgument<Nickname<List>> = List;
 template<>
 constexpr inline auto ListOfArgument<BaseName> = GameList::Bases;
 
+/** @brief The type of an argument without std::optional. */
 template<typename T>
 struct ArgumentWithout
 {
 	using Type = T;
 };
+
+/** @brief The type of an argument without std::optional. */
 template<typename T>
 struct ArgumentWithout<std::optional<T>>
 {
 	using Type = T;
 };
 
+/**
+ * @brief Describes one argument of a command, for the window of the server.
+ * @return The description.
+ */
 template<typename Argument>
 ArgumentInfo DescribeArgument()
 {
@@ -271,6 +318,10 @@ ArgumentInfo DescribeArgument()
 	return info;
 }
 
+/**
+ * @brief Checks whether the arguments of a command can be told apart: text has to be the last one, and optional ones have to come after the others.
+ * @return True if that is the case.
+ */
 template<typename... Args>
 constexpr bool IsArgumentOrderValid()
 {
@@ -287,7 +338,15 @@ constexpr bool IsArgumentOrderValid()
 	return valid;
 }
 
-//! Used by PlayerCommand and AdminCommand. The function is called with the input, followed by the arguments.
+/**
+ * @brief Creates a command. Use PlayerCommand or AdminCommand instead.
+ * @param right What an admin has to be allowed to do.
+ * @param names The name of the command, and other names for it if there are any.
+ * @param usage The arguments, e.g. "<charname> <amount>".
+ * @param description What the command does, for /help.
+ * @param function Gets the input, followed by the arguments.
+ * @return The command.
+ */
 template<typename... Args, typename Function>
 Command CreateCommand(uint right, const CommandNames& names, const std::wstring& usage, const std::wstring& description, Function function)
 {
@@ -312,6 +371,14 @@ Command CreateCommand(uint right, const CommandNames& names, const std::wstring&
 	return command;
 }
 
+/**
+ * @brief Creates a command for players.
+ * @param names The name of the command, and other names for it if there are any.
+ * @param usage The arguments, e.g. "<charname> <amount>".
+ * @param function The function that is called.
+ * @param description What the command does, for /help.
+ * @return The command.
+ */
 template<typename... Args>
 Command PlayerCommand(const CommandNames& names, const std::wstring& usage, void (*function)(ClientId client, Args...), const std::wstring& description)
 {
@@ -319,6 +386,15 @@ Command PlayerCommand(const CommandNames& names, const std::wstring& usage, void
 	    RIGHT_NOTHING, names, usage, description, [function](const CommandInput& input, const auto&... arguments) { function(input.client, arguments...); });
 }
 
+/**
+ * @brief Creates a command for admins.
+ * @param right What an admin has to be allowed to do.
+ * @param names The name of the command, and other names for it if there are any.
+ * @param usage The arguments, e.g. "<charname> <amount>".
+ * @param function The function that is called.
+ * @param description What the command does, for the help.
+ * @return The command.
+ */
 template<typename... Args>
 Command AdminCommand(uint right, const CommandNames& names, const std::wstring& usage, void (*function)(CCmds* admin, Args...), const std::wstring& description)
 {
@@ -326,28 +402,45 @@ Command AdminCommand(uint right, const CommandNames& names, const std::wstring& 
 	    right, names, usage, description, [function](const CommandInput& input, const auto&... arguments) { function(input.admin, arguments...); });
 }
 
-//! For a command that can't be undone. A part of a name is not enough for a player there, and the window of the server asks before it runs it.
+/**
+ * @brief For a command that can't be undone. A part of a name is not enough for a player there, and the window of the server asks before it runs it.
+ * @param command The command.
+ * @return The changed command.
+ */
 inline Command CannotBeUndone(Command command)
 {
 	command.canBeUndone = false;
 	return command;
 }
 
-//! For an admin command that needs the ship of the admin, so the window of the server does not offer it.
+/**
+ * @brief For an admin command that needs the ship of the admin, so the window of the server does not offer it.
+ * @param command The command.
+ * @return The changed command.
+ */
 inline Command OnlyInGame(Command command)
 {
 	command.isOnlyInGame = true;
 	return command;
 }
 
-//! For an admin command that only programs on the admin socket still need, so it is not offered to anyone else.
+/**
+ * @brief For an admin command that only programs on the admin socket still need, so it is not offered to anyone else.
+ * @param command The command.
+ * @return The changed command.
+ */
 inline Command OnlyForPrograms(Command command)
 {
 	command.isOnlyForPrograms = true;
 	return command;
 }
 
-//! For a variation of another command. /help only shows the other one, and both are switched off together.
+/**
+ * @brief For a variation of another command. /help only shows the other one, and both are switched off together.
+ * @param name The name of the other command.
+ * @param command The command.
+ * @return The changed command.
+ */
 inline Command PartOf(const std::wstring& name, Command command)
 {
 	command.partOf = name;

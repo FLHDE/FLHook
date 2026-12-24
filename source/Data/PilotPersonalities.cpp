@@ -1,7 +1,7 @@
 #include "Global.hpp"
 #include "Helpers/Helpers.hpp"
 
-// Reads how the pilots of the game fly and fight, so that plugins can give the same behaviour to their own NPCs
+/** @brief Reads how the pilots of the game fly and fight, so that plugins can give the same behaviour to their own NPCs. */
 namespace Hk::Personalities
 {
 	using Pilot = pub::AI::Personality;
@@ -10,6 +10,7 @@ namespace Hk::Personalities
 	// The game stores the order of the targets as a list that ends with this type
 	constexpr int END_OF_TARGETS = 12;
 
+	/** @brief A job with the number of its targets. */
 	struct Job : Pilot::JobStruct
 	{
 		uint targets = 0;
@@ -19,29 +20,54 @@ namespace Hk::Personalities
 	template<typename T>
 	static std::map<std::string, T> blocks;
 
+	/**
+	 * @brief Reads a nickname.
+	 * @param ini The open INI file.
+	 * @return The nickname in lower case.
+	 */
 	static std::string GetName(INI_Reader& ini)
 	{
 		return ToLower(std::string(ini.get_value_string(0)));
 	}
 
+	/**
+	 * @brief Reads a number.
+	 * @param ini The open INI file.
+	 * @param member Receives the number.
+	 */
 	static void Read(INI_Reader& ini, float& member)
 	{
 		member = ini.get_value_float(0);
 	}
 
+	/**
+	 * @brief Reads a switch.
+	 * @param ini The open INI file.
+	 * @param member Receives the value.
+	 */
 	static void Read(INI_Reader& ini, bool& member)
 	{
 		member = ini.get_value_bool(0);
 	}
 
-	// For values like "field_targeting = LOW_DENSITY"
+	/**
+	 * @brief Reads one of several names, e.g. "field_targeting = LOW_DENSITY".
+	 * @param ini The open INI file.
+	 * @param member Receives the position of the name. It stays as it is if there is no such name.
+	 * @param names The possible names.
+	 */
 	static void Read(INI_Reader& ini, int& member, Names names)
 	{
 		if (const auto name = std::ranges::find(names, GetName(ini)); name != names.end())
 			member = name - names.begin();
 	}
 
-	// For values like "evade_break_style_weight = sideways, 1"
+	/**
+	 * @brief Reads the weight of one of several names, e.g. "evade_break_style_weight = sideways, 1".
+	 * @param ini The open INI file.
+	 * @param weights Receives the weight at the position of the name.
+	 * @param names The possible names.
+	 */
 	template<size_t count>
 	static void Read(INI_Reader& ini, float (&weights)[count], Names names)
 	{
@@ -49,7 +75,12 @@ namespace Hk::Personalities
 			weights[name - names.begin()] = ini.get_value_float(1);
 	}
 
-	// For values like "GUNS | GUIDED". The first name stands for 1, the second for 2, the third for 4.
+	/**
+	 * @brief Reads several names, e.g. "GUNS | GUIDED".
+	 * @param text The names with a line between them.
+	 * @param names The possible names.
+	 * @return The sum of the names. The first one stands for 1, the second for 2, the third for 4.
+	 */
 	static int GetFlags(std::string text, Names names)
 	{
 		std::erase(text, ' ');
@@ -76,6 +107,7 @@ namespace Hk::Personalities
 #define DIRECTIONS "left", "right", "up", "down"
 #define LEVELS "easiest", "easy", "equal", "hard", "hardest"
 
+	/** @brief Reads one value about how a pilot dodges. */
 	static void ReadValue(INI_Reader& ini, Pilot::EvadeDodgeUseStruct& data)
 	{
 		READ(evade_activate_range);
@@ -96,6 +128,7 @@ namespace Hk::Personalities
 		READ_NAME(evade_dodge_direction_weight, DIRECTIONS);
 	}
 
+	/** @brief Reads one value about how a pilot breaks away. */
 	static void ReadValue(INI_Reader& ini, Pilot::EvadeBreakUseStruct& data)
 	{
 		READ(evade_break_time);
@@ -110,6 +143,7 @@ namespace Hk::Personalities
 		READ(evade_break_reverse_distance);
 	}
 
+	/** @brief Reads one value about how a pilot flies towards the target. */
 	static void ReadValue(INI_Reader& ini, Pilot::BuzzHeadTowardUseStruct& data)
 	{
 		READ(buzz_max_time_to_head_away);
@@ -133,6 +167,7 @@ namespace Hk::Personalities
 		READ(buzz_slide_interval_time_variance_percent);
 	}
 
+	/** @brief Reads one value about how a pilot passes the target. */
 	static void ReadValue(INI_Reader& ini, Pilot::BuzzPassByUseStruct& data)
 	{
 		READ_NAME(buzz_pass_by_style_weight, "straight_by", "break_away", "engine_kill");
@@ -145,6 +180,7 @@ namespace Hk::Personalities
 		READ(buzz_pass_by_roll_throttle);
 	}
 
+	/** @brief Reads one value about how a pilot follows the target. */
 	static void ReadValue(INI_Reader& ini, Pilot::TrailUseStruct& data)
 	{
 		READ(trail_lock_cone_angle);
@@ -156,6 +192,7 @@ namespace Hk::Personalities
 		READ(trail_distance);
 	}
 
+	/** @brief Reads one value about how a pilot attacks large ships. */
 	static void ReadValue(INI_Reader& ini, Pilot::StrafeUseStruct& data)
 	{
 		READ(strafe_run_away_distance);
@@ -163,6 +200,7 @@ namespace Hk::Personalities
 		READ(strafe_turn_throttle);
 	}
 
+	/** @brief Reads one value about how a pilot turns the engine off to fight. */
 	static void ReadValue(INI_Reader& ini, Pilot::EngineKillUseStruct& data)
 	{
 		READ(engine_kill_search_time);
@@ -172,6 +210,7 @@ namespace Hk::Personalities
 		READ(engine_kill_max_target_distance);
 	}
 
+	/** @brief Reads one value about how a pilot uses nanobots and shield batteries. */
 	static void ReadValue(INI_Reader& ini, Pilot::RepairUseStruct& data)
 	{
 		READ(use_shield_repair_pre_delay);
@@ -182,6 +221,7 @@ namespace Hk::Personalities
 		READ(use_hull_repair_post_delay);
 	}
 
+	/** @brief Reads one value about how a pilot uses guns. */
 	static void ReadValue(INI_Reader& ini, Pilot::GunUseStruct& data)
 	{
 		READ_NAME(fire_style, "multiple", "single");
@@ -202,6 +242,7 @@ namespace Hk::Personalities
 		READ(auto_turret_burst_interval_variance_percent);
 	}
 
+	/** @brief Reads one value about how a pilot uses mines. */
 	static void ReadValue(INI_Reader& ini, Pilot::MineUseStruct& data)
 	{
 		READ(mine_launch_interval);
@@ -209,6 +250,7 @@ namespace Hk::Personalities
 		READ(mine_launch_range);
 	}
 
+	/** @brief Reads one value about how a pilot uses missiles. */
 	static void ReadValue(INI_Reader& ini, Pilot::MissileUseStruct& data)
 	{
 		READ(missile_launch_range);
@@ -222,6 +264,7 @@ namespace Hk::Personalities
 		READ(anti_cruise_missile_interval_time);
 	}
 
+	/** @brief Reads one value about how a pilot reacts to damage. */
 	static void ReadValue(INI_Reader& ini, Pilot::DamageReactionStruct& data)
 	{
 		READ(evade_break_damage_trigger_percent);
@@ -241,6 +284,7 @@ namespace Hk::Personalities
 		READ(fire_guns_damage_trigger_time);
 	}
 
+	/** @brief Reads one value about how a pilot reacts to missiles. */
 	static void ReadValue(INI_Reader& ini, Pilot::MissileReactionStruct& data)
 	{
 		READ(evade_break_missile_reaction_time);
@@ -249,12 +293,14 @@ namespace Hk::Personalities
 		READ(evade_missile_distance);
 	}
 
+	/** @brief Reads one value about how a pilot uses countermeasures. */
 	static void ReadValue(INI_Reader& ini, Pilot::CountermeasureUseStruct& data)
 	{
 		READ(countermeasure_active_time);
 		READ(countermeasure_unactive_time);
 	}
 
+	/** @brief Reads one value about how a pilot flies in a formation. */
 	static void ReadValue(INI_Reader& ini, Pilot::FormationUseStruct& data)
 	{
 		READ(force_attack_formation_active_time);
@@ -284,7 +330,10 @@ namespace Hk::Personalities
 		READ(leader_makes_me_tougher);
 	}
 
-	// attack_subtarget_order is missing here. The game only uses it with "anything", which is the default.
+	/**
+	 * @brief Reads one value about what a pilot attacks, and when the pilot flees. attack_subtarget_order is missing here, because the game only uses it with
+	 * "anything", which is the default.
+	 */
 	static void ReadValue(INI_Reader& ini, Job& data)
 	{
 		READ_NAME(scene_toughness_threshold, LEVELS);
@@ -329,6 +378,12 @@ namespace Hk::Personalities
 			data.loot_preference = GetName(ini) == "lt_all" ? 7 : GetFlags(ini.get_value_string(0), {"lt_commodities", "lt_equipment", "lt_potions"});
 	}
 
+	/**
+	 * @brief Takes over a block that has been read before, if a value is about that.
+	 * @param ini The open INI file.
+	 * @param value The name of the value.
+	 * @param member Receives the block.
+	 */
 	template<typename T>
 	static void UseBlock(INI_Reader& ini, const char* value, auto& member)
 	{
@@ -339,6 +394,11 @@ namespace Hk::Personalities
 			member = block->second; // NOLINT(cppcoreguidelines-slicing): only the loader needs the counter in Job
 	}
 
+	/**
+	 * @brief Reads one value of a pilot.
+	 * @param ini The open INI file.
+	 * @param data The pilot.
+	 */
 	static void ReadValue(INI_Reader& ini, Pilot& data)
 	{
 		UseBlock<Pilot>(ini, "inherit", data); // always the first value, the others change what the pilot inherits
@@ -360,6 +420,10 @@ namespace Hk::Personalities
 		UseBlock<Job>(ini, "job_id", data.Job);
 	}
 
+	/**
+	 * @brief Reads a block, which is a pilot or one part of how pilots behave.
+	 * @param ini The open INI file.
+	 */
 	template<typename T>
 	static void ReadBlock(INI_Reader& ini)
 	{

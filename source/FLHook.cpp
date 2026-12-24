@@ -9,10 +9,10 @@
 #include "Hooks/Install.hpp"
 #include "Window/Window.hpp"
 
-/**************************************************************************************************************
-DllMain
-**************************************************************************************************************/
-
+/**
+ * @brief Called by Windows when FLHook is loaded. Prepares it if this is the server.
+ * @return Always true, which means that FLHook could be loaded.
+ */
 BOOL WINAPI DllMain(HINSTANCE /*hinstDLL*/, DWORD /*fdwReason*/, LPVOID /*lpvReserved*/)
 {
 	static bool isLoaded = false;
@@ -29,17 +29,13 @@ BOOL WINAPI DllMain(HINSTANCE /*hinstDLL*/, DWORD /*fdwReason*/, LPVOID /*lpvRes
 		hProcFL = GetModuleHandle(nullptr);
 		InstallHooksWhenLoaded();
 
-		// create log dirs
 		CreateDirectoryA("./logs/", nullptr);
 		CreateDirectoryA("./logs/debug", nullptr);
 	}
 	return TRUE;
 }
 
-/**************************************************************************************************************
-init
-**************************************************************************************************************/
-
+/** @brief Loads the plugins that are chosen in the settings. */
 static void LoadPlugins()
 {
 	CheckCommands("FLHook", GetCorePlayerCommands(), &AdminConsole::admin);
@@ -56,6 +52,7 @@ static void LoadPlugins()
 	}
 }
 
+/** @brief Creates the folder for the settings of the plugins. */
 static void CreateConfigFolder()
 {
 	std::error_code error;
@@ -64,6 +61,7 @@ static void CreateConfigFolder()
 		Console::ConWarn(std::format("Unable to create the config directory ({}). Plugin settings cannot be saved.", error.message()));
 }
 
+/** @brief Reads the settings of FLHook, and opens the console. */
 static void OpenConsole()
 {
 	// The settings come first, because they decide whether there is a window and whether it shows debug messages.
@@ -135,13 +133,12 @@ void FLHookInit()
 
 		InstallHooksBeforeFirstUpdate();
 
-		// Load DLLs for strings
 		Hk::Message::LoadStringDLLs();
 		Window::ReadGameLists();
 
 		for (uint client = 0; client < ClientInfo.size(); client++)
 		{
-			ClientInfo[client].iConnects = 0; // only set to 0 on start
+			ClientInfo[client].iConnects = 0; // never again after this
 			ClearClientInfo(client);
 		}
 
@@ -154,13 +151,13 @@ void FLHookInit()
 	}
 }
 
-/**************************************************************************************************************
-shutdown
-**************************************************************************************************************/
-
+/**
+ * @brief Unloads FLHook from a thread of its own, because it can't unload itself while its functions are running.
+ * @return Never returns.
+ */
 static DWORD WINAPI FLHookUnload(LPVOID /*unused*/)
 {
-	// bad but working..
+	// Long enough for the functions of FLHook that are still running
 	Sleep(1000);
 
 	AdminConsole::Close();
@@ -178,13 +175,8 @@ void FLHookShutdown()
 
 	AddLog(LogType::Normal, LogLevel::Info, "FLHook stops");
 
-	// unload rest
 	CreateThread(nullptr, 0, FLHookUnload, nullptr, 0, nullptr);
 }
-
-/**************************************************************************************************************
-check for pending admin commands in console or socket and execute them
-**************************************************************************************************************/
 
 void ProcessPendingCommands()
 {

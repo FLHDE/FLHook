@@ -7,7 +7,11 @@ namespace IServerImplHook
 	CInGame g_Admin;
 	const std::unique_ptr<SubmitData> chatData = std::make_unique<SubmitData>();
 
-	// Shows a player the command that they typed
+	/**
+	 * @brief Shows a player the command that they typed.
+	 * @param client The player.
+	 * @param text The command.
+	 */
 	static void EchoCommand(ClientId client, const std::wstring& text)
 	{
 		const auto& messages = FLHookConfig::c()->messages;
@@ -15,7 +19,12 @@ namespace IServerImplHook
 			Hk::Message::FMsg(client, messages.styles.echo.Apply(text));
 	}
 
-	// The commands of the game that choose who gets the message: /g, /s and /l. Returns false if the text starts with none of them.
+	/**
+	 * @brief Reads the commands of the game that choose who gets a message: /g, /s and /l.
+	 * @param text The message.
+	 * @param cidTo Receives who gets it.
+	 * @return False if the text starts with none of them.
+	 */
 	static bool ChooseRecipient(const std::wstring& text, CHAT_ID& cidTo)
 	{
 		if (text.length() != 2 && !(text.length() > 2 && text[2] == ' '))
@@ -37,13 +46,22 @@ namespace IServerImplHook
 		}
 	}
 
-	// Whether it can be an admin command, and not only text like "..."
+	/**
+	 * @brief Checks whether a message can be an admin command, and not only text like "...".
+	 * @param text The message.
+	 * @return True if that is the case.
+	 */
 	static bool IsAdminCommand(const std::wstring& text)
 	{
 		return text.size() > 1 && text[0] == '.' && iswalpha(text[1]);
 	}
 
-	// Runs an admin command. Returns false if the player is not an admin.
+	/**
+	 * @brief Runs an admin command.
+	 * @param client The player.
+	 * @param text The command.
+	 * @return False if the player is not an admin.
+	 */
 	static bool ProcessAdminCommand(ClientId client, const std::wstring& text)
 	{
 		const CAccount* acc = Players.FindAccountFromClientID(client);
@@ -62,6 +80,11 @@ namespace IServerImplHook
 		return true;
 	}
 
+	/**
+	 * @brief Finds the name of a player for an event.
+	 * @param chatId The client ID, or the ID of the console.
+	 * @return The name.
+	 */
 	static std::wstring GetNameForEvent(uint chatId)
 	{
 		if (chatId == SpecialChatIds::CONSOLE)
@@ -71,6 +94,12 @@ namespace IServerImplHook
 		return name ? name : L"unknown";
 	}
 
+	/**
+	 * @brief Tells the admin socket and the window about a chat message.
+	 * @param cidFrom Who sends it.
+	 * @param cidTo Who gets it.
+	 * @param text The message.
+	 */
 	static void SendChatEvent(CHAT_ID cidFrom, CHAT_ID cidTo, const std::wstring& text)
 	{
 		using Kind = Window::ChatMessage::Kind;
@@ -106,25 +135,36 @@ namespace IServerImplHook
 		ProcessEvent(std::format(L"chat from={} id={} type={} text={}", GetNameForEvent(cidFrom.iId), cidFrom.iId, type, text));
 	}
 
-	// Whether the text starts with one of the prefixes in the config that keep a message out of the chat.
+	/**
+	 * @brief Checks whether a message starts with one of the texts in the settings that keep it out of the chat.
+	 * @param text The message.
+	 * @return True if that is the case.
+	 */
 	static bool HasSuppressedPrefix(const std::wstring& text)
 	{
 		const std::wstring lowerText = ToLower(text);
 		return std::ranges::any_of(FLHookConfig::c()->general.chatSuppressList, [&](const std::wstring& prefix) { return lowerText.starts_with(prefix); });
 	}
 
-	// Returns false if the message must not be sent.
+	/**
+	 * @brief Runs a message if it is a command, and changes who gets it if the settings say so.
+	 * @param cidFrom Who sends it.
+	 * @param size The number of bytes.
+	 * @param rdlReader The message.
+	 * @param cidTo Who gets it.
+	 * @return False if the message must not be sent.
+	 */
 	static bool SubmitChat__Inner(CHAT_ID cidFrom, ulong size, void const* rdlReader, CHAT_ID& cidTo, int)
 	{
 		TRY_HOOK
 		{
 			const auto& messages = FLHookConfig::c()->messages;
 
-			// Group join/leave commands are not parsed
+			// This is no message. Somebody joins or leaves the group.
 			if (cidTo.iId == SpecialChatIds::GROUP_EVENT)
 				return true;
 
-			// Anything outside normal bounds is aborted to prevent crashes
+			// There is no such recipient. The server could crash.
 			if (cidTo.iId > SpecialChatIds::GROUP_EVENT || cidTo.iId > SpecialChatIds::PLAYER_MAX && cidTo.iId < SpecialChatIds::SPECIAL_BASE)
 				return false;
 
@@ -141,8 +181,7 @@ namespace IServerImplHook
 
 			const std::wstring text = Hk::Message::ReadChatText(rdlReader, size);
 
-			// if this is a message in system chat then convert it to local unless
-			// explicitly overriden by the player using /s.
+			// The setting makes this a message to the players nearby. With /s, the player can still write to the system.
 			if (messages.defaultLocalChat && cidTo.iId == SpecialChatIds::SYSTEM)
 				cidTo.iId = SpecialChatIds::LOCAL;
 

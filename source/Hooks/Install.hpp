@@ -1,8 +1,14 @@
 #pragma once
 #include "Global.hpp"
 
+/** @brief Installs the hooks that are needed before the server starts. */
 void InstallHooksWhenLoaded();
+
+/** @brief Installs the hooks that are needed while the server starts. */
 void InstallHooksBeforeStartup();
-//! For what needs Content.dll, which is loaded when the server starts
+
+/** @brief Installs all other hooks. Some of them need Content.dll, which is loaded when the server starts. */
 void InstallHooksBeforeFirstUpdate();
+
+/** @brief Removes all hooks. */
 void RemoveHooks();

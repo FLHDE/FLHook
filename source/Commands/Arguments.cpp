@@ -2,12 +2,21 @@
 
 #include <ranges>
 
+/**
+ * @brief Checks whether a word only has digits.
+ * @param word The word.
+ * @return True if that is the case.
+ */
 static bool IsNumber(const std::wstring& word)
 {
 	return !word.empty() && std::ranges::all_of(word, [](const wchar_t c) { return c >= L'0' && c <= L'9'; });
 }
 
-//! Removes the commas from e.g. "1,500,000". Returns nothing if they do not separate groups of three digits, because "1,5" can be meant as 1.5.
+/**
+ * @brief Removes the commas from e.g. "1,500,000".
+ * @param word The number.
+ * @return The number without commas, or nothing if they do not separate groups of three digits, because "1,5" can be meant as 1.5.
+ */
 static std::optional<std::wstring> RemoveThousandsSeparators(const std::wstring& word)
 {
 	const auto comma = word.find(L',');
@@ -102,7 +111,11 @@ void ReadArgument(CommandInput& input, size_t index, bool& value)
 		input.Reject(std::format(L"'{}' is not on or off.", input.words[index]));
 }
 
-//! Returns nothing if this client has no character in the game, e.g. because it is in the character menu.
+/**
+ * @brief Finds the character of a player.
+ * @param client The player.
+ * @return The player, or nothing if there is no character in the game, e.g. because this client is in the character menu.
+ */
 static std::optional<OnlinePlayer> GetOnlinePlayer(uint client)
 {
 	const auto name = Hk::Client::GetCharacterNameByID(client);
@@ -112,7 +125,7 @@ static std::optional<OnlinePlayer> GetOnlinePlayer(uint client)
 	return OnlinePlayer {client, name.value()};
 }
 
-//! The players who are online and fit a word
+/** @brief The players who are online and fit a word. */
 struct Matches
 {
 	std::optional<OnlinePlayer> withName;
@@ -120,6 +133,12 @@ struct Matches
 	std::vector<OnlinePlayer> withPart; // who have it somewhere in their name
 };
 
+/**
+ * @brief Finds all players that a word can mean.
+ * @param word What has been typed, in lower case.
+ * @param search What the word can be: a name, an ID or any of them.
+ * @return The players who have this name, this ID, or this as a part of their name.
+ */
 static Matches FindMatches(const std::wstring& word, PlayerSearch search)
 {
 	Matches matches;
@@ -140,7 +159,12 @@ static Matches FindMatches(const std::wstring& word, PlayerSearch search)
 	return matches;
 }
 
-//! For "me" and "target", which are never taken for a name. Otherwise somebody with such a name would get what is not meant for them.
+/**
+ * @brief Finds the player for "me" and "target", which are never taken for a name. Otherwise somebody with such a name would get what is not meant for them.
+ * @param input What has been typed, and by whom.
+ * @param word One of the two words, in lower case.
+ * @return The player, or nothing. The input is rejected if nobody is targeted.
+ */
 static std::optional<OnlinePlayer> ReadMeOrTarget(CommandInput& input, const std::wstring& word)
 {
 	const uint client = input.admin ? Hk::Client::GetClientIdFromCharName(input.admin->GetAdminName()).value_or(0) : input.client;
@@ -154,7 +178,12 @@ static std::optional<OnlinePlayer> ReadMeOrTarget(CommandInput& input, const std
 	return player;
 }
 
-//! Returns nothing if no player who is online fits the word, or if it is not clear which one is meant. Only then, the input is rejected.
+/**
+ * @brief Finds the player that a word means.
+ * @param input What has been typed, and by whom.
+ * @param typedWord The name, a part of it or the ID.
+ * @return The player, or nothing if nobody who is online fits the word, or if it is not clear who is meant. Only then, the input is rejected.
+ */
 static std::optional<OnlinePlayer> FindOnlinePlayer(CommandInput& input, const std::wstring& typedWord)
 {
 	const auto word = ToLower(typedWord);
@@ -191,6 +220,11 @@ static std::optional<OnlinePlayer> FindOnlinePlayer(CommandInput& input, const s
 	return std::nullopt;
 }
 
+/**
+ * @brief Rejects the input because a player is not online.
+ * @param input What has been typed, and by whom.
+ * @param word The name or the ID that was typed.
+ */
 static void RejectAsOffline(CommandInput& input, const std::wstring& word)
 {
 	input.Reject(IsNumber(word) ? std::format(L"There is no player with the ID {}.", word) : std::format(L"{} is not online.", word));

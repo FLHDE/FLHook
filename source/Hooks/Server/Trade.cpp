@@ -2,11 +2,17 @@
 
 namespace IServerImplHook
 {
+	/**
+	 * @brief Checks whether a player has what they sell, and bans those who don't.
+	 * @param gsi The good.
+	 * @param client The player.
+	 * @return False if it must not be sold.
+	 */
 	static bool GFGoodSell__Inner(const SGFGoodSellInfo& gsi, ClientId client)
 	{
 		TRY_HOOK
 		{
-			// anti-cheat check
+			// Nobody can sell more than they have
 
 			int _ = 0;
 			const auto lstCargo = Hk::Player::EnumCargo(client, _);
@@ -58,6 +64,11 @@ namespace IServerImplHook
 		CallPluginsAfter(HookedCall::IServerImpl__GFGoodSell, _genArg1, client);
 	}
 
+	/**
+	 * @brief Remembers who trades with whom.
+	 * @param client1 The first player.
+	 * @param client2 The second player.
+	 */
 	static void InitiateTrade__Inner(ClientId client1, ClientId client2)
 	{
 		if (client1 <= MaxClientId && client2 <= MaxClientId)
@@ -77,12 +88,17 @@ namespace IServerImplHook
 		CallPluginsAfter(HookedCall::IServerImpl__InitiateTrade, client1, client2);
 	}
 
+	/**
+	 * @brief Saves both players after a trade, so that nobody can win anything by crashing the server.
+	 * @param client The player.
+	 * @param accepted Whether both have agreed.
+	 */
 	static void TerminateTrade__InnerAfter(ClientId client, int accepted)
 	{
 		TRY_HOOK
 		{
 			if (accepted)
-			{ // save both chars to prevent cheating in case of server crash
+			{ // Otherwise both could have the items if the server crashes now
 				Hk::Player::SaveChar(client);
 				if (ClientInfo[client].iTradePartner)
 					Hk::Player::SaveChar(ClientInfo[client].iTradePartner);

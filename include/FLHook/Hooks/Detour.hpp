@@ -5,6 +5,7 @@
 #include <array>
 #include <memory>
 
+/** @brief Replaces a function of the game, and can still call the original one. */
 template<typename CallSig>
 class FunctionDetour final
 {
@@ -16,29 +17,38 @@ class FunctionDetour final
 	FunctionDetour& operator=(FunctionDetour) = delete;
 
   public:
+	/**
+	 * @brief The function of the game that can be replaced.
+	 * @return The function.
+	 */
 	CallSig GetOriginalFunc() { return originalFunc; }
 
 	explicit FunctionDetour(CallSig origFunc) : originalFunc(origFunc) { data = alloc.allocate(5); }
 	~FunctionDetour() { alloc.deallocate(data, 5); }
 
+	/**
+	 * @brief Lets every call of the function go to another one.
+	 * @param hookedFunc The other function.
+	 */
 	void Detour(const CallSig hookedFunc)
 	{
-		DWORD dwOldProtection = 0;     // Create a DWORD for VirtualProtect calls to allow us to write.
-		std::array<byte, 5> bPatch {}; // We need to change 5 bytes and I'm going to use memcpy so this is the simplest way.
-		bPatch[0] = 0xE9;              // Set the first byte of the byte array to the op code for the JMP instruction.
-		VirtualProtect((void*)originalFunc, 5, PAGE_EXECUTE_READWRITE, &dwOldProtection); // Allow us to write to the memory we need to change
-		DWORD dwRelativeAddress = (DWORD)hookedFunc - (DWORD)originalFunc - 5;            // Calculate the relative JMP address.
-		memcpy(&bPatch[1], &dwRelativeAddress, 4);                                        // Copy the relative address to the byte array.
+		DWORD dwOldProtection = 0;
+		std::array<byte, 5> bPatch {};
+		bPatch[0] = 0xE9; // the instruction jmp
+		VirtualProtect((void*)originalFunc, 5, PAGE_EXECUTE_READWRITE, &dwOldProtection);
+		DWORD dwRelativeAddress = (DWORD)hookedFunc - (DWORD)originalFunc - 5; // It needs the distance from its own end
+		memcpy(&bPatch[1], &dwRelativeAddress, 4);
 		memcpy(data, originalFunc, 5);
-		memcpy(originalFunc, bPatch.data(), 5);                           // Change the first 5 bytes to the JMP instruction.
-		VirtualProtect((void*)originalFunc, 5, dwOldProtection, nullptr); // Set the protection back to what it was.
+		memcpy(originalFunc, bPatch.data(), 5);
+		VirtualProtect((void*)originalFunc, 5, dwOldProtection, nullptr);
 	}
 
+	/** @brief Puts the function back, for example to call it. */
 	void UnDetour()
 	{
-		DWORD dwOldProtection = 0;                                                        // Create a DWORD for VirtualProtect calls to allow us to write.
-		VirtualProtect((void*)originalFunc, 5, PAGE_EXECUTE_READWRITE, &dwOldProtection); // Allow us to write to the memory we need to change
+		DWORD dwOldProtection = 0;
+		VirtualProtect((void*)originalFunc, 5, PAGE_EXECUTE_READWRITE, &dwOldProtection);
 		memcpy(originalFunc, data, 5);
-		VirtualProtect((void*)originalFunc, 5, dwOldProtection, nullptr); // Set the protection back to what it was.
+		VirtualProtect((void*)originalFunc, 5, dwOldProtection, nullptr);
 	}
 };

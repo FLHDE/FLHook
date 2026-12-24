@@ -67,8 +67,7 @@ namespace Hk::Player
 		ofs.close();
 		if (bEncode)
 		{
-			// Only drop the plaintext copy once the encoded charfile has actually been written, otherwise a
-			// failed write leaves the player with no charfile at all.
+			// The copy is only deleted when the new file is there. Otherwise the player would have no character if this fails.
 			if (!FlcEncodeFile(scFileToWrite.c_str(), scCharFile.c_str()))
 				return cpp::fail(Error::UnknownError);
 

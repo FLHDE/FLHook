@@ -5,15 +5,29 @@
 #include "Features/PluginManager.hpp"
 
 // FLHook.cpp
-//! Called before the server starts
+
+/** @brief Prepares FLHook before the server starts. */
 void FLHookInit_Pre();
-//! Called when the server runs
+
+/** @brief Finishes the preparation when the server is running. */
 void FLHookInit();
+
+/** @brief Removes everything that FLHook has changed when the server stops. */
 void FLHookShutdown();
+
+/** @brief Runs the commands that wait in the console and on the admin socket, and updates the window. */
 void ProcessPendingCommands();
 
 // Settings.cpp
+
+/** @brief Reads the settings of FLHook. */
 void LoadSettings();
+
+/**
+ * @brief Describes the settings of FLHook.
+ * @return The description, with the default values.
+ */
 SettingInfo DescribeSettings();
-//! Writes what plugins or admins have changed to FLHook.json.
+
+/** @brief Writes what plugins or admins have changed to FLHook.json. */
 void SaveSettings();

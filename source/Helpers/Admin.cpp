@@ -3,7 +3,12 @@
 
 namespace Hk::Admin
 {
-	/// The function of an interface of DirectPlay that has this number
+	/**
+	 * @brief Finds a function of an interface of DirectPlay.
+	 * @param interfacePointer The interface.
+	 * @param number The place of the function in its table, starting with 0.
+	 * @return The function.
+	 */
 	template<typename Function>
 	static Function GetFunction(void* interfacePointer, int number)
 	{
@@ -34,8 +39,6 @@ namespace Hk::Admin
 		GetFunction<Release>(address, 2)(address);
 		return ip.data();
 	}
-
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	cpp::result<PlayerInfo, Error> GetPlayerInfo(const std::variant<uint, std::wstring>& player, bool bAlsoCharmenu)
 	{
@@ -72,7 +75,6 @@ namespace Hk::Admin
 			pi.iSystem = iSystem;
 		}
 
-		// get ping
 		auto ci = GetConnectionStats(client);
 		if (ci.has_error())
 		{
@@ -81,7 +83,6 @@ namespace Hk::Admin
 		}
 		pi.connectionInfo = ci.value();
 
-		// get ip
 		pi.wscIP = GetPlayerIP(client);
 
 		pi.wscHostname = ClientInfo[client].wscHostname;
@@ -101,8 +102,6 @@ namespace Hk::Admin
 		return players;
 	}
 
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
 	cpp::result<DPN_CONNECTION_INFO, Error> GetConnectionStats(ClientId client)
 	{
 		if (client < 1 || client > MaxClientId)
@@ -116,7 +115,6 @@ namespace Hk::Admin
 
 		return ci;
 	}
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	cpp::result<void, Error> SetAdmin(const std::variant<uint, std::wstring>& player, const std::wstring& wscRights)
 	{
@@ -130,8 +128,6 @@ namespace Hk::Admin
 		IniWrite(scAdminFile, "admin", "rights", wstos(wscRights));
 		return {};
 	}
-
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	cpp::result<std::wstring, Error> GetAdmin(const std::variant<uint, std::wstring>& player)
 	{
@@ -154,8 +150,6 @@ namespace Hk::Admin
 		return stows(IniGetS(scAdminFile, "admin", "rights", ""));
 	}
 
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
 	cpp::result<void, Error> DelAdmin(const std::variant<uint, std::wstring>& player)
 	{
 		auto acc = Hk::Client::ExtractAccount(player);
@@ -168,8 +162,6 @@ namespace Hk::Admin
 		DeleteFile(scAdminFile.c_str());
 		return {};
 	}
-
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	cpp::result<void, Error> ChangeNPCSpawn(bool bDisable)
 	{
@@ -191,8 +183,6 @@ namespace Hk::Admin
 		return {};
 	}
 
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
 	cpp::result<BaseHealth, Error> GetBaseStatus(const std::wstring& wscBasename)
 	{
 		uint baseId = 0;
@@ -211,8 +201,6 @@ namespace Hk::Admin
 		return bh;
 	}
 
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
 	Fuse* GetFuseFromID(uint iFuseId)
 	{
 		using GetFuses = void*(__cdecl*)();
@@ -223,9 +211,6 @@ namespace Hk::Admin
 		return *reinterpret_cast<Fuse* const*>(entry + 0x10);
 	}
 
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-	/// Return the CEqObj from the IObjRW
 	CEqObj* GetEqObjFromObjRW(IObjRW* objRW)
 	{
 		return CallVirtual<CEqObj*>(0x150, objRW);
@@ -237,7 +222,6 @@ namespace Hk::Admin
 		return CallVirtual<bool>(0x1E4, ship, fLifetime, &iFuseId, wholeShip, fDelay, fSkip);
 	}
 
-	// Returns true if a fuse was unlit
 	bool UnLightFuse(IObjRW* ship, uint iFuseId)
 	{
 		constexpr uint wholeShip = 0;

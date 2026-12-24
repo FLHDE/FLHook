@@ -16,7 +16,6 @@ void WriteMiniDump(SEHException* ex)
 		auto* pDump = reinterpret_cast<decltype(&MiniDumpWriteDump)>(::GetProcAddress(hDll, "MiniDumpWriteDump"));
 		if (pDump)
 		{
-			// put the dump file in the flhook logs/debug directory
 			char szDumpPath[_MAX_PATH];
 			char szDumpPathFirst[_MAX_PATH];
 
@@ -32,7 +31,6 @@ void WriteMiniDump(SEHException* ex)
 				n++;
 			} while (FileExists(szDumpPath));
 
-			// create the file
 			HANDLE hFile = ::CreateFile(szDumpPath, GENERIC_WRITE, FILE_SHARE_WRITE, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
 
 			if (hFile != INVALID_HANDLE_VALUE)
@@ -61,12 +59,18 @@ void WriteMiniDump(SEHException* ex)
 	}
 }
 
+/** @brief A place in the code of a DLL. */
 struct CodeLocation
 {
 	uint offset = 0;
 	std::string module; // the complete path
 };
 
+/**
+ * @brief Finds which DLL an address belongs to, because only the distance from its start is the same each time.
+ * @param address The address.
+ * @return The path of the DLL, and the distance from where it was loaded.
+ */
 static CodeLocation GetCodeLocation(uint address)
 {
 	HMODULE module = nullptr;
@@ -79,7 +83,11 @@ static CodeLocation GetCodeLocation(uint address)
 	return {address - reinterpret_cast<uint>(module), path};
 }
 
-/// Logs the type, the text and the origin of an exception that was thrown with "throw".
+/**
+ * @brief Logs the type, the text and the origin of an exception that was thrown with "throw".
+ * @param exception The exception.
+ * @param context The registers at that moment.
+ */
 static void AddCppExceptionLog(const EXCEPTION_RECORD& exception, const _CONTEXT& context)
 {
 	const auto* info = reinterpret_cast<const msvc__ThrowInfo*>(exception.ExceptionInformation[2]);
@@ -96,8 +104,7 @@ static void AddCppExceptionLog(const EXCEPTION_RECORD& exception, const _CONTEXT
 	if (stdException != types.end())
 		message = reinterpret_cast<const std::exception*>(exception.ExceptionInformation[1] + (*stdException)->thisDisplacement.mdisp)->what();
 
-	// C++ exceptions are triggered by RaiseException in kernel32,
-	// so use ebp to get the return address
+	// C++ throws its exceptions with RaiseException in kernel32, so that would always be the address. ebp leads to the function that has thrown it.
 	const uint* frame = *reinterpret_cast<uint**>(context.Ebp);
 	const auto [offset, module] = GetCodeLocation(frame[1]);
 

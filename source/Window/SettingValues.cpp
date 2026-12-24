@@ -45,6 +45,11 @@ namespace Window
 		return stows(result);
 	}
 
+	/**
+	 * @brief Checks whether a setting has a single value.
+	 * @param info The description of the setting.
+	 * @return True if that is the case.
+	 */
 	static bool IsSingle(const SettingInfo& info)
 	{
 		return info.kind != Kind::Group && info.kind != Kind::List && info.kind != Kind::Map;
@@ -129,6 +134,12 @@ namespace Window
 		}
 	}
 
+	/**
+	 * @brief Reads a number.
+	 * @param info The description of the setting.
+	 * @param text The text.
+	 * @return The number for the file, or what is wrong with it, or an error.
+	 */
 	static cpp::result<json, std::wstring> ToNumber(const SettingInfo& info, const std::wstring& text)
 	{
 		wchar_t* end = nullptr;
@@ -146,6 +157,12 @@ namespace Window
 		return json(static_cast<int64_t>(number));
 	}
 
+	/**
+	 * @brief Reads a list with one value in each line.
+	 * @param info The description of the setting.
+	 * @param text The text.
+	 * @return The list for the file, or what is wrong with it, or an error.
+	 */
 	static cpp::result<json, std::wstring> ToList(const SettingInfo& info, const std::wstring& text)
 	{
 		auto list = json::array();
@@ -197,6 +214,12 @@ namespace Window
 		}
 	}
 
+	/**
+	 * @brief Checks whether something chosen from a list exists.
+	 * @param info The description of the setting.
+	 * @param value The value.
+	 * @param unknown Receives the text if it does not exist.
+	 */
 	static void AddUnknown(const SettingInfo& info, const json& value, std::wstring& unknown)
 	{
 		const auto text = ToText(info, value);
@@ -342,6 +365,12 @@ namespace Window
 	// The files
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+	/**
+	 * @brief Checks whether a value in the file has the type that the setting needs.
+	 * @param info The description of the setting.
+	 * @param value The value.
+	 * @return True if that is the case.
+	 */
 	static bool HasRightType(const SettingInfo& info, const json& value)
 	{
 		switch (info.kind)
@@ -363,6 +392,11 @@ namespace Window
 		}
 	}
 
+	/**
+	 * @brief Adds the default values for everything that is not in the file.
+	 * @param info The description of the setting.
+	 * @param value The value, which is changed.
+	 */
 	static void AddMissing(const SettingInfo& info, json& value)
 	{
 		if (!HasRightType(info, value))

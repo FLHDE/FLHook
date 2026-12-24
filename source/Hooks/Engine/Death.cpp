@@ -3,10 +3,12 @@
 
 namespace IEngineHook
 {
-	/**************************************************************************************************************
-	Called when ship was destroyed
-	**************************************************************************************************************/
-
+	/**
+	 * @brief Called by Naked__ShipDestroyed before a ship disappears.
+	 * @param dmgList The damage.
+	 * @param ecx The ship.
+	 * @param kill 1 if it was destroyed, and 0 if it disappears for another reason.
+	 */
 	void __stdcall ShipDestroyed(DamageList* dmgList, DWORD* ecx, uint kill)
 	{
 		CallPluginsBefore(HookedCall::IEngine__ShipDestroyed, dmgList, ecx, kill);
@@ -19,7 +21,7 @@ namespace IEngineHook
 				ClientId client = cship->GetOwnerPlayer();
 
 				if (client)
-				{ // a player was killed
+				{
 					DamageList dmg;
 					try
 					{
@@ -41,7 +43,6 @@ namespace IEngineHook
 
 	FARPROC g_OldShipDestroyed;
 
-	/// The game gives this function only two arguments. The damage is what its caller has on the stack behind them.
 	__declspec(naked) void Naked__ShipDestroyed()
 	{
 		__asm {
@@ -57,10 +58,6 @@ namespace IEngineHook
         jmp eax
 		}
 	}
-
-	/**************************************************************************************************************
-	Called when base was destroyed
-	**************************************************************************************************************/
 
 	void BaseDestroyed(uint objectId, ClientId clientBy)
 	{

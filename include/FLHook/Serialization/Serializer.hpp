@@ -25,12 +25,10 @@
 #include <type_traits>
 #include <vector>
 
-// A base class/struct used for denoting that a class can be scanned.
-// Reflectable values are numbers, bool, enums, std::string, std::wstring, Reflectable, and std::vector and std::map of these.
-// Reflectables are interepreted as headers of the provided name.
-// Circular references are not handled and will crash.
-// Marking a field as reflectable without properly initalizing it will crash upon attempted deserialization.
-// Ensure that the default CTOR initalizes all fields.
+/**
+ * @brief Something that Serializer can read from a file and write to one. Its fields have to be listed with REFL_AUTO, outside of all namespaces. A class
+ * can not contain itself.
+ */
 struct DLL Reflectable
 {
 	virtual ~Reflectable() = default;
@@ -54,12 +52,18 @@ constexpr auto IsMap = false;
 template<typename Key, typename T, typename Compare, typename A>
 constexpr auto IsMap<std::map<Key, T, Compare, A>> = true;
 
-/// Reads and writes the settings and the data of plugins. A field can be a number, a text, an enum, another Reflectable,
-/// or a vector or a map of any of these, also of further vectors and maps. The keys of maps have to be text.
+/**
+ * @brief Reads and writes the settings and the data of plugins. A field can be a number, a text, an enum, another Reflectable, or a vector or a map of any of
+ * these, also of further vectors and maps. The keys of maps have to be text.
+ */
 class Serializer
 {
-	/// Throws an exception of nlohmann::json if the file has something else than what is expected. Values that are outside of their limits are not used, and
-	/// described in mistakes.
+	/**
+	 * @brief Reads a value. Throws an exception of nlohmann::json if the file has something else than what is expected.
+	 * @param json The value in the file.
+	 * @param mistakes Receives what is wrong with values that are outside of their limits. These are not used.
+	 * @return The value.
+	 */
 	template<typename T>
 	static T ReadValue(const nlohmann::json& json, std::vector<std::string>& mistakes)
 	{
@@ -95,7 +99,12 @@ class Serializer
 		}
 	}
 
-	/// Returns what is wrong with the value, or an empty text.
+	/**
+	 * @brief Finds what is wrong with a value.
+	 * @param attribute One of the attributes of the setting.
+	 * @param value The value.
+	 * @return The problem, or an empty text.
+	 */
 	template<typename Attribute, typename T>
 	static std::string GetProblem(const Attribute& attribute, const T& value)
 	{
@@ -107,7 +116,12 @@ class Serializer
 		return "";
 	}
 
-	/// Fields that are not in the file keep their value.
+	/**
+	 * @brief Reads all fields of a class. Those that are not in the file keep their value.
+	 * @param json The values in the file.
+	 * @param object The object.
+	 * @param mistakes Receives what is wrong with values that are outside of their limits. These are not used.
+	 */
 	template<typename T>
 	static void ReadObject(const nlohmann::json::object_t& json, T& object, std::vector<std::string>& mistakes)
 	{
@@ -130,6 +144,11 @@ class Serializer
 		});
 	}
 
+	/**
+	 * @brief Converts a value for a file.
+	 * @param value The value.
+	 * @return The value for the file.
+	 */
 	template<typename T>
 	static nlohmann::json WriteValue(const T& value)
 	{
@@ -168,6 +187,11 @@ class Serializer
 		}
 	}
 
+	/**
+	 * @brief Adds what an attribute says about a setting to its description.
+	 * @param attribute The attribute.
+	 * @param info The description of the setting.
+	 */
 	template<typename Attribute>
 	static void AddAttribute(const Attribute& attribute, SettingInfo& info)
 	{
@@ -175,6 +199,11 @@ class Serializer
 			attribute.Describe(info);
 	}
 
+	/**
+	 * @brief Describes a setting, or a group of them.
+	 * @param value The default value.
+	 * @return The description.
+	 */
 	template<typename T>
 	static SettingInfo DescribeValue(const T& value)
 	{
@@ -226,7 +255,13 @@ class Serializer
 		return info;
 	}
 
-	/// Lists what is in a file but is not a setting, for example because of a typo.
+	/**
+	 * @brief Lists what is in a file but is not a setting, for example because of a typo.
+	 * @param file The content of the file.
+	 * @param known All settings.
+	 * @param path Where in the file this is.
+	 * @param unknown Receives the names, separated by commas.
+	 */
 	static void FindUnknown(const nlohmann::json& file, const nlohmann::json& known, const std::string& path, std::string& unknown)
 	{
 		if (file.is_array() && known.is_array())
@@ -245,8 +280,12 @@ class Serializer
 		}
 	}
 
-	/// Called when a file exists but its contents could not be used. The file itself is left alone, but some plugins save to it again later
-	/// (e.g. when a player changes something), so a copy is kept as well.
+	/**
+	 * @brief Called when a file exists but its contents could not be used. The file itself is left alone, but some plugins save to it again later (e.g. when a
+	 * player changes something), so a copy is kept as well.
+	 * @param fileName The name of the file.
+	 * @param problem What is wrong with it.
+	 */
 	static void KeepUnreadableFile(const std::string& fileName, const std::string& problem)
 	{
 		const std::string copy = fileName + ".invalid";
@@ -262,25 +301,24 @@ class Serializer
 	}
 
   public:
-	//! Describes a class with settings, with their default values.
+	/**
+	 * @brief Describes a class with settings, with their default values.
+	 * @return The description.
+	 */
 	template<typename T>
 	static SettingInfo Describe()
 	{
 		return DescribeValue(T());
 	}
 
-	/// <summary>
-	/// Save an instance of a class/struct to a JSON file.
-	/// Exceptions will be thrown for invalid file names.
-	/// </summary>
-	/// <typeparam name="T">The type you want to save as an JSON file.</typeparam>
-	/// <param name="t">The instance of the class you would like to serialize.</param>
-	/// <param name="fileToSave">Where you would like to save the file. Defaults to empty string. If empty, the class
-	/// meta data will be used.</param>
+	/**
+	 * @brief Writes an object to a JSON file. Throws an exception if there is no name for the file.
+	 * @param t The object.
+	 * @param fileToSave The file. If it is empty, File() of the object decides.
+	 */
 	template<typename T>
 	static void SaveToJson(T& t, std::string fileToSave = "")
 	{
-		// If no file is provided, we can search the class metadata.
 		if (fileToSave.empty())
 		{
 			fileToSave = dynamic_cast<Reflectable&>(t).File();
@@ -326,13 +364,18 @@ class Serializer
 		}
 	}
 
+	/**
+	 * @brief Reads an object from a JSON file. If this fails, that is written to the log.
+	 * @param fileName The file. If it is empty, File() of the class decides.
+	 * @param createIfNotExist Whether a missing file is created with the default values.
+	 * @return The object, with the default values for everything that is not in the file.
+	 */
 	template<typename T>
 	static T JsonToObject(std::string fileName = "", bool createIfNotExist = true)
 	{
-		// If we cannot load, we return a default
+		// If the file can't be read, all settings have their defaults
 		T ret;
 
-		// If no file is provided, we can search the class metadata.
 		if (fileName.empty())
 		{
 			fileName = dynamic_cast<Reflectable&>(ret).File();
@@ -354,7 +397,6 @@ class Serializer
 
 		if (!exists)
 		{
-			// Default constructor
 			SaveToJson(ret, fileName);
 			return ret;
 		}
@@ -369,7 +411,6 @@ class Serializer
 		std::string problem;
 		try
 		{
-			// Load data from file.
 			std::stringstream buffer;
 			buffer << file.rdbuf();
 			file.close();
@@ -404,7 +445,7 @@ class Serializer
 			return ret;
 		}
 
-		// If we resave the file after processing, it will trim any unrelated data, and any missing fields
+		// Saving it again adds the settings that are missing, and removes those that don't exist
 		SaveToJson(ret, fileName);
 
 		return ret;

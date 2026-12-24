@@ -37,7 +37,7 @@ namespace Hk::Player
 		for (auto& item : cargo.value())
 		{
 			if ((item.iId == cargoId) && (item.iCount < count))
-				count = item.iCount; // trying to remove more than actually there
+				count = item.iCount; // there are no more than that
 		}
 
 		pub::Player::RemoveCargo(client, cargoId, count);
@@ -51,7 +51,6 @@ namespace Hk::Player
 		if (client == UINT_MAX || Hk::Client::IsInCharSelectMenu(client))
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
-		// add
 		const GoodInfo* gi = nullptr;
 		if (!(gi = GoodList::find_by_id(iGoodId)))
 			return cpp::fail(Error::InvalidGood);
@@ -64,22 +63,21 @@ namespace Hk::Player
 		uint iLocation = 0;
 		pub::Player::GetLocation(client, iLocation);
 
-		// trick cheat detection
+		// The server checks the cargo when a player leaves a base. So the player leaves it for a moment, and gets the item meanwhile.
 		if (iBase)
 		{
 			if (iLocation)
 				Server.LocationExit(iLocation, client);
 			Server.BaseExit(iBase, client);
-			if (!Hk::Client::IsValidClientID(client)) // got cheat kicked
+			if (!Hk::Client::IsValidClientID(client)) // the server has kicked them for something else
 				return cpp::fail(Error::PlayerNotLoggedIn);
 		}
 
 		if (bMultiCount)
 		{
-			// it's a good that can have multiple units(commodities missile ammo, etc)
 			int ret = 0;
 
-			// we need to do this, else server or client may crash
+			// Items for a mission and others of the same kind crash the server or the game if they are together
 			for (const auto cargo = EnumCargo(player, ret); auto& item : cargo.value())
 			{
 				if ((item.iArchId == iGoodId) && (item.bMission != bMission))
@@ -99,11 +97,7 @@ namespace Hk::Player
 
 		if (iBase)
 		{
-			// player docked on base
-			///////////////////////////////////////////////////
-			// fix, else we get anti-cheat msg when undocking
-			// this DOES NOT disable anti-cheat-detection, we're
-			// just making some adjustments so that we dont get kicked
+			// The player comes back to the base
 
 			Server.BaseEnter(iBase, client);
 			if (iLocation)
@@ -124,6 +118,12 @@ namespace Hk::Player
 		return AddCargo(player, iGoodId, iCount, bMission);
 	}
 
+	/**
+	 * @brief Checks whether an item in a ship is the wanted one, is not mounted, and does not belong to a mission.
+	 * @param item The item in the ship.
+	 * @param archId The ID of the wanted item.
+	 * @return True if that is the case.
+	 */
 	static bool IsInHold(const CARGO_INFO& item, uint archId)
 	{
 		return item.iArchId == archId && !item.bMounted && !item.bMission;
@@ -201,7 +201,7 @@ namespace Hk::Player
 		if ((client == UINT_MAX) || Hk::Client::IsInCharSelectMenu(client))
 			return cpp::fail(Error::CharacterNotSelected);
 
-		// Update FLHook's lists to make anticheat pleased.
+		// The server compares this list with the equipment when it saves the character
 		if (&equip != &Players[client].lShadowEquipDescList.equip)
 			Players[client].lShadowEquipDescList.equip = equip;
 
@@ -282,8 +282,8 @@ namespace Hk::Player
 			Server.ReqAddItem(iGoodId, scHardpoint.c_str(), 1, 1.0f, true, client);
 		}
 
-		// Add to check-list which is being compared to the users equip-list when
-		// saving char to fix "Ship or Equipment not sold on base" kick
+		// The server compares this list with the equipment when it saves the character. Without this, it would kick the player for equipment that the base
+		// doesn't sell.
 		EquipDesc ed;
 		ed.sId = Players[client].sLastEquipId;
 		ed.iCount = 1;
@@ -293,14 +293,24 @@ namespace Hk::Player
 		return {};
 	}
 
-	/** Split a line of a character file like "cargo = 2215091209, 5" at the equals sign */
+	/**
+	 * @brief Splits a line of the file of a character, like "cargo = 2215091209, 5", at the equals sign.
+	 * @param line The line.
+	 * @return What is before and after it.
+	 */
 	static std::pair<std::wstring, std::wstring> SplitLine(const std::wstring& line)
 	{
 		const auto equalsSign = line.find(L'=');
 		return {Trim(line.substr(0, equalsSign)), equalsSign == std::wstring::npos ? L"" : Trim(line.substr(equalsSign + 1))};
 	}
 
-	/** Return what a base pays for goods or equipment */
+	/**
+	 * @brief Finds what a base pays for goods or equipment.
+	 * @param baseId The base.
+	 * @param archId The ID of the item.
+	 * @param count How many.
+	 * @return The number of credits.
+	 */
 	static double GetResaleValue(BaseId baseId, uint archId, uint count)
 	{
 		float price = 0;
@@ -314,7 +324,11 @@ namespace Hk::Player
 		return price * *equipmentResaleFactor;
 	}
 
-	/** Return what a base pays for a ship without its equipment */
+	/**
+	 * @brief Finds what a base pays for a ship without its equipment.
+	 * @param shipArchId The type of the ship.
+	 * @return The number of credits.
+	 */
 	static double GetHullResaleValue(uint shipArchId)
 	{
 		const GoodInfoList* goods = GoodList_get();
@@ -327,15 +341,11 @@ namespace Hk::Player
 		return hull->fPrice * *shipResaleFactor;
 	}
 
-	/** Return the money of a player plus what they would get for their ship, equipment and cargo at their (last) base */
 	cpp::result<const uint, Error> GetShipValue(const std::variant<uint, std::wstring>& player)
 	{
 		if (ClientId client = Hk::Client::ExtractClientID(player); client != UINT_MAX && !Hk::Client::IsInCharSelectMenu(client))
 		{
-			// Note: deliberately ignore SaveChar's result. SaveChar rethrows on
-			// failure (after restoring its code patch), and ReadCharFile below
-			// reports any real problem. Returning early here would change the
-			// error code callers see for cases that already worked.
+			// It does not matter whether this works. If something is wrong with the file, ReadCharFile reports it.
 			SaveChar(player);
 
 			if (!Hk::Client::IsValidClientID(client))

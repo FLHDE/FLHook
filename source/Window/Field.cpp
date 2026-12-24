@@ -12,6 +12,12 @@ namespace Window
 	constexpr size_t LONG_LIST = 60;
 	constexpr auto LINE_END = L"\r\n";
 
+	/**
+	 * @brief Finds something in a list of the game.
+	 * @param list The list.
+	 * @param nickname The nickname.
+	 * @return The entry, or null if there is none.
+	 */
 	static const GameListItem* FindItem(GameList list, const std::wstring& nickname)
 	{
 		const auto name = wstos(nickname);
@@ -32,6 +38,11 @@ namespace Window
 		return nickname.empty() || GetSnapshot().GetList(list).empty() || FindItem(list, nickname);
 	}
 
+	/**
+	 * @brief Removes the name that AddName has added.
+	 * @param text The text of the field.
+	 * @return The nickname.
+	 */
 	static std::wstring RemoveName(const std::wstring& text)
 	{
 		// Nicknames don't have spaces, but names can have the separator too
@@ -39,7 +50,12 @@ namespace Window
 		return end != std::wstring::npos && text.find(L' ') == end ? text.substr(0, end) : text;
 	}
 
-	//! Calls the function for each line, and returns the results in lines.
+	/**
+	 * @brief Calls a function for each line of a text.
+	 * @param text The text.
+	 * @param function Gets a line, and returns what replaces it.
+	 * @return The new text.
+	 */
 	template<typename Function>
 	static std::wstring ForEachLine(const std::wstring& text, Function function)
 	{

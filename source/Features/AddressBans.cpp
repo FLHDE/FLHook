@@ -5,6 +5,7 @@
 
 namespace AddressBans
 {
+	/** @brief A search for the host name of a player. */
 	struct Lookup
 	{
 		ClientId client;
@@ -18,7 +19,11 @@ namespace AddressBans
 	static std::list<Lookup> found;
 	static HANDLE thread;
 
-	/// Takes everything out of the list.
+	/**
+	 * @brief Takes everything out of a list, which both threads use.
+	 * @param lookups The list.
+	 * @return What was in the list.
+	 */
 	static std::list<Lookup> TakeAll(std::list<Lookup>& lookups)
 	{
 		std::list<Lookup> taken;
@@ -28,6 +33,11 @@ namespace AddressBans
 		return taken;
 	}
 
+	/**
+	 * @brief Adds something to a list, which both threads use.
+	 * @param lookups The list.
+	 * @param lookup The address of a player.
+	 */
 	static void Add(std::list<Lookup>& lookups, const Lookup& lookup)
 	{
 		EnterCriticalSection(&lock);
@@ -35,6 +45,10 @@ namespace AddressBans
 		LeaveCriticalSection(&lock);
 	}
 
+	/**
+	 * @brief Looks up the host names that are waiting, on a thread of its own.
+	 * @return Never returns, except after a crash.
+	 */
 	static DWORD WINAPI LookUpHostNames(LPVOID /*unused*/)
 	{
 		TRY_HOOK
@@ -74,6 +88,11 @@ namespace AddressBans
 		TerminateThread(thread, 0);
 	}
 
+	/**
+	 * @brief Kicks a player whose address is in the list of bans in the settings.
+	 * @param client The player.
+	 * @param addressOrHostName The IP address or the host name.
+	 */
 	static void KickIfBanned(ClientId client, const std::wstring& addressOrHostName)
 	{
 		const auto& bans = FLHookConfig::c()->bans;

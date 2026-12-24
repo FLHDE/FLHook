@@ -12,11 +12,18 @@
 #include <variant>
 #include <vector>
 
+/** @brief Keeps the mail of the players in a database. */
 class DLL MailManager : public Singleton<MailManager>
 {
+	/**
+	 * @brief Finds the name under which mail is stored.
+	 * @param character The character, as client ID or name.
+	 * @return The name, or an empty text if there is no such character.
+	 */
 	static std::string GetCharacterName(const std::variant<uint, std::wstring>& character);
 
   public:
+	/** @brief One mail. */
 	struct MailItem
 	{
 		int64 id = 0;
@@ -31,6 +38,7 @@ class DLL MailManager : public Singleton<MailManager>
   private:
 	SQLite::Database db = SqlHelpers::Create("mail.sqlite");
 
+	/** @brief Why something did not work. */
 	enum class ErrorTypes
 	{
 		InvalidCharacter,
@@ -40,6 +48,11 @@ class DLL MailManager : public Singleton<MailManager>
 		MailIdNotFound
 	};
 
+	/**
+	 * @brief Describes an error.
+	 * @param err The error.
+	 * @return The text for players.
+	 */
 	static std::string GetErrorCode(ErrorTypes err)
 	{
 		constexpr std::array errors = {"There is no such character.",
@@ -51,72 +64,71 @@ class DLL MailManager : public Singleton<MailManager>
 	}
 
   public:
+	/** @brief Opens the database, and creates the table if there is none. */
 	MailManager();
 
-	/// <summary>
-	/// Sends a mail to the target character, specified by ClientId or string.
-	/// </summary>
-	/// <param name="character">If a uint specified, it calculates to the id of the online user. Otherwise a string is used for their character name.</param>
-	/// <param name="item">The preconstructed mail object.</param>
-	/// <returns>Nothing in the event of success, otherwise an std::string of an err</returns>
+	/**
+	 * @brief Sends a mail to a character.
+	 * @param character The character, as client ID or name.
+	 * @param item The mail.
+	 * @return An error if it could not be sent.
+	 */
 	cpp::result<void, std::string> SendNewMail(const std::variant<uint, std::wstring>& character, const MailItem& item) const;
 
-	/// <summary>
-	/// Gets a list of mail from the target character, ordered by most recent.
-	/// </summary>
-	/// <param name="character">If a uint specified, it calculates to the id of the online user. Otherwise a string is used for their character name.</param>
-	/// <param name="ignoreRead">If true, mail that has already been read is skipped.</param>
-	/// <param name="page">Mail will be returned in batches of 15. The page will indicate which batch should be returned.</param>
-	/// <returns>An std::vector of MailItem in s returned in the event of success, otherwise an std::string of an err.</returns>
+	/**
+	 * @brief Reads the mail of a character, the newest first.
+	 * @param character The character, as client ID or name.
+	 * @param ignoreRead Whether mail that has been read is left out.
+	 * @param page Which 15 of them. The first page is 1.
+	 * @return The mail, or an error.
+	 */
 	cpp::result<std::vector<MailItem>, std::string> GetMail(const std::variant<uint, std::wstring>& character, const bool& ignoreRead, const int& page);
 
-	/// <summary>
-	/// Get's the associated mail item by accessing it via ID and character name.
-	/// </summary>
-	/// <param name="character">If a uint specified, it calculates to the id of the online user. Otherwise a string is used for their character name.</param>
-	/// <param name="index">The mail item number.</param>
-	/// <returns>A mail item in the event of success, otherwise an std::string of err</returns>
+	/**
+	 * @brief Reads one mail, which counts as read after that.
+	 * @param character The character, as client ID or name.
+	 * @param index The number of the mail.
+	 * @return The mail, or an error.
+	 */
 	cpp::result<MailItem, std::string> GetMailById(const std::variant<uint, std::wstring>& character, const int64& index);
 
-	/// <summary>
-	/// Delete mail specified by the mail number.
-	/// </summary>
-	/// <param name="character">If a uint specified, it calculates to the id of the online user. Otherwise a string is used for their character name.</param>
-	/// <param name="index">The mail item number.</param>
-	/// <returns>Nothing in the event of success, otherwise an std::string of an err</returns>
+	/**
+	 * @brief Deletes one mail.
+	 * @param character The character, as client ID or name.
+	 * @param index The number of the mail.
+	 * @return An error if it could not be deleted.
+	 */
 	cpp::result<void, std::string> DeleteMail(const std::variant<uint, std::wstring>& character, const int64& index) const;
 
-	/// <summary>
-	/// Delete all mail on the character specified
-	/// </summary>
-	/// <param name="character">If a uint specified, it calculates to the id of the online user. Otherwise a string is used for their character name.</param>
-	/// <param name="readMailOnly">If true, only mail that has been read will be purged.</param>
-	/// <returns>An int64 listing the amount of mail deleted in the event of success, otherwise an std::string of an err</returns>
+	/**
+	 * @brief Deletes all mail of a character.
+	 * @param character The character, as client ID or name.
+	 * @param readMailOnly Whether mail that has not been read stays.
+	 * @return How many have been deleted, or an error.
+	 */
 	cpp::result<int64, std::string> PurgeAllMail(const std::variant<uint, std::wstring>& character, const bool& readMailOnly);
 
-	/// <summary>
-	/// Changes all references to a character name within the database in the event of it being changed.
-	/// </summary>
-	/// <param name="oldCharacterName">The old name of the character.</param>
-	/// <param name="newCharacterName">The new name of the character, this command will error if the name doesn't currently exist on a character.</param>
-	// <returns>An int64 listing the number of mail items updated in the event of success, otherwise an std::string of an err</returns>
+	/**
+	 * @brief Gives the mail of a character to the new name.
+	 * @param oldCharacterName The name until now.
+	 * @param newCharacterName The new name, which has to exist.
+	 * @return How many have been changed, or an error.
+	 */
 	cpp::result<int64, std::string> UpdateCharacterName(const std::string& oldCharacterName, const std::string& newCharacterName);
 
-	/// <summary>
-	/// Returns a number indicating the amount of mail items this character has that have not been read.
-	/// </summary>
-	/// <param name="character">The client id or character name.</param>
-	// <returns>An int64 listing the number of mail items that are unread in the event of success, otherwise an std::string of an err</returns>
+	/**
+	 * @brief Counts the mail that a character has not read.
+	 * @param character The character, as client ID or name.
+	 * @return How many there are, or an error.
+	 */
 	cpp::result<int64, std::string> GetUnreadMail(const std::variant<uint, std::wstring>& character);
 
-	/// <summary>
-	/// Informs the user if they have unread mail.
-	/// </summary>
-	/// <param name="character">The client id or character name.</param>
+	/**
+	 * @brief Tells a player if there is mail that they have not read.
+	 * @param character The character, as client ID or name.
+	 */
 	void SendMailNotification(const std::variant<uint, std::wstring>& character);
 
-	/// <summary>
-	/// Remove all mail that no longer have valid character references
-	/// </summary>
+	/** @brief Deletes the mail of characters that no longer exist. */
 	void CleanUpOldMail();
 };

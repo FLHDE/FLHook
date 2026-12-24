@@ -2,7 +2,6 @@
 
 namespace Hk::Err
 {
-	//! Both admins and players read these, and it can be about themselves or about somebody else.
 	std::wstring ErrGetText(Error Err)
 	{
 		switch (Err)

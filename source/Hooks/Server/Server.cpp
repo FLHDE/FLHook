@@ -7,6 +7,7 @@
 
 namespace IServerImplHook
 {
+	/** @brief Prepares FLHook before the server starts. */
 	static void Startup__Inner()
 	{
 		FLHookInit_Pre();
@@ -14,16 +15,17 @@ namespace IServerImplHook
 		StartupCache::Init();
 	}
 
+	/**
+	 * @brief Prepares what needs a running server.
+	 * @param si The settings of the server.
+	 */
 	static void Startup__InnerAfter(const SStartupInfo& si)
 	{
-		// Patch to set maximum number of players to connect. This is normally
-		// less than MaxClientId
+		// How many players can join. FLHook has made room for more than that.
 		WriteProcMem(SRV_ADDR(0xB0264), &si.iMaxPlayers, sizeof(si.iMaxPlayers));
 
-		// read base market data from ini
 		LoadBaseMarket();
 
-		// Clean up any mail to chars that no longer exist
 		MailManager::i()->CleanUpOldMail();
 
 		StartupCache::Done();
@@ -53,6 +55,7 @@ namespace IServerImplHook
 	    {ShutdownTimer::Check, 500},
 	};
 
+	/** @brief Calls the timers of FLHook and the plugins, and runs what waits in the console and on the admin socket. */
 	static void Update__Inner()
 	{
 		static bool firstTime = true;
@@ -65,7 +68,7 @@ namespace IServerImplHook
 		const auto currentTime = Hk::Time::GetUnixMiliseconds();
 		for (auto& timer : g_Timers)
 		{
-			// This one isn't actually in seconds, but the plugins should be
+			// The intervals of these are in milliseconds, whatever the name says. Those of plugins are in seconds.
 			if ((currentTime - timer.lastTime) >= timer.intervalInSeconds)
 			{
 				timer.lastTime = currentTime;
@@ -109,6 +112,7 @@ namespace IServerImplHook
 		return retVal;
 	}
 
+	/** @brief Removes FLHook after the server has stopped. */
 	static void Shutdown__InnerAfter()
 	{
 		FLHookShutdown();

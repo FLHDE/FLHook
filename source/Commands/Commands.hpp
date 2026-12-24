@@ -5,6 +5,7 @@
 
 using CommandList = std::vector<const Command*>;
 
+/** @brief A command that fits what was typed. */
 struct FoundCommand
 {
 	const Command* command = nullptr;
@@ -15,47 +16,137 @@ struct FoundCommand
 
 namespace PlayerCommands
 {
+	/** @brief The commands for the settings of a player. */
 	std::vector<Command> Settings();
+
+	/** @brief The commands to ignore others. */
 	std::vector<Command> Ignore();
+
+	/** @brief The commands about players. */
 	std::vector<Command> Players();
+
+	/** @brief The commands for mail. */
 	std::vector<Command> Mail();
+
+	/** @brief The commands about the server. */
 	std::vector<Command> Server();
+
+	/** @brief The command /help: lists the commands, or explains one of them. */
 	std::vector<Command> Help();
 } // namespace PlayerCommands
 
 namespace AdminCommands
 {
+	/** @brief The commands about characters. */
 	std::vector<Command> Characters();
+
+	/** @brief The commands to kick, ban and kill players, and to make them admins. */
 	std::vector<Command> Moderation();
+
+	/** @brief The commands to move ships. */
 	std::vector<Command> Movement();
+
+	/** @brief The commands to send messages. */
 	std::vector<Command> Messages();
+
+	/** @brief The commands about players. */
 	std::vector<Command> Players();
+
+	/** @brief The commands to load and unload plugins. */
 	std::vector<Command> Plugins();
+
+	/** @brief The commands about the server. */
 	std::vector<Command> Server();
 } // namespace AdminCommands
 
+/**
+ * @brief Makes one table out of several.
+ * @param tables The tables.
+ * @return All commands in them.
+ */
 std::vector<Command> JoinTables(std::initializer_list<std::vector<Command>> tables);
+
+/**
+ * @brief Finds the commands of FLHook itself for players.
+ * @return The commands.
+ */
 const std::vector<Command>& GetCorePlayerCommands();
+
+/**
+ * @brief Finds the commands of FLHook itself for admins.
+ * @return The commands.
+ */
 const std::vector<Command>& GetCoreAdminCommands();
 
 // The commands of the plugins come first, so a plugin can replace a command of the core.
 
-//! Without the commands that are switched off in the settings
+/**
+ * @brief Finds all commands for players, without those that are switched off in the settings.
+ * @return The commands.
+ */
 CommandList GetPlayerCommands();
+
+/**
+ * @brief Finds all commands for admins.
+ * @return The commands.
+ */
 CommandList GetAdminCommands();
+
+/**
+ * @brief Finds the command that a text starts with.
+ * @param commands The commands to choose from.
+ * @param text What has been typed.
+ * @return The command and the length of its name. The command is null if there is none.
+ */
 FoundCommand FindCommand(const CommandList& commands, const std::wstring& text);
 
-//! Finds the commands that start with the first word of the text, e.g. "/bank deposit" and "/bank withdraw" for "/bank".
+/**
+ * @brief Finds the commands that start with the first word of a text, e.g. "/bank deposit" and "/bank withdraw" for "/bank".
+ * @param commands The commands to choose from.
+ * @param text What has been typed.
+ * @return The commands.
+ */
 CommandList FindSubCommands(const CommandList& commands, const std::wstring& text);
 
-//! Tells the admin about mistakes in the table itself.
+/**
+ * @brief Tells an admin about mistakes in a table of commands.
+ * @param owner The name of the plugin that has the table.
+ * @param commands The table.
+ * @param admin Who gets to know about the mistakes.
+ */
 void CheckCommands(const std::string& owner, const std::vector<Command>& commands, CCmds* admin);
 
-//! Returns what is wrong with the arguments, or nothing if the command was run.
+/**
+ * @brief Reads the arguments of a command, and runs it if there is nothing wrong with them.
+ * @param command The command.
+ * @param arguments What has been typed after the name.
+ * @param client Who has typed it, if it is a player.
+ * @param admin Who has typed it, if it is an admin.
+ * @param search What a word can be that stands for a player.
+ * @return What is wrong, or an empty text.
+ */
 std::wstring RunCommand(const Command& command, const std::wstring& arguments, uint client, CCmds* admin, PlayerSearch search = PlayerSearch::Any);
 
-//! Shows a player e.g. "/bank deposit" and "/bank withdraw" for "/bank". Returns false if no command starts like that.
+/**
+ * @brief Shows a player e.g. "/bank deposit" and "/bank withdraw" for "/bank".
+ * @param client The player.
+ * @param allCommands All commands for players.
+ * @param text What has been typed.
+ * @return False if no command starts like that.
+ */
 bool ListSubCommands(ClientId client, const CommandList& allCommands, const std::wstring& text);
 
+/**
+ * @brief Runs the command that a player has typed.
+ * @param client The player.
+ * @param text The whole line.
+ * @return False if it is not a command, so that it is sent as chat.
+ */
 bool UserCmd_Process(ClientId client, const std::wstring& text);
+
+/**
+ * @brief Runs the command that an admin has typed.
+ * @param admin Who has typed the command.
+ * @param text The whole line, with or without a dot at the start.
+ */
 void AdminCmd_Process(CCmds* admin, const std::wstring& text);

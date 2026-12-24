@@ -5,6 +5,7 @@
 
 namespace Window
 {
+	/** @brief A player, as the window shows them. */
 	struct PlayerView
 	{
 		uint client = 0;
@@ -15,6 +16,7 @@ namespace Window
 		uint ping = 0;
 	};
 
+	/** @brief A plugin, as the window shows it. */
 	struct PluginView
 	{
 		std::wstring file; // without ".dll"
@@ -26,12 +28,14 @@ namespace Window
 		bool mayUnload = true;
 	};
 
+	/** @brief An argument of a command. */
 	struct ArgumentView
 	{
 		std::wstring name;
 		ArgumentInfo info;
 	};
 
+	/** @brief An admin command. */
 	struct CommandView
 	{
 		std::string owner; // FLHook or the name of a plugin
@@ -41,6 +45,7 @@ namespace Window
 		bool canBeUndone = true;
 	};
 
+	/** @brief A file with settings. */
 	struct SettingsView
 	{
 		std::string owner;  // FLHook or the name of a plugin
@@ -50,7 +55,7 @@ namespace Window
 		SettingInfo info;
 	};
 
-	//! What only changes if plugins are loaded or unloaded
+	/** @brief What only changes if plugins are loaded or unloaded. */
 	struct Catalog
 	{
 		std::vector<CommandView> commands;
@@ -58,7 +63,7 @@ namespace Window
 		std::vector<std::shared_ptr<const SettingsView>> settings;
 	};
 
-	//! A copy of what the window shows about the server
+	/** @brief A copy of what the window shows about the server. */
 	struct Snapshot
 	{
 		uint loadInMs = 0;
@@ -73,13 +78,32 @@ namespace Window
 		std::shared_ptr<const Catalog> catalog;
 		std::shared_ptr<const GameLists> gameLists;
 
-		//! Returns nothing if there is no such command.
+		/**
+		 * @brief Finds an admin command.
+		 * @param name The name of the command.
+		 * @return The command, or null if there is no such command.
+		 */
 		const CommandView* FindCommand(const std::wstring& name) const;
+
+		/**
+		 * @brief Finds the things of one kind.
+		 * @param list Which kind.
+		 * @return The list, which is empty if it could not be read.
+		 */
 		const std::vector<GameListItem>& GetList(GameList list) const;
-		//! Returns the name with the nickname, or only the nickname if it has no name.
+
+		/**
+		 * @brief Finds the name that players see.
+		 * @param list The list of the game that it is from.
+		 * @param nickname The nickname.
+		 * @return The name with the nickname, or only the nickname if it has no name.
+		 */
 		std::wstring GetName(GameList list, const std::wstring& nickname) const;
 	};
 
-	//! Only for the thread of the game
+	/**
+	 * @brief Copies everything that the window shows about the server. Only for the thread of the game.
+	 * @return The copy.
+	 */
 	std::shared_ptr<const Snapshot> TakeSnapshot();
 } // namespace Window

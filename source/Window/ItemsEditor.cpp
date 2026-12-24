@@ -47,7 +47,6 @@ namespace Window
 		return row;
 	}
 
-	//! Columns for texts get wider if there is space for it.
 	std::vector<Column> ItemsEditor::GetColumns(int width) const
 	{
 		constexpr int LETTER = 8;
@@ -173,7 +172,6 @@ namespace Window
 		return L"";
 	}
 
-	//! Returns whether there is no mistake in what was entered.
 	bool ItemsEditor::TakeAndReport()
 	{
 		const auto mistake = Take();

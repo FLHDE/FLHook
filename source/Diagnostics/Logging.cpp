@@ -18,7 +18,11 @@ std::shared_ptr<spdlog::logger> WinDebugLog = nullptr;
 
 namespace
 {
-	/// Create a directory tree without ever throwing. Returns true if the directory exists afterwards.
+	/**
+	 * @brief Creates a folder with all folders above it, without ever throwing an exception.
+	 * @param path The path of the folder.
+	 * @return True if the folder exists now.
+	 */
 	bool EnsureDirectory(const std::filesystem::path& path)
 	{
 		std::error_code ec;
@@ -30,9 +34,13 @@ namespace
 		return false;
 	}
 
-	/// Open a file backed logger. FLHook is often installed somewhere the account running FLServer
-	/// cannot write to, so a log file that cannot be opened leaves the logger null instead of taking
-	/// the server down with it. Every use of these loggers is null guarded.
+	/**
+	 * @brief Opens a log file. FLHook is often installed somewhere the account running FLServer cannot write to, so a log file that cannot be opened is only
+	 * reported.
+	 * @param name The name of the log.
+	 * @param fileName The path of the file.
+	 * @return The log, or null if the file can't be opened.
+	 */
 	std::shared_ptr<spdlog::logger> CreateFileLogger(const std::string& name, const std::string& fileName)
 	{
 		try
@@ -46,6 +54,12 @@ namespace
 		}
 	}
 
+	/**
+	 * @brief Writes a line to a log, if there is one.
+	 * @param logger The log, or null.
+	 * @param level How important it is.
+	 * @param str The line.
+	 */
 	void LogTo(const std::shared_ptr<spdlog::logger>& logger, spdlog::level::level_enum level, const std::string& str)
 	{
 		if (logger)
@@ -119,6 +133,11 @@ bool IsDebugLogUsed()
 	return FLHookConfig::i()->general.debugMode || FLHookDebugLog || IsDebuggerPresent();
 }
 
+/**
+ * @brief Finds the log for a type.
+ * @param logType The type.
+ * @return The log, or null.
+ */
 static const std::shared_ptr<spdlog::logger>& GetLogger(LogType logType)
 {
 	switch (logType)
@@ -142,6 +161,11 @@ static const std::shared_ptr<spdlog::logger>& GetLogger(LogType logType)
 	}
 }
 
+/**
+ * @brief Writes a line to the console, in the color for its importance.
+ * @param level How important it is.
+ * @param str The line.
+ */
 static void PrintToConsole(LogLevel level, const std::string& str)
 {
 	switch (level)
@@ -183,12 +207,9 @@ void AddLog(LogType logType, LogLevel lvl, const std::string& str)
 
 	if (lvl == LogLevel::Critical)
 	{
-		// Ensure all is flushed!
 		spdlog::shutdown();
 	}
 }
-
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 void HandleCheater(ClientId client, bool bBan, const std::string& reason)
 {
@@ -205,8 +226,6 @@ void HandleCheater(ClientId client, bool bBan, const std::string& reason)
 	if (reason[0] != '#')
 		Hk::Player::Kick(client);
 }
-
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 bool AddCheaterLog(const std::variant<uint, std::wstring>& player, const std::string& wscReason)
 {
@@ -236,8 +255,6 @@ bool AddCheaterLog(const std::variant<uint, std::wstring>& player, const std::st
 	return true;
 }
 
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
 bool AddKickLog(ClientId client, const std::string& wscReason)
 {
 	const wchar_t* wszCharname = ToWChar(Players.GetActiveCharacterName(client));
@@ -252,8 +269,6 @@ bool AddKickLog(ClientId client, const std::string& wscReason)
 	    wstos(std::format(L"Kick ({}): {}({})({})\n", stows(wscReason), wszCharname, wscAccountDir, Hk::Client::GetAccountID(acc).value_or(L"???"))));
 	return true;
 }
-
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 bool AddConnectLog(ClientId client, const std::string& wscReason)
 {

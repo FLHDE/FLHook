@@ -21,7 +21,7 @@ namespace IEngineHook
 
 		CallPluginsAfter(HookedCall::IEngine__ElapseTime, interval);
 
-		// low server load missile jitter bug fix
+		// If the server has nothing to do, missiles don't fly smoothly. So each update takes at least 5 milliseconds.
 		uint curLoad = GetTickCount() - g_LastTicks;
 		if (curLoad < 5)
 		{

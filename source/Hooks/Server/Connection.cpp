@@ -4,6 +4,11 @@
 
 namespace IServerImplHook
 {
+	/**
+	 * @brief Refuses players whose ID is too high or still in use.
+	 * @param client The player.
+	 * @return False if the player can't connect.
+	 */
 	static bool OnConnect__Inner(ClientId client)
 	{
 		TRY_HOOK
@@ -28,11 +33,14 @@ namespace IServerImplHook
 		return true;
 	}
 
+	/**
+	 * @brief Tells the admin socket who has connected.
+	 * @param client The player.
+	 */
 	static void OnConnect__InnerAfter(ClientId client)
 	{
 		TRY_HOOK
 		{
-			// event
 			std::wstring ip = Hk::Admin::GetPlayerIP(client);
 			ProcessEvent(std::format(L"connect id={} ip={}", client, ip));
 		}
@@ -51,44 +59,51 @@ namespace IServerImplHook
 		CallPluginsAfter(HookedCall::IServerImpl__OnConnect, client);
 	}
 
+	/**
+	 * @brief Kicks a player who is banned. The startup cache keeps the server from reading these files itself.
+	 * @param client The player.
+	 * @return False if the player is banned.
+	 */
 	static bool Login__InnerBefore(ClientId client)
 	{
-		// The startup cache disables reading of the banned file. Check this manually on
-		// login and boot the player if they are banned.
-
 		CAccount* acc = Players.FindAccountFromClientID(client);
 		std::error_code error;
 		if (!acc || !std::filesystem::exists(Hk::Client::GetAccountFolder(acc) + "banned", error))
 			return true;
 
-		// Ban the player
 		st6::wstring flStr(ToUShort(acc->wszAccId));
 		Players.BanAccount(flStr, true);
 
-		// Kick them
 		acc->ForceLogout();
 		return false;
 	}
 
-	/// The last slots of the server are only for players who have a reserved one.
+	/**
+	 * @brief Checks whether there is room for a player. The last slots of the server are only for players who have a reserved one.
+	 * @param client The player.
+	 * @return True if that is the case.
+	 */
 	static bool MayUseSlot(ClientId client)
 	{
 		return Hk::Client::GetClients().size() <= (Players.GetMaxPlayerCount() - FLHookConfig::i()->general.reservedSlots) ||
 		    Hk::Player::GetReservedSlot(client).value_or(false);
 	}
 
+	/**
+	 * @brief Checks the address of a player, and loads what they have set with commands.
+	 * @param client The player.
+	 */
 	static void Login__InnerAfter(ClientId client)
 	{
 		TRY_HOOK
 		{
 			if (client > MaxClientId)
-				return; // DisconnectDelay bug
+				return; // OnConnect has refused this player
 
 			if (!Hk::Client::IsValidClientID(client))
-				return; // player was kicked
+				return; // this has kicked them already
 
-			// Kick the player if the account Id doesn't exist. This is caused
-			// by a duplicate log on.
+			// There is none if somebody else has logged in to the same account at the same time
 			CAccount* acc = Players.FindAccountFromClientID(client);
 			if (acc && !acc->wszAccId)
 			{
@@ -130,6 +145,10 @@ namespace IServerImplHook
 		CallPluginsAfter(HookedCall::IServerImpl__Login, li, client);
 	}
 
+	/**
+	 * @brief Forgets the player, and tells the admin socket who has left.
+	 * @param client The player.
+	 */
 	static void DisConnect__Inner(ClientId client, EFLConnection)
 	{
 		if (client <= MaxClientId && client > 0 && !ClientInfo[client].bDisconnected)

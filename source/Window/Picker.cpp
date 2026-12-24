@@ -3,6 +3,7 @@
 
 namespace Window
 {
+	/** @brief The window to search in a list of the game. */
 	class Picker final : public Panel
 	{
 		GameList type_;
@@ -13,7 +14,7 @@ namespace Window
 		bool isOpen_ = true;
 		std::optional<std::wstring> result_;
 
-		//! All words have to be in the nickname or in the name.
+		/** @brief Lists what fits the search field. All words have to be in the nickname or in the name. */
 		void ShowMatches()
 		{
 			std::vector<std::wstring> words;
@@ -32,6 +33,7 @@ namespace Window
 			list_.SetRows(std::move(rows));
 		}
 
+		/** @brief Takes the selected row, and closes the window. */
 		void Choose()
 		{
 			if (const auto* row = list_.GetSelected())
@@ -93,7 +95,11 @@ namespace Window
 	  public:
 		explicit Picker(GameList type) : type_(type) {}
 
-		//! Shows it until something was chosen. The main window goes on, but can't be used meanwhile.
+		/**
+		 * @brief Shows the window until something was chosen. The main window goes on, but can't be used meanwhile.
+		 * @param main The main window.
+		 * @return The nickname, or nothing if nothing was chosen.
+		 */
 		std::optional<std::wstring> Run(HWND main)
 		{
 			Create(main, L"Search", WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_CLIPCHILDREN, WS_EX_CONTROLPARENT, {Scale(620), Scale(500)});

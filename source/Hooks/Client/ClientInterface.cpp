@@ -5,10 +5,16 @@ IClientImpl* FakeClient;
 IClientImpl* HookClient;
 char* OldClient;
 
-// Calls a function of the client interface. FLHook has replaced the table of functions of that object, so the original table is put back during the call.
+/**
+ * @brief Calls a function of the client interface. FLHook has replaced the table of functions of that object, so the original table is put back during the
+ * call.
+ * @param call Calls the function.
+ * @return What the function returns.
+ */
 template<typename F>
 auto CallClient(const F& call)
 {
+	/** @brief The table with the functions of the client, before FLHook has changed it. */
 	struct OriginalTable
 	{
 		char* hookedTable {};
@@ -53,11 +59,13 @@ CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_COMMON_STOPTRADELANE, (ClientId
     archTradelane1, archTradelane2)
 CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_COMMON_JETTISONCARGO, (ClientId client, XJettisonCargo& jc), client, jc)
 
+/** @brief Called for each packet that the server sends to a player. */
 bool IClientImpl::SendPacket(ClientId client, void* _genArg1)
 {
 	return CallClient([&] { return SendPacket(client, _genArg1); });
 }
 
+/** @brief Called when the server starts. */
 bool IClientImpl::Startup(uint _genArg1, uint _genArg2)
 {
 	LoadBases(); // before players can connect
@@ -69,6 +77,7 @@ CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_SERVER_LOGINRESPONSE, (ClientId
 CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_SERVER_CHARACTERINFO, (ClientId client, FLPACKET_UNKNOWN& _genArg1), client, _genArg1)
 CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_SERVER_CHARSELECTVERIFIED, (ClientId client, FLPACKET_UNKNOWN& _genArg1), client, _genArg1)
 
+/** @brief Called when the server stops. */
 void IClientImpl::Shutdown()
 {
 	CallClient([&] { Shutdown(); });
@@ -78,6 +87,7 @@ CLIENT_FUNCTION_WITHOUT_HOOK(bool, CDPClientProxy__Disconnect, (ClientId client)
 CLIENT_FUNCTION_WITHOUT_HOOK(uint, CDPClientProxy__GetSendQSize, (ClientId client), client)
 CLIENT_FUNCTION_WITHOUT_HOOK(uint, CDPClientProxy__GetSendQBytes, (ClientId client), client)
 
+/** @brief Finds how much of the connection of a player is in use. */
 double IClientImpl::CDPClientProxy__GetLinkSaturation(ClientId client)
 {
 	auto [retVal, skip] = CallPluginsBefore<double>(HookedCall::IClientImpl__CDPClientProxy__GetLinkSaturation, client);
@@ -121,6 +131,7 @@ CLIENT_FUNCTION(Send_FLPACKET_SERVER_CREATECOUNTER, (ClientId client, FLPACKET_U
 CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_53, (ClientId client, FLPACKET_UNKNOWN& _genArg1), client, _genArg1)
 CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_54, (ClientId client, uint _genArg1, uint _genArg2, uint _genArg3), client, _genArg1, _genArg2, _genArg3)
 
+/** @brief Tells a player where a ship is. */
 bool IClientImpl::Send_FLPACKET_COMMON_UPDATEOBJECT(ClientId client, SSPObjUpdateInfo& update)
 {
 	auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_COMMON_UPDATEOBJECT, client, update);
@@ -139,6 +150,7 @@ CLIENT_FUNCTION(Send_FLPACKET_SERVER_LAUNCH, (ClientId client, FLPACKET_LAUNCH& 
 CLIENT_FUNCTION(Send_FLPACKET_SERVER_REQUESTCREATESHIPRESP, (ClientId client, bool response, uint shipId), client, response, shipId)
 CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_63, (ClientId client, FLPACKET_UNKNOWN& _genArg1), client, _genArg1)
 
+/** @brief Tells a player that something is damaged. */
 bool IClientImpl::Send_FLPACKET_SERVER_DAMAGEOBJECT(ClientId client, uint objId, DamageList& dmgList)
 {
 	return CallClient([&] { return Send_FLPACKET_SERVER_DAMAGEOBJECT(client, objId, dmgList); });
@@ -217,10 +229,13 @@ CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_124, (ClientId client), client)
 CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_125, (ClientId client, uint _genArg1), client, _genArg1)
 CLIENT_FUNCTION_WITHOUT_HOOK(int, unknown_126, (char* _genArg1), _genArg1)
 
-// Doesn't call a Client method, so we need a custom hook
+/**
+ * @brief Handles all messages that have arrived. This doesn't call a function of the original object, because that would call the functions of the server
+ * without FLHook.
+ * @return Always true.
+ */
 bool IClientImpl::DispatchMsgs()
 {
-	cdpServer->DispatchMsgs(); // calls IServerImpl functions, which also call
-	                           // IClientImpl functions
+	cdpServer->DispatchMsgs(); // the functions of IServerImpl and IClientImpl are called from here
 	return true;
 }

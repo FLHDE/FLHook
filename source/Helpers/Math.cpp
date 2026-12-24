@@ -64,12 +64,11 @@ namespace Hk::Math
 
 	constexpr float PI = std::numbers::pi_v<float>;
 
-	// Convert radians to degrees.
 	float Degrees(float rad)
 	{
 		rad *= 180 / PI;
 
-		// Prevent displaying -0 and prefer 180 to -180.
+		// 180 instead of -180, and 0 instead of -0
 		if (rad < 0)
 		{
 			if (rad > -0.005f)
@@ -78,7 +77,7 @@ namespace Hk::Math
 				rad = 180;
 		}
 
-		// Round to two decimal places here, so %g can display it without decimals.
+		// %g leaves out decimals that are 0, so this is rounded to two of them
 		if (const float frac = modff(rad * 100, &rad); frac >= 0.5f)
 			++rad;
 		else if (frac <= -0.5f)
@@ -87,8 +86,6 @@ namespace Hk::Math
 		return rad / 100;
 	}
 
-	// Convert an orientation matrix to a pitch/yaw/roll vector.  Based on what
-	// Freelancer does for the save game.
 	Vector MatrixToEuler(const Matrix& mat)
 	{
 		const Vector x = {mat.data[0][0], mat.data[1][0], mat.data[2][0]};
@@ -127,6 +124,10 @@ namespace Hk::Math
 		return stream.str();
 	}
 
+	/**
+	 * @brief The source of random numbers for everything in FLHook.
+	 * @return The generator.
+	 */
 	static std::mt19937& RandomEngine()
 	{
 		static std::mt19937 engine(std::random_device {}());

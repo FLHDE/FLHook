@@ -14,16 +14,31 @@
 #include <string_view>
 #include <vector>
 
+/**
+ * @brief Reads a whole number.
+ * @param wscStr The text.
+ * @return The number, or 0 if there is none.
+ */
 inline int ToInt(const std::wstring& wscStr)
 {
 	return wcstol(wscStr.c_str(), nullptr, 10);
 }
 
+/**
+ * @brief Reads a whole number.
+ * @param str The text.
+ * @return The number, or 0 if there is none.
+ */
 inline int64 ToInt64(const std::wstring& str)
 {
 	return str.empty() ? 0 : wcstoll(str.c_str(), nullptr, 10);
 }
 
+/**
+ * @brief Reads a whole number.
+ * @param wscStr The text.
+ * @return The number, or 0 if there is none or it is negative.
+ */
 inline uint ToUInt(const std::wstring& wscStr)
 {
 	if (wscStr.find(L'-') != std::wstring::npos)
@@ -33,8 +48,11 @@ inline uint ToUInt(const std::wstring& wscStr)
 	return wcstoul(wscStr.c_str(), nullptr, 10);
 }
 
-//! Converts numeric value with a metric suffix to the full value, eg 10k translates to 10000.
-//! Returns 0 for empty or negative values, and the highest possible value for anything too large.
+/**
+ * @brief Reads a number that can end with k for thousands or m for millions, e.g. "10k".
+ * @param valueString The text.
+ * @return The number, or 0 if there is none or it is negative. If it is too large, this is the highest possible number.
+ */
 inline uint MultiplyUIntBySuffix(const std::wstring& valueString)
 {
 	uint64 value = ToUInt(valueString);
@@ -46,6 +64,11 @@ inline uint MultiplyUIntBySuffix(const std::wstring& valueString)
 	return value > UINT_MAX ? UINT_MAX : static_cast<uint>(value);
 }
 
+/**
+ * @brief Replaces the characters that have a meaning in XML.
+ * @param text The text.
+ * @return The text for a message with a format.
+ */
 inline std::wstring XMLText(const std::wstring& text)
 {
 	std::wstring wscRet;
@@ -65,8 +88,10 @@ inline std::wstring XMLText(const std::wstring& text)
 }
 
 /**
-Remove leading and trailing spaces from the std::string  ~FlakCommon by Motah.
-*/
+ * @brief Removes spaces and line breaks at the start and the end.
+ * @param stringInput The text.
+ * @return The rest of it.
+ */
 template<typename Str>
 Str Trim(const Str& stringInput)
     requires StringRestriction<Str>
@@ -86,6 +111,11 @@ Str Trim(const Str& stringInput)
 	return stringInput.substr(start, stringInput.find_last_not_of(trimmable) - start + 1);
 }
 
+/**
+ * @brief Replaces the names of environment variables, e.g. %USERPROFILE%.
+ * @param input The text.
+ * @return The text with the values of the variables.
+ */
 template<typename TString>
 TString ExpandEnvironmentVariables(const TString& input)
 {
@@ -112,7 +142,7 @@ TString ExpandEnvironmentVariables(const TString& input)
 			}
 			else
 			{
-				i++; // Extra percentage sign, escape it.
+				i++; // two of them stand for one
 			}
 		}
 		else
@@ -128,6 +158,13 @@ TString ExpandEnvironmentVariables(const TString& input)
 	return ret;
 }
 
+/**
+ * @brief Finds one part of a line. Several of the same separator in a row count as one.
+ * @param line The line.
+ * @param splitChar The character between the parts.
+ * @param pos Which part, starting with 0.
+ * @return The part, or an empty text.
+ */
 template<typename TStr>
 inline TStr GetParam(const TStr& line, typename TStr::value_type splitChar, uint pos)
     requires StringRestriction<TStr>
@@ -141,7 +178,7 @@ inline TStr GetParam(const TStr& line, typename TStr::value_type splitChar, uint
 		if (line[j] == splitChar)
 		{
 			while (((j + 1) < line.length()) && (line[j + 1] == splitChar))
-				j++; // skip "whitechar"
+				j++; // the separator
 
 			i++;
 			continue;
@@ -153,6 +190,13 @@ inline TStr GetParam(const TStr& line, typename TStr::value_type splitChar, uint
 	return result;
 }
 
+/**
+ * @brief Finds one part of a line and everything after it.
+ * @param line The line.
+ * @param splitChar The character between the parts.
+ * @param pos Which part, starting with 0.
+ * @return The rest of the line, or an empty text.
+ */
 template<typename TString>
 TString GetParamToEnd(const TString& line, typename TString::value_type splitChar, uint pos)
     requires StringRestriction<TString>
@@ -162,7 +206,7 @@ TString GetParamToEnd(const TString& line, typename TString::value_type splitCha
 		if (line[j] == splitChar)
 		{
 			while (((j + 1) < line.length()) && (line[j + 1] == splitChar))
-				j++; // skip "whitechar"
+				j++; // the separator
 			i++;
 			continue;
 		}
@@ -175,6 +219,12 @@ TString GetParamToEnd(const TString& line, typename TString::value_type splitCha
 	return TString();
 }
 
+/**
+ * @brief Splits a text into its parts.
+ * @param input The text.
+ * @param splitCharacter What is between the parts.
+ * @return The parts. There are none if the text has only one.
+ */
 template<typename TString>
 auto Split(const TString& input, const TString& splitCharacter)
     requires StringRestriction<TString>
@@ -196,6 +246,12 @@ auto Split(const TString& input, const TString& splitCharacter)
 	return tokens;
 }
 
+/**
+ * @brief Splits a text into its parts.
+ * @param input The text.
+ * @param splitCharacter The character between the parts.
+ * @return The parts. There are none if the text has only one.
+ */
 template<typename TString, typename TChar>
 auto Split(const TString& input, const TChar& splitCharacter)
     requires StringRestriction<TString>
@@ -203,6 +259,13 @@ auto Split(const TString& input, const TChar& splitCharacter)
 	return Split(input, TString(1, splitCharacter));
 }
 
+/**
+ * @brief Replaces something everywhere in a text.
+ * @param source The text.
+ * @param searchForRaw What is replaced.
+ * @param replaceWithRaw What is put there instead.
+ * @return The new text.
+ */
 template<typename TString, typename TTStr, typename TTTStr>
 TString ReplaceStr(const TString& source, const TTStr& searchForRaw, const TTTStr& replaceWithRaw)
     requires StringRestriction<TString>
@@ -222,6 +285,11 @@ TString ReplaceStr(const TString& source, const TTStr& searchForRaw, const TTTSt
 	return result;
 }
 
+/**
+ * @brief Writes a number the way the language of Windows does, e.g. "5,000".
+ * @param cash The number.
+ * @return The text.
+ */
 template<typename T>
 std::wstring ToMoneyStr(T cash)
 {
@@ -231,33 +299,63 @@ std::wstring ToMoneyStr(T cash)
 	return ss.str();
 }
 
+/**
+ * @brief Reads a number.
+ * @param string The text.
+ * @return The number, or 0 if there is none.
+ */
 inline float ToFloat(const std::wstring& string)
 {
 	return wcstof(string.c_str(), nullptr);
 }
 
+/**
+ * @brief Changes a text to lower case.
+ * @param string The text.
+ * @return The new text.
+ */
 inline std::wstring ToLower(std::wstring string)
 {
 	std::transform(string.begin(), string.end(), string.begin(), towlower);
 	return string;
 }
 
+/**
+ * @brief Changes a text to lower case.
+ * @param string The text.
+ * @return The new text.
+ */
 inline std::string ToLower(std::string string)
 {
 	std::transform(string.begin(), string.end(), string.begin(), tolower);
 	return string;
 }
 
+/**
+ * @brief Copies a text.
+ * @param wstring The text.
+ * @return The copy.
+ */
 inline std::wstring ViewToWString(const std::wstring& wstring)
 {
 	return {wstring.begin(), wstring.end()};
 }
 
+/**
+ * @brief Copies a text.
+ * @param stringView The text.
+ * @return The copy.
+ */
 inline std::string ViewToString(const std::string_view& stringView)
 {
 	return {stringView.begin(), stringView.end()};
 }
 
+/**
+ * @brief Converts a text from the code page of Windows to the texts of the game.
+ * @param text The text.
+ * @return The converted text.
+ */
 inline std::wstring stows(const std::string& text)
 {
 	int size = MultiByteToWideChar(CP_ACP, 0, text.c_str(), -1, nullptr, 0);
@@ -268,6 +366,11 @@ inline std::wstring stows(const std::string& text)
 	return wscRet;
 }
 
+/**
+ * @brief Converts a text of the game to the code page of Windows. Letters that it does not have become question marks.
+ * @param text The text.
+ * @return The converted text.
+ */
 inline std::string wstos(const std::wstring& text)
 {
 	const int iLen = static_cast<int>(text.length()) + 1;
@@ -280,6 +383,11 @@ inline std::string wstos(const std::wstring& text)
 
 // stows and wstos use the code page of the computer. These two are for text that is always UTF-8, such as JSON files.
 
+/**
+ * @brief Converts a text from UTF-8.
+ * @param text The text.
+ * @return The converted text.
+ */
 inline std::wstring Utf8ToWString(const std::string& text)
 {
 	const int length = static_cast<int>(text.length());
@@ -288,6 +396,11 @@ inline std::wstring Utf8ToWString(const std::string& text)
 	return result;
 }
 
+/**
+ * @brief Converts a text to UTF-8, which has all letters.
+ * @param text The text.
+ * @return The converted text.
+ */
 inline std::string WStringToUtf8(const std::wstring& text)
 {
 	const int length = static_cast<int>(text.length());
@@ -296,6 +409,11 @@ inline std::string WStringToUtf8(const std::wstring& text)
 	return result;
 }
 
+/**
+ * @brief Converts a text to the other of the two types.
+ * @param str The text.
+ * @return The converted text.
+ */
 template<typename TStr>
 auto strswa(TStr str)
     requires StringRestriction<TStr>
@@ -312,33 +430,62 @@ auto strswa(TStr str)
 
 // The game was built with a compiler that did not know wchar_t yet, so its functions have unsigned short instead.
 
+/**
+ * @brief Converts a text of the game, without copying it.
+ * @param val The text.
+ * @return The same text.
+ */
 inline const wchar_t* ToWChar(const ushort* val)
 {
 	return reinterpret_cast<const wchar_t*>(val);
 }
 
+/**
+ * @brief Converts a text of the game, without copying it.
+ * @param val The text.
+ * @return The same text.
+ */
 inline wchar_t* ToWChar(ushort* val)
 {
 	return reinterpret_cast<wchar_t*>(val);
 }
 
+/**
+ * @brief Converts a text for the game, without copying it.
+ * @param val The text.
+ * @return The same text.
+ */
 inline const ushort* ToUShort(const wchar_t* val)
 {
 	return reinterpret_cast<const ushort*>(val);
 }
 
+/**
+ * @brief Converts a text for the game, without copying it.
+ * @param val The text.
+ * @return The same text.
+ */
 inline ushort* ToUShort(wchar_t* val)
 {
 	return reinterpret_cast<ushort*>(val);
 }
 
-// For std::format, which can't handle a null. Players.GetActiveCharacterName returns one for a client
-// with no character selected, which happens around connect and disconnect.
+/**
+ * @brief Converts a text of the game for std::format, which can't handle a null. Players.GetActiveCharacterName returns one for a client with no character
+ * selected, which happens around connect and disconnect.
+ * @param val The text, or null.
+ * @return The same text, or "unknown".
+ */
 inline const wchar_t* ToWCharSafe(const ushort* val)
 {
 	return val ? ToWChar(val) : L"unknown";
 }
 
+/**
+ * @brief Joins several values into one text.
+ * @param args The values.
+ * @return The text.
+ */
 template<typename... Ts>
 std::string cat(Ts&&... args)
 {

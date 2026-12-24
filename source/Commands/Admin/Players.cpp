@@ -1,12 +1,21 @@
 #include "Commands/Commands.hpp"
 
+/**
+ * @brief The command getclientid: shows the client ID of a player.
+ * @param admin Who has typed the command.
+ * @param player The name of the character.
+ */
 static void GetClientID(CCmds* admin, const CharacterName& player)
 {
 	if (const auto client = Hk::Client::GetClientIdFromCharName(player); !admin->HasFailed(client))
 		admin->Print(std::format("clientid={}\nOK\n", client.value()), std::format("{} has the ID {}.", wstos(player), client.value()));
 }
 
-//! Describes where a player is, for example "Planet Manhattan, New York".
+/**
+ * @brief Describes where a player is.
+ * @param player The player.
+ * @return The place, for example "Planet Manhattan, New York".
+ */
 static std::wstring DescribePlace(const PlayerInfo& player)
 {
 	const auto* system = Universe::get_system(player.iSystem);
@@ -15,6 +24,11 @@ static std::wstring DescribePlace(const PlayerInfo& player)
 	return base ? std::format(L"{}, {}", Hk::Message::GetWStringFromIdS(base->baseIdS), systemName) : systemName;
 }
 
+/**
+ * @brief Prints one line about a player.
+ * @param admin Who has typed the command.
+ * @param player The player.
+ */
 static void PrintPlayer(CCmds* admin, const PlayerInfo& player)
 {
 	const auto ping = player.connectionInfo.dwRoundTripLatencyMS;
@@ -29,6 +43,11 @@ static void PrintPlayer(CCmds* admin, const PlayerInfo& player)
 	    wstos(std::format(L"{} = {} ({}), {} ms, {}", player.client, player.character, DescribePlace(player), ping, player.wscIP)));
 }
 
+/**
+ * @brief Prints one line about a player, the way that some programs expect it.
+ * @param admin Who has typed the command.
+ * @param player The player.
+ */
 static void PrintPlayerInOldForm(CCmds* admin, const PlayerInfo& player)
 {
 	admin->Print(wstos(std::format(L"Name: {}, Id: {}, IP: {}, Host: {}, Ping: {}, Base: {}, System: {}\n",
@@ -41,7 +60,11 @@ static void PrintPlayerInOldForm(CCmds* admin, const PlayerInfo& player)
 	    player.wscSystem)));
 }
 
-//! Prints one player, or all of them
+/**
+ * @brief The command players: prints one player, or all of them.
+ * @param admin Who has typed the command.
+ * @param name The player, or nothing for all of them.
+ */
 template<void (*print)(CCmds*, const PlayerInfo&)>
 static void ShowPlayers(CCmds* admin, const std::optional<CharacterName>& name)
 {
@@ -60,6 +83,10 @@ static void ShowPlayers(CCmds* admin, const std::optional<CharacterName>& name)
 	admin->Ok();
 }
 
+/**
+ * @brief The command getplayerids: lists the players with their client IDs.
+ * @param admin Who has typed the command.
+ */
 static void GetPlayerIds(CCmds* admin)
 {
 	for (const auto& player : Hk::Admin::GetPlayers())
@@ -68,6 +95,11 @@ static void GetPlayerIds(CCmds* admin)
 	admin->Ok();
 }
 
+/**
+ * @brief The command getgroupmembers: lists the group that a player is in.
+ * @param admin Who has typed the command.
+ * @param player The name of the character.
+ */
 static void GetGroupMembers(CCmds* admin, const CharacterName& player)
 {
 	const auto members = Hk::Player::GetGroupMembers(player);
@@ -83,6 +115,11 @@ static void GetGroupMembers(CCmds* admin, const CharacterName& player)
 	admin->Ok();
 }
 
+/**
+ * @brief The command isonserver: shows whether a player is online.
+ * @param admin Who has typed the command.
+ * @param player The name of the character.
+ */
 static void IsOnServer(CCmds* admin, const CharacterName& player)
 {
 	const auto account = Hk::Client::GetAccountByCharName(player);
@@ -95,6 +132,10 @@ static void IsOnServer(CCmds* admin, const CharacterName& player)
 		admin->Print("onserver=yes\nOK\n", std::format("{} is online.", wstos(player)));
 }
 
+/**
+ * @brief The command moneyfixlist: lists the players whose credits still have to be corrected.
+ * @param admin Who has typed the command.
+ */
 static void MoneyFixList(CCmds* admin)
 {
 	for (const ClientId client : Hk::Client::GetClients())

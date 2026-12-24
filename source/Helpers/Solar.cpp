@@ -77,7 +77,6 @@ namespace Hk::Solar
 		return type;
 	}
 
-	/** Finds a base by its nickname, or by its name or a part of it. */
 	cpp::result<Universe::IBase*, Error> GetBaseByWildcard(const std::wstring& targetBaseName)
 	{
 		const std::wstring wanted = ToLower(targetBaseName);

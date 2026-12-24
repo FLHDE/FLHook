@@ -74,6 +74,7 @@ namespace IServerImplHook
 	SERVER_FUNCTION(RequestTrade, (uint _genArg1, uint _genArg2), _genArg1, _genArg2)
 	SERVER_FUNCTION(StopTradeRequest, (ClientId client), client)
 
+	/** @brief Never called by the server, but the table of functions needs it. */
 	void __stdcall Dock([[maybe_unused]] uint const& _genArg1, [[maybe_unused]] uint const& _genArg2)
 	{
 	}
