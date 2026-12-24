@@ -59,6 +59,20 @@ class CCmds
 	//! The command did not work.
 	DLL void Fail(const std::string& reason);
 	DLL void PrintError(Error err);
+	//! Tells the reason if something did not work. Returns whether that is the case.
+	template<typename T>
+	bool HasFailed(const cpp::result<T, Error>& result)
+	{
+		if (result.has_error())
+			PrintError(result.error());
+		return result.has_error();
+	}
+	//! For commands that have nothing to tell except whether they worked
+	void Answer(const cpp::result<void, Error>& result)
+	{
+		if (!HasFailed(result))
+			Ok();
+	}
 
 	DLL virtual std::wstring GetAdminName() { return L""; };
 	DLL virtual bool IsPlayer() { return false; }

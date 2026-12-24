@@ -1,0 +1,59 @@
+#include "Commands/Commands.hpp"
+
+static bool HasRight(const CCmds* admin, const Command& command)
+{
+	// RIGHT_SUPERADMIN is every right at once, so all the bits have to be there and not just one of them.
+	return (admin->rights & command.right) == command.right;
+}
+
+static void Help(CCmds* admin)
+{
+	CallPluginsBefore(HookedCall::FLHook__AdminCommand__Help, admin);
+
+	for (const auto* command : GetAdminCommands())
+	{
+		if (HasRight(admin, *command) && !command->isOnlyForPrograms)
+			admin->Print(wstos(command->Syntax()));
+	}
+
+	CallPluginsAfter(HookedCall::FLHook__AdminCommand__Help, admin);
+
+	admin->Ok();
+}
+
+const std::vector<Command>& GetCoreAdminCommands()
+{
+	static const auto commands = JoinTables({AdminCommands::Characters(),
+	    AdminCommands::Moderation(),
+	    AdminCommands::Movement(),
+	    AdminCommands::Messages(),
+	    AdminCommands::Players(),
+	    AdminCommands::Plugins(),
+	    AdminCommands::Server(),
+	    {
+	        AdminCommand(RIGHT_NOTHING, L"help", L"", Help, L"Lists the commands that you can use."),
+	    }});
+	return commands;
+}
+
+void AdminCmd_Process(CCmds* admin, const std::wstring& text)
+{
+	const auto end = std::min(text.find(L' '), text.size());
+	auto name = text.substr(0, end);
+
+	// Programs can write "kick$ 5" for the player with the ID 5, and "kick& Bo" for a part of a name
+	auto search = admin->IsProgram() ? PlayerSearch::Name : PlayerSearch::Any;
+	if (name.ends_with(L'$') || name.ends_with(L'&'))
+	{
+		search = name.back() == L'$' ? PlayerSearch::Id : PlayerSearch::Any;
+		name.pop_back();
+	}
+
+	const auto* command = FindCommand(GetAdminCommands(), name).command;
+	if (!command)
+		admin->Fail(std::format("There is no command {}. help lists all commands.", wstos(name)));
+	else if (!HasRight(admin, *command))
+		admin->Fail("You don't have the right to use this command.");
+	else if (const auto mistake = RunCommand(*command, text.substr(end), 0, admin, search); !mistake.empty())
+		admin->Fail(wstos(mistake));
+}

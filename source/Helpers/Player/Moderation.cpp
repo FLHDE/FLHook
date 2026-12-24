@@ -113,7 +113,7 @@ namespace Hk::Player
 		if (acc.has_error() || !acc.value())
 			return cpp::fail(Error::CharacterDoesNotExist);
 
-		const std::string scUserFile = Hk::Client::GetAccountFolder(acc.value()) + "flhookuser.ini";
+		const std::string scUserFile = Hk::Client::GetSettingsFile(acc.value());
 
 		return IniGetB(scUserFile, "Settings", "ReservedSlot", false);
 	}
@@ -124,7 +124,7 @@ namespace Hk::Player
 		if (acc.has_error())
 			return cpp::fail(Error::CharacterDoesNotExist);
 
-		const std::string scUserFile = Hk::Client::GetAccountFolder(acc.value()) + "flhookuser.ini";
+		const std::string scUserFile = Hk::Client::GetSettingsFile(acc.value());
 
 		IniWrite(scUserFile, "Settings", "ReservedSlot", bReservedSlot ? "yes" : "no");
 

@@ -1,0 +1,74 @@
+#include "Commands/Commands.hpp"
+
+static void Kick(CCmds* admin, const CharacterName& player, const std::optional<Text>& reason)
+{
+	admin->Answer(Hk::Player::KickReason(player, reason.value_or(Text {})));
+}
+
+static void Ban(CCmds* admin, const CharacterName& player)
+{
+	if (admin->HasFailed(Hk::Player::Ban(player, true)))
+		return;
+
+	admin->Print("Player banned", std::format("{} is banned.", wstos(player)));
+	admin->Answer(Hk::Player::KickReason(player, L"Player banned"));
+}
+
+static void TempBan(CCmds* admin, const CharacterName& player, uint minutes)
+{
+	if (!FLHookConfig::i()->general.tempBansEnabled)
+	{
+		admin->Print("TempBan disabled", "Bans for some minutes are switched off in the settings.");
+		return;
+	}
+
+	if (admin->HasFailed(Hk::Player::TempBan(player, minutes)))
+		return;
+
+	admin->Print("Player tempbanned", std::format("{} is banned for {} minutes.", wstos(player), minutes));
+	admin->Answer(Hk::Player::KickReason(player, L"Player tempbanned"));
+}
+
+static void Unban(CCmds* admin, const CharacterName& player)
+{
+	admin->Answer(Hk::Player::Ban(player, false));
+}
+
+static void Kill(CCmds* admin, const CharacterName& player)
+{
+	admin->Answer(Hk::Player::Kill(player));
+}
+
+static void GetAdmin(CCmds* admin, const CharacterName& player)
+{
+	if (const auto rights = Hk::Admin::GetAdmin(player); !admin->HasFailed(rights))
+		admin->Print(std::format("rights={}\nOK\n", wstos(rights.value())), std::format("{} has the rights {}.", wstos(player), wstos(rights.value())));
+}
+
+static void SetAdmin(CCmds* admin, const CharacterName& player, const Text& rights)
+{
+	admin->Answer(Hk::Admin::SetAdmin(player, rights));
+}
+
+static void DelAdmin(CCmds* admin, const CharacterName& player)
+{
+	admin->Answer(Hk::Admin::DelAdmin(player));
+}
+
+std::vector<Command> AdminCommands::Moderation()
+{
+	return {
+	    AdminCommand(RIGHT_KICKBAN, L"kick", L"<player> [reason]", Kick, L"Disconnects a player from the server."),
+	    CannotBeUndone(AdminCommand(RIGHT_KICKBAN, L"ban", L"<player>", Ban, L"Bans the account of a character, and kicks the player.")),
+	    AdminCommand(RIGHT_KICKBAN, L"tempban", L"<player> <minutes>", TempBan, L"Bans the account of a character for some minutes, and kicks the player."),
+	    AdminCommand(RIGHT_KICKBAN, L"unban", L"<player>", Unban, L"Lifts the ban of an account."),
+	    CannotBeUndone(AdminCommand(RIGHT_BEAMKILL, L"kill", L"<player>", Kill, L"Destroys the ship of a player.")),
+	    AdminCommand(RIGHT_SUPERADMIN, L"getadmin", L"<player>", GetAdmin, L"Shows the rights of an admin."),
+	    CannotBeUndone(AdminCommand(RIGHT_SUPERADMIN,
+	        L"setadmin",
+	        L"<player> <rights>",
+	        SetAdmin,
+	        L"Makes a player an admin with these rights, separated by commas, for example superadmin or cash,kickban.")),
+	    CannotBeUndone(AdminCommand(RIGHT_SUPERADMIN, L"deladmin", L"<player>", DelAdmin, L"Takes all rights from an admin.")),
+	};
+}

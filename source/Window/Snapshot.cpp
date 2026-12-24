@@ -1,5 +1,5 @@
 #include "Window/Snapshot.hpp"
-#include "Features/Commands.hpp"
+#include "Commands/Commands.hpp"
 #include "Features/ShutdownTimer.hpp"
 
 namespace Window
@@ -96,8 +96,8 @@ namespace Window
 				    SettingsView {plugin->name, plugin->shortName, info.settingsFile_, plugin->mayUnload, info.settings_}));
 			}
 		}
-		AddCommands(*catalog, "FLHook", coreAdminCommands);
-		AddPlayerCommands(*catalog, corePlayerCommands);
+		AddCommands(*catalog, "FLHook", GetCoreAdminCommands());
+		AddPlayerCommands(*catalog, GetCorePlayerCommands());
 		return catalog;
 	}
 

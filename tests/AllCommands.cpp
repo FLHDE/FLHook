@@ -1,5 +1,5 @@
 #include "Test.hpp"
-#include "Features/Commands.hpp"
+#include "Commands/Commands.hpp"
 
 // Runs every command of FLHook and of all plugins, to find those that crash or fail. What a command does is tested elsewhere.
 

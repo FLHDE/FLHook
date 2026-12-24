@@ -11,8 +11,32 @@ struct FoundCommand
 	size_t nameLength = 0; // how much of the text is the name of the command
 };
 
-extern const std::vector<Command> corePlayerCommands;
-extern const std::vector<Command> coreAdminCommands;
+// The commands of FLHook itself. There is a table for each file in the folders Player and Admin
+
+namespace PlayerCommands
+{
+	std::vector<Command> Settings();
+	std::vector<Command> Ignore();
+	std::vector<Command> Players();
+	std::vector<Command> Mail();
+	std::vector<Command> Server();
+	std::vector<Command> Help();
+} // namespace PlayerCommands
+
+namespace AdminCommands
+{
+	std::vector<Command> Characters();
+	std::vector<Command> Moderation();
+	std::vector<Command> Movement();
+	std::vector<Command> Messages();
+	std::vector<Command> Players();
+	std::vector<Command> Plugins();
+	std::vector<Command> Server();
+} // namespace AdminCommands
+
+std::vector<Command> JoinTables(std::initializer_list<std::vector<Command>> tables);
+const std::vector<Command>& GetCorePlayerCommands();
+const std::vector<Command>& GetCoreAdminCommands();
 
 // The commands of the plugins come first, so a plugin can replace a command of the core.
 
@@ -29,6 +53,9 @@ void CheckCommands(const std::string& owner, const std::vector<Command>& command
 
 //! Returns what is wrong with the arguments, or nothing if the command was run.
 std::wstring RunCommand(const Command& command, const std::wstring& arguments, uint client, CCmds* admin, PlayerSearch search = PlayerSearch::Any);
+
+//! Shows a player e.g. "/bank deposit" and "/bank withdraw" for "/bank". Returns false if no command starts like that.
+bool ListSubCommands(ClientId client, const CommandList& allCommands, const std::wstring& text);
 
 bool UserCmd_Process(ClientId client, const std::wstring& text);
 void AdminCmd_Process(CCmds* admin, const std::wstring& text);

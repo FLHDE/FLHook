@@ -1,5 +1,5 @@
 #include "Hooks/Interface.hpp"
-#include "Features/Commands.hpp"
+#include "Commands/Commands.hpp"
 #include "Window/Window.hpp"
 
 namespace IServerImplHook

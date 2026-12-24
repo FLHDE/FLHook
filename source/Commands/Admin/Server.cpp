@@ -1,0 +1,56 @@
+#include "Commands/Commands.hpp"
+#include "Features/ShutdownTimer.hpp"
+
+static void ServerInfo(CCmds* admin)
+{
+	const uint seconds = Hk::Time::GetUptimeInSeconds();
+	const uint minutes = seconds / 60;
+	const uint hours = minutes / 60;
+	const uint days = hours / 24;
+	const auto load = CoreGlobals::c()->serverLoadInMs;
+	const bool hasNpcs = !CoreGlobals::c()->disableNpcs;
+
+	admin->Print(
+	    std::format("serverload={} npcspawn={} uptime={}:{}:{}:{}\nOK\n", load, hasNpcs ? "enabled" : "disabled", days, hours % 24, minutes % 60, seconds % 60),
+	    std::format("The load is {} ms. {}The server has been running for {} days, {} hours and {} minutes.",
+	        load,
+	        hasNpcs ? "" : "There are no NPCs now. ",
+	        days,
+	        hours % 24,
+	        minutes % 60));
+}
+
+static void Shutdown(CCmds* admin, std::optional<uint> minutes)
+{
+	if (minutes.value_or(0) == 0)
+	{
+		admin->Print("Shutting down Server", "The server shuts down now.");
+		ShutdownTimer::ShutDownNow();
+		return;
+	}
+
+	ShutdownTimer::Start(*minutes);
+	admin->Print(std::format("The server shuts down in {} minutes. cancelshutdown stops this.", *minutes));
+	admin->Ok();
+}
+
+static void CancelShutdown(CCmds* admin)
+{
+	if (ShutdownTimer::Cancel())
+		admin->Ok();
+	else
+		admin->Fail("The server is not about to shut down.");
+}
+
+std::vector<Command> AdminCommands::Server()
+{
+	return {
+	    AdminCommand(RIGHT_OTHER, L"serverinfo", L"", ServerInfo, L"Shows the load of the server, whether there are NPCs, and how long it has been running."),
+	    CannotBeUndone(AdminCommand(RIGHT_SUPERADMIN,
+	        L"shutdown",
+	        L"[minutes]",
+	        Shutdown,
+	        L"Saves and kicks all players, and shuts the server down. With a number of minutes, it warns the players and waits that long.")),
+	    AdminCommand(RIGHT_SUPERADMIN, L"cancelshutdown", L"", CancelShutdown, L"Stops a shutdown that is still waiting."),
+	};
+}

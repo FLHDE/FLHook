@@ -1,5 +1,5 @@
 ﻿#include "Global.hpp"
-#include "Features/Commands.hpp"
+#include "Commands/Commands.hpp"
 
 void CCmds::ExecuteCommandString(const std::wstring& text)
 {

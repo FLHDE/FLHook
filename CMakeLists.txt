@@ -72,6 +72,23 @@ add_library(FLHook SHARED
 	source/Admin/Blowfish.cpp
 	source/Admin/CCmds.cpp
 	source/Admin/CInGame.cpp
+	source/Commands/Admin/Characters.cpp
+	source/Commands/Admin/Messages.cpp
+	source/Commands/Admin/Moderation.cpp
+	source/Commands/Admin/Movement.cpp
+	source/Commands/Admin/Players.cpp
+	source/Commands/Admin/Plugins.cpp
+	source/Commands/Admin/Server.cpp
+	source/Commands/AdminCommands.cpp
+	source/Commands/Arguments.cpp
+	source/Commands/Commands.cpp
+	source/Commands/Player/Help.cpp
+	source/Commands/Player/Ignore.cpp
+	source/Commands/Player/Mail.cpp
+	source/Commands/Player/Players.cpp
+	source/Commands/Player/Server.cpp
+	source/Commands/Player/Settings.cpp
+	source/Commands/PlayerCommands.cpp
 	source/Data/Bases.cpp
 	source/Data/GameLists.cpp
 	source/Data/Lights.cpp
@@ -84,9 +101,7 @@ add_library(FLHook SHARED
 	source/Diagnostics/Logging.cpp
 	source/Diagnostics/PerformanceTimer.cpp
 	source/Features/AddressBans.cpp
-	source/Features/AdminCommands.cpp
 	source/Features/ClientInfo.cpp
-	source/Features/Commands.cpp
 	source/Features/DeathMessages.cpp
 	source/Features/Mail.cpp
 	source/Features/OfflineChanges.cpp
@@ -96,7 +111,6 @@ add_library(FLHook SHARED
 	source/Features/StartupCache.cpp
 	source/Features/TempBan.cpp
 	source/Features/Timers.cpp
-	source/Features/UserCommands.cpp
 	source/FLHook.cpp
 	source/Helpers/Admin.cpp
 	source/Helpers/Client.cpp

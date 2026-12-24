@@ -54,7 +54,7 @@ void LoadUserSettings(ClientId client)
 {
 	auto* info = &ClientInfo[client];
 
-	const std::string scUserFile = Hk::Client::GetAccountFolder(Players.FindAccountFromClientID(client)) + "flhookuser.ini";
+	const std::string scUserFile = Hk::Client::GetSettingsFile(Players.FindAccountFromClientID(client));
 
 	// read diemsg settings
 	info->dieMsg = (DIEMSGTYPE)IniGetI(scUserFile, "settings", "DieMsg", DIEMSG_ALL);

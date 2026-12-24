@@ -1,5 +1,5 @@
 #include "Test.hpp"
-#include "Features/Commands.hpp"
+#include "Commands/Commands.hpp"
 
 static std::wstring called;
 

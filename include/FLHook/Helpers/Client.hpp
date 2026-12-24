@@ -100,6 +100,8 @@ namespace Hk::Client
 	DLL std::wstring GetAccountDirName(const CAccount* acc);
 	//! The path of the folder with the files of the account. It ends with a backslash.
 	DLL std::string GetAccountFolder(const CAccount* acc);
+	//! The file with what the players of an account have set with commands
+	DLL std::string GetSettingsFile(const CAccount* acc);
 	DLL cpp::result<const std::wstring, Error> GetCharFileName(const std::variant<uint, std::wstring>& player);
 	DLL cpp::result<const std::wstring, Error> GetCharFileName(const std::variant<uint, std::wstring>& player, bool returnValueIfNoFile);
 	DLL std::string GetCharFilePath(const CAccount* acc, const std::wstring& character);

@@ -3,7 +3,7 @@
 #include "Admin/AdminSocket.hpp"
 #include "Features/AddressBans.hpp"
 #include "Features/ClientInfo.hpp"
-#include "Features/Commands.hpp"
+#include "Commands/Commands.hpp"
 #include "Helpers/Game.hpp"
 #include "Helpers/Helpers.hpp"
 #include "Hooks/Install.hpp"
@@ -42,8 +42,8 @@ init
 
 static void LoadPlugins()
 {
-	CheckCommands("FLHook", corePlayerCommands, &AdminConsole::admin);
-	CheckCommands("FLHook", coreAdminCommands, &AdminConsole::admin);
+	CheckCommands("FLHook", GetCorePlayerCommands(), &AdminConsole::admin);
+	CheckCommands("FLHook", GetCoreAdminCommands(), &AdminConsole::admin);
 
 	if (const auto& config = FLHookConfig::c()->plugins; config.loadAllPlugins)
 	{

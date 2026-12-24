@@ -244,6 +244,13 @@ namespace Hk::Client
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+	std::string GetSettingsFile(const CAccount* acc)
+	{
+		return GetAccountFolder(acc) + "flhookuser.ini";
+	}
+
+	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
 	cpp::result<const std::wstring, Error> GetCharFileName(const std::variant<uint, std::wstring>& player, bool returnValueIfNoFile)
 	{
 		static const auto GetFLName = reinterpret_cast<_GetFLName>(SRV_ADDR(0x66370));

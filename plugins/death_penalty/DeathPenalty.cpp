@@ -124,7 +124,7 @@ namespace Plugins::DeathPenalty
 	{
 		// Get Account directory then flhookuser.ini file
 		const CAccount* acc = Players.FindAccountFromClientID(client);
-		const std::string scUserFile = Hk::Client::GetAccountFolder(acc) + "flhookuser.ini";
+		const std::string scUserFile = Hk::Client::GetSettingsFile(acc);
 
 		// Get char filename and save setting to flhookuser.ini
 		const auto wscFilename = Hk::Client::GetCharFileName(client);
@@ -223,7 +223,7 @@ namespace Plugins::DeathPenalty
 		const CAccount* acc = Players.FindAccountFromClientID(client);
 		if (const auto file = Hk::Client::GetCharFileName(client); file.has_value())
 		{
-			const std::string scUserFile = Hk::Client::GetAccountFolder(acc) + "flhookuser.ini";
+			const std::string scUserFile = Hk::Client::GetSettingsFile(acc);
 			std::string scSection = "general_" + wstos(file.value());
 			IniWrite(scUserFile, scSection, "DPnotice", value);
 		}

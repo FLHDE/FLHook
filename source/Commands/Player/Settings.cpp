@@ -1,0 +1,90 @@
+#include "Commands/Commands.hpp"
+
+enum class DeathMessages
+{
+	All = DIEMSG_ALL,
+	System = DIEMSG_SYSTEM,
+	Self = DIEMSG_SELF,
+	None = DIEMSG_NONE,
+};
+
+static void UserCmd_SetDieMsg(ClientId client, DeathMessages shown)
+{
+	if (!FLHookConfig::i()->messages.dieMsg)
+	{
+		PrintUserCmdText(client, L"This server shows no messages about deaths.");
+		return;
+	}
+
+	const auto dieMsg = static_cast<DIEMSGTYPE>(shown);
+
+	// save to ini
+	const std::string scUserFile = Hk::Client::GetSettingsFile(Players.FindAccountFromClientID(client));
+	IniWrite(scUserFile, "settings", "DieMsg", std::to_string(dieMsg));
+
+	// save in ClientInfo
+	ClientInfo[client].dieMsg = dieMsg;
+
+	PrintUserCmdText(client, L"Saved.");
+}
+
+enum class DeathMessageSize
+{
+	Small = CS_SMALL,
+	Default = CS_DEFAULT,
+};
+
+static void UserCmd_SetDieMsgSize(ClientId client, DeathMessageSize size)
+{
+	const auto dieMsgSize = static_cast<CHATSIZE>(size);
+
+	// save to ini
+	const std::string scUserFile = Hk::Client::GetSettingsFile(Players.FindAccountFromClientID(client));
+	IniWrite(scUserFile, "Settings", "DieMsgSize", std::to_string(dieMsgSize));
+
+	// save in ClientInfo
+	ClientInfo[client].dieMsgSize = dieMsgSize;
+
+	PrintUserCmdText(client, L"Saved.");
+}
+
+enum class FontSize
+{
+	Small = CS_SMALL,
+	Default = CS_DEFAULT,
+	Big = CS_BIG,
+};
+
+enum class FontStyle
+{
+	Default = CST_DEFAULT,
+	Bold = CST_BOLD,
+	Italic = CST_ITALIC,
+	Underline = CST_UNDERLINE,
+};
+
+static void UserCmd_SetChatFont(ClientId client, FontSize size, FontStyle style)
+{
+	const auto chatSize = static_cast<CHATSIZE>(size);
+	const auto chatStyle = static_cast<CHATSTYLE>(style);
+
+	// save to ini
+	const std::string scUserFile = Hk::Client::GetSettingsFile(Players.FindAccountFromClientID(client));
+	IniWrite(scUserFile, "settings", "ChatSize", std::to_string(chatSize));
+	IniWrite(scUserFile, "settings", "ChatStyle", std::to_string(chatStyle));
+
+	// save in ClientInfo
+	ClientInfo[client].chatSize = chatSize;
+	ClientInfo[client].chatStyle = chatStyle;
+
+	PrintUserCmdText(client, L"Saved.");
+}
+
+std::vector<Command> PlayerCommands::Settings()
+{
+	return {
+	    PlayerCommand(L"/set diemsg", L"<all/system/self/none>", UserCmd_SetDieMsg, L"Sets whose death messages you see."),
+	    PlayerCommand(L"/set diemsgsize", L"<small/default>", UserCmd_SetDieMsgSize, L"Sets the text size of death messages."),
+	    PlayerCommand(L"/set chatfont", L"<small/default/big> <default/bold/italic/underline>", UserCmd_SetChatFont, L"Sets the font of chat."),
+	};
+}
