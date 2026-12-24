@@ -364,7 +364,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name(ConnectionMonitorCommunicator::pluginName);
 	pi->shortName("connection_monitor");
-	pi->description("Measures the ping, the lost packets and the lag of all players. Can warn or kick those with a bad connection.");
+	pi->description("Measures the ping, the lost packets and the lag of all players. Can kick those with a bad connection.");
 	pi->settings<Config>();
 	pi->commands(&commands);
 	pi->adminCommands(&adminCommands);

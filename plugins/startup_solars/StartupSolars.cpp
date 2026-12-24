@@ -114,7 +114,8 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 {
 	pi->name("Startup Solars");
 	pi->shortName("startup_solars");
-	pi->description("Creates stations and other objects in space when the server starts. It can choose one of several places at random. Needs Solar Control.");
+	pi->description("Creates stations and other objects in space when the server starts. It can choose one of several places at random. Needs Solar Control "
+	                "and NPC Control.");
 	pi->settings<Config>();
 	pi->returnCode(&global->returnCode);
 	pi->emplaceHook(HookedCall::IServerImpl__Login, &Login);

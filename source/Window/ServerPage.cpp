@@ -55,7 +55,7 @@ namespace Window
 			MoveWindow(shutdownTitle_, 0, 0, width, row, TRUE);
 			MoveWindow(shutdown_.Handle(), 0, row, width, form, TRUE);
 			int y = row + form;
-			const int text = std::max(std::min(Scale(350), width - Scale(100) - gap), 0);
+			const int text = std::max(std::min(Scale(450), width - Scale(100) - gap), 0);
 			MoveWindow(timeLeft_, 0, y + Scale(4), text, row, TRUE);
 			MoveWindow(cancel_, text + gap, y, Scale(100), row, TRUE);
 

@@ -103,8 +103,10 @@ REFL_AUTO(type(Engines),
         AttrHelp("An engine can only be changed to another one of the same group. The names of the groups are only for you.")),
     field(cost, AttrHelp("What it costs to change the engine, in credits.")));
 REFL_AUTO(type(Config),
-    field(bases, AttrPick(GameList::Bases), AttrHelp("The bases where ships can be changed. If this is empty, it is possible on all of them.")), field(lights),
-    field(engines), field(showIntro, AttrHelp("Tells players about it when they dock at such a base.")), field(introLines, AttrHelp("What they are told.")));
+    field(bases, AttrPick(GameList::Bases), AttrHelp("The bases where ships can be changed. If this is empty, it is possible on all of them.")),
+    field(lights, AttrHelp("The lights that players can change, and what it costs.")),
+    field(engines, AttrHelp("The engines that players can change, and what it costs.")),
+    field(showIntro, AttrHelp("Tells players about it when they dock at such a base.")), field(introLines, AttrHelp("What they are told.")));
 
 DefaultDllMainSettings(LoadSettings);
 

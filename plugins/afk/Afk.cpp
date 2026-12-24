@@ -87,7 +87,7 @@ namespace Plugins::Afk
 
 	// Client command processing
 	const std::vector commands = {
-	    PlayerCommand(L"/afk", L"", UserCmdAfk, L"Sets your status to \"Away from Keyboard\". Other players will notified if they try to speak to you."),
+	    PlayerCommand(L"/afk", L"", UserCmdAfk, L"Sets your status to \"Away from Keyboard\". Other players will be notified if they try to speak to you."),
 	    PlayerCommand(L"/back", L"", UserCmdBack, L"Removes the AFK status."),
 	};
 } // namespace Plugins::Afk

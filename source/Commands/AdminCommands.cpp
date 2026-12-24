@@ -40,6 +40,8 @@ void AdminCmd_Process(CCmds* admin, const std::wstring& text)
 {
 	const auto end = std::min(text.find(L' '), text.size());
 	auto name = text.substr(0, end);
+	if (name.starts_with(L'.')) // as in the game
+		name.erase(0, 1);
 
 	// Programs can write "kick$ 5" for the player with the ID 5, and "kick& Bo" for a part of a name
 	auto search = admin->IsProgram() ? PlayerSearch::Name : PlayerSearch::Any;
