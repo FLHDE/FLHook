@@ -120,16 +120,19 @@ namespace Plugins::Chat
 	/** @ingroup Chat
 	 * @brief Hook on SubmitChat. Suppresses swearing. Records the last user to PM.
 	 */
-	bool SubmitChat(const ClientId& client, const unsigned long& msgSize, const void** rdlReader, const uint& cIdTo, const int)
+	void SubmitChat(const ClientId& client, const unsigned long& msgSize, const void** rdlReader, const uint& cIdTo, const int)
 	{
 		// Ignore group join/leave commands
 		if (cIdTo == 0x10004)
-			return false;
+			return;
 
 		const std::wstring message = ToLower(Hk::Message::ReadChatText(*rdlReader, msgSize));
 		const bool isGroup = cIdTo == 0x10003 || message.starts_with(L"/g ") || message.starts_with(L"/group ");
 		if (!isGroup && CheckSwearing(client, message))
-			return true;
+		{
+			global->returncode = ReturnCode::SkipAll;
+			return;
+		}
 
 		// Remember who sent a private message, so that the receiver can reply with /r
 		if (client < 0x10000 && cIdTo > 0 && cIdTo < 0x10000)
@@ -137,7 +140,6 @@ namespace Plugins::Chat
 			if (const auto receiver = global->info.find(cIdTo); receiver != global->info.end())
 				receiver->second.lastPmClientId = client;
 		}
-		return false;
 	}
 
 	/** @ingroup Chat

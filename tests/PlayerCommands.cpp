@@ -172,6 +172,25 @@ TEST_CASE("Chat: answers don't reach a player who has chosen another character s
 	CHECK(anna.Say(L"/r Hi") == Lines {L"Nobody who is online has sent you a private message."});
 }
 
+TEST_CASE("Chat: players who swear are warned twice")
+{
+	const LoadedPlugin plugin("chat", R"({"swearing": {"words": ["Bad"]}})");
+	const Player anna(L"Anna");
+	const Player bob(L"Bob");
+	(void)bob.Read();
+
+	CHECK(anna.Say(L"something bad") == Lines {L"This is an automated message.", L"Please do not swear or you may be sanctioned."});
+	anna.Say(L"/pm Bob Goodbye"); // this is not a word from the list
+	CHECK(bob.Read() == Lines {L"Anna: Goodbye"});
+	anna.Say(L"/pm Bob bad");
+	CHECK(bob.Read().empty());
+	CHECK(RunAsProgram(L"isonserver Anna") == Lines {L"onserver=yesOK\n"});
+
+	anna.Say(L"something bad");
+	Wait(20);
+	CHECK(RunAsProgram(L"isonserver Anna") == Lines {L"onserver=noOK\n"});
+}
+
 TEST_CASE("Daily Tasks: players are rewarded for what they buy")
 {
 	const LoadedPlugin plugin("daily_tasks", R"({"tasksPerDay": 1, "goodsToBuy": {"commodity_gold": {"minimum": 3, "maximum": 3}}, "goodsToSell": {},

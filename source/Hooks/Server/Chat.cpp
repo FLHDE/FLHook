@@ -184,11 +184,11 @@ namespace IServerImplHook
 	{
 		LOG_CALL(cidFrom.iId, size, cidTo.iId);
 		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__SubmitChat, cidFrom.iId, size, rdlReader, cidTo.iId, _genArg1);
-		if (!SubmitChat__Inner(cidFrom, size, rdlReader, cidTo, _genArg1))
+		// If a plugin stops a message, then it is not carried out as a command either
+		if (skip || !SubmitChat__Inner(cidFrom, size, rdlReader, cidTo, _genArg1))
 			return;
 		chatData->inSubmitChat = true;
-		if (!skip)
-			CALL_SERVER(Server.SubmitChat(cidFrom, size, rdlReader, cidTo, _genArg1));
+		CALL_SERVER(Server.SubmitChat(cidFrom, size, rdlReader, cidTo, _genArg1));
 		chatData->inSubmitChat = false;
 		CallPluginsAfter(HookedCall::IServerImpl__SubmitChat, cidFrom.iId, size, rdlReader, cidTo.iId, _genArg1);
 	}
