@@ -10,8 +10,8 @@ static void Ban(CCmds* admin, const CharacterName& player)
 	if (admin->HasFailed(Hk::Player::Ban(player, true)))
 		return;
 
-	admin->Print("Player banned", std::format("{} is banned.", wstos(player)));
-	admin->Answer(Hk::Player::KickReason(player, L"Player banned"));
+	(void)Hk::Player::KickReason(player, L"Player banned"); // this fails if the player is offline
+	admin->Print("OK", std::format("{} is banned.", wstos(player)));
 }
 
 static void TempBan(CCmds* admin, const CharacterName& player, uint minutes)
@@ -25,8 +25,8 @@ static void TempBan(CCmds* admin, const CharacterName& player, uint minutes)
 	if (admin->HasFailed(Hk::Player::TempBan(player, minutes)))
 		return;
 
-	admin->Print("Player tempbanned", std::format("{} is banned for {} minutes.", wstos(player), minutes));
-	admin->Answer(Hk::Player::KickReason(player, L"Player tempbanned"));
+	(void)Hk::Player::KickReason(player, L"Player tempbanned"); // this fails if the player is offline
+	admin->Print("OK", std::format("{} is banned for {} minutes.", wstos(player), minutes));
 }
 
 static void Unban(CCmds* admin, const CharacterName& player)
@@ -59,7 +59,7 @@ std::vector<Command> AdminCommands::Moderation()
 {
 	return {
 	    AdminCommand(RIGHT_KICKBAN, L"kick", L"<player> [reason]", Kick, L"Disconnects a player from the server."),
-	    CannotBeUndone(AdminCommand(RIGHT_KICKBAN, L"ban", L"<player>", Ban, L"Bans the account of a character, and kicks the player.")),
+	    CannotBeUndone(AdminCommand(RIGHT_KICKBAN, {L"ban", L"kickban"}, L"<player>", Ban, L"Bans the account of a character, and kicks the player.")),
 	    AdminCommand(RIGHT_KICKBAN, L"tempban", L"<player> <minutes>", TempBan, L"Bans the account of a character for some minutes, and kicks the player."),
 	    AdminCommand(RIGHT_KICKBAN, L"unban", L"<player>", Unban, L"Lifts the ban of an account."),
 	    CannotBeUndone(AdminCommand(RIGHT_BEAMKILL, L"kill", L"<player>", Kill, L"Destroys the ship of a player.")),
