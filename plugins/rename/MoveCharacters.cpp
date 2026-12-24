@@ -87,20 +87,8 @@ namespace Plugins::Rename
 		Hk::Player::SaveChar(charname);
 		Hk::Player::SaveChar(movingCharName);
 
-		// Read the current number of credits for the player
-		// and check that the character has enough cash.
-		const auto cash = Hk::Player::GetCash(charname);
-		if (cash.has_error())
-		{
-			PrintUserCmdText(client, Hk::Err::ErrGetText(cash.error()));
+		if (!Hk::Player::CanPay(client, global->config.moveCost))
 			return;
-		}
-
-		if (global->config.moveCost > 0 && cash.value() < global->config.moveCost)
-		{
-			PrintUserCmdText(client, std::format(L"You need {} credits for this.", ToMoneyStr(global->config.moveCost)));
-			return;
-		}
 
 		// Check there is room in this account.
 		CAccount const* acc = Players.FindAccountFromClientID(client);
@@ -112,12 +100,7 @@ namespace Plugins::Rename
 
 		const auto sourceAcc = Hk::Client::GetAccountByCharName(movingCharName);
 
-		// Remove cash if we're charging for it.
-		if (global->config.moveCost > 0)
-		{
-			Hk::Player::RemoveCash(charname, global->config.moveCost);
-		}
-
+		Hk::Player::RemoveCash(charname, global->config.moveCost);
 		Hk::Player::SaveChar(charname);
 
 		// Delete the move code

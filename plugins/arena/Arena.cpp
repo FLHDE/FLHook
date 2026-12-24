@@ -45,9 +45,7 @@ namespace Plugins::Arena
 	{
 		global->config = Serializer::JsonToObject<Config>();
 		global->base = CreateID(global->config.base.c_str());
-		global->blockedSystems.clear();
-		for (const auto& system : global->config.blockedSystems)
-			global->blockedSystems.push_back(CreateID(system.c_str()));
+		global->blockedSystems = CreateIDs(global->config.blockedSystems);
 
 		// The server owner can choose the name of the first command.
 		commands[0].names = {L"/" + ToLower(stows(global->config.command))};

@@ -30,9 +30,7 @@ namespace Plugins::JumpDrive
 	{
 		global->config = Serializer::JsonToObject<Config>();
 
-		global->blockedSystems.clear();
-		for (const auto& system : global->config.blockedSystems)
-			global->blockedSystems.push_back(CreateID(system.c_str()));
+		global->blockedSystems = CreateIDs(global->config.blockedSystems);
 	}
 
 	static const Drive* FindDrive(ClientId client)

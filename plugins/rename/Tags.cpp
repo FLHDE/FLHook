@@ -50,11 +50,8 @@ namespace Plugins::Rename
 		if (Hk::Client::GetClientIdFromCharName(charName.value()) == UINT_MAX)
 			return;
 
-		if (const auto iCash = Hk::Player::GetCash(client); global->config.tagCost > 0 && iCash < global->config.tagCost)
-		{
-			PrintUserCmdText(client, std::format(L"You need {} credits for this.", ToMoneyStr(global->config.tagCost)));
+		if (!Hk::Player::CanPay(client, global->config.tagCost))
 			return;
-		}
 
 		Hk::Player::RemoveCash(client, global->config.tagCost);
 

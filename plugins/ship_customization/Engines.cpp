@@ -6,11 +6,7 @@ namespace Plugins::ShipCustomization
 	{
 		global->engineGroups.clear();
 		for (const auto& [name, nicknames] : engines.groups)
-		{
-			auto& group = global->engineGroups.emplace_back();
-			for (const auto& nickname : nicknames)
-				group.push_back(CreateID(nickname.c_str()));
-		}
+			global->engineGroups.push_back(CreateIDs(nicknames));
 	}
 
 	struct EngineOfShip

@@ -77,11 +77,10 @@ namespace Plugins::HullRegeneration
 
 		global->players.clear();
 		global->damagedObjects.clear();
-		PlayerData* player = nullptr;
-		while ((player = Players.traverse_active(player)))
+		for (const ClientId client : Hk::Client::GetClients())
 		{
-			if (Hk::Player::GetShip(player->iOnlineId).has_value())
-				UpdatePlayer(player->iOnlineId);
+			if (Hk::Player::GetShip(client).has_value())
+				UpdatePlayer(client);
 		}
 	}
 

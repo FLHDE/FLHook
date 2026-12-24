@@ -26,14 +26,14 @@ namespace Plugins::DeathPenalty
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
+	const std::wstring HIDE_NOTICE = L"death_penalty.hide_notice"; // in the file of the character
+
 	// Load configuration file
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
 
-		global->excludedSystems.clear();
-		for (const auto& system : global->config.excludedSystems)
-			global->excludedSystems.push_back(CreateID(system.c_str()));
+		global->excludedSystems = CreateIDs(global->config.excludedSystems);
 
 		global->shipPenalties.clear();
 		for (const auto& [ship, penalty] : global->config.shipPenalties)
@@ -117,23 +117,11 @@ namespace Plugins::DeathPenalty
 	}
 
 	/** @ingroup DeathPenalty
-	 * @brief Load settings directly from the player's save directory
+	 * @brief Reads what the player has chosen with /dp on or off
 	 */
 	void LoadUserCharSettings(ClientId& client)
 	{
-		// Get Account directory then flhookuser.ini file
-		const CAccount* acc = Players.FindAccountFromClientID(client);
-		const std::string scUserFile = Hk::Client::GetSettingsFile(acc);
-
-		// Get char filename and save setting to flhookuser.ini
-		const auto wscFilename = Hk::Client::GetCharFileName(client);
-		std::string scFilename = wstos(wscFilename.value());
-		std::string scSection = "general_" + scFilename;
-
-		// read death penalty settings
-		CLIENT_DATA c;
-		c.bDisplayDPOnLaunch = IniGetB(scUserFile, scSection, "DPnotice", true);
-		global->MapClients[client] = c;
+		global->MapClients[client] = {!Hk::Ini::GetCharacterIniBool(client, HIDE_NOTICE)};
 	}
 
 	/** @ingroup DeathPenalty
@@ -197,20 +185,6 @@ namespace Plugins::DeathPenalty
 	}
 
 	/** @ingroup DeathPenalty
-	 * @brief This will save whether the player wants to receieve the /dp notice or not to the flhookuser.ini file
-	 */
-	void SaveDPNoticeToCharFile(ClientId client, const std::string& value)
-	{
-		const CAccount* acc = Players.FindAccountFromClientID(client);
-		if (const auto file = Hk::Client::GetCharFileName(client); file.has_value())
-		{
-			const std::string scUserFile = Hk::Client::GetSettingsFile(acc);
-			std::string scSection = "general_" + wstos(file.value());
-			IniWrite(scUserFile, scSection, "DPnotice", value);
-		}
-	}
-
-	/** @ingroup DeathPenalty
 	 * @brief /dp command. Shows information about death penalty
 	 */
 	void UserCmd_DP(ClientId client, std::optional<bool> showNotices)
@@ -225,7 +199,7 @@ namespace Plugins::DeathPenalty
 		if (showNotices)
 		{
 			global->MapClients[client].bDisplayDPOnLaunch = *showNotices;
-			SaveDPNoticeToCharFile(client, *showNotices ? "yes" : "no");
+			Hk::Ini::SetCharacterIni(client, HIDE_NOTICE, *showNotices ? L"false" : L"true");
 			PrintUserCmdText(client, *showNotices ? L"Death penalty notices enabled." : L"Death penalty notices disabled.");
 			return;
 		}

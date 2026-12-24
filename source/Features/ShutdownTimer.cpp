@@ -72,11 +72,10 @@ namespace ShutdownTimer
 	{
 		shutdownTime = 0;
 
-		PlayerData* player = nullptr;
-		while ((player = Players.traverse_active(player)))
+		for (const ClientId client : Hk::Client::GetClients())
 		{
-			Hk::Player::SaveChar(player->iOnlineId);
-			Hk::Player::Kick(player->iOnlineId);
+			Hk::Player::SaveChar(client);
+			Hk::Player::Kick(client);
 		}
 
 		PostMessageA(GetFLServerHwnd(), WM_CLOSE, 0, 0);

@@ -30,14 +30,9 @@ namespace Plugins::CargoDrop
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
-		auto& config = global->config;
-		const auto toIds = [](const std::vector<std::string>& nicknames) {
-			std::vector<uint> ids(nicknames.size());
-			std::ranges::transform(nicknames, ids.begin(), [](const std::string& nickname) { return CreateID(nickname.c_str()); });
-			return ids;
-		};
-		global->shipParts = toIds(config.death.shipParts);
-		global->neverDropped = toIds(config.neverDropped);
+		const auto& config = global->config;
+		global->shipParts = CreateIDs(config.death.shipParts);
+		global->neverDropped = CreateIDs(config.neverDropped);
 		global->container = CreateID(config.container.c_str());
 	}
 

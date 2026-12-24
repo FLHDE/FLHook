@@ -25,9 +25,7 @@ namespace Plugins::LoginSound
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
-		global->sounds.clear();
-		for (const auto& sound : global->config.sounds)
-			global->sounds.push_back(CreateID(sound.c_str()));
+		global->sounds = CreateIDs(global->config.sounds);
 	}
 
 	void Login([[maybe_unused]] struct SLoginInfo const& li, ClientId& client)

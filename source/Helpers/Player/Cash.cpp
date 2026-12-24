@@ -83,6 +83,18 @@ namespace Hk::Player
 		return AdjustCash(player, -static_cast<int>(uAmount));
 	}
 
+	bool CanPay(ClientId client, uint amount)
+	{
+		const auto cash = GetCash(client);
+		if (cash.has_value() && cash.value() >= amount)
+			return true;
+
+		PrintUserCmdText(client,
+		    cash.has_error() ? Err::ErrGetText(cash.error())
+		                     : std::format(L"This costs {} credits, but you only have {}.", ToMoneyStr(amount), ToMoneyStr(cash.value())));
+		return false;
+	}
+
 	cpp::result<void, Error> GiveCash(ClientId from, ClientId to, uint amount)
 	{
 		if (ClientInfo[from].iTradePartner || ClientInfo[to].iTradePartner)

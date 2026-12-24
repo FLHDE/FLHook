@@ -34,9 +34,7 @@ namespace Plugins::ShipCustomization
 		global->config = Serializer::JsonToObject<Config>();
 		auto& config = global->config;
 
-		global->bases.clear();
-		for (const auto& base : config.bases)
-			global->bases.push_back(CreateID(base.c_str()));
+		global->bases = CreateIDs(config.bases);
 
 		LoadLights(config.lights);
 		LoadEngines(config.engines);
@@ -68,11 +66,8 @@ namespace Plugins::ShipCustomization
 	bool ReplaceItems(ClientId client, const std::vector<ushort>& items, EquipId newItem, uint costOfEach)
 	{
 		const uint cost = costOfEach * items.size();
-		if (const uint cash = Hk::Player::GetCash(client).value(); cash < cost)
-		{
-			PrintUserCmdText(client, std::format(L"This costs {} credits, but you only have {}.", ToMoneyStr(cost), ToMoneyStr(cash)));
+		if (!Hk::Player::CanPay(client, cost))
 			return false;
-		}
 
 		auto& equipment = Players[client].equipDescList.equip;
 		for (auto& item : equipment)

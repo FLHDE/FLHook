@@ -105,9 +105,8 @@ namespace Plugins::Tax
 					return;
 				}
 
-				if (const auto cash = Hk::Player::GetCash(client); cash.has_error() || cash.value() < it.cash)
+				if (!Hk::Player::CanPay(client, it.cash))
 				{
-					PrintUserCmdText(client, L"You don't have enough credits to pay the tax.");
 					PrintUserCmdText(it.initiatorId, L"The player does not have enough credits to pay the tax.");
 					return;
 				}

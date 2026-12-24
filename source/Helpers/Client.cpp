@@ -99,17 +99,16 @@ namespace Hk::Client
 		wscShortcutLower = wscShortcutLower.substr(3);
 
 		uint clientFound = UINT_MAX;
-		PlayerData* playerDb = nullptr;
-		while ((playerDb = Players.traverse_active(playerDb)))
+		for (auto client : GetClients())
 		{
-			const auto characterName = GetCharacterNameByID(playerDb->iOnlineId);
+			const auto characterName = GetCharacterNameByID(client);
 			if (characterName.has_error())
 				continue;
 
 			if (ToLower(characterName.value()).find(wscShortcutLower) != -1)
 			{
 				if (clientFound == UINT_MAX)
-					clientFound = playerDb->iOnlineId;
+					clientFound = client;
 				else
 					return cpp::fail(Error::AmbiguousShortcut);
 			}
@@ -298,15 +297,23 @@ namespace Hk::Client
 		return cpp::fail(Error::PlayerNotLoggedIn);
 	}
 
-	std::vector<uint> getAllPlayersInSystem(SystemId system)
+	std::vector<uint> GetClients()
 	{
-		PlayerData* playerData = nullptr;
-		std::vector<uint> playersInSystem;
-		while ((playerData = Players.traverse_active(playerData)))
+		std::vector<uint> clients;
+		PlayerData* player = nullptr;
+		while ((player = Players.traverse_active(player)))
 		{
-			if (playerData->systemId == system)
-				playersInSystem.push_back(playerData->iOnlineId);
+			// The server can give out higher IDs than it can handle
+			if (player->iOnlineId >= 1 && player->iOnlineId <= MaxClientId)
+				clients.push_back(player->iOnlineId);
 		}
-		return playersInSystem;
+		return clients;
+	}
+
+	std::vector<uint> GetClientsInSystem(SystemId system)
+	{
+		auto clients = GetClients();
+		std::erase_if(clients, [system](uint client) { return Players[client].systemId != system; });
+		return clients;
 	}
 } // namespace Hk::Client

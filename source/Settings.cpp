@@ -33,11 +33,7 @@ void LoadSettings()
 	}
 
 	// No Beam Bases
-	config.general.noBeamBasesHashed.clear();
-	for (const auto& base : config.general.noBeamBases)
-	{
-		config.general.noBeamBasesHashed.emplace_back(CreateID(base.c_str()));
-	}
+	config.general.noBeamBasesHashed = CreateIDs(config.general.noBeamBases);
 
 	auto ptr = std::make_unique<FLHookConfig>(config);
 	FLHookConfig::i(&ptr);

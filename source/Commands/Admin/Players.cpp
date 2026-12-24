@@ -97,11 +97,8 @@ static void IsOnServer(CCmds* admin, const CharacterName& player)
 
 static void MoneyFixList(CCmds* admin)
 {
-	PlayerData* playerDb = nullptr;
-	while ((playerDb = Players.traverse_active(playerDb)))
+	for (const ClientId client : Hk::Client::GetClients())
 	{
-		ClientId client = playerDb->iOnlineId;
-
 		if (!ClientInfo[client].lstMoneyFix.empty())
 			admin->Print(std::format("id={}", client));
 	}

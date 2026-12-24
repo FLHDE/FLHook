@@ -70,16 +70,8 @@ namespace Hk::Player
 		pub::Player::GetSystem(client, iSystem);
 
 		// For all players in system...
-		PlayerData* playerDb = nullptr;
-		while ((playerDb = Players.traverse_active(playerDb)))
+		for (const ClientId client2 : Client::GetClientsInSystem(iSystem))
 		{
-			// Get the this player's current system and location in the system.
-			ClientId client2 = playerDb->iOnlineId;
-			uint iSystem2 = 0;
-			pub::Player::GetSystem(client2, iSystem2);
-			if (iSystem != iSystem2)
-				continue;
-
 			uint ship2 = 0;
 			pub::Player::GetShip(client2, ship2);
 
@@ -88,16 +80,7 @@ namespace Hk::Player
 			pub::SpaceObj::GetLocation(ship2, pos2, rot2);
 
 			// Ignore players who are in your group.
-			bool bGrouped = false;
-			for (auto& gm : lstMembers.value())
-			{
-				if (gm.client == client2)
-				{
-					bGrouped = true;
-					break;
-				}
-			}
-			if (bGrouped)
+			if (std::ranges::find(lstMembers.value(), client2, &GroupMember::client) != lstMembers.value().end())
 				continue;
 
 			// Is player within the specified range of the sending char.

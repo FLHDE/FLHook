@@ -31,6 +31,8 @@ namespace Plugins::Mark
 	constexpr uint AddSound = 2460046221;    // ui_select_add
 	constexpr uint RemoveSound = 2939827141; // ui_select_remove
 
+	const std::wstring IGNORE_GROUP = L"mark.ignore_group"; // in the file of the character
+
 	std::unique_ptr<Global> global = std::make_unique<Global>();
 
 	/** @ingroup Mark
@@ -128,20 +130,11 @@ namespace Plugins::Mark
 	}
 
 	/** @ingroup Mark
-	 * @brief Returns the file with the settings of the client's account, and the section of the client's character.
-	 */
-	static std::pair<std::string, std::string> GetSettingsLocation(ClientId client)
-	{
-		return {Hk::Client::GetSettingsFile(Players.FindAccountFromClientID(client)), "general_" + wstos(Hk::Client::GetCharFileName(client).value())};
-	}
-
-	/** @ingroup Mark
-	 * @brief Hook on LoadUserCharSettings. Loads the character's settings from the flhookuser.ini file.
+	 * @brief Hook on LoadCharacterSettings. Reads what the player has chosen with /set groupmarks.
 	 */
 	void LoadUserCharSettings(ClientId& client)
 	{
-		const auto [file, section] = GetSettingsLocation(client);
-		global->marks[client].ignoreGroupMarks = IniGetB(file, section, "ignoregroupmarkenabled", false);
+		global->marks[client].ignoreGroupMarks = Hk::Ini::GetCharacterIniBool(client, IGNORE_GROUP);
 	}
 
 	/** @ingroup Mark
@@ -226,8 +219,7 @@ namespace Plugins::Mark
 	void UserCmdSetGroupMarks(ClientId client, bool isOn)
 	{
 		global->marks[client].ignoreGroupMarks = !isOn;
-		const auto [file, section] = GetSettingsLocation(client);
-		IniWrite(file, section, "ignoregroupmarkenabled", isOn ? "no" : "yes");
+		Hk::Ini::SetCharacterIni(client, IGNORE_GROUP, isOn ? L"false" : L"true");
 		PrintUserCmdText(client, isOn ? L"You get the marks of your group now." : L"You no longer get the marks of your group.");
 	}
 

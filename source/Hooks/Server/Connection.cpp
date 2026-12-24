@@ -73,12 +73,8 @@ namespace IServerImplHook
 	/// The last slots of the server are only for players who have a reserved one.
 	static bool MayUseSlot(ClientId client)
 	{
-		PlayerData* playerData = nullptr;
-		uint playerCount = 0;
-		while ((playerData = Players.traverse_active(playerData)))
-			playerCount++;
-
-		return playerCount <= (Players.GetMaxPlayerCount() - FLHookConfig::i()->general.reservedSlots) || Hk::Player::GetReservedSlot(client).value_or(false);
+		return Hk::Client::GetClients().size() <= (Players.GetMaxPlayerCount() - FLHookConfig::i()->general.reservedSlots) ||
+		    Hk::Player::GetReservedSlot(client).value_or(false);
 	}
 
 	static void Login__InnerAfter(ClientId client)

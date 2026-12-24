@@ -136,19 +136,8 @@ namespace Plugins::Rename
 		if (!Hk::Client::IsValidClientID(client))
 			return;
 
-		// Read the current number of credits for the player
-		// and check that the character has enough cash.
-		const auto cash = Hk::Player::GetCash(charname);
-		if (cash.has_error())
-		{
-			PrintUserCmdText(client, Hk::Err::ErrGetText(cash.error()));
+		if (!Hk::Player::CanPay(client, global->config.renameCost))
 			return;
-		}
-		if (global->config.renameCost > 0 && cash < global->config.renameCost)
-		{
-			PrintUserCmdText(client, std::format(L"You need {} credits for this.", ToMoneyStr(global->config.renameCost)));
-			return;
-		}
 
 		// Read the last time a rename was done on this character
 		const std::string renameFile = Hk::Client::GetAccountFolder(Hk::Client::GetAccountByClientID(client)) + "rename.ini";
@@ -163,9 +152,7 @@ namespace Plugins::Rename
 			return;
 		}
 
-		// Remove cash if we're charging for it.
-		if (global->config.renameCost > 0)
-			Hk::Player::RemoveCash(charname, global->config.renameCost);
+		Hk::Player::RemoveCash(charname, global->config.renameCost);
 
 		IniWrite(renameFile, "General", wstos(newCharName), std::to_string(Hk::Time::GetUnixSeconds()));
 		global->offlineChanges.Add(wstos(std::format(L"User rename {} to {} ({})", charname, newCharName, Hk::Client::GetAccountIdByClientID(client))),

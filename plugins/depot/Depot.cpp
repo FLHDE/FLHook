@@ -26,12 +26,8 @@ namespace Plugins::Depot
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
-		global->blockedItems.clear();
-		for (const auto& item : global->config.blockedItems)
-			global->blockedItems.emplace_back(CreateID(item.c_str()));
-		global->blockedBases.clear();
-		for (const auto& base : global->config.blockedBases)
-			global->blockedBases.emplace_back(CreateID(base.c_str()));
+		global->blockedItems = CreateIDs(global->config.blockedItems);
+		global->blockedBases = CreateIDs(global->config.blockedBases);
 		CreateSqlTables();
 	}
 
@@ -108,11 +104,8 @@ namespace Plugins::Depot
 			return;
 		}
 
-		if (const uint cash = Hk::Player::GetCash(client).value(); cash < global->config.depositCost)
-		{
-			PrintUserCmdText(client, std::format(L"You need {} credits to store something.", ToMoneyStr(global->config.depositCost)));
+		if (!Hk::Player::CanPay(client, global->config.depositCost))
 			return;
-		}
 
 		const auto account = Hk::Client::GetAccountByClientID(client);
 		const auto sqlBaseId = GetOrAddBase(base);
@@ -225,11 +218,8 @@ namespace Plugins::Depot
 
 		const uint requestedCount = std::max(1u, count.value_or(1));
 
-		if (const uint cash = Hk::Player::GetCash(client).value(); cash < global->config.withdrawCost)
-		{
-			PrintUserCmdText(client, std::format(L"You need {} credits to withdraw something.", ToMoneyStr(global->config.withdrawCost)));
+		if (!Hk::Player::CanPay(client, global->config.withdrawCost))
 			return;
-		}
 
 		const auto account = Hk::Client::GetAccountByClientID(client);
 		const auto sqlBaseId = GetOrAddBase(base);

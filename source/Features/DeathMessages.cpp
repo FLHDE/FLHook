@@ -24,10 +24,8 @@ static void SendDeathMessage(const std::wstring& msg, uint systemId, ClientId cl
 	if (normal.empty() || normalSmall.empty() || sameSystem.empty() || sameSystemSmall.empty())
 		return;
 
-	PlayerData* playerData = nullptr;
-	while ((playerData = Players.traverse_active(playerData)))
+	for (const ClientId client : Hk::Client::GetClients())
 	{
-		const auto client = playerData->iOnlineId;
 		uint clientSystemId = 0;
 		pub::Player::GetSystem(client, clientSystemId);
 		const bool isInSystem = clientSystemId == systemId;

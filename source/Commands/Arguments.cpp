@@ -123,10 +123,9 @@ struct Matches
 static Matches FindMatches(const std::wstring& word, PlayerSearch search)
 {
 	Matches matches;
-	PlayerData* data = nullptr;
-	while ((data = Players.traverse_active(data)))
+	for (const ClientId client : Hk::Client::GetClients())
 	{
-		const auto player = GetOnlinePlayer(data->iOnlineId);
+		const auto player = GetOnlinePlayer(client);
 		if (!player)
 			continue;
 

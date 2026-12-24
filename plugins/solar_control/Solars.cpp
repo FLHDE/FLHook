@@ -21,14 +21,8 @@ namespace Plugins::SolarControl
 			reinterpret_cast<FillPacket>(SRV_ADDR(0x27950))(packet.data(), solar);
 
 			// Send packet to every client in the system
-			PlayerData* playerData = nullptr;
-			while ((playerData = Players.traverse_active(playerData)))
-			{
-				if (playerData->systemId == solarInfo.systemId)
-				{
-					GetClientInterface()->Send_FLPACKET_SERVER_CREATESOLAR(playerData->iOnlineId, reinterpret_cast<FLPACKET_CREATESOLAR&>(packet));
-				}
-			}
+			for (const ClientId client : Hk::Client::GetClientsInSystem(solarInfo.systemId))
+				GetClientInterface()->Send_FLPACKET_SERVER_CREATESOLAR(client, reinterpret_cast<FLPACKET_CREATESOLAR&>(packet));
 		}
 	}
 

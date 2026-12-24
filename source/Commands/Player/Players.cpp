@@ -104,17 +104,9 @@ static void UserCmd_FactionInvite(ClientId client, const std::wstring& tag)
 
 static void UserCmdGiveCash(ClientId client, const OnlinePlayer& target, Credits cash)
 {
-	const auto clientCash = Hk::Player::GetCash(client);
-
 	if (client == target.client)
 	{
 		PrintUserCmdText(client, L"You can't give credits to yourself.");
-		return;
-	}
-
-	if (clientCash.has_error())
-	{
-		PrintUserCmdText(client, Hk::Err::ErrGetText(clientCash.error()));
 		return;
 	}
 
@@ -124,11 +116,8 @@ static void UserCmdGiveCash(ClientId client, const OnlinePlayer& target, Credits
 		return;
 	}
 
-	if (clientCash.value() < cash)
-	{
-		PrintUserCmdText(client, std::format(L"You only have {} credits.", ToMoneyStr(clientCash.value())));
+	if (!Hk::Player::CanPay(client, cash))
 		return;
-	}
 
 	if (const auto gift = Hk::Player::GiveCash(client, target.client, cash); gift.has_error())
 	{

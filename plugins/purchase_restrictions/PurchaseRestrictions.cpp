@@ -37,27 +37,22 @@ namespace Plugins::PurchaseRestrictions
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
-		auto& config = global->config;
+		const auto& config = global->config;
 
 		global->loggedItems.clear();
 		for (const auto& item : config.loggedItems)
 			global->loggedItems[CreateID(item.c_str())] = item;
 
-		const auto toIds = [](const std::vector<std::string>& nicknames) {
-			std::vector<uint> ids(nicknames.size());
-			std::ranges::transform(nicknames, ids.begin(), [](const std::string& nickname) { return CreateID(nickname.c_str()); });
-			return ids;
-		};
-		global->unbuyableItems = toIds(config.unbuyableItems);
-		global->boundItems = toIds(config.boundItems);
+		global->unbuyableItems = CreateIDs(config.unbuyableItems);
+		global->boundItems = CreateIDs(config.boundItems);
 
 		global->itemRequirements.clear();
 		for (const auto& [item, requirements] : config.itemRequirements)
-			global->itemRequirements[CreateID(item.c_str())] = toIds(requirements);
+			global->itemRequirements[CreateID(item.c_str())] = CreateIDs(requirements);
 
 		global->shipRequirements.clear();
 		for (const auto& [ship, requirements] : config.shipRequirements)
-			global->shipRequirements[CreateID(ship.c_str())] = toIds(requirements);
+			global->shipRequirements[CreateID(ship.c_str())] = CreateIDs(requirements);
 	}
 
 	//! Check that this client is allowed to buy/mount this piece of equipment or ship Return true if the equipment is mounted to allow this good.

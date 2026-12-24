@@ -63,14 +63,8 @@ namespace Plugins::ConnectionMonitor
 	{
 		if (CoreGlobals::c()->serverLoadInMs > global->config.minimumServerLoad)
 		{
-			// for all players
-			struct PlayerData* playerData = nullptr;
-			while ((playerData = Players.traverse_active(playerData)))
+			for (const ClientId client : Hk::Client::GetClients())
 			{
-				ClientId client = playerData->iOnlineId;
-				if (client < 1 || client > MaxClientId)
-					continue;
-
 				const auto& config = global->config;
 				auto& con = global->connections[client];
 				KickIfAbove(client, config.maximumLoss, con.averageLoss, con.lossList, "High loss");
@@ -101,13 +95,10 @@ namespace Plugins::ConnectionMonitor
 	 */
 	void TimerUpdatePingData()
 	{
-		// for all players
-		struct PlayerData* playerData = nullptr;
-		while ((playerData = Players.traverse_active(playerData)))
+		for (const ClientId client : Hk::Client::GetClients())
 		{
-			ClientId client = playerData->iOnlineId;
 			const auto connectionInfo = Hk::Admin::GetConnectionStats(client);
-			if (client < 1 || client > MaxClientId || ClientInfo[client].tmF1TimeDisconnect || connectionInfo.has_error())
+			if (ClientInfo[client].tmF1TimeDisconnect || connectionInfo.has_error())
 				continue;
 
 			auto& con = global->connections[client];
@@ -149,13 +140,8 @@ namespace Plugins::ConnectionMonitor
 	{
 		// for all players
 		float lossPercentage = 0;
-		PlayerData* playerData = nullptr;
-		while ((playerData = Players.traverse_active(playerData)))
+		for (const ClientId client : Hk::Client::GetClients())
 		{
-			ClientId client = playerData->iOnlineId;
-			if (client < 1 || client > MaxClientId)
-				continue;
-
 			if (ClientInfo[client].tmF1TimeDisconnect)
 				continue;
 
@@ -372,10 +358,8 @@ namespace Plugins::ConnectionMonitor
 	 */
 	void AdminCmdGetStats(CCmds* admin)
 	{
-		struct PlayerData* playerData = nullptr;
-		while ((playerData = Players.traverse_active(playerData)))
+		for (const ClientId client : Hk::Client::GetClients())
 		{
-			ClientId client = playerData->iOnlineId;
 			if (Hk::Client::IsInCharSelectMenu(client))
 				continue;
 
@@ -451,14 +435,8 @@ namespace Plugins::ConnectionMonitor
 		global->config = Serializer::JsonToObject<Config>();
 
 		// check for logged in players and reset their connection data
-		struct PlayerData* playerData = nullptr;
-		while ((playerData = Players.traverse_active(playerData)))
-		{
-			if (ClientId client = playerData->iOnlineId; client < 1 || client > MaxClientId)
-				continue;
-
-			ClearConData(playerData->iOnlineId);
-		}
+		for (const ClientId client : Hk::Client::GetClients())
+			ClearConData(client);
 	}
 
 	const std::vector<Timer> timers = {

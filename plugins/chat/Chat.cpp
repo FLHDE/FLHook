@@ -90,9 +90,8 @@ namespace Plugins::Chat
 
 	static void SendToAll(const MessageLine& line)
 	{
-		PlayerData* playerData = nullptr;
-		while ((playerData = Players.traverse_active(playerData)))
-			line.Send(playerData->iOnlineId);
+		for (const ClientId client : Hk::Client::GetClients())
+			line.Send(client);
 	}
 
 	/** @ingroup Chat
@@ -176,14 +175,8 @@ namespace Plugins::Chat
 			return;
 
 		// Send to all players in system
-		PlayerData* playerData = nullptr;
-		while ((playerData = Players.traverse_active(playerData)))
-		{
-			ClientId client = playerData->iOnlineId;
-
-			if (Hk::Player::GetSystem(client) == systemId)
-				Hk::Message::FMsgSendChat(client, szBuf, iRet);
-		}
+		for (const ClientId client : Hk::Client::GetClientsInSystem(systemId))
+			Hk::Message::FMsgSendChat(client, szBuf, iRet);
 	}
 
 	/** @ingroup Chat

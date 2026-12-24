@@ -108,7 +108,9 @@ namespace Hk::Client
 	DLL cpp::result<const std::wstring, Error> GetBaseNickByID(uint baseId);
 	DLL cpp::result<const std::wstring, Error> GetPlayerSystem(ClientId client);
 	DLL cpp::result<const std::wstring, Error> GetSystemNickByID(uint systemId);
-	DLL std::vector<uint> getAllPlayersInSystem(SystemId system);
+	//! Everyone who is connected, also those who have not chosen a character yet
+	DLL std::vector<uint> GetClients();
+	DLL std::vector<uint> GetClientsInSystem(SystemId system);
 	DLL cpp::result<void, Error> LockAccountAccess(CAccount* acc, bool bKick);
 	DLL cpp::result<void, Error> UnlockAccountAccess(CAccount* acc);
 	DLL cpp::result<void, Error> PlaySoundEffect(ClientId client, uint soundId);

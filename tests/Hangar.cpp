@@ -78,7 +78,7 @@ TEST_CASE("Hangar: players leave their ship when they take another one")
 
 	CHECK(anna.Say(L"/hangar take 1") == Lines {L"Your Starflier is in the hangar.", L"You have your Defender back."});
 	CHECK(Hk::Player::GetCash(anna.client).value() == 200);
-	CHECK(anna.Say(L"/hangar take 1") == Lines {L"It costs 400 credits to store your ship, but you only have 200."});
+	CHECK(anna.Say(L"/hangar take 1") == Lines {L"This costs 400 credits, but you only have 200."});
 	CHECK(IsIn(anna, "li_elite"));
 
 	RunAsAdmin(L"setcash Anna 1000");

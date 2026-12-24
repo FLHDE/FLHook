@@ -51,7 +51,7 @@ namespace Hk::Message
 		// for all players in system...
 
 		CoreGlobals::i()->messageSystem = true;
-		for (auto player : Hk::Client::getAllPlayersInSystem(systemId))
+		for (const ClientId player : Hk::Client::GetClientsInSystem(systemId))
 		{
 			const CHAT_ID ciClient = {player};
 			IServerImplHook::SubmitChat(ci, ret, buffer, ciClient, -1);
@@ -148,7 +148,7 @@ namespace Hk::Message
 			return cpp::fail(err.error());
 
 		// for all players in system...
-		for (auto player : Hk::Client::getAllPlayersInSystem(systemId))
+		for (const ClientId player : Hk::Client::GetClientsInSystem(systemId))
 		{
 			FMsgSendChat(player, szBuf, iRet);
 		}
@@ -168,12 +168,8 @@ namespace Hk::Message
 			return cpp::fail(err.error());
 
 		// for all players
-		PlayerData* playerDb = nullptr;
-		while ((playerDb = Players.traverse_active(playerDb)))
-		{
-			ClientId client = playerDb->iOnlineId;
+		for (const ClientId client : Hk::Client::GetClients())
 			FMsgSendChat(client, szBuf, iRet);
-		}
 
 		return {};
 	}
@@ -270,7 +266,7 @@ namespace Hk::Message
 		pub::Player::GetSystem(fromClientId, systemId);
 
 		// For all players in system...
-		for (auto player : Hk::Client::getAllPlayersInSystem(systemId))
+		for (const ClientId player : Hk::Client::GetClientsInSystem(systemId))
 		{
 			// Send the message a player in this system.
 			FormatSendChat(player, wscSender, text, L"E6C684");
@@ -305,7 +301,7 @@ namespace Hk::Message
 		pub::SpaceObj::GetLocation(iFromShip, vFromShipLoc, mFromShipDir);
 
 		// For all players in system...
-		for (auto player : Hk::Client::getAllPlayersInSystem(systemId))
+		for (const ClientId player : Hk::Client::GetClientsInSystem(systemId))
 		{
 			uint ship = 0;
 			pub::Player::GetShip(player, ship);
@@ -380,16 +376,8 @@ void PrintLocalUserCmdText(ClientId client, const std::wstring& msg, float dista
 	pub::Player::GetSystem(client, iSystem);
 
 	// For all players in system...
-	PlayerData* playerDb = nullptr;
-	while ((playerDb = Players.traverse_active(playerDb)))
+	for (const ClientId client2 : Hk::Client::GetClientsInSystem(iSystem))
 	{
-		// Get the this player's current system and location in the system.
-		ClientId client2 = playerDb->iOnlineId;
-		uint iSystem2 = 0;
-		pub::Player::GetSystem(client2, iSystem2);
-		if (iSystem != iSystem2)
-			continue;
-
 		uint ship2 = 0;
 		pub::Player::GetShip(client2, ship2);
 

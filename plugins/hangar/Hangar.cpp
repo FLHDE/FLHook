@@ -26,9 +26,7 @@ namespace Plugins::Hangar
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
-		global->blockedBases.clear();
-		for (const auto& base : global->config.blockedBases)
-			global->blockedBases.emplace_back(CreateID(base.c_str()));
+		global->blockedBases = CreateIDs(global->config.blockedBases);
 		CreateSqlTable();
 	}
 
@@ -113,12 +111,8 @@ namespace Plugins::Hangar
 			return std::nullopt;
 		}
 
-		const uint cost = global->config.cost;
-		if (const uint cash = Hk::Player::GetCash(client).value(); cash < cost)
-		{
-			PrintUserCmdText(client, std::format(L"It costs {} credits to store your ship, but you only have {}.", ToMoneyStr(cost), ToMoneyStr(cash)));
+		if (!Hk::Player::CanPay(client, global->config.cost))
 			return std::nullopt;
-		}
 
 		return Ship {0, base, data.shipArchetype, EquipDescVector(data.equipDescList), data.weaponGroup.value.c_str()};
 	}

@@ -92,11 +92,10 @@ namespace Hk::Admin
 	std::list<PlayerInfo> GetPlayers()
 	{
 		std::list<PlayerInfo> players;
-		PlayerData* data = nullptr;
-		while ((data = Players.traverse_active(data)))
+		for (const ClientId client : Client::GetClients())
 		{
 			// There is none for players in the character menu, and for those who are just about to leave
-			if (const auto player = GetPlayerInfo(data->iOnlineId, false))
+			if (const auto player = GetPlayerInfo(client, false))
 				players.push_back(player.value());
 		}
 		return players;

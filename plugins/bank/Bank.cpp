@@ -33,9 +33,7 @@ namespace Plugins::Bank
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
-		global->blockedSystems.clear();
-		for (const auto& system : global->config.blockedSystems)
-			global->blockedSystems.emplace_back(CreateID(system.c_str()));
+		global->blockedSystems = CreateIDs(global->config.blockedSystems);
 
 		// bankPassword is not used, but databases from when this was the Cash Manager plugin require it to be set.
 		global->sql.exec("CREATE TABLE IF NOT EXISTS banks "

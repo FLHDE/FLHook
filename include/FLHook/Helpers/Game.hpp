@@ -5,6 +5,9 @@
 #include <FLHook/FLCore.hpp>
 #include <FLHook/Helpers/Memory.hpp>
 
+#include <string>
+#include <vector>
+
 // The server and its DLLs
 extern DLL HANDLE hProcFL;
 extern DLL HMODULE hModServer;
@@ -37,6 +40,16 @@ extern DLL _CRCAntiCheat CRCAntiCheat;
 extern DLL IClientImpl* FakeClient;
 extern DLL IClientImpl* HookClient;
 extern DLL char* OldClient;
+
+//! The IDs of things with these nicknames, for example from the settings
+inline std::vector<uint> CreateIDs(const std::vector<std::string>& nicknames)
+{
+	std::vector<uint> ids;
+	ids.reserve(nicknames.size());
+	for (const auto& nickname : nicknames)
+		ids.push_back(CreateID(nickname.c_str()));
+	return ids;
+}
 
 inline HWND GetFLServerHwnd()
 {

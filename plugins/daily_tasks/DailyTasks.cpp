@@ -41,9 +41,7 @@ namespace Plugins::DailyTasks
 		global->goodsToBuy = toIds(settings.goodsToBuy, CreateID);
 		global->goodsToSell = toIds(settings.goodsToSell, CreateID);
 		global->npcsToKill = toIds(settings.npcsToKill, MakeId);
-		global->basesToSellAt.clear();
-		for (const auto& base : settings.basesToSellAt)
-			global->basesToSellAt.emplace_back(CreateID(base.c_str()));
+		global->basesToSellAt = CreateIDs(settings.basesToSellAt);
 
 		// There are only tasks of the types that have something to choose from
 		global->taskTypePool.clear();

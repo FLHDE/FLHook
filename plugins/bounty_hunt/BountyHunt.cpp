@@ -75,11 +75,8 @@ namespace Plugins::BountyHunt
 		const uint time = minutes.value_or(0) ? std::clamp<uint>(*minutes, config.huntTime.minimum, std::max(config.huntTime.minimum, config.huntTime.maximum))
 		                                      : config.defaultHuntTime;
 
-		if (uint clientCash = Hk::Player::GetCash(client).value(); clientCash < prize)
-		{
-			PrintUserCmdText(client, L"You don't have enough credits for this.");
+		if (!Hk::Player::CanPay(client, prize))
 			return;
-		}
 
 		const std::wstring initiator = ToWChar(Players.GetActiveCharacterName(client));
 		for (const auto& bh : global->bountyHunt)

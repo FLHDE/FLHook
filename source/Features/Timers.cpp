@@ -76,14 +76,8 @@ void TimerCheckKick()
 
 	TRY_HOOK
 	{
-		// for all players
-		PlayerData* playerData = nullptr;
-		while ((playerData = Players.traverse_active(playerData)))
+		for (const ClientId client : Hk::Client::GetClients())
 		{
-			ClientId client = playerData->iOnlineId;
-			if (client < 1 || client > MaxClientId)
-				continue;
-
 			if (IsBeingKicked(client))
 				continue;
 
@@ -104,13 +98,8 @@ void TimerNPCAndF1Check()
 
 	TRY_HOOK
 	{
-		PlayerData* playerData = nullptr;
-		while ((playerData = Players.traverse_active(playerData)))
+		for (const ClientId client : Hk::Client::GetClients())
 		{
-			ClientId client = playerData->iOnlineId;
-			if (client < 1 || client > MaxClientId)
-				continue;
-
 			if (ClientInfo[client].tmF1Time && (Hk::Time::GetUnixMiliseconds() >= ClientInfo[client].tmF1Time))
 			{ // f1
 				Server.CharacterInfoReq(client, false);

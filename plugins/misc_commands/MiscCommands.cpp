@@ -164,20 +164,8 @@ namespace Plugins::MiscCommands
 			return;
 		}
 
-		// Read the current number of credits for the player
-		// and check that the character has enough cash.
-		const auto iCash = Hk::Player::GetCash(client);
-		if (iCash.has_error())
-		{
-			PrintUserCmdText(client, Hk::Err::ErrGetText(iCash.error()));
+		if (!Hk::Player::CanPay(client, global->config.dropRepCost))
 			return;
-		}
-
-		if (global->config.dropRepCost > 0 && iCash < global->config.dropRepCost)
-		{
-			PrintUserCmdText(client, std::format(L"You need {} credits for this.", ToMoneyStr(global->config.dropRepCost)));
-			return;
-		}
 
 		if (const auto repValue = Hk::Player::GetRep(client, repGroupNick.value()); repValue.has_error())
 		{
@@ -187,12 +175,7 @@ namespace Plugins::MiscCommands
 
 		Hk::Player::SetRep(client, repGroupNick.value(), 0.599f);
 		PrintUserCmdText(client, L"Your reputation is lowered. Log out for this to take effect.");
-
-		// Remove cash if we're charging for it.
-		if (global->config.dropRepCost > 0)
-		{
-			Hk::Player::RemoveCash(client, global->config.dropRepCost);
-		}
+		Hk::Player::RemoveCash(client, global->config.dropRepCost);
 	}
 
 	/** @ingroup MiscCommands
@@ -294,15 +277,9 @@ namespace Plugins::MiscCommands
 		pub::Audio::SetMusic(playerInfo.value().client, music);
 
 		// For all players in system...
-		PlayerData* playerData = nullptr;
-		while ((playerData = Players.traverse_active(playerData)))
+		for (const ClientId client : Hk::Client::GetClientsInSystem(playerInfo.value().iSystem))
 		{
-			// Get the this player's current system and location in the system.
-			ClientId client = playerData->iOnlineId;
 			if (client == playerInfo.value().client)
-				continue;
-
-			if (Hk::Player::GetSystem(client) != playerInfo.value().iSystem)
 				continue;
 
 			const auto ship = Hk::Player::GetShip(client);
