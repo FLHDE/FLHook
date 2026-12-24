@@ -208,6 +208,7 @@ set(plugins
 	docking_rules
 	dynamic_missions
 	event_missions
+	hull_regeneration
 	ip_ban
 	kill_tracker
 	login_sound
