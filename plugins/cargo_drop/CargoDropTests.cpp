@@ -14,12 +14,14 @@ TEST_CASE("Cargo Drop: destroyed ships leave their cargo and some parts behind")
 	bob.Launch();
 	Wait(60);
 
-	auto expected = GetLoot();
+	const NewLoot loot;
 	bob.Shoot(GetShip(anna), 1000);
-	expected[CreateID("commodity_gold")] += 7;
-	expected[CreateID("commodity_diamonds")] += 3;
-	expected[CreateID("commodity_scrap_metal")] += 5; // the ship has a mass of 100
-	CHECK(GetLoot() == expected);
+	CHECK(loot.Count() ==
+	    std::map<uint, uint> {
+	        {CreateID("commodity_gold"), 7},
+	        {CreateID("commodity_diamonds"), 3},
+	        {CreateID("commodity_scrap_metal"), 5}, // the ship has a mass of 100
+	    });
 }
 
 TEST_CASE("Cargo Drop: players who go to the list of characters in a fight lose their cargo and their ship")
@@ -36,11 +38,10 @@ TEST_CASE("Cargo Drop: players who go to the list of characters in a fight lose 
 	(void)bob.Read();
 	anna.SendPosition();
 
-	auto expected = GetLoot();
+	const NewLoot loot;
 	anna.GoToCharacterList();
 	Wait(2);
-	expected[CreateID("commodity_gold")] += 10;
-	CHECK(GetLoot() == expected);
+	CHECK(loot.Count() == std::map<uint, uint> {{CreateID("commodity_gold"), 10}});
 	CHECK(bob.Read().front() == L"Anna is attempting to engage cloaking device");
 	CHECK(GetShip(anna) == 0);
 	CHECK(Hk::Player::CountCargo(anna.client, CreateID("commodity_gold")) == 0);

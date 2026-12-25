@@ -222,11 +222,20 @@ uint CreateNpc(const std::string& faction, const std::string& ship = "ge_fighter
  */
 IObjInspectImpl* GetInspect(uint ship);
 
-/**
- * @brief Finds what floats in space.
- * @return How many there are of each item.
- */
-std::map<uint, uint> GetLoot();
+/** @brief Finds what gets into space from now on. What other tests have left there can disappear at any time, so it does not count. */
+class NewLoot
+{
+	std::set<uint> old_;
+
+  public:
+	NewLoot();
+
+	/**
+	 * @brief Counts the items.
+	 * @return How many there are of each.
+	 */
+	std::map<uint, uint> Count() const;
+};
 
 /**
  * @brief Counts the ships or the solars in all systems. Those that were destroyed exist for a while longer, but don't count.

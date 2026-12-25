@@ -314,15 +314,22 @@ IObjInspectImpl* GetInspect(uint ship)
 	return object;
 }
 
-std::map<uint, uint> GetLoot()
+NewLoot::NewLoot()
 {
-	std::map<uint, uint> loot;
+	for (const auto* object = CObject::FindFirst(CObject::CLOOT_OBJECT); object; object = CObject::FindNext())
+		old_.insert(static_cast<const CSimple*>(object)->get_id());
+}
+
+std::map<uint, uint> NewLoot::Count() const
+{
+	std::map<uint, uint> count;
 	for (auto* object = CObject::FindFirst(CObject::CLOOT_OBJECT); object; object = CObject::FindNext())
 	{
-		const auto* container = reinterpret_cast<const CLoot*>(object);
-		loot[container->contents_arch()->iArchId] += container->get_units();
+		const auto* loot = reinterpret_cast<const CLoot*>(object);
+		if (!old_.contains(static_cast<const CSimple*>(object)->get_id()))
+			count[loot->contents_arch()->iArchId] += loot->get_units();
 	}
-	return loot;
+	return count;
 }
 
 int CountObjects(CObject::Class kind)

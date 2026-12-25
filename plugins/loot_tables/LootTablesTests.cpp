@@ -12,11 +12,9 @@ TEST_CASE("Loot Tables: destroyed ships leave something behind")
 	bob.Launch();
 	Wait(60);
 
-	// Finds how much more there is than before, because the game leaves something behind as well
-	const auto before = GetLoot();
-	const auto count = [&](const char* item) {
-		const uint id = CreateID(item);
-		return GetLoot()[id] - (before.contains(id) ? before.at(id) : 0);
+	const NewLoot loot;
+	const auto count = [&loot](const char* item) {
+		return loot.Count()[CreateID(item)];
 	};
 	bob.Shoot(GetShip(anna), 1000);
 	CHECK(count("commodity_gold") == 6);
