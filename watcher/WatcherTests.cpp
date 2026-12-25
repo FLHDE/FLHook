@@ -1,5 +1,6 @@
 #include "Test.hpp"
 #include "Watcher.hpp"
+#include "Features/Heartbeat.hpp"
 
 #include <iostream>
 
@@ -66,13 +67,34 @@ struct WatchedServer
 
 TEST_CASE("FLHook shows FLWatcher that it runs")
 {
-	const HANDLE heartbeat = CreateEventA(nullptr, FALSE, FALSE, std::format("FLHook is alive {}", GetCurrentProcessId()).c_str());
-	Wait(2);
+	const HANDLE heartbeat = CreateEventA(nullptr, FALSE, FALSE, Heartbeat::GetName(GetCurrentProcessId()).c_str());
+	Wait(12);
 	CHECK(WaitForSingleObject(heartbeat, 0) == WAIT_OBJECT_0);
 	CHECK(WaitForSingleObject(heartbeat, 0) == WAIT_TIMEOUT); // until the next one
-	Wait(2);
+	Wait(12);
 	CHECK(WaitForSingleObject(heartbeat, 0) == WAIT_OBJECT_0);
 	CloseHandle(heartbeat);
+}
+
+TEST_CASE("FLHook warns the admin if FLWatcher does not run")
+{
+	Wait(12);
+	(void)TakeConsole();
+	CHECK(Heartbeat::IsWatched());
+
+	WatchServer(false);
+	Wait(30);
+	auto console = TakeConsole();
+	REQUIRE(console.size() == 1); // only once
+	CHECK(console[0].ends_with("WARN: FLWatcher is not running, so nothing starts the server again if it crashes, hangs or restarts."));
+	CHECK_FALSE(Heartbeat::IsWatched());
+
+	WatchServer(true);
+	Wait(30);
+	console = TakeConsole();
+	REQUIRE(console.size() == 1);
+	CHECK(console[0].ends_with("FLWatcher is running now."));
+	CHECK(Heartbeat::IsWatched());
 }
 
 TEST_CASE("FLWatcher sees that a server was closed or has crashed")

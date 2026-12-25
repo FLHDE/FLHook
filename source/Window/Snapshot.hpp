@@ -69,6 +69,7 @@ namespace Window
 		uint playerCount = 0;
 		uint maxPlayers = 0;
 		bool npcsDisabled = false;
+		bool isWatched = true; // by FLWatcher
 		uint uptimeInSeconds = 0;
 		std::optional<uint> secondsUntilShutdown;
 		std::wstring nextRestart; // how long it is until the next daily restart, or empty if there are none

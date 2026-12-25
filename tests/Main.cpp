@@ -3,6 +3,7 @@
 #include "GameCode.hpp"
 
 #include "Admin/AdminConsole.hpp"
+#include "Features/Heartbeat.hpp"
 #include "Hooks/Install.hpp"
 #include <FLHook/Hooks/PatchList.hpp>
 
@@ -96,6 +97,14 @@ static void FakeFLServer()
 	fakes.WriteValue(FLSERVER_ADDR(0x26C78), window.data());
 }
 
+void WatchServer(bool isWatched)
+{
+	static HANDLE heartbeat = nullptr;
+	if (heartbeat)
+		CloseHandle(heartbeat);
+	heartbeat = isWatched ? CreateEventA(nullptr, FALSE, FALSE, Heartbeat::GetName(GetCurrentProcessId()).c_str()) : nullptr;
+}
+
 /** @brief Writes the settings of FLHook. No plugins are loaded at the start. */
 static void WriteSettings()
 {
@@ -138,6 +147,8 @@ static void StartServer()
 	DALib::OpenData("..\\DATA");
 	SetIsMPServer(true);
 	LoadLibraryA("dpnet.dll");
+
+	WatchServer(true);
 
 	static SStartupInfo info {};
 	strcpy_s(info.szNetworkLibrary, "remoteclient.dll");

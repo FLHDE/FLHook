@@ -35,6 +35,7 @@ The server also restarts if it uses more than 1200 MB of memory for a minute, or
 
 Copy `FLWatcher.exe` to `EXE`, and start it instead of `FLServer.exe`. There is nothing to set up. If the server already runs, FLWatcher takes over from there.
 
+- If the server runs without FLWatcher, the console and the top of the [window](window.md) say so.
 - **To keep the server off**, close FLWatcher first, and then shut down the server. The server runs on if you only close FLWatcher.
 - `EXE\logs\FLWatcher.log` says when the server was started again, and why.
 - If the server hangs, players lose what they have done since the last save, because FLServer can't save anything then. FLWatcher writes a file `EXE\logs\debug\flserver_hangs_<date>.dmp`, which shows programmers where it was stuck.

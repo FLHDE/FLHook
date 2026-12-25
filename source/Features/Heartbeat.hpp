@@ -5,8 +5,8 @@
 #include <string>
 
 /**
- * @brief Shows FLWatcher that the server still runs. FLHook sets an event of Windows once a second, on the thread of the game. If that thread hangs, the
- * event stays unset, and FLWatcher starts the server again.
+ * @brief Shows FLWatcher that the server still runs. FLWatcher creates an event of Windows, and FLHook sets it every 10 seconds, on the thread of the game. If
+ * that thread hangs, the event stays unset, and FLWatcher starts the server again.
  */
 namespace Heartbeat
 {
@@ -20,6 +20,12 @@ namespace Heartbeat
 		return "FLHook is alive " + std::to_string(server);
 	}
 
-	/** @brief Sets the event. Has to be called regularly. */
+	/** @brief Sets the event, and warns the admin if there is none. Has to be called regularly. */
 	void Send();
+
+	/**
+	 * @brief Finds out whether FLWatcher watches the server, and would start it again.
+	 * @return True if that is the case.
+	 */
+	bool IsWatched();
 } // namespace Heartbeat

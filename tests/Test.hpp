@@ -28,6 +28,12 @@ std::vector<std::string> TakeConsole();
 void Wait(uint seconds);
 
 /**
+ * @brief Stands in for FLWatcher.
+ * @param isWatched Whether it runs. It does unless a test changes that.
+ */
+void WatchServer(bool isWatched);
+
+/**
  * @brief Runs an admin command.
  * @param command The command.
  * @return The answer.

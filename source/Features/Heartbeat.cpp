@@ -1,12 +1,31 @@
+#include "Global.hpp"
+
 #include "Features/Heartbeat.hpp"
 
 namespace Heartbeat
 {
+	static std::optional<bool> isWatched; // unknown until the first heartbeat
+
 	void Send()
 	{
-		// Whoever waits for the event resets it that way
-		static const HANDLE event = CreateEventA(nullptr, FALSE, FALSE, GetName(GetCurrentProcessId()).c_str());
+		// The event only exists as long as FLWatcher runs. It is not kept open here, because it would still exist after that.
+		const HANDLE event = OpenEventA(EVENT_MODIFY_STATE, FALSE, GetName(GetCurrentProcessId()).c_str());
 		if (event)
+		{
 			SetEvent(event);
+			CloseHandle(event);
+		}
+
+		const bool wasUnwatched = isWatched == false;
+		isWatched = event != nullptr;
+		if (!*isWatched && !wasUnwatched)
+			AddLog(LogType::Normal, LogLevel::Warn, "FLWatcher is not running, so nothing starts the server again if it crashes, hangs or restarts.");
+		else if (*isWatched && wasUnwatched)
+			AddLog(LogType::Normal, LogLevel::Info, "FLWatcher is running now.");
+	}
+
+	bool IsWatched()
+	{
+		return isWatched.value_or(true);
 	}
 } // namespace Heartbeat

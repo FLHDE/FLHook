@@ -222,7 +222,7 @@ namespace Window
 				MoveWindow(page->Handle(), area.left, area.top, area.right - area.left, area.bottom - area.top, TRUE);
 		}
 
-		/** @brief Updates the line about the server at the bottom of the window. */
+		/** @brief Updates the line about the server at the top of the window. */
 		void ShowStatus() const
 		{
 			const auto& snapshot = GetSnapshot();
@@ -234,6 +234,8 @@ namespace Window
 			    GetUptime(snapshot.uptimeInSeconds));
 			if (snapshot.secondsUntilShutdown)
 				status += std::format(L"      Shuts down in {}", GetTimeLeft(*snapshot.secondsUntilShutdown));
+			if (!snapshot.isWatched)
+				status += L"      FLWatcher is not running";
 			SetText(status_, status);
 		}
 

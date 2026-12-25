@@ -1,5 +1,6 @@
 #include "Window/Snapshot.hpp"
 #include "Commands/Commands.hpp"
+#include "Features/Heartbeat.hpp"
 #include "Features/ShutdownTimer.hpp"
 
 namespace Window
@@ -173,6 +174,7 @@ namespace Window
 		snapshot->playerCount = globals->playerCount;
 		snapshot->maxPlayers = Players.GetMaxPlayerCount();
 		snapshot->npcsDisabled = globals->disableNpcs;
+		snapshot->isWatched = Heartbeat::IsWatched();
 		snapshot->uptimeInSeconds = Hk::Time::GetUptimeInSeconds();
 		snapshot->secondsUntilShutdown = ShutdownTimer::GetSecondsLeft();
 		if (const auto seconds = ShutdownTimer::GetSecondsUntilRestart())

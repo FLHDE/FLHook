@@ -54,7 +54,7 @@ namespace IServerImplHook
 	    {AddressBans::CheckHostNames, 0},
 	    {TimerTempBanCheck, 15000},
 	    {ShutdownTimer::Check, 500},
-	    {Heartbeat::Send, 1000},
+	    {Heartbeat::Send, 10000},
 	};
 
 	/** @brief Calls the timers of FLHook and the plugins, and runs what waits in the console and on the admin socket. */
