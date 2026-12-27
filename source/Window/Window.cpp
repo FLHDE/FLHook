@@ -6,6 +6,7 @@
 
 #include <atomic>
 #include <mutex>
+#include <windowsx.h>
 
 namespace Window
 {
@@ -157,6 +158,8 @@ namespace Window
 		size_t current_ = 0;
 		ConsolePanel console_;
 		double consoleShare_ = 0.35; // of the height
+		int borderTop_ = 0;          // where the gap between the pages and the console starts
+		int grabbedAt_ = 0;          // how far below that the mouse has grabbed it
 
 		void OnCreate() override
 		{
@@ -208,8 +211,9 @@ namespace Window
 			const int gap = Scale(GAP);
 			const int row = Scale(ROW);
 			const int top = row + gap / 2;
-			const int console = std::clamp(static_cast<int>(height * consoleShare_), Scale(80), std::max(height - top - Scale(250), Scale(80)));
+			const int console = std::clamp(static_cast<int>(std::lround(height * consoleShare_)), Scale(80), std::max(height - top - Scale(250), Scale(80)));
 			const int tabs = height - top - console - 2 * gap;
+			borderTop_ = top + tabs;
 
 			MoveWindow(status_, gap, gap, width - 2 * gap, row - gap, TRUE);
 			MoveWindow(tabs_, gap, top, width - 2 * gap, tabs, TRUE);
@@ -240,14 +244,44 @@ namespace Window
 		}
 
 		/**
+		 * @brief Finds which edge of the window a place belongs to. The empty space around the controls does too, because the real edge is hard to hit:
+		 * Windows only has a few invisible pixels for it, which are outside of what can be seen.
+		 * @param place The place on the screen.
+		 * @return What WM_NCHITTEST needs.
+		 */
+		LRESULT GetEdge(POINT place) const
+		{
+			RECT area {};
+			GetClientRect(Handle(), &area);
+			ScreenToClient(Handle(), &place);
+			if (IsZoomed(Handle()))
+				return HTCLIENT;
+
+			const int gap = Scale(GAP);
+			const bool isLeft = place.x < gap;
+			const bool isRight = place.x >= area.right - gap;
+			if (place.y >= area.bottom - gap)
+				return isLeft ? HTBOTTOMLEFT : isRight ? HTBOTTOMRIGHT : HTBOTTOM;
+			return isLeft ? HTLEFT : isRight ? HTRIGHT : HTCLIENT;
+		}
+
+		/**
+		 * @brief Checks whether a place is in the gap between the pages and the console, which can be moved with the mouse.
+		 * @param y The place in pixels.
+		 * @return True if that is the case.
+		 */
+		bool IsOnBorder(int y) const { return y >= borderTop_ && y < borderTop_ + Scale(GAP); }
+
+		/**
 		 * @brief Moves the border between the pages and the console.
-		 * @param y The new place in pixels.
+		 * @param y Where the gap between them starts, in pixels.
 		 */
 		void MoveConsole(int y)
 		{
 			RECT area {};
 			GetClientRect(Handle(), &area);
-			consoleShare_ = std::clamp(1.0 - static_cast<double>(y) / std::max(area.bottom, 1L), 0.1, 0.9);
+			const double console = area.bottom - y - 2 * Scale(GAP);
+			consoleShare_ = std::clamp(console / std::max(area.bottom, 1L), 0.1, 0.9);
 			OnSize(area.right, area.bottom);
 		}
 
@@ -275,20 +309,32 @@ namespace Window
 				case WM_SETFOCUS:
 					console_.Focus();
 					return 0;
-				case WM_SETCURSOR:
-					if (reinterpret_cast<HWND>(wParam) != Handle() || LOWORD(lParam) != HTCLIENT)
+				case WM_NCHITTEST: {
+					const LRESULT part = DefWindowProcW(Handle(), message, wParam, lParam);
+					return part == HTCLIENT ? GetEdge({GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)}) : part;
+				}
+				case WM_SETCURSOR: {
+					POINT mouse {};
+					GetCursorPos(&mouse);
+					ScreenToClient(Handle(), &mouse);
+					if (reinterpret_cast<HWND>(wParam) != Handle() || LOWORD(lParam) != HTCLIENT || !IsOnBorder(mouse.y))
 						return std::nullopt;
 					SetCursor(LoadCursor(nullptr, IDC_SIZENS));
 					return TRUE;
+				}
 				case WM_LBUTTONDOWN:
-					SetCapture(Handle());
+					if (IsOnBorder(GET_Y_LPARAM(lParam)))
+					{
+						grabbedAt_ = GET_Y_LPARAM(lParam) - borderTop_;
+						SetCapture(Handle());
+					}
 					return 0;
 				case WM_LBUTTONUP:
 					ReleaseCapture();
 					return 0;
 				case WM_MOUSEMOVE:
 					if (GetCapture() == Handle())
-						MoveConsole(static_cast<short>(HIWORD(lParam)));
+						MoveConsole(GET_Y_LPARAM(lParam) - grabbedAt_);
 					return 0;
 				case WM_GETMINMAXINFO:
 					reinterpret_cast<MINMAXINFO*>(lParam)->ptMinTrackSize = {Scale(850), Scale(600)};
