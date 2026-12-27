@@ -8,7 +8,7 @@ This guide is for everyone who runs a server. If you want to change FLHook itsel
 
 ## First Steps
 
-1. [Install FLHook](installation.md) and choose which plugins to start with.
+1. [Install FLHook](installation.md).
 2. Get to know [the window](window.md).
 3. Change the [settings](configuration.md) as you like.
 4. [Make yourself an admin](admins.md), so that you can use the commands in the game too.

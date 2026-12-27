@@ -1,80 +1,61 @@
-name: build
+name: Release
 
-on:
-  push:
-    branches: [ master ]
+# Creates a draft of a release, with a zip file for the EXE folder of a server. The version and the text are the first section of CHANGELOG.md.
+# See "Making a Release" in docs/CONTRIBUTING.md.
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  VCPKG_ROOT: C:\vcpkg
 
 jobs:
-  deploy:
-    runs-on: windows-latest
-    if: false
+  release:
+    runs-on: windows-2025-vs2026 # Visual Studio 2026 is necessary
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v7
 
-      - name: Get current date
-        id: date
-        run: echo "::set-output name=date::$(date +'%Y-%m-%d-%H-%M')"
-
-      - name: Extract information from CHANGELOG.md
-        id: extract_changelog
-        shell: bash
+      - name: Read the changelog
         run: |
-          res=$''
-          changelog="$(cat CHANGELOG.md)"
-          while read -r line; do    
-            if [[ "$line" =~ ^##[[:space:]][[:digit:]]+\.[[:digit:]]+\.[[:digit:]]+ ]]; then
-              if [ -z "$version" ]; then
-                version=${line:2}
-              else
-                break
-              fi
-            else
-              if [ ! -z "$version" ]; then
-                res+="${line//\r@Q}\n"
-              fi
-            fi
-          done < CHANGELOG.md
-          echo -e "version<<EOF"$'\n'"$version"$'\n'EOF >> $GITHUB_OUTPUT
-          echo -e "body<<EOF"$'\n'$res$'\n'EOF >> $GITHUB_OUTPUT
-      
-      - run: vcpkg integrate install
+          version=$(sed -n '/^## /{s///p;q}' CHANGELOG.md)
+          if [ "$(gh release view "v$version" --json isDraft --jq .isDraft)" = false ]; then
+            echo "::error::$version is already released. Add a section for the new version to CHANGELOG.md."
+            exit 1
+          fi
+          # Links in a release don't start in the repository
+          awk '/^## /{n++; next} n==1' CHANGELOG.md | sed "s#](docs/#]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/v$version/docs/#g" > notes.md
+          echo "VERSION=$version" >> "$GITHUB_ENV"
 
-      - name: Compile FLHook
+      - name: Compile
         run: |
           cmake --preset default
           cmake --build --preset release
 
-      - name: Create Release
-        id: create_release
-        uses: actions/create-release@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          tag_name: ${{ steps.date.outputs.date }}
-          release_name: "${{ steps.extract_changelog.outputs.version }} | ${{ steps.date.outputs.date }}"
-          body: |
-            ${{ steps.extract_changelog.outputs.body }}
-          draft: false
-          prerelease: false
-      
-      - name: Remove .pdb files
+      - name: Test
         run: |
-          del /S *.pdb
-        shell: cmd
+          cmake --build --preset tests
+          ctest --preset tests
 
-      - name: Zip dlls
+      - name: Create the draft
         run: |
-          powershell Compress-Archive -Path .\dist\Release -DestinationPath .\Release.zip
+          cd dist/Release
+          cmake -E tar cf "../../FLHook-$VERSION.zip" --format=zip FLHook.dll FLWatcher.exe plugins/*.dll
+          cd ../..
+          # An earlier draft of the same version is replaced
+          if [ "$(gh release view "v$VERSION" --json isDraft --jq .isDraft)" = true ]; then
+            gh release delete "v$VERSION" --yes
+          fi
+          gh release create "v$VERSION" "FLHook-$VERSION.zip" --draft --target "$GITHUB_SHA" --title "FLHook: HD Edition $VERSION" --notes-file notes.md
 
-      - name: Upload Release Asset
-        id: upload-release-asset 
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Without these, nobody can read the crash dumps of this version
+      - uses: actions/upload-artifact@v7
         with:
-          upload_url: ${{ steps.create_release.outputs.upload_url }} 
-          asset_path: ./Release.zip
-          asset_name: Release.zip
-          asset_content_type: application/zip
-
-      
+          name: pdb
+          path: dist/Release/**/*.pdb
+          retention-days: 90

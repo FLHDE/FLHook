@@ -33,7 +33,7 @@ The server also restarts if it uses more than 1200 MB of memory for a minute, or
 | The server isn't ready after 5 minutes | The same. |
 | The server keeps crashing | It waits longer each time, up to 5 minutes. |
 
-Copy `FLWatcher.exe` to `EXE`, and start it instead of `FLServer.exe`. There is nothing to set up. If the server already runs, FLWatcher takes over from there.
+It is in `EXE` with the rest of FLHook. Start it instead of `FLServer.exe`. There is nothing to set up. If the server already runs, FLWatcher takes over from there.
 
 - If the server runs without FLWatcher, the console and the top of the [window](window.md) say so.
 - **To keep the server off**, close FLWatcher first, and then shut down the server. The server runs on if you only close FLWatcher.
@@ -95,7 +95,9 @@ The best time is while the server is stopped, because then nothing changes durin
 
 1. Make a backup.
 2. Close FLWatcher, and then stop the server.
-3. Replace `FLHook.dll`, `FLWatcher.exe` and the plugins that you use. They have to be from the same version, because plugins of another one may not work.
+3. Extract the zip file of the [new version](https://github.com/FLHDE/FLHook/releases) into `EXE`, and replace all files. New plugins stay off until you switch them on.
 4. Start FLWatcher, and look for red lines in the console of FLHook.
+
+`FLHook.dll`, `FLWatcher.exe` and all plugins have to be from the same version. If you have plugins of others, they have to be compiled again for it.
 
 Settings files stay as they are. New settings are added with their default values, and those that no longer exist are removed.

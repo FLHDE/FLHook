@@ -113,6 +113,15 @@ A test fails if you forget it, or if a page has a link to a file that doesn't ex
 
 The tables are between two comments, for example `<!-- settings of bank -->` and `<!-- end -->`. A new plugin needs a page `docs\plugins\<short name>.md` with a description, settings and commands like this, and a place in one of the lists in `docs\plugins\README.md`.
 
+## Making a Release
+
+1. Describe the changes in a new section at the top of `CHANGELOG.md`. Its title is the version, for example `## 1.1.0`.
+2. On GitHub, open *Actions* > *Release*, and click on *Run workflow*. This compiles FLHook, runs the tests, and creates a draft of the release. Its text is the new section of the changelog, and it has a zip file with everything that belongs into `EXE`.
+3. Extract the zip file on a server, and try it.
+4. Click on *Publish* in the draft. Until then, only those who can change the repository see it. If something is wrong, run the workflow again instead, which replaces the draft.
+
+The `.pdb` files that belong to the release are in *Artifacts* on the page of the run. The crash dumps of servers can't be read without them, and GitHub deletes them after 90 days, so keep a copy.
+
 ## Copying to a Server
 
 The build can also copy new DLLs to a server. Set one of these environment variables for that:

@@ -5,26 +5,17 @@
 - Freelancer with the **1.1 patch**. Freelancer: HD Edition already has it. With version 1.0, the server crashes.
 - Windows 10, Windows Server 2016 or newer. Linux works too, with Wine.
 - The [Visual C++ Redistributable](https://aka.ms/vc14/vc_redist.x86.exe) for x86, also on a 64-bit Windows.
-- The files of FLHook. If you don't have them, see [CONTRIBUTING](CONTRIBUTING.md) for how to compile them.
+- `FLHook-<version>.zip` from the [releases](https://github.com/FLHDE/FLHook/releases).
 
 In this guide, `EXE` is the folder of the game that contains `FLServer.exe`, for example `C:\Program Files (x86)\Microsoft Games\Freelancer\EXE`.
 
 ## Installing It on Windows
 
 1. Install the Visual C++ Redistributable.
-2. Copy `FLHook.dll` and `FLWatcher.exe` to `EXE`.
-3. Create the folder `EXE\plugins`, and copy the plugins that you want into it. See [below](#which-plugins-to-start-with).
-4. Open `EXE\dacomsrv.ini` with a text editor, and add `FLHook.dll` at the end of the section `[Libraries]`:
+2. Extract the zip file into `EXE`. `FLHook.dll` and `FLWatcher.exe` have to be next to `FLServer.exe`, and the plugins in `EXE\plugins`.
+3. Start `FLWatcher.exe`. It starts the server, and [starts it again](operating.md#flwatcher) after a crash. If Windows warns about an unknown program, click on *More info* and *Run anyway*.
 
-   ```ini
-   [Libraries]
-   readfile.dll
-   engbase.dll
-   ...
-   FLHook.dll
-   ```
-
-5. Start `FLWatcher.exe`. It starts the server, and [starts it again](operating.md#flwatcher) after a crash.
+The first time, FLWatcher also adds `FLHook.dll` to the section `[Libraries]` of `EXE\dacomsrv.ini`, because FLServer only loads what is in there. If you never use FLWatcher, add this line yourself, at the end of the section.
 
 If everything is right, the [window of FLHook](window.md) opens next to the one of FLServer. The first start creates these:
 
