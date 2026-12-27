@@ -8,9 +8,6 @@
 
 namespace Window
 {
-	// Things of the game are shown as "li01 - New York". What is before this is the value.
-	constexpr auto NAME_SEPARATOR = L" - ";
-
 	constexpr size_t LONG_LIST = 60;
 	constexpr auto LINE_END = L"\r\n";
 
@@ -31,8 +28,8 @@ namespace Window
 
 	std::wstring AddName(GameList list, const std::wstring& nickname)
 	{
-		const auto* item = FindItem(list, nickname);
-		return !item || item->name.empty() ? nickname : nickname + NAME_SEPARATOR + item->name;
+		const auto* item = list == GameList::PlayerCommands ? nullptr : FindItem(list, nickname); // The command itself says enough
+		return !item || item->name.empty() ? nickname : std::format(L"{} ({})", item->name, nickname);
 	}
 
 	bool IsKnown(GameList list, const std::wstring& nickname)
@@ -42,14 +39,19 @@ namespace Window
 
 	/**
 	 * @brief Removes the name that AddName has added.
+	 * @param list The list of the game that it is from.
 	 * @param text The text of the field.
 	 * @return The nickname.
 	 */
-	static std::wstring RemoveName(const std::wstring& text)
+	static std::wstring RemoveName(GameList list, const std::wstring& text)
 	{
-		// Nicknames don't have spaces, but names can have the separator too
-		const auto end = text.find(NAME_SEPARATOR);
-		return end != std::wstring::npos && text.find(L' ') == end ? text.substr(0, end) : text;
+		const auto start = text.rfind(L" (");
+		if (start == std::wstring::npos || !text.ends_with(L')'))
+			return text;
+
+		// Names can have brackets too
+		const auto nickname = text.substr(start + 2, text.size() - start - 3);
+		return FindItem(list, nickname) ? nickname : text;
 	}
 
 	/**
@@ -112,7 +114,15 @@ namespace Window
 				}
 
 				// The list is long, so it is only filled if someone opens it
-				control_ = panel.Add(L"COMBOBOX", L"", WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWN | CBS_AUTOHSCROLL);
+				control_ = panel.Add(L"COMBOBOX",
+				    L"",
+				    WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWN | CBS_AUTOHSCROLL | (info_.list != GameList::None ? CBS_OWNERDRAWFIXED | CBS_HASSTRINGS : 0));
+				if (info_.list != GameList::None)
+				{
+					SendMessageW(control_, CB_SETITEMHEIGHT, static_cast<WPARAM>(-1), Scale(ROW - 7)); // the border comes on top of that
+					SendMessageW(control_, CB_SETITEMHEIGHT, 0, Scale(17));
+					panel.OnDraw(control_, [this](const DRAWITEMSTRUCT& item) { DrawRow(item); });
+				}
 				panel.OnCommand(control_, [this](UINT event) {
 					if (event == CBN_DROPDOWN)
 						FillList();
@@ -223,33 +233,92 @@ namespace Window
 			panel_.Remove(search_);
 	}
 
-	void Field::FillList() const
+	void Field::FillList()
 	{
-		auto items = info_.choices;
-		if (info_.isPlayer)
-		{
-			for (const auto& player : GetSnapshot().players)
-				items.push_back(player.name);
-		}
-		else
-		{
-			for (const auto& item : GetSnapshot().GetList(info_.list))
-				items.push_back(item.name.empty() ? stows(item.nickname) : stows(item.nickname) + NAME_SEPARATOR + item.name);
-		}
-		std::ranges::sort(items);
-
 		const auto text = GetText(control_);
 		SendMessageW(control_, WM_SETREDRAW, FALSE, 0);
 		SendMessageW(control_, CB_RESETCONTENT, 0, 0);
-		int width = 0;
-		for (const auto& item : items)
+		if (info_.list != GameList::None)
+			FillGameList();
+		else
 		{
-			SendMessageW(control_, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(item.c_str()));
-			width = std::max(width, static_cast<int>(item.size()));
+			auto items = info_.choices;
+			if (info_.isPlayer)
+			{
+				for (const auto& player : GetSnapshot().players)
+					items.push_back(player.name);
+			}
+			std::ranges::sort(items, [](const auto& left, const auto& right) { return _wcsicmp(left.c_str(), right.c_str()) < 0; });
+
+			size_t length = 0;
+			for (const auto& item : items)
+			{
+				SendMessageW(control_, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(item.c_str()));
+				length = std::max(length, item.size());
+			}
+			SendMessageW(control_, CB_SETDROPPEDWIDTH, std::min(static_cast<int>(length) * Scale(7), Scale(500)), 0);
 		}
 		SendMessageW(control_, WM_SETREDRAW, TRUE, 0);
-		SendMessageW(control_, CB_SETDROPPEDWIDTH, std::min(width * Scale(7), Scale(500)), 0);
 		SetWindowTextW(control_, text.c_str());
+	}
+
+	void Field::FillGameList()
+	{
+		rows_.clear();
+		for (const auto& choice : info_.choices)
+			rows_.push_back({choice, {L"", choice}});
+		for (const auto& item : GetSnapshot().GetList(info_.list))
+		{
+			const auto nickname = stows(item.nickname);
+			rows_.push_back({AddName(info_.list, nickname), {item.name, nickname}});
+		}
+		std::ranges::sort(rows_, [](const Row& left, const Row& right) {
+			if (left.cells[0].empty() != right.cells[0].empty())
+				return right.cells[0].empty(); // what has no name is at the end
+			return _wcsicmp(left.key.c_str(), right.key.c_str()) < 0;
+		});
+
+		HDC context = GetDC(control_);
+		HGDIOBJ oldFont = SelectObject(context, GetFont());
+		const auto getWidth = [context](const std::wstring& text) {
+			SIZE size {};
+			GetTextExtentPoint32W(context, text.c_str(), static_cast<int>(text.size()), &size);
+			return static_cast<int>(size.cx);
+		};
+		nameWidth_ = 0;
+		int nicknameWidth = 0;
+		for (const auto& row : rows_)
+		{
+			SendMessageW(control_, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(row.key.c_str()));
+			nameWidth_ = std::max(nameWidth_, getWidth(row.cells[0]));
+			nicknameWidth = std::max(nicknameWidth, getWidth(row.cells[1]));
+		}
+		SelectObject(context, oldFont);
+		ReleaseDC(control_, context);
+
+		nameWidth_ = std::min(nameWidth_, Scale(300));
+		const int gaps = 2 * Scale(GAP / 2) + (nameWidth_ ? Scale(2 * GAP) : 0);
+		SendMessageW(control_, CB_SETDROPPEDWIDTH, nameWidth_ + std::min(nicknameWidth, Scale(300)) + gaps + GetSystemMetrics(SM_CXVSCROLL), 0);
+	}
+
+	void Field::DrawRow(const DRAWITEMSTRUCT& item) const
+	{
+		const bool isSelected = item.itemState & ODS_SELECTED;
+		FillRect(item.hDC, &item.rcItem, GetSysColorBrush(isSelected ? COLOR_HIGHLIGHT : COLOR_WINDOW));
+		if (item.itemID >= rows_.size())
+			return;
+
+		const auto draw = [&item, isSelected](const std::wstring& text, int left, int right, int color) {
+			RECT area {left, item.rcItem.top, right, item.rcItem.bottom};
+			SetTextColor(item.hDC, GetSysColor(isSelected ? COLOR_HIGHLIGHTTEXT : color));
+			DrawTextW(item.hDC, text.c_str(), static_cast<int>(text.size()), &area, DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS);
+		};
+		const auto& cells = rows_[item.itemID].cells;
+		const int left = item.rcItem.left + Scale(GAP / 2);
+		const int second = nameWidth_ ? left + nameWidth_ + Scale(2 * GAP) : left;
+		SetBkMode(item.hDC, TRANSPARENT);
+		draw(cells[0], left, left + nameWidth_, COLOR_WINDOWTEXT);
+		draw(cells[1], second, item.rcItem.right, nameWidth_ ? COLOR_GRAYTEXT : COLOR_WINDOWTEXT);
 	}
 
 	int Field::GetWidth() const
@@ -261,6 +330,8 @@ namespace Window
 			return 700;
 		if (info_.kind == FieldInfo::Kind::File)
 			return 640;
+		if (info_.isOneWord && info_.list != GameList::None)
+			return 300; // most names fit with their nickname
 		return info_.isOneWord || info_.isPlayer || !info_.choices.empty() ? 220 : 420;
 	}
 
@@ -285,8 +356,8 @@ namespace Window
 
 		const auto text = GetText(control_);
 		if (info_.kind == FieldInfo::Kind::Lines)
-			return info_.list == GameList::None ? text : ForEachLine(text, [](const auto& line) { return RemoveName(Trim(line)); });
-		return info_.list == GameList::None ? Trim(text) : RemoveName(Trim(text));
+			return info_.list == GameList::None ? text : ForEachLine(text, [this](const auto& line) { return RemoveName(info_.list, Trim(line)); });
+		return info_.list == GameList::None ? Trim(text) : RemoveName(info_.list, Trim(text));
 	}
 
 	void Field::SetValue(const std::wstring& value) const

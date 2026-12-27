@@ -60,6 +60,7 @@ namespace Window
 		HWND window_ = nullptr;
 		std::map<HWND, std::function<void(UINT event)>> commandHandlers_;
 		std::map<HWND, std::function<LRESULT(NMHDR& message)>> notifyHandlers_;
+		std::map<HWND, std::function<void(const DRAWITEMSTRUCT& item)>> drawHandlers_;
 
 		/**
 		 * @brief Called by Windows for everything that happens to a panel.
@@ -151,6 +152,13 @@ namespace Window
 		 * @param handler The function.
 		 */
 		void OnNotify(HWND control, std::function<LRESULT(NMHDR& message)> handler);
+
+		/**
+		 * @brief Calls a function for each row that has to be drawn, if a control does not draw them itself.
+		 * @param control The control.
+		 * @param handler The function.
+		 */
+		void OnDraw(HWND control, std::function<void(const DRAWITEMSTRUCT& item)> handler);
 
 		/**
 		 * @brief Sees the keys before the controls do.

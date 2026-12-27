@@ -145,6 +145,15 @@ namespace Window
 					}
 					break;
 				}
+				case WM_DRAWITEM: {
+					const auto& item = *reinterpret_cast<const DRAWITEMSTRUCT*>(lParam);
+					if (const auto handler = panel->drawHandlers_.find(item.hwndItem); handler != panel->drawHandlers_.end())
+					{
+						handler->second(item);
+						return TRUE;
+					}
+					break;
+				}
 				case WM_NCDESTROY:
 					SetWindowLongPtrW(window, GWLP_USERDATA, 0);
 					panel->window_ = nullptr;
@@ -204,6 +213,7 @@ namespace Window
 	{
 		commandHandlers_.erase(control);
 		notifyHandlers_.erase(control);
+		drawHandlers_.erase(control);
 		DestroyWindow(control);
 	}
 
@@ -215,6 +225,11 @@ namespace Window
 	void Panel::OnNotify(HWND control, std::function<LRESULT(NMHDR& message)> handler)
 	{
 		notifyHandlers_[control] = std::move(handler);
+	}
+
+	void Panel::OnDraw(HWND control, std::function<void(const DRAWITEMSTRUCT& item)> handler)
+	{
+		drawHandlers_[control] = std::move(handler);
 	}
 
 	/**

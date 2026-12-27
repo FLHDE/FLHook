@@ -31,7 +31,7 @@ namespace Window
 	 * @brief Adds the name that players see to a nickname, if there is one.
 	 * @param list The list of the game that it is from.
 	 * @param nickname The nickname.
-	 * @return For example "li01 - New York".
+	 * @return For example "New York (li01)".
 	 */
 	std::wstring AddName(GameList list, const std::wstring& nickname);
 
@@ -51,6 +51,8 @@ namespace Window
 		HWND label_ = nullptr;
 		HWND control_ = nullptr;
 		HWND search_ = nullptr; // only for long lists, colors and files
+		std::vector<Row> rows_; // what can be chosen from a list of the game: the names and the nicknames
+		int nameWidth_ = 0;     // of the longest name in it, in pixels
 
 		/**
 		 * @brief Checks whether the field offers a list to choose from.
@@ -59,7 +61,16 @@ namespace Window
 		bool HasDropDown() const;
 
 		/** @brief Fills the list to choose from. */
-		void FillList() const;
+		void FillList();
+
+		/** @brief Fills the list to choose from with things of the game. */
+		void FillGameList();
+
+		/**
+		 * @brief Draws a thing of the game in the list to choose from. The names and the nicknames are columns.
+		 * @param item The row, and where it is drawn.
+		 */
+		void DrawRow(const DRAWITEMSTRUCT& item) const;
 
 		/** @brief Adds the button that opens a window to search in the list of the game. */
 		void AddSearchButton();
