@@ -46,6 +46,41 @@ TEST_CASE("The server restarts if it uses too much memory, unless an admin cance
 	CHECK(anna.Read().empty());
 }
 
+TEST_CASE("Players get the warnings from the settings before a daily restart")
+{
+	ChangedLimits limits;
+	const Player anna(L"Anna");
+
+	// In 3 to 4 minutes, so the first warning is over already
+	const auto restart = static_cast<time_t>(Hk::Time::GetUnixMiliseconds() / 60'000 * 60 + 4 * 60);
+	tm clock {};
+	localtime_s(&clock, &restart);
+	FLHookConfig::TimeOfDay time;
+	time.hour = clock.tm_hour;
+	time.minute = clock.tm_min;
+	limits.settings.times = {time};
+	using Warning = FLHookConfig::RestartWarning;
+	limits.settings.warnings = {Warning(0.5, L"Dock now!"), Warning(60, L"One hour left"), Warning(2, L"Restart in %time. See you soon")};
+
+	const auto wait = [&anna](uint seconds) {
+		const auto left = ShutdownTimer::GetSecondsUntilRestart();
+		REQUIRE(left);
+		REQUIRE(*left > seconds);
+		Wait(*left - seconds);
+		return anna.Read();
+	};
+	CHECK(wait(125).empty());
+	CHECK(wait(115) == Lines {L"CONSOLE: Restart in 2 minutes. See you soon"});
+	CHECK(wait(35).empty());
+	CHECK(wait(25) == Lines {L"CONSOLE: Dock now!"});
+	CHECK(IsOnline(anna));
+	CHECK(wait(5).empty());
+
+	RunAsAdmin(L"cancelshutdown");
+	CHECK(anna.Read() == Lines {L"CONSOLE: The server does not restart after all."});
+	CHECK(*ShutdownTimer::GetSecondsUntilRestart() > 80'000); // tomorrow
+}
+
 TEST_CASE("The server restarts if it is too slow for a while")
 {
 	ChangedLimits limits;

@@ -105,10 +105,13 @@ REFL_AUTO(type(FLHookConfig::Callsign), field(allowedFormations, AttrPick(GameLi
     field(disableUsingAffiliationForCallsign, AttrName("Always Freelancer"),
         AttrHelp("NPCs call all players Freelancer instead of using the name of their faction.")));
 REFL_AUTO(type(FLHookConfig::TimeOfDay), field(hour, AttrMax {23u}, AttrHelp("From 0 to 23.")), field(minute, AttrMax {59u}, AttrHelp("From 0 to 59.")));
+REFL_AUTO(type(FLHookConfig::RestartWarning),
+    field(minutes, AttrMin {0.0f}, AttrName("Minutes before"), AttrHelp("How long before the restart. For example, 0.5 is half a minute.")),
+    field(message, AttrHelp("What the players read. %time is replaced with the time that is left, for example 5 minutes.")));
 REFL_AUTO(type(FLHookConfig::Restarts),
     field(times, AttrName("Daily restarts"),
         AttrHelp("When the server restarts each day, by the clock of the computer. FLHook only closes the server, and FLWatcher starts it again.")),
-    field(warningTime, AttrMin {1u}, AttrHelp("How long before a daily restart the players are warned for the first time, in minutes.")),
+    field(warnings, AttrHelp("What players are told before a restart, and when. Add as many warnings as you like.")),
     field(maximumMemory,
         AttrHelp("The server restarts if it uses more memory than this for a minute, in MB. 0 means no limit. Players are warned a minute before. FLServer "
                  "crashes at about 2000 MB.")),

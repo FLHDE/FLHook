@@ -4,24 +4,27 @@
 
 namespace ShutdownTimer
 {
-	static mstime shutdownTime = 0; // 0 if the server is not about to shut down
-	static uint nextWarning = 0;    // how many seconds are left then
-	static bool isRestart = false;  // whether it is a restart, and not a shutdown by an admin
-	static time_t lastRestart = 0;  // the last one that was announced, so that it does not start over after it has been canceled
-	static mstime lastGoodTime = 0; // when the server was last seen within the limits, or 0 if it was not checked since the last countdown
+	/** @brief What the players are told during a countdown. */
+	struct Warning
+	{
+		uint secondsLeft = 0; // until the server shuts down
+		std::wstring text;
+	};
 
-	// When to warn the players, in seconds before the shutdown
-	constexpr uint WARNINGS[] = {3600, 1800, 900, 600, 300, 120, 60, 30, 10};
+	static mstime shutdownTime = 0;       // 0 if the server is not about to shut down
+	static std::vector<Warning> warnings; // those that are still to come in this countdown, the next one at the end
+	static bool isRestart = false;        // whether it is a restart, and not a shutdown by an admin
+	static time_t lastRestart = 0;        // the last one whose countdown has started, so that it does not start over after it has been canceled
+	static mstime lastGoodTime = 0;       // when the server was last seen within the limits, or 0 if it was not checked since the last countdown
 
 	/**
-	 * @brief Finds when the players are warned the next time.
-	 * @param secondsLeft The seconds until the server shuts down.
-	 * @return The seconds that are left then, or 0 if there is no other warning.
+	 * @brief Finds when players are told something about a restart.
+	 * @param warning The warning in the settings.
+	 * @return The seconds before the restart.
 	 */
-	static uint GetNextWarning(uint secondsLeft)
+	static uint GetSeconds(const FLHookConfig::RestartWarning& warning)
 	{
-		const auto* warning = std::ranges::find_if(WARNINGS, [secondsLeft](uint time) { return time < secondsLeft; });
-		return warning == std::end(WARNINGS) ? 0 : *warning;
+		return static_cast<uint>(std::lround(warning.minutes * 60));
 	}
 
 	std::wstring DescribeTime(uint seconds)
@@ -39,13 +42,41 @@ namespace ShutdownTimer
 	}
 
 	/**
-	 * @brief Tells everyone how long it is until the server shuts down.
+	 * @brief Tells everyone what is planned for this moment of the countdown.
+	 * @param secondsLeft The seconds until the server shuts down.
+	 * @return False if nothing is.
+	 */
+	static bool Warn(uint secondsLeft)
+	{
+		constexpr uint LATE = 15; // Someone may have written a time into the text, so it would be wrong much later
+
+		std::wstring text;
+		for (; !warnings.empty() && warnings.back().secondsLeft >= secondsLeft; warnings.pop_back())
+		{
+			if (warnings.back().secondsLeft < secondsLeft + LATE)
+				text = warnings.back().text;
+		}
+		if (text.empty())
+			return false;
+
+		Hk::Message::MsgU(ReplaceStr(text, L"%time", DescribeTime(secondsLeft)));
+		return true;
+	}
+
+	/**
+	 * @brief Tells everyone how long it is until the server shuts down, even if no warning is planned for this moment.
 	 * @param secondsLeft The seconds until then.
 	 */
-	static void Warn(uint secondsLeft)
+	static void Announce(uint secondsLeft)
 	{
-		Hk::Message::MsgU(std::format(L"The server {} in {}.", isRestart ? L"restarts" : L"shuts down", DescribeTime(secondsLeft)));
-		nextWarning = GetNextWarning(secondsLeft);
+		if (!Warn(secondsLeft))
+			Hk::Message::MsgU(std::format(L"The server {} in {}.", isRestart ? L"restarts" : L"shuts down", DescribeTime(secondsLeft)));
+	}
+
+	/** @brief The time now, in the form that the functions for local time need. */
+	static time_t GetNow()
+	{
+		return static_cast<time_t>(Hk::Time::GetUnixMiliseconds() / 1000);
 	}
 
 	/**
@@ -81,7 +112,7 @@ namespace ShutdownTimer
 		std::optional<time_t> next;
 		for (const auto& timeOfDay : FLHookConfig::c()->restarts.times)
 		{
-			const time_t time = GetNext(timeOfDay, std::max(::time(nullptr), lastRestart));
+			const time_t time = GetNext(timeOfDay, std::max(GetNow(), lastRestart));
 			if (!next || time < *next)
 				next = time;
 		}
@@ -105,7 +136,10 @@ namespace ShutdownTimer
 	{
 		shutdownTime = Hk::Time::GetUnixMiliseconds() + static_cast<mstime>(minutes) * 60'000;
 		isRestart = false;
-		Warn(minutes * 60);
+		warnings.clear();
+		for (const uint seconds : {10, 30, 60, 120, 300, 600, 900, 1800, 3600})
+			warnings.push_back({seconds, L"The server shuts down in %time."});
+		Announce(minutes * 60);
 	}
 
 	bool Cancel()
@@ -133,7 +167,7 @@ namespace ShutdownTimer
 		if (shutdownTime && isRestart)
 			return GetSecondsLeft();
 		if (const auto next = GetNextRestart())
-			return static_cast<uint>(*next - time(nullptr));
+			return static_cast<uint>(*next - GetNow());
 		return std::nullopt;
 	}
 
@@ -145,7 +179,10 @@ namespace ShutdownTimer
 	{
 		shutdownTime = time;
 		isRestart = true;
-		Warn(*GetSecondsLeft());
+		warnings.clear();
+		for (const auto& warning : FLHookConfig::c()->restarts.warnings)
+			warnings.push_back({GetSeconds(warning), warning.message});
+		std::ranges::sort(warnings, {}, &Warning::secondsLeft);
 	}
 
 	/** @brief Starts the countdown if the server has needed too much memory or time for a while. */
@@ -174,6 +211,7 @@ namespace ShutdownTimer
 		Console::ConWarn(std::format("The server restarts because {}.", reason));
 		AddLog(LogType::Normal, LogLevel::Warn, std::format("The server restarts because {}.", reason));
 		StartRestart(time + COUNTDOWN);
+		Announce(*GetSecondsLeft());
 	}
 
 	/** @brief Starts the countdown if it is time for one of the daily restarts. */
@@ -182,12 +220,17 @@ namespace ShutdownTimer
 		const auto next = GetNextRestart();
 		if (!next)
 			return;
-		const time_t secondsLeft = *next - time(nullptr);
-		if (secondsLeft > static_cast<time_t>(FLHookConfig::c()->restarts.warningTime) * 60)
+
+		uint countdown = 10; // if there are no warnings
+		for (const auto& warning : FLHookConfig::c()->restarts.warnings)
+			countdown = std::max(countdown, GetSeconds(warning));
+		const time_t secondsLeft = *next - GetNow();
+		if (secondsLeft > countdown)
 			return;
 
 		lastRestart = *next;
 		StartRestart(static_cast<mstime>(*next) * 1000);
+		Warn(static_cast<uint>(secondsLeft));
 	}
 
 	void Check()
@@ -203,7 +246,7 @@ namespace ShutdownTimer
 
 		if (*secondsLeft == 0)
 			ShutDownNow();
-		else if (*secondsLeft <= nextWarning)
+		else
 			Warn(*secondsLeft);
 	}
 } // namespace ShutdownTimer

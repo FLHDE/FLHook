@@ -135,7 +135,7 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
 | Setting | What it does | Default |
 | --- | --- | --- |
 | **Daily restarts**<br>`times` | When the server restarts each day, by the clock of the computer. FLHook only closes the server, and FLWatcher starts it again. | see below |
-| **Warning time**<br>`warningTime` | How long before a daily restart the players are warned for the first time, in minutes. At least 1. | `10` |
+| **Warnings**<br>`warnings` | What players are told before a restart, and when. Add as many warnings as you like. | see below |
 | **Maximum memory**<br>`maximumMemory` | The server restarts if it uses more memory than this for a minute, in MB. 0 means no limit. Players are warned a minute before. FLServer crashes at about 2000 MB. | `1200` |
 | **Maximum load**<br>`maximumLoad` | The server restarts if its load is higher than this for a minute, in milliseconds. 0 means no limit. | `3000` |
 
@@ -147,6 +147,15 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
 | --- | --- | --- |
 | **Hour**<br>`hour` | From 0 to 23. | `4` |
 | **Minute**<br>`minute` | From 0 to 59. | `0` |
+
+## Restarts > Warnings
+
+`warnings`: What players are told before a restart, and when. Add as many warnings as you like. Each entry has these settings:
+
+| Setting | What it does | Example |
+| --- | --- | --- |
+| **Minutes before**<br>`minutes` | How long before the restart. For example, 0.5 is half a minute. | `10` |
+| **Message**<br>`message` | What the players read. %time is replaced with the time that is left, for example 5 minutes. | `The server restarts in %time.` |
 
 <details>
 <summary>The whole file with the defaults</summary>
@@ -292,7 +301,20 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
         "maximumLoad": 3000,
         "maximumMemory": 1200,
         "times": [],
-        "warningTime": 10
+        "warnings": [
+            {
+                "message": "The server restarts in %time.",
+                "minutes": 10.0
+            },
+            {
+                "message": "The server restarts in %time.",
+                "minutes": 5.0
+            },
+            {
+                "message": "The server restarts in %time.",
+                "minutes": 1.0
+            }
+        ]
     },
     "socket": {
         "activated": false,

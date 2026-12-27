@@ -145,11 +145,25 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		uint minute = 0;
 	};
 
+	/** @brief What players are told some time before a restart. */
+	struct RestartWarning final : Reflectable
+	{
+		float minutes;
+		std::wstring message;
+
+		/**
+		 * @brief Creates a warning.
+		 * @param minutes How long before the restart.
+		 * @param message The text. %time stands for the time that is left.
+		 */
+		explicit RestartWarning(float minutes = 1, std::wstring message = L"The server restarts in %time.") : minutes(minutes), message(std::move(message)) {}
+	};
+
 	/** @brief When the server restarts by itself. */
 	struct Restarts final : Reflectable
 	{
 		std::vector<TimeOfDay> times;
-		uint warningTime = 10;
+		std::vector<RestartWarning> warnings = {RestartWarning(10), RestartWarning(5), RestartWarning(1)};
 		uint maximumMemory = 1200;
 		uint maximumLoad = 3000;
 	};
