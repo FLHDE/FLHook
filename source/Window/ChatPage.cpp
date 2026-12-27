@@ -53,13 +53,17 @@ namespace Window
 			AddRecipient(L"Everyone", L"msgu");
 
 			const auto& snapshot = GetSnapshot();
-			std::set<std::wstring> systems;
+			std::map<std::wstring, std::wstring> systems; // the nicknames, sorted by the names
+			std::map<std::wstring, std::wstring> players;
 			for (const auto& player : snapshot.players)
-				systems.insert(player.system);
-			for (const auto& system : systems)
-				AddRecipient(L"System " + snapshot.GetName(GameList::Systems, system), L"msgs " + system);
-			for (const auto& player : snapshot.players)
-				AddRecipient(player.name, L"msg " + player.name);
+			{
+				systems[L"System " + snapshot.GetName(GameList::Systems, player.system)] = player.system;
+				players[ToLower(player.name)] = player.name;
+			}
+			for (const auto& [name, system] : systems)
+				AddRecipient(name, L"msgs " + system);
+			for (const auto& name : players | std::views::values)
+				AddRecipient(name, L"msg " + name);
 
 			const auto index = SendMessageW(recipient_, CB_FINDSTRINGEXACT, static_cast<WPARAM>(-1), reinterpret_cast<LPARAM>(previous.c_str()));
 			SendMessageW(recipient_, CB_SETCURSEL, index == CB_ERR ? 0 : index, 0);

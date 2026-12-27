@@ -96,7 +96,7 @@ namespace Window
 		 * @brief Finds the name that players see.
 		 * @param list The list of the game that it is from.
 		 * @param nickname The nickname.
-		 * @return The name with the nickname, or only the nickname if it has no name.
+		 * @return The name, or the nickname if it has none.
 		 */
 		std::wstring GetName(GameList list, const std::wstring& nickname) const;
 	};

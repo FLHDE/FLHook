@@ -26,7 +26,7 @@ namespace Window
 		for (const auto& item : GetList(list))
 		{
 			if (!item.name.empty() && _wcsicmp(stows(item.nickname).c_str(), nickname.c_str()) == 0)
-				return std::format(L"{} ({})", item.name, nickname);
+				return item.name;
 		}
 		return nickname;
 	}
