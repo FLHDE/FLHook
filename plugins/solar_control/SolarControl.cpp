@@ -39,7 +39,7 @@ namespace Plugins::SolarControl
 		{
 			CreateUserDefinedSolar(solarType, pos, rot, system, true, false);
 		}
-		commands->Ok();
+		commands->Print(std::format("Created {} x {}.", amount, wstos(solarType)));
 	}
 
 	/**
@@ -66,7 +66,7 @@ namespace Plugins::SolarControl
 		pub::SpaceObj::GetLocation(ship.value(), pos, rot);
 
 		CreateUserDefinedSolarFormation(formationName, pos, system);
-		commands->Ok();
+		commands->Print(std::format("Created the formation {}.", wstos(formationName)));
 	}
 
 	/**
@@ -80,8 +80,9 @@ namespace Plugins::SolarControl
 			pub::SpaceObj::SetRelativeHealth(id, 0.0f);
 		}
 
+		const auto count = global->spawnedSolars.size();
 		global->spawnedSolars.clear();
-		commands->Ok();
+		commands->Print("OK", count ? std::format("Destroyed {} solar{}.", count, count == 1 ? "" : "s") : "There are no solars to destroy.");
 	}
 
 	const std::vector adminCommands = {

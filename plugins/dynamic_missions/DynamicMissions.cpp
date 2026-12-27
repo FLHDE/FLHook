@@ -213,7 +213,7 @@ namespace Plugins::DynamicMissions
 
 		// This activates the first triggers of the mission.
 		pub::Controller::_SendMessage(global->controllerId, 0x1000, nullptr);
-		cmds->Ok();
+		cmds->Print("OK", std::format("Started {} for {}.", magic_enum::enum_name(mission), wstos(player)));
 	}
 
 	/**
@@ -228,8 +228,9 @@ namespace Plugins::DynamicMissions
 			return;
 		}
 
+		const auto ended = std::format("Ended {} for {}.", magic_enum::enum_name(global->mission), wstos(global->characterName));
 		DestroyController(global->controllerId);
-		cmds->Ok();
+		cmds->Print("OK", ended);
 	}
 
 	const std::vector adminCommands = {

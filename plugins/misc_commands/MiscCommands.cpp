@@ -278,6 +278,7 @@ namespace Plugins::MiscCommands
 		music.iMusicId = global->smiteMusicHash;
 		pub::Audio::SetMusic(playerInfo.value().client, music);
 
+		uint count = 0;
 		for (const ClientId client : Hk::Client::GetClientsInSystem(playerInfo.value().iSystem))
 		{
 			if (client == playerInfo.value().client)
@@ -292,6 +293,7 @@ namespace Plugins::MiscCommands
 			if (Hk::Math::Distance3D(playerPosition, fromShipPos) > 14999)
 				continue;
 
+			count++;
 			pub::Audio::SetMusic(client, music);
 
 			global->mapInfo[client].shieldsDown = true;
@@ -305,7 +307,8 @@ namespace Plugins::MiscCommands
 			}
 		}
 
-		cmds->Ok();
+		const auto* done = mode == SmiteMode::Die ? "Destroyed the ships" : "Took down the shields";
+		cmds->Print(count ? std::format("{} of {} player{}.", done, count, count == 1 ? "" : "s") : "There is nobody else nearby.");
 	}
 
 	const std::vector adminCommands = {

@@ -18,8 +18,7 @@ static void GetClientID(CCmds* admin, const CharacterName& player)
  */
 static std::wstring DescribePlace(const PlayerInfo& player)
 {
-	const auto* system = Universe::get_system(player.iSystem);
-	const auto systemName = system ? Hk::Message::GetWStringFromIdS(system->strid_name) : player.wscSystem;
+	const auto systemName = Hk::Message::GetSystemName(player.wscSystem);
 	const auto* base = Universe::get_base(CreateID(wstos(player.wscBase).c_str()));
 	return base ? std::format(L"{}, {}", Hk::Message::GetWStringFromIdS(base->baseIdS), systemName) : systemName;
 }
@@ -138,13 +137,19 @@ static void IsOnServer(CCmds* admin, const CharacterName& player)
  */
 static void MoneyFixList(CCmds* admin)
 {
-	for (const ClientId client : Hk::Client::GetClients())
+	bool isEmpty = true;
+	for (ClientId client : Hk::Client::GetClients())
 	{
-		if (!ClientInfo[client].lstMoneyFix.empty())
-			admin->Print(std::format("id={}", client));
+		if (ClientInfo[client].lstMoneyFix.empty())
+			continue;
+		admin->Print(std::format("id={}", client), std::format("{} = {}", client, wstos(Hk::Client::GetCharacterNameByID(client).value_or(L""))));
+		isEmpty = false;
 	}
 
-	admin->Ok();
+	if (isEmpty)
+		admin->Print("OK", "The credits of all players are right.");
+	else
+		admin->Ok();
 }
 
 std::vector<Command> AdminCommands::Players()

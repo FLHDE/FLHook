@@ -160,7 +160,9 @@ namespace Plugins::IPBan
 	void AdminCmd_ReloadBans(CCmds* cmds)
 	{
 		LoadSettings();
-		cmds->Ok();
+		cmds->Print("OK",
+		    std::format(
+		        "Read the lists again: {} IP addresses and {} login IDs are banned.", global->config.bannedIps.size(), global->config.bannedLoginIds.size()));
 	}
 
 	/**
@@ -180,7 +182,7 @@ namespace Plugins::IPBan
 			accounts.push_back(directory);
 			Serializer::SaveToJson(global->config);
 		}
-		cmds->Ok();
+		cmds->Print("OK", std::format("The account of {} can always connect now.", wstos(characterName)));
 	}
 
 	const std::vector adminCommands = {

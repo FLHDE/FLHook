@@ -22,7 +22,7 @@ TEST_CASE("IP Ban: authchar lets an account join that would be banned")
 {
 	const LoadedPlugin plugin("ip_ban", R"({"bannedIps": ["127.0.*"]})");
 	const Player anna(L"Anna");
-	CHECK(RunAsAdmin(L"authchar Anna") == Lines {L"Done."});
+	CHECK(RunAsAdmin(L"authchar Anna") == Lines {L"The account of Anna can always connect now."});
 	Wait(LONG_ENOUGH);
 	CHECK_FALSE(Hk::Client::IsValidClientID(anna.client)); // it was too late for the first time
 }

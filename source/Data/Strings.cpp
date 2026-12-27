@@ -57,6 +57,25 @@ namespace Hk::Message
 		return item ? GetWStringFromIdS(item->iIdsName) : L"";
 	}
 
+	std::wstring GetFactionName(const std::wstring& nickname)
+	{
+		uint faction = 0;
+		uint name = 0;
+		pub::Reputation::GetReputationGroup(faction, wstos(nickname).c_str());
+		pub::Reputation::GetGroupName(faction, name);
+		const auto text = GetWStringFromIdS(name);
+		return text.empty() ? nickname : text;
+	}
+
+	std::wstring GetSystemName(const std::wstring& nickname)
+	{
+		uint systemId = 0;
+		pub::GetSystemID(systemId, wstos(nickname).c_str());
+		const auto* system = Universe::get_system(systemId);
+		const auto text = system ? GetWStringFromIdS(system->strid_name) : L"";
+		return text.empty() ? nickname : text;
+	}
+
 	void ForEachString(const std::function<void(uint id, const std::wstring& text)>& function)
 	{
 		// The texts are stored in blocks, whose names are numbers starting with 1

@@ -25,6 +25,20 @@ namespace Hk::Message
 	DLL std::wstring GetItemName(uint archId);
 
 	/**
+	 * @brief Finds what players call a faction.
+	 * @param nickname The nickname of the faction.
+	 * @return The name, or the nickname if it has none.
+	 */
+	DLL std::wstring GetFactionName(const std::wstring& nickname);
+
+	/**
+	 * @brief Finds what players call a system.
+	 * @param nickname The nickname of the system.
+	 * @return The name, or the nickname if it has none.
+	 */
+	DLL std::wstring GetSystemName(const std::wstring& nickname);
+
+	/**
 	 * @brief Calls a function for each text of the game.
 	 * @param function Gets the number that GetWStringFromIdS needs, and the text.
 	 */

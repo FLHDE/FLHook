@@ -116,7 +116,10 @@ namespace Plugins::Rename
 			        tag.renamePassword.empty() ? L"none" : tag.renamePassword,
 			        days)));
 		}
-		cmds->Ok();
+		if (global->tagList.tags.empty())
+			cmds->Print("OK", "No tags are reserved.");
+		else
+			cmds->Ok();
 	}
 
 	void AdminCmd_AddTag(CCmds* cmds, const std::wstring& tag, const std::wstring& password, const Text& description)
@@ -134,7 +137,8 @@ namespace Plugins::Rename
 		}
 
 		CreateTag(tag, password, description);
-		cmds->Print(wstos(std::format(L"Created faction tag {} with master password {}", tag, password)));
+		cmds->Print(wstos(std::format(L"Created faction tag {} with master password {}", tag, password)),
+		    wstos(std::format(L"Reserved the tag {} with the master password {}.", tag, password)));
 	}
 
 	void AdminCmd_DropTag(CCmds* cmds, const std::wstring& tag)

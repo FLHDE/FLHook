@@ -14,13 +14,13 @@ static void Beam(CCmds* admin, const CharacterName& player, const BaseName& base
 		if (admin->HasFailed(base) || admin->HasFailed(Hk::Player::Beam(player, base.value()->baseId)))
 			return;
 
-		const auto moved = std::format("Moved to {}", wstos(Hk::Message::GetWStringFromIdS(base.value()->baseIdS)));
-		admin->Print(moved + "\nOK", moved + ".");
+		const auto name = wstos(Hk::Message::GetWStringFromIdS(base.value()->baseIdS));
+		admin->Print(std::format("Moved to {}\nOK", name), std::format("Moved {} to {}.", wstos(player), name));
 	}
 	catch (...)
 	{
 		Hk::Player::Kick(player);
-		admin->Fail("This did not work, so the player was kicked.");
+		admin->Fail(std::format("This did not work, so {} was kicked.", wstos(player)));
 	}
 }
 
@@ -54,6 +54,7 @@ static void Chase(CCmds* admin, const CharacterName& player)
 	pos.y += 100;
 
 	Hk::Player::RelocateClient(adminInfo.value().client, pos, ornt);
+	admin->Print(std::format("Moved you to {}.", wstos(player)));
 }
 
 /**
@@ -92,7 +93,7 @@ static void Pull(CCmds* admin, const CharacterName& player)
 	pos.y += 400;
 
 	Hk::Player::RelocateClient(target.value().client, pos, ornt);
-	admin->Ok();
+	admin->Print(std::format("Moved {} to you.", wstos(player)));
 }
 
 /**
@@ -114,8 +115,8 @@ static void Move(CCmds* admin, float x, float y, float z)
 	pos.x = x;
 	pos.y = y;
 	pos.z = z;
-	admin->Print(std::format("Moving to {:.2f} {:.2f} {:.2f}", pos.x, pos.y, pos.z));
 	Hk::Player::RelocateClient(adminInfo.value().client, pos, rot);
+	admin->Print(std::format("Moved you to {:.0f} {:.0f} {:.0f}.", pos.x, pos.y, pos.z));
 }
 
 std::vector<Command> AdminCommands::Movement()

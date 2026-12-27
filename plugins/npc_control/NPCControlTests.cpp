@@ -19,15 +19,16 @@ TEST_CASE("NPC Control: new settings are used at once")
 	const int before = CountObjects(CObject::CSHIP_OBJECT);
 
 	CHECK(anna.Say(L".npclist") == Lines {L"Available NPCs: 1", L"|rogue"});
-	CHECK(anna.Say(L".aicreate 2 rogue") == Lines {L"Done."});
+	CHECK(anna.Say(L".aicreate 2 rogue") == Lines {L"Created 2 x rogue."});
 	CHECK(CountObjects(CObject::CSHIP_OBJECT) == before + 2);
 
 	CHECK(plugin.ChangeSettings(R"({"npcs": {)" + DescribeNpc("outcast") + "}}") == Lines {L"NPC Control has read its settings again."});
 	CHECK(anna.Say(L".npclist") == Lines {L"Available NPCs: 1", L"|outcast"});
 
 	// It still knows the ones from before
-	CHECK(anna.Say(L".aidestroy") == Lines {L"Done."});
+	CHECK(anna.Say(L".aidestroy") == Lines {L"Destroyed 2 NPCs."});
 	CHECK(CountObjects(CObject::CSHIP_OBJECT) == before);
+	CHECK(anna.Say(L".aidestroy") == Lines {L"There are no NPCs for this."});
 }
 
 TEST_CASE("NPC Control: NPCs that appear when the server starts do not appear again later")
@@ -57,10 +58,10 @@ TEST_CASE("NPC Control: admins can create fleets, and give orders to a single NP
 
 	anna.Launch();
 	CHECK(anna.Say(L".aifleet nobody") == Lines {L"There is no fleet nobody. fleetlist shows them all."});
-	CHECK(anna.Say(L".aifleet pirates") == Lines {L"Done."});
+	CHECK(anna.Say(L".aifleet pirates") == Lines {L"Created the fleet pirates."});
 	CHECK(CountObjects(CObject::CSHIP_OBJECT) == before + 4);
-	CHECK(anna.Say(L".aicome") == Lines {L"Done."});
-	CHECK(anna.Say(L".aifollow") == Lines {L"Following Anna"});
+	CHECK(anna.Say(L".aicome") == Lines {L"Ordered 3 NPCs to come to you."});
+	CHECK(anna.Say(L".aifollow") == Lines {L"Ordered 3 NPCs to follow Anna."});
 
 	uint npc = 0;
 	for (const auto* object = CObject::FindFirst(CObject::CSHIP_OBJECT); object; object = CObject::FindNext())
@@ -69,7 +70,7 @@ TEST_CASE("NPC Control: admins can create fleets, and give orders to a single NP
 			npc = ship;
 	}
 	anna.Target(npc);
-	CHECK(anna.Say(L".aidestroy") == Lines {L"Done."});
+	CHECK(anna.Say(L".aidestroy") == Lines {L"Destroyed 1 NPC."});
 	CHECK(pub::SpaceObj::ExistsAndAlive(npc) != 0);
 	CHECK(CountObjects(CObject::CSHIP_OBJECT) == before + 3);
 	anna.Say(L".aidestroy");

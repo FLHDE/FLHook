@@ -437,11 +437,11 @@ namespace Window
 		}
 		catch (const std::exception& ex)
 		{
-			AdminConsole::admin.Print(std::format("ERR The settings could not be saved to {}: {}", view.file, ex.what()));
+			AdminConsole::admin.Fail(std::format("The settings could not be saved to {}: {}", view.file, ex.what()));
 			return;
 		}
 
-		AdminConsole::admin.Print(std::format("The settings of {} were saved to {}", view.owner, view.file));
+		AdminConsole::admin.Print(std::format("Saved the settings of {} to {}.", view.owner, view.file));
 		if (view.plugin.empty())
 			LoadSettings();
 		else

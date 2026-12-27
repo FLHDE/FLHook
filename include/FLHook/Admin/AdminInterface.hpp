@@ -85,7 +85,7 @@ class CCmds
 	 */
 	DLL void Print(const std::string& forPrograms, const std::string& forPeople);
 
-	/** @brief Answers that the command worked. People only read "Done." if they were told nothing else. */
+	/** @brief Answers that the command worked, after everything else was printed. People only read "Done." if that was nothing. */
 	DLL void Ok();
 
 	/**
@@ -114,13 +114,14 @@ class CCmds
 	}
 
 	/**
-	 * @brief Answers whether something worked, for commands that have nothing else to tell.
+	 * @brief Answers whether something worked.
 	 * @param result What a function has returned.
+	 * @param forPeople What the command has done and to whom, for everybody except programs, e.g. "Kicked Bob."
 	 */
-	void Answer(const cpp::result<void, Error>& result)
+	void Answer(const cpp::result<void, Error>& result, const std::string& forPeople)
 	{
 		if (!HasFailed(result))
-			Ok();
+			Print("OK", forPeople);
 	}
 
 	/**

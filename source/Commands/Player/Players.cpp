@@ -8,14 +8,7 @@
 static std::wstring GetFactionName(ClientId client)
 {
 	const auto nickname = Hk::Player::GetAffiliation(client);
-	if (nickname.has_error())
-		return L"";
-
-	uint faction = 0;
-	uint name = 0;
-	pub::Reputation::GetReputationGroup(faction, wstos(nickname.value()).c_str());
-	pub::Reputation::GetGroupName(faction, name);
-	return Hk::Message::GetWStringFromIdS(name);
+	return nickname.has_error() ? L"" : Hk::Message::GetFactionName(nickname.value());
 }
 
 /**

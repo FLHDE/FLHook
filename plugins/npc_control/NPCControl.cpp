@@ -213,6 +213,18 @@ namespace Plugins::NPCControl
 	}
 
 	/**
+	 * @brief Answers an order for NPCs, or tells the admin that there are none.
+	 * @param admin Who has given the order.
+	 * @param count For how many NPCs it was.
+	 * @param before The answer up to the number of NPCs.
+	 * @param after The rest of the answer.
+	 */
+	static void AnswerForNpcs(CCmds* admin, size_t count, const std::string& before, const std::string& after = ".")
+	{
+		admin->Print("OK", count ? std::format("{} {} NPC{}{}", before, count, count == 1 ? "" : "s", after) : "There are no NPCs for this.");
+	}
+
+	/**
 	 * @brief Creates NPCs at the ship of an admin, and tells the admin if it does not work.
 	 * @param cmds The admin.
 	 * @param amount How many.
@@ -247,7 +259,7 @@ namespace Plugins::NPCControl
 	void AdminCmdAIMake(CCmds* cmds, uint amount, const std::wstring& NpcType)
 	{
 		if (CreateNextToAdmin(cmds, amount, NpcType))
-			cmds->Ok();
+			cmds->Print(std::format("Created {} x {}.", std::max(amount, 1u), wstos(NpcType)));
 	}
 
 	/**
@@ -288,11 +300,11 @@ namespace Plugins::NPCControl
 	 */
 	void AdminCmdAIKill(CCmds* commands)
 	{
-		// GetNpcsToOrder returns a copy, because the ShipDestroy hook modifies the list.
-		for (const auto& npc : GetNpcsToOrder(commands->GetAdminName()))
+		const auto npcs = GetNpcsToOrder(commands->GetAdminName()); // a copy, because the ShipDestroy hook modifies the list
+		for (const auto& npc : npcs)
 			pub::SpaceObj::Destroy(npc, DestroyType::FUSE);
 
-		commands->Ok();
+		AnswerForNpcs(commands, npcs.size(), "Destroyed");
 	}
 
 	/**
@@ -307,7 +319,8 @@ namespace Plugins::NPCControl
 
 		auto [pos, rot] = Hk::Solar::GetLocation(ship.value(), IdType::Ship).value();
 
-		for (const auto& npc : GetNpcsToSend(commands->GetAdminName(), ship.value()))
+		const auto npcs = GetNpcsToSend(commands->GetAdminName(), ship.value());
+		for (const auto& npc : npcs)
 		{
 			pub::AI::DirectiveCancelOp cancelOP;
 			pub::AI::SubmitDirective(npc, &cancelOP);
@@ -322,7 +335,7 @@ namespace Plugins::NPCControl
 			pub::AI::SubmitDirective(npc, &go);
 		}
 
-		commands->Ok();
+		AnswerForNpcs(commands, npcs.size(), "Ordered", " to come to you.");
 	}
 
 	/**
@@ -352,10 +365,11 @@ namespace Plugins::NPCControl
 		if (commands->HasFailed(ship))
 			return;
 
-		for (const auto& npc : GetNpcsToSend(commands->GetAdminName(), ship.value()))
+		const auto npcs = GetNpcsToSend(commands->GetAdminName(), ship.value());
+		for (const auto& npc : npcs)
 			AiFollow(ship.value(), npc);
 
-		commands->Print(std::format("Following {}", wstos(characterName)));
+		AnswerForNpcs(commands, npcs.size(), "Ordered", std::format(" to follow {}.", wstos(characterName)));
 	}
 
 	/**
@@ -364,13 +378,14 @@ namespace Plugins::NPCControl
 	 */
 	void AdminCmdAICancel(CCmds* commands)
 	{
-		for (const auto& npc : GetNpcsToOrder(commands->GetAdminName()))
+		const auto npcs = GetNpcsToOrder(commands->GetAdminName());
+		for (const auto& npc : npcs)
 		{
 			pub::AI::DirectiveCancelOp cancelOp;
 			pub::AI::SubmitDirective(npc, &cancelOp);
 		}
 
-		commands->Ok();
+		AnswerForNpcs(commands, npcs.size(), "Cancelled the orders of");
 	}
 
 	/**
@@ -416,7 +431,7 @@ namespace Plugins::NPCControl
 			if (!CreateNextToAdmin(commands, static_cast<uint>(std::max(amount, 1)), name))
 				return;
 		}
-		commands->Ok();
+		commands->Print(std::format("Created the fleet {}.", wstos(fleetName)));
 	}
 
 	const std::vector adminCommands = {

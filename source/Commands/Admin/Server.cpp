@@ -50,7 +50,7 @@ static void Shutdown(CCmds* admin, std::optional<uint> minutes)
 static void CancelShutdown(CCmds* admin)
 {
 	if (ShutdownTimer::Cancel())
-		admin->Ok();
+		admin->Print("OK", "Cancelled the shutdown.");
 	else
 		admin->Fail("The server is not about to shut down.");
 }

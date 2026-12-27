@@ -310,12 +310,12 @@ namespace Plugins::ConnectionMonitor
 		const auto account = Hk::Client::GetAccountByCharName(player);
 		if (account.has_error() || reason)
 		{
-			admin->Answer(Hk::Player::KickReason(player, reason.value_or(Text {})));
+			admin->Answer(Hk::Player::KickReason(player, reason.value_or(Text {})), std::format("Kicked {}.", wstos(player)));
 			return;
 		}
 
 		account.value()->ForceLogout();
-		admin->Ok();
+		admin->Print("OK", std::format("Kicked {}.", wstos(player)));
 
 		if (const auto client = Hk::Client::GetClientIdFromAccount(account.value()); client.has_value())
 		{

@@ -74,10 +74,10 @@ TEST_CASE("Misc Commands: admins can destroy all ships near them")
 	CHECK(anna.Say(L".smiteall") == Lines {L"You have to be in space."});
 	anna.Launch();
 	bob.Launch();
-	CHECK(anna.Say(L".smiteall") == Lines {L"Done."});
+	CHECK(anna.Say(L".smiteall") == Lines {L"Took down the shields of 1 player."});
 	CHECK(bob.Say(L"/shields") == Lines {L"Your shields are on."}); // they were off
 	CHECK(GetShip(bob) != 0);
-	CHECK(anna.Say(L".smiteall die") == Lines {L"Done."});
+	CHECK(anna.Say(L".smiteall die") == Lines {L"Destroyed the ships of 1 player."});
 	Wait(1);
 	CHECK(GetShip(bob) == 0);
 	CHECK(GetShip(anna) != 0);

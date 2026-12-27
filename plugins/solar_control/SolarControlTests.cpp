@@ -29,7 +29,8 @@ TEST_CASE("Solar Control: solars appear once after the start of the server")
 	const Player cleo(L"Cleo");
 	CHECK(CountSolars() == before + 1);
 
-	CHECK(RunAsAdmin(L"solardestroy") == Lines {L"Done."});
+	CHECK(RunAsAdmin(L"solardestroy") == Lines {L"Destroyed 1 solar."});
+	CHECK(RunAsAdmin(L"solardestroy") == Lines {L"There are no solars to destroy."});
 	CHECK(CountSolars() == before);
 }
 
@@ -42,9 +43,9 @@ TEST_CASE("Solar Control: admins can create solars and formations")
 	anna.Launch();
 	const int before = CountSolars();
 
-	CHECK(anna.Say(L".solarcreate 2 station") == Lines {L"Done."});
+	CHECK(anna.Say(L".solarcreate 2 station") == Lines {L"Created 2 x station."});
 	CHECK(CountSolars() == before + 2);
-	CHECK(anna.Say(L".solarformationcreate pair") == Lines {L"Done."});
+	CHECK(anna.Say(L".solarformationcreate pair") == Lines {L"Created the formation pair."});
 	CHECK(CountSolars() == before + 4);
 	CHECK(anna.Say(L".solarcreate 1 nothing") == Lines {L"There is no solar nothing in the settings."});
 	anna.Say(L".solardestroy");

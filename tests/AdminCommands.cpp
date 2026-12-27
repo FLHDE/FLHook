@@ -170,15 +170,51 @@ TEST_CASE("Admins can list the players")
 TEST_CASE("Admins get plain answers")
 {
 	const Player anna(L"Anna");
-	CHECK(RunAsAdmin(L"savechar Anna") == Lines {L"Done."});
+	CHECK(RunAsAdmin(L"savechar Anna") == Lines {L"Saved Anna."});
 	CHECK(RunAsProgram(L"savechar Anna") == Lines {L"OK"});
 	CHECK(RunAsAdmin(L"beam Anna Newark") == Lines {L"The player is not in space."});
 	CHECK(RunAsAdmin(L"isonserver Anna") == Lines {L"Anna is online."});
-	CHECK(RunAsAdmin(L"addcargo Anna commodity_gold 3") == Lines {L"Done."});
+	CHECK(RunAsAdmin(L"addcargo Anna commodity_gold 3") == Lines {L"Added 3 x Gold to the cargo of Anna."});
 	CHECK(RunAsAdmin(L"enumcargo Anna").front() == L"There is room for 47 more.");
 	CHECK(RunAsAdmin(L".isonserver Anna") == Lines {L"Anna is online."}); // with the dot, like in the game
 	CHECK(RunAsAdmin(L"xyz") == Lines {L"There is no command xyz. help lists all commands."});
 	CHECK(RunAsProgram(L"xyz").front().starts_with(L"ERR "));
+}
+
+TEST_CASE("Admins read what a command has done, and to whom")
+{
+	const Player anna(L"Anna");
+	const Player bob(L"Bob");
+	bob.Launch();
+
+	CHECK(RunAsAdmin(L"addcash Anna 500") == Lines {L"Gave 500 credits to Anna.", L"Anna has 1,500 credits."});
+	CHECK(RunAsAdmin(L"setrep Anna li_n_grp 0.5") == Lines {L"Set the reputation of Anna with Liberty Navy to 0.5."});
+	CHECK(RunAsAdmin(L"getrep Anna li_n_grp") == Lines {L"The reputation of Anna with Liberty Navy is 0.5."});
+	CHECK(RunAsAdmin(L"msg Anna Hello there") == Lines {L"Sent to Anna: Hello there"});
+	CHECK(RunAsAdmin(L"msgs li01 Hello") == Lines {L"Sent to everyone in New York: Hello"});
+	CHECK(RunAsAdmin(L"msgs nowhere Hello").front() != L"Done.");
+	CHECK(RunAsAdmin(L"msgu Hello") == Lines {L"Sent to everyone: Hello"});
+	CHECK(RunAsAdmin(L"beam Bob Newark") == Lines {L"Moved Bob to Newark Station."});
+	CHECK(RunAsAdmin(L"setadmin Anna kickban,msg") == Lines {L"Made Anna an admin with the rights kickban,msg."});
+	CHECK(RunAsAdmin(L"deladmin Anna") == Lines {L"Took all rights from Anna."});
+	CHECK(RunAsAdmin(L"moneyfixlist") == Lines {L"The credits of all players are right."});
+
+	RunAsAdmin(L"addcargo Anna commodity_gold 3");
+	uint id = 0;
+	REQUIRE(swscanf_s(RunAsAdmin(L"enumcargo Anna").back().c_str(), L"ID %u", &id) == 1);
+	CHECK(RunAsAdmin(std::format(L"removecargo Anna {} 5", id)) == Lines {L"Removed 3 x Gold from the cargo of Anna."}); // there are no more
+	CHECK(RunAsAdmin(std::format(L"removecargo Anna {} 5", id)).front().starts_with(L"Anna has no cargo with the ID"));
+
+	CHECK(RunAsAdmin(L"kick Anna") == Lines {L"Kicked Anna."});
+	CHECK(RunAsAdmin(L"rename Anna Cleo") == Lines {L"Renamed Anna to Cleo."});
+	CHECK(RunAsAdmin(L"deletechar Cleo") == Lines {L"Deleted Cleo."});
+}
+
+TEST_CASE("Admins read whose ship they have destroyed")
+{
+	const Player bob(L"Bob");
+	bob.Launch();
+	CHECK(RunAsAdmin(L"kill Bob") == Lines {L"Destroyed the ship of Bob."});
 }
 
 TEST_CASE("Every error has a text")
