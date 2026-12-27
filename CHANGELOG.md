@@ -17,7 +17,7 @@ The first version of FLHook: HD Edition. It is based on FLHook 4.0.33, but most 
 - Daily restarts at the times that you choose. You also decide when players are warned, and with which text. `/nextrestart` shows them how long it is until then.
 - The server also restarts if it uses too much memory or gets too slow.
 - `.shutdown` can count down and warn the players. `.cancelshutdown` stops it.
-- `.enableplugin` and `.disableplugin` also decide whether a plugin is loaded when the server starts again.
+- `.enableplugin` and `.disableplugin` also decide whether a plugin is loaded when the server starts again. By default, only six plugins that every server can use are loaded, instead of all in the folder.
 - `/list` shows who is online, with their ID, faction and ship. `/givecash`, `/invite` and all other commands for players accept a name, a part of it, an ID, `me` or `target`.
 - `disabledCommands` switches off any command for players.
 - The admin socket can be limited to one address with `bindAddress`.

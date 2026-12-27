@@ -49,8 +49,8 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
 
 | Setting | What it does | Default |
 | --- | --- | --- |
-| **Load all plugins**<br>`loadAllPlugins` | Loads all plugins when the server starts, except those in the list. Without this, only those in the list are loaded. | `true` |
-| **Plugins**<br>`plugins` | The files of the plugins, without .dll. The Plugins tab changes this list for you. | nothing |
+| **Load all plugins**<br>`loadAllPlugins` | Loads all plugins when the server starts, except those in the list. Without this, only those in the list are loaded. | `false` |
+| **Plugins**<br>`plugins` | The files of the plugins, without .dll. The Plugins tab changes this list for you. | `anti_jump_disconnect`, `autobuy`, `chat`, `connection_monitor`, `crash_catcher`, `misc_commands` |
 
 ## Socket
 
@@ -294,8 +294,15 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
         "suppressInvalidCommands": true
     },
     "plugins": {
-        "loadAllPlugins": true,
-        "plugins": []
+        "loadAllPlugins": false,
+        "plugins": [
+            "anti_jump_disconnect",
+            "autobuy",
+            "chat",
+            "connection_monitor",
+            "crash_catcher",
+            "misc_commands"
+        ]
     },
     "restarts": {
         "maximumLoad": 3000,

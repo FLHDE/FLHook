@@ -57,3 +57,12 @@ LoadedPlugin::~LoadedPlugin()
 	(void)PluginManager::i()->unload(name_);
 	loadedPlugins--;
 }
+
+TEST_CASE("The plugins that are loaded by default exist")
+{
+	for (const auto& plugin : FLHookConfig::Plugins().plugins)
+	{
+		INFO(plugin);
+		CHECK(std::filesystem::exists("plugins/" + plugin + ".dll"));
+	}
+}

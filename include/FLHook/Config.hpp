@@ -76,8 +76,9 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 	/** @brief Which plugins are loaded when the server starts. */
 	struct Plugins final : Reflectable
 	{
-		bool loadAllPlugins = true;
-		std::vector<std::string> plugins;
+		bool loadAllPlugins = false;
+		// A good start for any server, see docs/installation.md. All others are in the release too, but only do something once an admin wants them.
+		std::vector<std::string> plugins = {"anti_jump_disconnect", "autobuy", "chat", "connection_monitor", "crash_catcher", "misc_commands"};
 	};
 
 	/** @brief What the messages of FLHook look like. */

@@ -109,7 +109,7 @@ void WatchServer(bool isWatched)
 static void WriteSettings()
 {
 	std::filesystem::remove_all("config");
-	std::ofstream("FLHook.json") << R"({"plugins": {"loadAllPlugins": false}})";
+	std::ofstream("FLHook.json") << R"({"plugins": {"loadAllPlugins": false, "plugins": []}})";
 }
 
 /**

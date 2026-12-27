@@ -52,9 +52,7 @@ FLServer and FLHook run in Wine. The steps are the same as on Windows, and you a
 
 ## Which Plugins to Start With
 
-By default, FLHook loads every plugin that is in the folder `plugins`. So only copy those that you want, and add more later. Each page of the [plugins](plugins/README.md) says what they do.
-
-This is a good start for any server:
+All plugins are in the folder `plugins`, but at first only these are switched on, because they are a good start for any server:
 
 | Plugin | Why |
 | --- | --- |
@@ -67,7 +65,7 @@ This is a good start for any server:
 
 The greeting, the tips and the swear words of Chat are only examples, so change them before others join.
 
-Some plugins change the game right after they are loaded. Read their pages first, for example that of [Mining Control](plugins/mining_control.md), with which players get a lot less ore than usual until you have adapted it.
+Switch on more in the tab [Plugins](window.md#plugins) of the window. Each page of the [plugins](plugins/README.md) says what they do. Some change the game right after they are switched on, so read their pages first, for example that of [Mining Control](plugins/mining_control.md), with which players get a lot less ore than usual until you have adapted it.
 
 ## The Next Step
 
