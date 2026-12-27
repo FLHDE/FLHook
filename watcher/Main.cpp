@@ -33,6 +33,7 @@ int main()
 		return Fail("FLWatcher.exe has to be in the same folder as FLServer.exe.");
 	if (!Watcher::OpenLog(folder / "logs" / "FLWatcher.log"))
 		return Fail("FLWatcher runs already, or it can't write to logs\\FLWatcher.log.");
+	Watcher::AddFLHook(folder);
 
 	// Without -c, FLServer waits until somebody presses OK
 	const auto arguments = std::wstring(L"-c ") + PathGetArgsW(GetCommandLineW());

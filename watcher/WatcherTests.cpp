@@ -166,6 +166,36 @@ TEST_CASE("FLWatcher waits longer if the server keeps crashing")
 	CHECK(Watcher::GetPause(5min, 10min) == 10s);
 }
 
+TEST_CASE("FLWatcher adds FLHook to the libraries that the server loads")
+{
+	const auto folder = std::filesystem::absolute("../watcher/new");
+	std::filesystem::create_directories(folder);
+	std::filesystem::remove(folder / "FLHook.dll");
+
+	const auto start = [&folder](const std::string& ini) {
+		std::ofstream(folder / "dacomsrv.ini", std::ios::binary) << ini;
+		const std::ostringstream output;
+		auto* console = std::cout.rdbuf(output.rdbuf());
+		Watcher::AddFLHook(folder);
+		std::cout.rdbuf(console);
+		std::ifstream file(folder / "dacomsrv.ini", std::ios::binary);
+		return std::string((std::istreambuf_iterator<char>(file)), {});
+	};
+
+	const std::string before = "[DACOM]\r\nDllPath = .\\\r\n\r\n[Libraries]\r\nreadfile.dll\r\nx86math.dll\r\n";
+	const std::string after = "\r\n[System]\r\n";
+	CHECK(start(before + after) == before + after); // without FLHook.dll, the server could not start with it
+	std::ofstream(folder / "FLHook.dll") << "FLHook";
+	const auto added = start(before + after);
+	CHECK(added == before + "FLHook.dll\r\n" + after);
+	CHECK(start(added) == added);
+
+	CHECK(start("[LIBRARIES]\nreadfile.dll") == "[LIBRARIES]\nreadfile.dll\nFLHook.dll");
+	CHECK(start("[Libraries]\n;flhook.dll\n") == "[Libraries]\n;flhook.dll\n"); // an admin wants it like that
+	CHECK(start("[System]\n") == "[System]\n");
+	std::filesystem::remove_all(folder);
+}
+
 TEST_CASE("There is only one FLWatcher for a server")
 {
 	const WatchedServer server;

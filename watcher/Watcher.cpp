@@ -58,6 +58,50 @@ namespace Watcher
 			logFile << line << "\n" << std::flush;
 	}
 
+	void AddFLHook(const std::filesystem::path& folder)
+	{
+		std::error_code error;
+		if (!std::filesystem::exists(folder / "FLHook.dll", error))
+			return;
+
+		const auto file = folder / "dacomsrv.ini";
+		std::ifstream input(file, std::ios::binary);
+		std::string text((std::istreambuf_iterator<char>(input)), {});
+		input.close();
+
+		size_t end = 0; // of the last line in the section [Libraries]
+		bool isInSection = false;
+		for (size_t start = 0, next = 0; start < text.size(); start = next)
+		{
+			next = std::min(text.find('\n', start), text.size() - 1) + 1;
+			auto line = text.substr(start, next - start);
+			std::ranges::transform(line, line.begin(), [](unsigned char letter) { return static_cast<char>(std::tolower(letter)); });
+			if (line.find("flhook.dll") != std::string::npos)
+				return;
+
+			const auto first = line.find_first_not_of(" \t\r\n");
+			if (first == std::string::npos)
+				continue;
+			if (line[first] == '[')
+				isInSection = line.compare(first, 11, "[libraries]") == 0;
+			if (isInSection)
+				end = next;
+		}
+		if (end == 0)
+		{
+			Log("FLHook.dll can't be added to dacomsrv.ini, because the file has no section [Libraries].");
+			return;
+		}
+
+		const std::string lineEnd = text.find("\r\n") != std::string::npos ? "\r\n" : "\n";
+		text.insert(end, text[end - 1] == '\n' ? "FLHook.dll" + lineEnd : lineEnd + "FLHook.dll");
+		std::ofstream output(file, std::ios::binary);
+		output << text;
+		output.close();
+		Log(output ? "Added FLHook.dll to dacomsrv.ini, so that the server loads it."
+		           : "FLHook.dll can't be added to dacomsrv.ini. Add it yourself, at the end of [Libraries].");
+	}
+
 	/**
 	 * @brief Finds a server that already runs, for example because the watcher was started again.
 	 * @param server The path of FLServer.exe. Servers in other folders don't count.
