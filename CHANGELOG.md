@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0
+## 1.0.0
 
 The first version of FLHook: HD Edition. It is based on FLHook 4.0.33, but most of it has been rewritten, so the numbers start again.
 

@@ -25,7 +25,7 @@ struct PluginVersion
 	int minor = 0; // Raise this if there is something new that a plugin can use
 };
 // If you change this, also change CHANGELOG.md, vcpkg.json and the title in AdminConsole.cpp
-constexpr PluginVersion CurrentVersion = {0, 1};
+constexpr PluginVersion CurrentVersion = {1, 0};
 
 #ifndef FLHOOK
 /**

@@ -146,14 +146,14 @@ namespace AdminConsole
 
 	void Open()
 	{
-		// https://patorjk.com/software/taag/#p=display&f=Big&t=FLHook%3A%20HDE%200.1, without the empty column on the left, so that it fits into 80 columns
+		// https://patorjk.com/software/taag/#p=display&f=Big&t=FLHook%3A%20HDE%201.0, without the empty column on the left, so that it fits into 80 columns
 		constexpr auto welcomeText = R"(
- ______ _      _    _             _         _    _ _____  ______     ___    __
-|  ____| |    | |  | |           | |    _  | |  | |  __ \|  ____|   / _ \  /_ |
-| |__  | |    | |__| | ___   ___ | | __(_) | |__| | |  | | |__     | | | |  | |
-|  __| | |    |  __  |/ _ \ / _ \| |/ / _  |  __  | |  | |  __|    | | | |  | |
-| |    | |____| |  | | (_) | (_) |   < (_) | |  | | |__| | |____   | |_| |_ | |
-|_|    |______|_|  |_|\___/ \___/|_|\_\    |_|  |_|_____/|______|   \___/(_)|_|
+ ______ _      _    _             _         _    _ _____  ______   __     ___
+|  ____| |    | |  | |           | |    _  | |  | |  __ \|  ____| /_ |   / _ \
+| |__  | |    | |__| | ___   ___ | | __(_) | |__| | |  | | |__     | |  | | | |
+|  __| | |    |  __  |/ _ \ / _ \| |/ / _  |  __  | |  | |  __|    | |  | | | |
+| |    | |____| |  | | (_) | (_) |   < (_) | |  | | |__| | |____   | | _| |_| |
+|_|    |______|_|  |_|\___/ \___/|_|\_\    |_|  |_|_____/|______|  |_|(_)\___/
 )";
 
 		const bool hasWindow = FLHookConfig::c()->general.openWindow && Window::Open();
