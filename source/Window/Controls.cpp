@@ -309,8 +309,24 @@ namespace Window
 			column.cx = Scale(columns[i].width);
 			SendMessageW(control_, LVM_INSERTCOLUMNW, i, reinterpret_cast<LPARAM>(&column));
 		}
+		columns_ = columns;
+		width_ = 0;
 		sortColumn_ = 0;
 		isDescending_ = false;
+	}
+
+	void List::Move(int x, int y, int width, int height)
+	{
+		MoveWindow(control_, x, y, width, height, TRUE);
+		const auto stretched = std::ranges::find(columns_, true, &Column::isStretched);
+		if (width == width_ || stretched == columns_.end())
+			return;
+
+		width_ = width; // so that it is only done again if the size changes, because admins can change the columns too
+		int left = width - GetSystemMetrics(SM_CXVSCROLL) - 2 * GetSystemMetrics(SM_CXEDGE);
+		for (const auto& column : columns_)
+			left -= column.isStretched ? 0 : Scale(column.width);
+		SendMessageW(control_, LVM_SETCOLUMNWIDTH, stretched - columns_.begin(), std::max(left, Scale(stretched->width)));
 	}
 
 	LRESULT List::Handle(NMHDR& message)

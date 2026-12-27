@@ -184,6 +184,7 @@ namespace Window
 	{
 		std::wstring title;
 		int width = 0;
+		bool isStretched = false; // It gets the room that the others leave, but at least its width
 	};
 
 	/** @brief A row of a table. */
@@ -197,6 +198,8 @@ namespace Window
 	class List
 	{
 		HWND control_ = nullptr;
+		std::vector<Column> columns_;
+		int width_ = 0; // for which the columns were stretched
 		std::vector<Row> rows_;
 		std::wstring selected_;
 		int sortColumn_ = 0;
@@ -240,6 +243,15 @@ namespace Window
 
 		/** @brief The control of the table. */
 		HWND Handle() const { return control_; }
+
+		/**
+		 * @brief Moves the table, and stretches the column that gets the room that is left.
+		 * @param x The left side in pixels.
+		 * @param y The upper side in pixels.
+		 * @param width The width.
+		 * @param height The height.
+		 */
+		void Move(int x, int y, int width, int height);
 
 		/**
 		 * @brief Replaces the rows. What is selected and where the table is scrolled to stays, if possible.

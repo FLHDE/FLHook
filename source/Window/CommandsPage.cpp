@@ -47,7 +47,7 @@ namespace Window
 				if (event == EN_CHANGE)
 					ShowMatches();
 			});
-			list_.Create(*this, {{L"Command", 170}, {L"What it does", 700}, {L"From", 170}});
+			list_.Create(*this, {{L"Command", 170}, {L"What it does", 300, true}, {L"From", 170}});
 			list_.OnSelect([this] { ShowForm(); });
 			form_.Create(Handle());
 			ShowWindow(form_.Handle(), SW_SHOW);
@@ -61,7 +61,7 @@ namespace Window
 			const int form = Scale(125);
 			MoveWindow(searchLabel_, 0, Scale(4), label, row, TRUE);
 			MoveWindow(search_, label, 0, Scale(300), row, TRUE);
-			MoveWindow(list_.Handle(), 0, row + gap, width, std::max(height - row - form - 2 * gap, 0), TRUE);
+			list_.Move(0, row + gap, width, std::max(height - row - form - 2 * gap, 0));
 			MoveWindow(form_.Handle(), 0, height - form, width, form, TRUE);
 		}
 

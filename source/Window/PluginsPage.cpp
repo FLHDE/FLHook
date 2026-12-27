@@ -64,7 +64,7 @@ namespace Window
 
 		void OnCreate() override
 		{
-			list_.Create(*this, {{L"Plugin", 280}, {L"File", 220}, {L"Now", 80}, {L"When the server starts", 160}});
+			list_.Create(*this, {{L"Plugin", 200, true}, {L"File", 220}, {L"Now", 80}, {L"When the server starts", 160}});
 			list_.OnSelect([this] { ShowButtons(); });
 			list_.OnDoubleClick([this] { Switch(); });
 			switch_ = AddButton(L"Switch on", [this] { Switch(); });
@@ -81,7 +81,7 @@ namespace Window
 			const int button = Scale(110);
 			const int buttons = height - row;
 			const int description = buttons - gap - 2 * row; // it has up to two lines
-			MoveWindow(list_.Handle(), 0, 0, width, description - gap, TRUE);
+			list_.Move(0, 0, width, description - gap);
 			MoveWindow(description_, 0, description, width, 2 * row, TRUE);
 			MoveWindow(switch_, 0, buttons, button, row, TRUE);
 			MoveWindow(reload_, button + gap, buttons, button, row, TRUE);

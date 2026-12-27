@@ -50,7 +50,7 @@ namespace Window
 
 		void OnCreate() override
 		{
-			list_.Create(*this, {{L"Name", 200}, {L"ID", 50}, {L"System", 200}, {L"Base", 220}, {L"Ping", 60}, {L"IP address", 130}});
+			list_.Create(*this, {{L"Name", 200}, {L"ID", 50}, {L"System", 150}, {L"Base", 150, true}, {L"Ping", 60}, {L"IP address", 130}});
 			list_.OnSelect([this] { OnSelect(); });
 			for (const auto& [text, command] : PLAYER_ACTIONS)
 				buttons_.push_back(AddButton(text, [this, command] { Open(command); }));
@@ -65,7 +65,7 @@ namespace Window
 			const int row = Scale(ROW);
 			const int form = Scale(125);
 			const int list = std::max(height - form - row - 2 * gap, 0);
-			MoveWindow(list_.Handle(), 0, 0, width, list, TRUE);
+			list_.Move(0, 0, width, list);
 
 			const int count = static_cast<int>(buttons_.size());
 			const int button = std::min(Scale(110), (width - (count - 1) * gap / 2) / count);
