@@ -20,3 +20,18 @@ TEST_CASE("Server Status: the file lists the players, whatever letters there are
 	CHECK(player["rank"] == "1");
 	CHECK(player["group"] == "None");
 }
+
+TEST_CASE("Server Status: the folder of the file is created, whatever letters there are in its name")
+{
+	const std::filesystem::path folder = L"K\u00F6ln \u0416";
+	std::filesystem::remove_all(folder);
+	const LoadedPlugin plugin("server_status", R"({"file": "K\u00F6ln \u0416/status.json"})");
+	const Player anna(L"Anna");
+
+	std::ifstream file(folder / "status.json");
+	const auto status = nlohmann::json::parse(file, nullptr, false);
+	REQUIRE(status.contains("players"));
+	CHECK(status["players"].size() == 1);
+	file.close();
+	std::filesystem::remove_all(folder);
+}

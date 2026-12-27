@@ -4,11 +4,20 @@ namespace Plugins::ServerStatus
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
+	/**
+	 * @brief Finds the file from the settings.
+	 * @return Its path. The folders in it can have any letters.
+	 */
+	static std::filesystem::path GetFile()
+	{
+		return Utf8ToWString(global->config.file);
+	}
+
 	/** @brief Reads the settings, and creates the folder for the file. */
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
-		const auto folder = std::filesystem::path(global->config.file).parent_path();
+		const auto folder = GetFile().parent_path();
 		if (!folder.empty() && !std::filesystem::exists(folder))
 		{
 			std::error_code ec;
@@ -16,7 +25,7 @@ namespace Plugins::ServerStatus
 			if (ec)
 			{
 				Console::ConWarn(
-				    std::format("Server Status: unable to create the directory {} ({}). Stats will not be exported.", folder.string(), ec.message()));
+				    std::format("Server Status: unable to create the directory {} ({}). Stats will not be exported.", wstos(folder.wstring()), ec.message()));
 			}
 		}
 	}
@@ -39,7 +48,7 @@ namespace Plugins::ServerStatus
 			});
 		}
 
-		std::ofstream file(global->config.file);
+		std::ofstream file(GetFile());
 		if (!file.is_open())
 		{
 			// This runs on every launch and disconnect, so only complain about an unwritable path once.
@@ -47,7 +56,7 @@ namespace Plugins::ServerStatus
 			if (!warned)
 			{
 				warned = true;
-				Console::ConWarn(std::format("Server Status: unable to open {} for writing. Stats will not be exported.", global->config.file));
+				Console::ConWarn(std::format("Server Status: unable to open {} for writing. Stats will not be exported.", wstos(GetFile().wstring())));
 			}
 			return;
 		}
@@ -87,7 +96,7 @@ namespace Plugins::ServerStatus
 
 using namespace Plugins::ServerStatus;
 REFL_AUTO(type(Config),
-    field(file, AttrNotEmptyNotWhiteSpace<std::string> {},
+    field(file, AttrFile {}, AttrNotEmptyNotWhiteSpace<std::string> {},
         AttrHelp("Where the list of players who are online is saved, for example for a website. The folder is created if needed.")));
 
 DefaultDllMainSettings(LoadSettings);

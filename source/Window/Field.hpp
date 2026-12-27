@@ -14,6 +14,7 @@ namespace Window
 			Switch, // "on" or "off"
 			Choice, // one of the choices
 			Color,  // e.g. "#FF8000"
+			File,   // the path of a file that is written
 			Lines,  // several texts, one in each line
 		};
 
@@ -49,7 +50,7 @@ namespace Window
 		FieldInfo info_;
 		HWND label_ = nullptr;
 		HWND control_ = nullptr;
-		HWND search_ = nullptr; // only for long lists
+		HWND search_ = nullptr; // only for long lists, colors and files
 
 		/**
 		 * @brief Checks whether the field offers a list to choose from.
@@ -65,6 +66,9 @@ namespace Window
 
 		/** @brief Opens the window of Windows to choose a color. */
 		void ChooseColor() const;
+
+		/** @brief Opens the window of Windows to choose where a file is saved. */
+		void ChooseFile() const;
 
 	  public:
 		// With the label, not made larger yet

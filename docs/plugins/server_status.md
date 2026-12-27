@@ -24,7 +24,7 @@ The file is written again whenever somebody joins, undocks or leaves. It looks l
 - `serverload` is in milliseconds. More than 100 is too much.
 - `group` is a number. Players with the same one are in a group.
 
-If the file should be somewhere else, for example in the folder of your website, type the complete path into **File**. The user who runs FLServer has to be able to write there.
+If the file should be somewhere else, for example in the folder of your website, click on `...` next to **File** in the window, or type the complete path. The user who runs FLServer has to be able to write there.
 
 ## Settings
 

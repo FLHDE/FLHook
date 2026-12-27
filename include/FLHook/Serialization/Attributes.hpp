@@ -250,6 +250,15 @@ struct AttrColumns : refl::attr::usage::field
 	}
 };
 
+/** @brief The text is the path of a file that is written, so the window lets admins browse for it. A path without a drive starts in the folder EXE. */
+struct AttrFile : refl::attr::usage::field
+{
+	explicit constexpr AttrFile() noexcept {}
+
+	/** @brief Adds this to the description of the setting. */
+	void Describe(SettingInfo& info) const { info.isFile = true; }
+};
+
 /** @brief Suggestions for a text, with a space between them. */
 struct AttrOptions : refl::attr::usage::field
 {

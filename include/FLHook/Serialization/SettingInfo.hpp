@@ -37,6 +37,7 @@ struct SettingInfo
 	std::vector<std::string> choices;
 	std::vector<std::string> options; // suggestions for a text, or for the keys of a map
 	std::string source;               // the map in the settings whose keys are the suggestions
+	bool isFile = false;              // whether a text is the path of a file
 	// The settings in a group. For a list or a map, this is one, which stands for each of the values in it.
 	std::vector<SettingInfo> parts;
 	nlohmann::json initial;

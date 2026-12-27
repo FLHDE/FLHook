@@ -25,7 +25,8 @@ namespace Window
 		int height = 0;
 		for (const auto& part : parts_)
 		{
-			const bool isMessage = part.info->kind == SettingInfo::Kind::Text && part.info->list == GameList::None && part.info->options.empty();
+			const bool isMessage =
+			    part.info->kind == SettingInfo::Kind::Text && part.info->list == GameList::None && part.info->options.empty() && !part.info->isFile;
 			const int alone = isMessage ? MESSAGE : part.field->GetWidth();
 			const int wanted = isGroup_ ? std::min(part.field->GetWidth(), LONGEST_IN_GROUP) : alone;
 			const int fieldWidth = std::min(Scale(wanted), width);

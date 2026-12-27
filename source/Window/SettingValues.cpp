@@ -94,7 +94,7 @@ namespace Window
 				field.kind = FieldInfo::Kind::Lines;
 				break;
 			default:
-				field.kind = FieldInfo::Kind::Text;
+				field.kind = info.isFile ? FieldInfo::Kind::File : FieldInfo::Kind::Text;
 				for (const auto& option : info.options)
 					field.choices.push_back(Utf8ToWString(option));
 		}

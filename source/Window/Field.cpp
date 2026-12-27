@@ -3,6 +3,8 @@
 #include "Window/Picker.hpp"
 
 #include <commdlg.h>
+#include <shobjidl.h>
+#include <wrl/client.h>
 
 namespace Window
 {
@@ -90,6 +92,10 @@ namespace Window
 				control_ = panel.AddTextField();
 				search_ = panel.AddButton(L"...", [this] { ChooseColor(); });
 				break;
+			case FieldInfo::Kind::File:
+				control_ = panel.AddTextField();
+				search_ = panel.AddButton(L"...", [this] { ChooseFile(); });
+				break;
 			case FieldInfo::Kind::Lines:
 				control_ = panel.AddTextField(ES_MULTILINE | ES_WANTRETURN | ES_AUTOVSCROLL | ES_AUTOHSCROLL | WS_VSCROLL);
 				SendMessageW(control_, EM_SETLIMITTEXT, 0, 0); // the most that is possible
@@ -155,6 +161,60 @@ namespace Window
 			SetText(control_, std::format(L"#{:06X}", swap(dialog.rgbResult)));
 	}
 
+	void Field::ChooseFile() const
+	{
+		namespace fs = std::filesystem;
+		using Microsoft::WRL::ComPtr;
+
+		std::error_code error;
+		const auto server = fs::current_path(error);
+		const fs::path current = server / Trim(GetText(control_)); // only the second one if it is a complete path
+		auto folder = current.parent_path();
+		while (!fs::is_directory(folder, error) && folder.has_relative_path())
+			folder = folder.parent_path();
+
+		// The older window of Windows changes the current folder while someone browses, and the server finds its files through that folder
+		const struct Com
+		{
+			HRESULT result = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+			~Com()
+			{
+				if (SUCCEEDED(result))
+					CoUninitialize();
+			}
+		} com;
+		ComPtr<IFileSaveDialog> dialog;
+		if (FAILED(CoCreateInstance(CLSID_FileSaveDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dialog))))
+			return;
+
+		if (const auto extension = current.extension().wstring(); extension.size() > 1)
+		{
+			const auto pattern = L"*" + extension;
+			const COMDLG_FILTERSPEC types[] = {{pattern.c_str(), pattern.c_str()}, {L"*.*", L"*.*"}};
+			dialog->SetFileTypes(std::size(types), types);
+			dialog->SetDefaultExtension(extension.c_str() + 1);
+		}
+		ComPtr<IShellItem> item;
+		if (SUCCEEDED(SHCreateItemFromParsingName(folder.c_str(), nullptr, IID_PPV_ARGS(&item))))
+			dialog->SetFolder(item.Get());
+		dialog->SetFileName(current.filename().c_str());
+		dialog->SetTitle(L"Choose the file");
+		FILEOPENDIALOGOPTIONS options {};
+		dialog->GetOptions(&options);
+		dialog->SetOptions(options | FOS_FORCEFILESYSTEM | FOS_NOCHANGEDIR);
+		if (FAILED(dialog->Show(GetAncestor(panel_.Handle(), GA_ROOT))) || FAILED(dialog->GetResult(&item)))
+			return;
+		wchar_t* path = nullptr;
+		if (FAILED(item->GetDisplayName(SIGDN_FILESYSPATH, &path)))
+			return;
+		const fs::path chosen = path;
+		CoTaskMemFree(path);
+
+		// What is in the folder of the server is still right if someone moves the server
+		const auto relative = chosen.lexically_relative(server);
+		SetText(control_, relative.empty() || *relative.begin() == L".." ? chosen.wstring() : relative.generic_wstring());
+	}
+
 	Field::~Field()
 	{
 		panel_.Remove(label_);
@@ -199,6 +259,8 @@ namespace Window
 			return 130;
 		if (info_.kind == FieldInfo::Kind::Lines)
 			return 700;
+		if (info_.kind == FieldInfo::Kind::File)
+			return 640;
 		return info_.isOneWord || info_.isPlayer || !info_.choices.empty() ? 220 : 420;
 	}
 

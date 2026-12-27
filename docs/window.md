@@ -45,6 +45,8 @@ Things of the game, such as bases, ships and factions, can be chosen from a list
 
 ![The search for a base](images/window-search.png)
 
+If a setting is a file, `...` opens the window of Windows to choose one. A file in the folder `EXE` is saved with a short path, so it is still found if you move the server.
+
 See [Configuration](configuration.md) for more about the settings.
 
 ## Commands
