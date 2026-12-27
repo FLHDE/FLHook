@@ -5,7 +5,6 @@ namespace Window
 {
 	// What can be done with the selected player. Each button opens the form of a command.
 	constexpr std::pair<const wchar_t*, const wchar_t*> PLAYER_ACTIONS[] = {
-	    {L"Message", L"msg"},
 	    {L"Beam", L"beam"},
 	    {L"Kill", L"kill"},
 	    {L"Credits", L"addcash"},
