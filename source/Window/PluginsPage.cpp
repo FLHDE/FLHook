@@ -53,13 +53,17 @@ namespace Window
 			EnableWindow(switch_, plugin != nullptr);
 			EnableWindow(reload_, plugin && plugin->isLoaded);
 
-			SetText(description_, plugin ? stows(plugin->description) : L"");
+			// Only plugins that are loaded can tell what they do
+			if (!plugin)
+				SetText(description_, L"");
+			else
+				SetText(description_, plugin->isLoaded ? stows(plugin->description) : L"Switch this plugin on to see what it does.");
 			if (!plugin)
 				SetText(note_, L"Choose a plugin. What you switch on or off stays like that when the server starts again.");
 			else if (plugin->isLoaded && !plugin->mayUnload)
 				SetText(note_, L"This plugin can only be switched on and off when the server starts.");
 			else
-				SetText(note_, L"Reload makes it read its settings again.");
+				SetText(note_, plugin->isLoaded ? L"Reload makes it read its settings again." : L"");
 		}
 
 		void OnCreate() override
