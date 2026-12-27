@@ -33,6 +33,17 @@ namespace Window
 			const auto* command = GetSnapshot().FindCommand(commandName);
 			if (player && command)
 				form_.Show(*command, player->key);
+			Arrange();
+		}
+
+		/** @brief Gives the form the room that it needs, and the table the rest. The selected player stays in view. */
+		void Arrange()
+		{
+			RECT area {};
+			GetClientRect(Handle(), &area);
+			OnSize(area.right, area.bottom);
+			if (const auto* player = list_.GetSelected())
+				list_.Select(player->key);
 		}
 
 		/** @brief Switches the buttons on or off when another player is selected. */
@@ -43,7 +54,10 @@ namespace Window
 				EnableWindow(button, player != nullptr);
 
 			if (!player)
+			{
 				form_.Clear();
+				Arrange();
+			}
 			else if (const auto name = form_.GetCommand().name; !name.empty())
 				Open(name);
 		}
@@ -63,15 +77,16 @@ namespace Window
 		{
 			const int gap = Scale(GAP);
 			const int row = Scale(ROW);
-			const int form = Scale(125);
-			const int list = std::max(height - form - row - 2 * gap, 0);
-			list_.Move(0, 0, width, list);
+			const int form = form_.Arrange(width);
+			const int buttons = height - row; // always at the bottom, so that they don't move away from the mouse when a form opens above them
+			const int list = buttons - gap - (form ? form + gap : 0);
+			list_.Move(0, 0, width, std::max(list, 0));
+			MoveWindow(form_.Handle(), 0, list + gap, width, form, TRUE);
 
 			const int count = static_cast<int>(buttons_.size());
 			const int button = std::min(Scale(110), (width - (count - 1) * gap / 2) / count);
 			for (int i = 0; i < count; i++)
-				MoveWindow(buttons_[i], i * (button + gap / 2), list + gap, button, row, TRUE);
-			MoveWindow(form_.Handle(), 0, list + row + 2 * gap, width, form, TRUE);
+				MoveWindow(buttons_[i], i * (button + gap / 2), buttons, button, row, TRUE);
 		}
 
 	  public:

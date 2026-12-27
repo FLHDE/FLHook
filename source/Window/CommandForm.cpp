@@ -64,15 +64,21 @@ namespace Window
 
 		RECT area {};
 		GetClientRect(Handle(), &area);
-		OnSize(area.right, area.bottom);
+		Arrange(area.right);
 	}
 
 	void CommandForm::OnSize(int width, int /*height*/)
 	{
+		Arrange(width);
+	}
+
+	int CommandForm::Arrange(int width)
+	{
 		const int gap = Scale(GAP);
 		const int row = Scale(ROW);
+		const int top = Scale(18) + gap;
 		int x = 0;
-		int y = Scale(18) + gap;
+		int y = top;
 		MoveWindow(description_, 0, 0, width, Scale(18), TRUE);
 
 		for (const auto& field : fields_)
@@ -97,6 +103,10 @@ namespace Window
 		MoveWindow(run_, x, buttonTop, button, row, TRUE);
 		MoveWindow(mistake_, 0, buttonTop + row + gap / 2, width, row, TRUE);
 		InvalidateRect(Handle(), nullptr, TRUE);
+
+		// A form without fields is as high as one with a row of them, so that less moves when another command is chosen
+		const int bottom = std::max(buttonTop + row, top + Scale(Field::HEIGHT));
+		return command_.name.empty() ? 0 : bottom + gap / 2 + row;
 	}
 
 	void CommandForm::Run()

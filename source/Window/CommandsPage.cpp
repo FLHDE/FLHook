@@ -37,6 +37,13 @@ namespace Window
 				form_.Show(*command);
 			else
 				form_.Clear();
+
+			// The table gets the room that the form does not need, and the selected command stays in view
+			RECT area {};
+			GetClientRect(Handle(), &area);
+			OnSize(area.right, area.bottom);
+			if (row)
+				list_.Select(row->key);
 		}
 
 		void OnCreate() override
@@ -58,10 +65,10 @@ namespace Window
 			const int gap = Scale(GAP);
 			const int row = Scale(ROW);
 			const int label = Scale(50);
-			const int form = Scale(125);
+			const int form = form_.Arrange(width);
 			MoveWindow(searchLabel_, 0, Scale(4), label, row, TRUE);
 			MoveWindow(search_, label, 0, Scale(300), row, TRUE);
-			list_.Move(0, row + gap, width, std::max(height - row - form - 2 * gap, 0));
+			list_.Move(0, row + gap, width, std::max(height - row - gap - (form ? form + gap : 0), 0));
 			MoveWindow(form_.Handle(), 0, height - form, width, form, TRUE);
 		}
 

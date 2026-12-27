@@ -211,7 +211,8 @@ namespace Window
 			const int gap = Scale(GAP);
 			const int row = Scale(ROW);
 			const int top = row + gap / 2;
-			const int console = std::clamp(static_cast<int>(std::lround(height * consoleShare_)), Scale(80), std::max(height - top - Scale(250), Scale(80)));
+			const int most = height - top - Scale(330); // so that the pages can still show some rows of a table above a form
+			const int console = std::clamp(static_cast<int>(std::lround(height * consoleShare_)), Scale(80), std::max(most, Scale(80)));
 			const int tabs = height - top - console - 2 * gap;
 			borderTop_ = top + tabs;
 

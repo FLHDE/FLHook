@@ -31,6 +31,13 @@ namespace Window
 		void Clear();
 
 		/**
+		 * @brief Places the fields next to each other, and below if there is not enough room.
+		 * @param width The width of the form in pixels.
+		 * @return The height that the form needs for them, which is 0 if no command is shown.
+		 */
+		int Arrange(int width);
+
+		/**
 		 * @brief The command whose fields are shown.
 		 * @return The command, which has no name if there is none.
 		 */
