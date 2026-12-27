@@ -6,7 +6,10 @@ namespace Window
 	/** @brief The window to search in a list of the game. */
 	class Picker final : public Panel
 	{
+		static constexpr int COLUMN = 280;
+
 		GameList type_;
+		bool hasNames_; // nothing in some lists has a name, for example sounds
 		HWND search_ = nullptr;
 		List list_;
 		HWND choose_ = nullptr;
@@ -28,7 +31,11 @@ namespace Window
 				const auto nickname = stows(item.nickname);
 				const auto all = ToLower(nickname + L" " + item.name);
 				if (std::ranges::all_of(words, [&all](const auto& word) { return all.find(word) != std::wstring::npos; }))
-					rows.push_back({nickname, {item.name, nickname}});
+				{
+					rows.push_back({nickname, {nickname}});
+					if (hasNames_)
+						rows.back().cells.insert(type_ == GameList::PlayerCommands ? rows.back().cells.end() : rows.back().cells.begin(), item.name);
+				}
 			}
 			list_.SetRows(std::move(rows));
 		}
@@ -50,7 +57,14 @@ namespace Window
 				if (event == EN_CHANGE)
 					ShowMatches();
 			});
-			list_.Create(*this, {{type_ == GameList::Texts ? L"Text" : L"Name", 280}, {type_ == GameList::Texts ? L"Number" : L"Nickname", 280}});
+			if (type_ == GameList::PlayerCommands)
+				list_.Create(*this, {{L"Command", 170}, {L"What it does", COLUMN, true}});
+			else if (type_ == GameList::Texts)
+				list_.Create(*this, {{L"Text", COLUMN, true}, {L"Number", 100}});
+			else if (hasNames_)
+				list_.Create(*this, {{L"Name", 200, true}, {L"Nickname", COLUMN}});
+			else
+				list_.Create(*this, {{L"Nickname", 200, true}});
 			list_.OnSelect([this] { EnableWindow(choose_, list_.GetSelected() != nullptr); });
 			list_.OnDoubleClick([this] { Choose(); });
 			choose_ = AddButton(L"Choose", [this] { Choose(); });
@@ -65,7 +79,7 @@ namespace Window
 			const int row = Scale(ROW);
 			const int button = Scale(100);
 			MoveWindow(search_, gap, gap, width - 2 * gap, row, TRUE);
-			MoveWindow(list_.Handle(), gap, row + 2 * gap, width - 2 * gap, height - 2 * row - 4 * gap, TRUE);
+			list_.Move(gap, row + 2 * gap, width - 2 * gap, height - 2 * row - 4 * gap);
 			MoveWindow(choose_, width - 2 * (button + gap), height - row - gap, button, row, TRUE);
 			MoveWindow(cancel_, width - button - gap, height - row - gap, button, row, TRUE);
 		}
@@ -93,7 +107,10 @@ namespace Window
 		}
 
 	  public:
-		explicit Picker(GameList type) : type_(type) {}
+		explicit Picker(GameList type)
+		    : type_(type), hasNames_(std::ranges::any_of(GetSnapshot().GetList(type), [](const auto& item) { return !item.name.empty(); }))
+		{
+		}
 
 		/**
 		 * @brief Shows the window until something was chosen. The main window goes on, but can't be used meanwhile.
@@ -102,7 +119,11 @@ namespace Window
 		 */
 		std::optional<std::wstring> Run(HWND main)
 		{
-			Create(main, L"Search", WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_CLIPCHILDREN, WS_EX_CONTROLPARENT, {Scale(620), Scale(500)});
+			Create(main,
+			    L"Search",
+			    WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_CLIPCHILDREN,
+			    WS_EX_CONTROLPARENT,
+			    {Scale(hasNames_ ? 620 : 620 - COLUMN), Scale(500)});
 			RECT area {};
 			GetWindowRect(main, &area);
 			SetWindowPos(Handle(), nullptr, area.left + Scale(100), area.top + Scale(80), 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW);
