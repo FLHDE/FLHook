@@ -100,7 +100,7 @@ namespace Window
 			const int row = Scale(ROW);
 			const int recipient = Scale(220);
 			const int button = Scale(80);
-			MoveWindow(lines_.Handle(), 0, 0, width, height - 2 * row - 2 * gap, TRUE);
+			lines_.Move(0, 0, width, height - 2 * row - 2 * gap);
 			MoveWindow(showAll_, 0, height - 2 * row - gap, width, row, TRUE);
 			MoveWindow(recipient_, 0, height - row, recipient, row * 14, TRUE);
 			MoveWindow(text_, recipient + gap, height - row, width - recipient - button - 2 * gap, row, TRUE);

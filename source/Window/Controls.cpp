@@ -440,13 +440,28 @@ namespace Window
 		SendMessageW(control_, EM_EXLIMITTEXT, 0, 0x2000000);
 	}
 
+	bool LineView::IsAtEnd() const
+	{
+		SCROLLINFO scroll {sizeof(scroll), SIF_ALL};
+		GetScrollInfo(control_, SB_VERT, &scroll);
+		return scroll.nPos + static_cast<int>(scroll.nPage) >= scroll.nMax - Scale(ROW);
+	}
+
+	void LineView::Move(int x, int y, int width, int height) const
+	{
+		const bool atEnd = IsAtEnd();
+		MoveWindow(control_, x, y, width, height, TRUE);
+		// Without this, the control only notices its new size when it paints, and scrolls as if it still had the old one
+		SendMessageW(control_, EM_SETRECT, 0, 0);
+		if (atEnd)
+			SendMessageW(control_, WM_VSCROLL, SB_BOTTOM, 0);
+	}
+
 	void LineView::Append(const std::vector<Line>& lines) const
 	{
 		constexpr int MOST_LINES = 4000;
 
-		SCROLLINFO scroll {sizeof(scroll), SIF_ALL};
-		GetScrollInfo(control_, SB_VERT, &scroll);
-		const bool atEnd = scroll.nPos + static_cast<int>(scroll.nPage) >= scroll.nMax - Scale(ROW);
+		const bool atEnd = IsAtEnd();
 
 		// Whoever reads or copies older lines should be able to go on with it
 		CHARRANGE selection {};

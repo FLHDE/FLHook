@@ -287,6 +287,12 @@ namespace Window
 	{
 		HWND control_ = nullptr;
 
+		/**
+		 * @brief Checks whether the newest lines are visible.
+		 * @return True if that is the case.
+		 */
+		bool IsAtEnd() const;
+
 	  public:
 		/**
 		 * @brief Creates the control.
@@ -298,6 +304,15 @@ namespace Window
 
 		/** @brief The control with the lines. */
 		HWND Handle() const { return control_; }
+
+		/**
+		 * @brief Moves the control. If the newest lines are visible, they stay visible.
+		 * @param x The left side in pixels.
+		 * @param y The upper side in pixels.
+		 * @param width The width.
+		 * @param height The height.
+		 */
+		void Move(int x, int y, int width, int height) const;
 
 		/**
 		 * @brief Adds lines at the end, and removes the oldest ones if there are too many.

@@ -96,7 +96,7 @@ namespace Window
 			const int row = Scale(ROW);
 			const int gap = Scale(GAP);
 			const int button = Scale(80);
-			MoveWindow(lines_.Handle(), 0, 0, width, height - row - gap / 2, TRUE);
+			lines_.Move(0, 0, width, height - row - gap / 2);
 			MoveWindow(input_, 0, height - row, width - button - gap / 2, row, TRUE);
 			MoveWindow(run_, width - button, height - row, button, row, TRUE);
 		}
