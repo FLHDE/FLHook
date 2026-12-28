@@ -560,6 +560,25 @@ namespace Plugins::NPCControl
 	}
 
 	/**
+	 * @brief Lets an NPC say something on the radio. Its ship doesn't have to be there, so it can also be somebody at a base, or whose ship was destroyed.
+	 * @param name The name of the NPC in the settings.
+	 * @param line The nickname of what it says.
+	 * @param client The player who hears it.
+	 */
+	void SayToPlayer(const std::wstring& name, const std::string& line, ClientId client)
+	{
+		const auto* npc = FindNpc(name);
+		const auto ship = Hk::Player::GetShip(client);
+		if (!npc || ship.has_error())
+			return;
+
+		const Costume costume = CreateCostume(*npc);
+		const uint pilotName = npc->nameId ? npc->nameId : RandomInfocardID();
+		uint lineId = CreateID(line.c_str());
+		pub::SpaceObj::SendComm(0, ship.value(), CreateID(npc->voice.c_str()), &costume, pilotName, &lineId, 1, 0, 0.5f, false);
+	}
+
+	/**
 	 * @brief Forgets a player who leaves.
 	 * @param client The player.
 	 */
@@ -586,6 +605,7 @@ namespace Plugins::NPCControl
 	NpcCommunicator::NpcCommunicator(const std::string& plug) : PluginCommunicator(plug)
 	{
 		this->CreateNpc = CreateNPC;
+		this->Say = SayToPlayer;
 	}
 } // namespace Plugins::NPCControl
 

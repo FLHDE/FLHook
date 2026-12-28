@@ -220,4 +220,10 @@ If you don't want one of them on your server, add it to **Switched-off commands*
 | Command | What it does |
 | --- | --- |
 | `/wardrobe <head/body> [name]` | Changes your head or body. Without a name, it lists what you can choose. |
+
+## [Wave Defence](../plugins/wave_defence.md)
+
+| Command | What it does |
+| --- | --- |
+| `/wave` | Starts a battle against waves of enemies for you and your group, if there is a battlefield in this system. All of you have to be in space. |
 <!-- end -->

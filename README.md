@@ -52,7 +52,7 @@ We have changed the plugins so much that it would be unfair to the original auth
 
 * **Cannon** wrote more of them than anyone else: Anti Jump Disconnect, Cargo Drop, Character Restarts, Chat, Crash Catcher, Event Missions, IP Ban, Mining Control, Misc Commands, Purchase Restrictions, Rename, Ship Customization, Spin Protection, System Sensor and a part of Reputation Rules.
 * **||KOS||Acid** wrote Bounty Hunt and Kill Tracker, and the plugins for FLHook 2.0 that became Crafting, Docking Rules, Hull Regeneration, Jump Drive, Repair Guns and Reputation Rules.
-* **Raikkonen** wrote AFK, Betting, Login Sound, Server Status, Solar Control and Wardrobe, and ported most of the older plugins to FLHook 4.0.
+* **Raikkonen** wrote AFK, Betting, Login Sound, Server Status, Solar Control, Wardrobe and Wave Defence, and ported most of the older plugins to FLHook 4.0.
 * **Aingar** ported Autobuy, whose first author we don't know, and developed and cleaned up many others.
 * **Laz** (Lazrius) wrote Depot, and Bank together with Nen, and ported Crash Catcher.
 * **Nen** (MrNen) wrote Bank together with Laz, ported Character Restarts, Ship Customization and Wardrobe, and tested a lot.

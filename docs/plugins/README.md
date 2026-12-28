@@ -100,11 +100,12 @@ See [Installation](../installation.md#which-plugins-to-start-with) for which one
 
 ## Tasks and Events
 
-<!-- plugins: daily_tasks event_missions dynamic_missions npc_control solar_control startup_solars -->
+<!-- plugins: daily_tasks event_missions wave_defence dynamic_missions npc_control solar_control startup_solars -->
 | Plugin | What it does |
 | --- | --- |
 | [Daily Tasks](daily_tasks.md) | Gives every player some random tasks each day, for example to deliver goods or to destroy ships of a faction, and a reward for each. |
 | [Event Missions](event_missions.md) | Missions for all players together, for example to sell an amount of goods to a base, or to destroy a number of ships of a faction. |
+| [Wave Defence](wave_defence.md) | Players and their group can fight against waves of enemies, and get credits for each wave. Needs NPC Control and Solar Control. |
 | [Dynamic Missions](dynamic_missions.md) | Admins can start a mission of the single player story for a player. |
 | [NPC Control](npc_control.md) | Admins can create ships of NPCs and tell them what to do, for example for events. |
 | [Solar Control](solar_control.md) | Admins can create stations and other objects in space. It also lets players dock at Nomad airlocks, and adds the loadouts that stations from missions lack. |

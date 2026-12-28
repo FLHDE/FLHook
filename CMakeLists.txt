@@ -246,7 +246,8 @@ set(plugins
 	startup_solars
 	system_sensor
 	tax
-	wardrobe)
+	wardrobe
+	wave_defence)
 
 # The template is only there to be copied. It is compiled too, so that it keeps working, but it does not end up in dist.
 # The files *Tests.cpp are not part of a plugin, but of the program that tests all of them.

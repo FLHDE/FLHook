@@ -4,7 +4,7 @@
 Admins can create ships of NPCs and tell them what to do, for example for events.
 <!-- end -->
 
-First describe the NPCs under *Settings* > *NPC Control*: what they fly, what is mounted on it, who they belong to, how well they fight, and what their pilots look and sound like. Then, in the game:
+First describe the NPCs under *Settings* > *NPC Control*: what they fly, what is mounted on it, who they belong to, how well they fight, and what their pilots look and sound like. [Voice Lines](../reference/voice-lines/README.md) has all voices of the game. Then, in the game:
 
 1. `.npclist` shows what you can create.
 2. `.aicreate 3 example` creates three of the NPC called `example` next to you.
@@ -19,13 +19,15 @@ Some loadouts from the story of the game have a cloaking device, for example man
 
 When a player hails an NPC, its pilot answers on the radio. Voices that start with `pilot_` do this like the NPCs of the game: they say who they are, and enemies are less friendly. For all other voices, such as those from the story, choose under **Hail lines** what they say. Without any, they stay silent.
 
+Besides `example`, the settings already have the enemies for the example of [Wave Defence](wave_defence.md), such as `ashcroft` and `walker` from the story of the game.
+
 ## Fleets and Startup NPCs
 
 A fleet has several kinds of NPCs, for example a battleship with six fighters. `.aifleet` creates it at once.
 
 **Startup NPCs** appear when the server starts, for example to guard a base. They don't come back when they are destroyed. With a **Chance** below 100, they are only there sometimes.
 
-[Startup Solars](startup_solars.md) uses the NPCs of this plugin for the guards of stations. If something is wrong with an NPC, such as a ship that doesn't exist, the console says so when the server starts. What was created is in `logs\npc.log`.
+[Startup Solars](startup_solars.md) uses the NPCs of this plugin for the guards of stations, and Wave Defence lets them attack players. If something is wrong with an NPC, such as a ship that doesn't exist, the console says so when the server starts. What was created is in `logs\npc.log`.
 
 ## Commands
 
@@ -62,19 +64,19 @@ These are in the file `config/npc_control.json`, and in the window under *Settin
 
 | Setting | What it does | Example |
 | --- | --- | --- |
-| **NPC** | The name of the entry in the file. | `example` |
-| **Ship**<br>`ship` | What it flies. | `ge_fighter` |
-| **Loadout**<br>`loadout` | What is mounted on the ship. The name shows which ship the loadout is for. | `MP_ge_fighter` |
-| **Faction**<br>`faction` | Who it belongs to. | `li_n_grp` |
-| **Name ID**<br>`nameId` | The first part of its name. The button searches in all texts of the game. With 0, it gets a random name. | `197808` |
-| **Second name ID**<br>`secondNameId` | The second part of its name. With 0, there is none. | `197809` |
-| **Pilot**<br>`pilot` | How well it flies and fights. | `pilot_pirate_ace` |
+| **NPC** | The name of the entry in the file. | `agent` |
+| **Ship**<br>`ship` | What it flies. | `rh_elite` |
+| **Loadout**<br>`loadout` | What is mounted on the ship. The name shows which ship the loadout is for. | `MSN10_Rheinland_Heavy_Ace` |
+| **Faction**<br>`faction` | Who it belongs to. | `rh_n_grp` |
+| **Name ID**<br>`nameId` | The first part of its name. The button searches in all texts of the game. With 0, it gets a random name. | `216706` |
+| **Second name ID**<br>`secondNameId` | The second part of its name. With 0, there is none. | `0` |
+| **Pilot**<br>`pilot` | How well it flies and fights. | `pilot_military_ace` |
 | **Behaviour**<br>`behaviour` | How it moves. This should fit to the ship. | `FIGHTER` |
-| **Voice**<br>`voice` | The nickname of the voice of its pilot. The page "Voice Lines" of the guide lists all of them. If this is empty, it never says anything. | `pilot_f_leg_f01a` |
-| **Head**<br>`head` | The head of its pilot. | `li_newscaster_head_gen_hat` |
-| **Body**<br>`body` | The body of its pilot. | `pl_female1_journeyman_body` |
-| **Accessory**<br>`accessory` | What its pilot wears, for example a headset. If this is empty, it is nothing. | `comm_br_darcy_female` |
-| **Hail lines**<br>`hailLines` | What its pilot answers when a player hails it: the nicknames of lines that this voice has. One of them is chosen each time. If there are none, voices that start with pilot\_ answer like the NPCs of the game, and all others stay silent. | nothing |
+| **Voice**<br>`voice` | The nickname of the voice of its pilot. The page "Voice Lines" of the guide lists all of them. If this is empty, it never says anything. | `botzler` |
+| **Head**<br>`head` | The head of its pilot. | `rh_hassler_head` |
+| **Body**<br>`body` | The body of its pilot. | `rh_male_elite_body` |
+| **Accessory**<br>`accessory` | What its pilot wears, for example a headset. If this is empty, it is nothing. | `comm_rh_reichman` |
+| **Hail lines**<br>`hailLines` | What its pilot answers when a player hails it: the nicknames of lines that this voice has. One of them is chosen each time. If there are none, voices that start with pilot\_ answer like the NPCs of the game, and all others stay silent. | `DX_M07_0180_RH_AGENT_01`, `DX_M07_0440_RH_AGENT_01` |
 
 ### Fleets
 
@@ -110,6 +112,56 @@ These are in the file `config/npc_control.json`, and in the window under *Settin
         }
     },
     "npcs": {
+        "agent": {
+            "accessory": "comm_rh_reichman",
+            "behaviour": "FIGHTER",
+            "body": "rh_male_elite_body",
+            "faction": "rh_n_grp",
+            "hailLines": [
+                "DX_M07_0180_RH_AGENT_01",
+                "DX_M07_0440_RH_AGENT_01"
+            ],
+            "head": "rh_hassler_head",
+            "loadout": "MSN10_Rheinland_Heavy_Ace",
+            "nameId": 216706,
+            "pilot": "pilot_military_ace",
+            "secondNameId": 0,
+            "ship": "rh_elite",
+            "voice": "botzler"
+        },
+        "ashcroft": {
+            "accessory": "comm_rh_alaric",
+            "behaviour": "FIGHTER",
+            "body": "pi_pirate8_body",
+            "faction": "fc_lr_grp",
+            "hailLines": [
+                "DX_M02_0880_ASHCROFT",
+                "DX_M02_0900_ASHCROFT"
+            ],
+            "head": "pi_pirate4_head",
+            "loadout": "MSN02_Ashcroft",
+            "nameId": 216206,
+            "pilot": "pilot_pirate_ace",
+            "secondNameId": 0,
+            "ship": "pi_elite",
+            "voice": "ashcroft_voice_m02"
+        },
+        "donau": {
+            "accessory": "prop_neuralnet_D",
+            "behaviour": "CRUISER",
+            "body": "rh_male_elite_body",
+            "faction": "rh_n_grp",
+            "hailLines": [
+                "DX_M01_0210_DONAU"
+            ],
+            "head": "rh_captain_head",
+            "loadout": "rh_cruiser",
+            "nameId": 216001,
+            "pilot": "cruiser_default",
+            "secondNameId": 0,
+            "ship": "rh_cruiser",
+            "voice": "donau_voice_m01a"
+        },
         "example": {
             "accessory": "comm_br_darcy_female",
             "behaviour": "FIGHTER",
@@ -123,6 +175,111 @@ These are in the file `config/npc_control.json`, and in the window under *Settin
             "secondNameId": 197809,
             "ship": "ge_fighter",
             "voice": "pilot_f_leg_f01a"
+        },
+        "gunboat": {
+            "accessory": "prop_neuralnet_D",
+            "behaviour": "GUNBOAT",
+            "body": "rh_male_elite_body",
+            "faction": "rh_n_grp",
+            "hailLines": [
+                "DX_M06_0331_RHEINLANDER"
+            ],
+            "head": "rh_bartender_head",
+            "loadout": "rh_n_rh_gunboat_loadout01",
+            "nameId": 216613,
+            "pilot": "gunboat_default",
+            "secondNameId": 0,
+            "ship": "rh_gunboat",
+            "voice": "rheinlander"
+        },
+        "hovis": {
+            "accessory": "comm_br_guard",
+            "behaviour": "FIGHTER",
+            "body": "pi_pirate1_body",
+            "faction": "gd_im_grp",
+            "hailLines": [
+                "DX_M06_0110B_DEXTER",
+                "DX_M06_0240_DEXTER"
+            ],
+            "head": "rh_hassler_head",
+            "loadout": "MSN06_Dexter",
+            "nameId": 216600,
+            "pilot": "pilot_company_ace",
+            "secondNameId": 0,
+            "ship": "bw_fighter",
+            "voice": "dexter"
+        },
+        "navy": {
+            "accessory": "comm_ge_generic2",
+            "behaviour": "FIGHTER",
+            "body": "li_male_elite_body",
+            "faction": "li_n_grp",
+            "hailLines": [],
+            "head": "li_captain_head",
+            "loadout": "li_n_li_elite_loadout01",
+            "nameId": 328880,
+            "pilot": "pilot_military_hard",
+            "secondNameId": 0,
+            "ship": "li_elite",
+            "voice": "pilot_f_mil_m01"
+        },
+        "rheinland": {
+            "accessory": "comm_rh_reichman",
+            "behaviour": "FIGHTER",
+            "body": "rh_male_elite_body",
+            "faction": "rh_n_grp",
+            "hailLines": [],
+            "head": "rh_bartender_head",
+            "loadout": "rh_n_rh_elite_loadout01",
+            "nameId": 328887,
+            "pilot": "pilot_military_hard",
+            "secondNameId": 0,
+            "ship": "rh_elite",
+            "voice": "pilot_f_mil_m02"
+        },
+        "rogue": {
+            "accessory": "comm_br_darcy",
+            "behaviour": "FIGHTER",
+            "body": "pi_pirate8_body",
+            "faction": "fc_lr_grp",
+            "hailLines": [],
+            "head": "pi_pirate1_head",
+            "loadout": "fc_lr_pi_fighter_loadout01",
+            "nameId": 328922,
+            "pilot": "pilot_pirate_med",
+            "secondNameId": 0,
+            "ship": "pi_fighter",
+            "voice": "pilot_f_ill_m01"
+        },
+        "walker": {
+            "accessory": "prop_neuralnet_b",
+            "behaviour": "CRUISER",
+            "body": "li_tilton_body",
+            "faction": "li_n_grp",
+            "hailLines": [
+                "DX_M11_0825_WALKER"
+            ],
+            "head": "br_captain_head",
+            "loadout": "MSN03_Walker",
+            "nameId": 216302,
+            "pilot": "cruiser_default",
+            "secondNameId": 0,
+            "ship": "li_cruiser",
+            "voice": "walker"
+        },
+        "zoner": {
+            "accessory": "comm_br_elite",
+            "behaviour": "FIGHTER",
+            "body": "pl_male1_peasant_body",
+            "faction": "gd_z_grp",
+            "hailLines": [],
+            "head": "pl_male5_head",
+            "loadout": "MSN06_Dexter_Escort",
+            "nameId": 328927,
+            "pilot": "pilot_company_hard",
+            "secondNameId": 0,
+            "ship": "bw_fighter",
+            "voice": "pilot_f_ill_m02"
         }
     },
     "randomNameIds": [

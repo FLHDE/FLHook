@@ -12,7 +12,7 @@ The first version of FLHook: HD Edition. It is based on FLHook 4.0.33, but most 
 
 ### New
 - A window to control the server, instead of the console. It shows the players and the chat, switches plugins on and off, has a form for every admin command, and explains every setting. Bases, ships, items and factions can be chosen from lists. With `openWindow` set to `false`, the console is back.
-- A guide for admins in the folder `docs`, with a page for each plugin.
+- A guide for admins in the folder `docs`, with a page for each plugin. It also lists what is said in all voice lines of the game.
 - FLWatcher: a small program that starts the server, and starts it again if it crashes or hangs. It works on Windows and Linux, and has nothing to set up. It also adds FLHook to `dacomsrv.ini`.
 - Daily restarts at the times that you choose. You also decide when players are warned, and with which text. `/nextrestart` shows them how long it is until then.
 - The server also restarts if it uses too much memory or gets too slow.
@@ -25,6 +25,7 @@ The first version of FLHook: HD Edition. It is based on FLHook 4.0.33, but most 
 New plugins:
 - Bank: a simple bank for all characters of an account, with `/bank balance`, `/bank deposit` and `/bank withdraw`. It replaces Cash Manager.
 - Hangar: leaves ships with their equipment and cargo at a base.
+- Wave Defence: `/wave` starts a battle for a group against waves of enemies, with a reward for each wave. Its settings have an example with five waves, whose leaders are characters from the story of the game.
 
 New plugins, ported from the [FLHook 2.0 plugins of ||KOS||Acid](https://sourceforge.net/projects/kosacid/files/):
 - Crafting (was build): turns cargo into other items.

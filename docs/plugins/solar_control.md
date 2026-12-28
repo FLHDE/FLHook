@@ -20,7 +20,7 @@ With these, players come out somewhere else than where they have docked. This wa
 
 ## Other Plugins
 
-[Startup Solars](startup_solars.md) places formations at random. This plugin also sends the loadouts of stations in missions to the players, which the game forgets to do.
+[Startup Solars](startup_solars.md) places formations at random, and [Wave Defence](wave_defence.md) uses solars as enemies. This plugin also sends the loadouts of stations in missions to the players, which the game forgets to do.
 
 ## Commands
 
