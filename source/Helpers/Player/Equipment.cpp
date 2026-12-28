@@ -244,6 +244,17 @@ namespace Hk::Player
 		return cpp::fail(Error::UnknownError);
 	}
 
+	/**
+	 * @brief Lets the server accept the ship and the equipment of a player as they are now. It compares them with what the player had when they docked, takes
+	 * it for cheating if they can't be bought at the base or are worth more, and doesn't save the character any more.
+	 * @param client The player.
+	 */
+	static void AcceptChanges(ClientId client)
+	{
+		CallMember<void>(SRV_ADDR(0x6FC30), &Players[client]);
+		PlayerRecalculateCRC(client);
+	}
+
 	cpp::result<void, Error> SetShip(ClientId client, uint shipArchetype, const EquipDescVector& equipment, const std::string& weaponGroups)
 	{
 		if (Hk::Client::IsInCharSelectMenu(client))
@@ -262,9 +273,8 @@ namespace Hk::Player
 		data.weaponGroup.value = weaponGroups.c_str();
 		hookClient->Send_FLPACKET_COMMON_SET_WEAPON_GROUP(client, reinterpret_cast<uint>(weaponGroups.c_str()), static_cast<int>(weaponGroups.size()));
 
-		// The server compares the ship and its equipment with what the player had when they docked, and doesn't save if they can't be bought at the base.
-		CallMember<void>(SRV_ADDR(0x6FC30), &data);
-		return PlayerRecalculateCRC(client);
+		AcceptChanges(client);
+		return {};
 	}
 
 	cpp::result<void, Error> AddEquip(const PlayerRef& player, uint goodId, const std::string& hardpoint)
@@ -274,26 +284,92 @@ namespace Hk::Player
 		if ((client == UINT_MAX) || Hk::Client::IsInCharSelectMenu(client))
 			return cpp::fail(Error::CharacterNotSelected);
 
-		if (!Players[client].iEnteredBase)
-		{
-			Players[client].iEnteredBase = Players[client].baseId;
-			Server.ReqAddItem(goodId, hardpoint.c_str(), 1, 1.0f, true, client);
-			Players[client].iEnteredBase = 0;
-		}
-		else
-		{
-			Server.ReqAddItem(goodId, hardpoint.c_str(), 1, 1.0f, true, client);
-		}
-
-		// The server compares this list with the equipment when it saves the character. Without this, it would kick the player for equipment that the base
-		// doesn't sell.
-		EquipDesc item;
-		item.sId = Players[client].sLastEquipId;
-		item.iCount = 1;
-		item.iArchId = goodId;
-		Players[client].lShadowEquipDescList.add_equipment_item(item, false);
-
+		auto& data = Players[client];
+		const uint enteredBase = std::exchange(data.iEnteredBase, data.iEnteredBase ? data.iEnteredBase : data.baseId);
+		Server.ReqAddItem(goodId, hardpoint.c_str(), 1, 1.0f, true, client);
+		AcceptChanges(client);
+		data.iEnteredBase = enteredBase;
 		return {};
+	}
+
+	uint GetRepairCost(ClientId client, bool isDestroyed)
+	{
+		// The hull costs something else at each base
+		float hullCost = 0.33f;
+		if (const auto base = GetCurrentBase(client); base.has_value())
+			hullCost = BaseDataList_get()->get_base_data(base.value())->get_ship_repair_cost();
+
+		const auto& player = Players[client];
+		const float hullDamage = isDestroyed ? 1 : 1 - player.fRelativeHealth;
+		auto cost = static_cast<uint>(hullDamage * Archetype::GetShip(player.shipArchetype)->fHitPoints * hullCost);
+
+		for (const auto& item : player.equipDescList.equip)
+		{
+			const GoodInfo* good = item.bMounted ? GoodList_get()->find_by_archetype(item.iArchId) : nullptr;
+			if (good)
+				cost += static_cast<uint>(good->fPrice * (isDestroyed ? 1 : 1 - item.fHealth) / 3);
+		}
+		return cost;
+	}
+
+	/**
+	 * @brief Repairs the equipment of a player.
+	 * @param client The player.
+	 */
+	static void RepairEquipment(ClientId client)
+	{
+		auto& equip = Players[client].equipDescList.equip;
+
+		bool isDamaged = false;
+		st6::vector<EquipDesc> repairedItems;
+		for (auto& item : equip)
+		{
+			if (item.bMounted && item.fHealth != 1)
+			{
+				isDamaged = true;
+				item.fHealth = 1.0f;
+			}
+			repairedItems.push_back(item);
+		}
+
+		if (!isDamaged)
+			return;
+
+		if (&equip != &Players[client].lShadowEquipDescList.equip)
+			Players[client].lShadowEquipDescList.equip = equip;
+
+		hookClient->Send_FLPACKET_SERVER_SETEQUIPMENT(client, repairedItems);
+	}
+
+	/**
+	 * @brief Repairs the parts of the ship of a player, for example its wings.
+	 * @param client The player.
+	 */
+	static void RepairCollisionGroups(ClientId client)
+	{
+		auto& playerCollision = Players[client].collisionGroupDesc.data;
+		if (playerCollision.empty())
+			return;
+
+		st6::list<XCollision> collisionGroups;
+		for (auto& group : playerCollision)
+		{
+			group.health = 1.0f;
+			collisionGroups.push_back({group.id, group.health});
+		}
+		hookClient->Send_FLPACKET_SERVER_SETCOLLISIONGROUPS(client, collisionGroups);
+	}
+
+	void RepairShip(ClientId client)
+	{
+		RepairEquipment(client);
+		RepairCollisionGroups(client);
+
+		if (Players[client].fRelativeHealth < 1.0f)
+		{
+			Players[client].fRelativeHealth = 1.0f;
+			hookClient->Send_FLPACKET_SERVER_SETHULLSTATUS(client, 1.0f);
+		}
 	}
 
 	/**

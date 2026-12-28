@@ -412,6 +412,21 @@ namespace Hk::Player
 	DLL cpp::result<const uint, Error> GetShipValue(const PlayerRef& player);
 
 	/**
+	 * @brief Calculates what it costs to repair the ship of a player with its equipment.
+	 * @param client The player.
+	 * @param isDestroyed True for what it would cost if nothing of the ship were left.
+	 * @return The price in credits.
+	 */
+	DLL uint GetRepairCost(ClientId client, bool isDestroyed = false);
+
+	/**
+	 * @brief Repairs the ship of a player with its equipment and all of its parts, for example the wings. The player has to be at a base, and doesn't pay for
+	 * it.
+	 * @param client The player.
+	 */
+	DLL void RepairShip(ClientId client);
+
+	/**
 	 * @brief Moves a ship to another place in the same system.
 	 * @param client The player.
 	 * @param destination The new position.

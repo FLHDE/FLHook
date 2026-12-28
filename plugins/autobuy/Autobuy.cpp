@@ -99,94 +99,12 @@ namespace Plugins::Autobuy
 	}
 
 	/**
-	 * @brief Calculates what it costs to repair the hull.
-	 * @param client The player.
-	 * @return The price in credits.
-	 */
-	static uint GetHullRepairCost(ClientId client)
-	{
-		// If there is no error with finding the base the correct repair cost can be calculated
-		auto baseCost = 0.33;
-		if (const auto base = Hk::Player::GetCurrentBase(client); base.has_value())
-			baseCost = BaseDataList_get()->get_base_data(base.value())->get_ship_repair_cost();
-
-		return static_cast<uint>((1 - Players[client].fRelativeHealth) * Archetype::GetShip(Players[client].shipArchetype)->fHitPoints * baseCost);
-	}
-
-	/**
-	 * @brief Calculates what it costs to repair the equipment.
-	 * @param client The player.
-	 * @return The price in credits.
-	 */
-	static uint GetEquipmentRepairCost(ClientId client)
-	{
-		uint cost = 0;
-		for (const auto& item : Players[client].equipDescList.equip)
-		{
-			if (!item.bMounted || item.fHealth == 1)
-				continue;
-
-			if (const GoodInfo* info = GoodList_get()->find_by_archetype(item.iArchId))
-				cost += static_cast<uint>(info->fPrice * (1.0f - item.fHealth) / 3);
-		}
-		return cost;
-	}
-
-	/**
-	 * @brief Repairs the equipment.
-	 * @param client The player.
-	 */
-	static void RepairEquipment(ClientId client)
-	{
-		auto& equip = Players[client].equipDescList.equip;
-
-		bool isDamaged = false;
-		st6::vector<EquipDesc> repairedItems;
-		for (auto& item : equip)
-		{
-			if (item.bMounted && item.fHealth != 1)
-			{
-				isDamaged = true;
-				item.fHealth = 1.0f;
-			}
-			repairedItems.push_back(item);
-		}
-
-		if (!isDamaged)
-			return;
-
-		if (&equip != &Players[client].lShadowEquipDescList.equip)
-			Players[client].lShadowEquipDescList.equip = equip;
-
-		hookClient->Send_FLPACKET_SERVER_SETEQUIPMENT(client, repairedItems);
-	}
-
-	/**
-	 * @brief Repairs the parts of the ship, for example its wings.
-	 * @param client The player.
-	 */
-	static void RepairCollisionGroups(ClientId client)
-	{
-		auto& playerCollision = Players[client].collisionGroupDesc.data;
-		if (playerCollision.empty())
-			return;
-
-		st6::list<XCollision> collisionGroups;
-		for (auto& group : playerCollision)
-		{
-			group.health = 1.0f;
-			collisionGroups.push_back({group.id, group.health});
-		}
-		hookClient->Send_FLPACKET_SERVER_SETCOLLISIONGROUPS(client, collisionGroups);
-	}
-
-	/**
 	 * @brief Repairs the ship if the player can pay for it.
 	 * @param client The player.
 	 */
 	void HandleRepairs(ClientId& client)
 	{
-		const uint repairCost = GetHullRepairCost(client) + GetEquipmentRepairCost(client);
+		const uint repairCost = Hk::Player::GetRepairCost(client);
 
 		if (Hk::Player::GetCash(client).value_or(0) < repairCost)
 		{
@@ -200,14 +118,7 @@ namespace Plugins::Autobuy
 			Hk::Player::RemoveCash(client, repairCost);
 		}
 
-		RepairEquipment(client);
-		RepairCollisionGroups(client);
-
-		if (Players[client].fRelativeHealth < 1.0f)
-		{
-			Players[client].fRelativeHealth = 1.0f;
-			hookClient->Send_FLPACKET_SERVER_SETHULLSTATUS(client, 1.0f);
-		}
+		Hk::Player::RepairShip(client);
 	}
 
 	/**
