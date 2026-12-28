@@ -240,12 +240,12 @@ struct PluginInfo
 #endif
 };
 
-#define DefaultDllMain(x)                                                                                                \
+#define DefaultDllMain(...)                                                                                              \
 	BOOL WINAPI DllMain([[maybe_unused]] HINSTANCE dll, [[maybe_unused]] DWORD reason, [[maybe_unused]] LPVOID reserved) \
 	{                                                                                                                    \
 		if (CoreGlobals::c()->flhookReady && reason == DLL_PROCESS_ATTACH)                                               \
 		{                                                                                                                \
-			x;                                                                                                           \
+			__VA_ARGS__;                                                                                                 \
 		}                                                                                                                \
 		return true;                                                                                                     \
 	}
