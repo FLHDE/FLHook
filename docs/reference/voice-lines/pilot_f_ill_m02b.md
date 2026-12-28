@@ -288,7 +288,7 @@ Pilots of fighters, criminal factions, a man. 642 lines.
 | `gcs_patrol_idhome_p_02+` | We're on patrol for the- |
 | `gcs_patrol_idhome_s_01+` | Bye for... |
 | `gcs_patrol_idhome_s_02+` | My patrol is based out of... |
-| `gcs_patrol_ihave+` | Bye. |
+| `gcs_patrol_ihave+` | I have... |
 | `gcs_patrol_ihaveonly+` | I only have one. |
 | `gcs_patrol_morewpstogo-` | More waypoints remaining. |
 | `gcs_patrol_morewptogo-` | More waypoint remaining. |

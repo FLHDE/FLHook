@@ -10,7 +10,7 @@ Pilots of fighters, military and police, a man. 652 lines.
 | `dx_m01_1505_lsfalpha1` | Gamma 6, we've got it from here. All units secure the area. |
 | `DX_M01_0170_ESCORT_1` | Affirmative. Ready to engage. |
 | `DX_M01_0261_ESCORT_1` | No! |
-| `DX_M01_0290_ESCORT_1` | The order will pay for this. Escort Wang, fire at will. |
+| `DX_M01_0290_ESCORT_1` | The Order will pay for this. Escort Wang, fire at will. |
 | `DX_M01_0350_ESCORT_1` | Confirmed. No more enemy contacts. |
 | `DX_M04_0220_LSF_LAMBDA` | This is Lambda-1 to all fighter groups. Move to intercept remaining fighters. Over. |
 | `DX_M04_0310_LAMBDA_4` | We'll provide you cover. |

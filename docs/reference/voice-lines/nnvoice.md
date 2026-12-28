@@ -5,7 +5,7 @@ The computer of the ship. 159 lines.
 | Line | What is said |
 | --- | --- |
 | `nnv_anomaly_detected` | Anomaly detected. |
-| `anomaly_detected` | Thank you. |
+| `anomaly_detected` | (no words) |
 | `nnv_cruise_disrupted` | Cruise disrupted. |
 | `nnv_dock_denied_destination_hostile` | Dock denied. Destination hostile. |
 | `nnv_dock_denied_standing_by` | Dock denied. Stand by. |
@@ -36,18 +36,18 @@ The computer of the ship. 159 lines.
 | `mines_detected` | Mines detected. |
 | `deactivated` | deactivated |
 | `destination_reached` | Destination reached. |
-| `dock` | Doc. |
-| `dock_granted` | Thank you. |
-| `dock_denied_hostile` | Thank you. |
-| `dock_denied_locked` | Thank you. |
+| `dock` | Dock. |
+| `dock_granted` | (no words) |
+| `dock_denied_hostile` | (no words) |
+| `dock_denied_locked` | (no words) |
 | `dock_disallowed` | Docking not allowed. |
 | `docking_ring_cleared` | Docking ring cleared. |
 | `engine_destroyed` | Engine lost. |
 | `evade` | Evade. |
 | `face` | Face. |
-| `freeflight` | Thank you. |
+| `freeflight` | (no words) |
 | `goto` | Go to. |
-| `formation` | Thank you. |
+| `formation` | (no words) |
 | `gun_destroyed` | Gun lost. |
 | `hull_breach_imminent` | All breach eminent. |
 | `insufficient_cargo_space` | Insufficient cargo space. |

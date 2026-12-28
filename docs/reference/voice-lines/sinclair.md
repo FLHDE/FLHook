@@ -2,6 +2,8 @@
 
 Dr. Sinclair. 93 lines.
 
+What Sinclair says in the cutscenes is on the pages of missions [5](cutscenes-mission-5.md), [7](cutscenes-mission-7.md) and [13](cutscenes-mission-13.md).
+
 | Line | What is said |
 | --- | --- |
 | `DX_M05_0390_SINCLAIR` | Oh my god, they destroyed our base! My work! |
@@ -25,7 +27,7 @@ Dr. Sinclair. 93 lines.
 | `DX_M07_0580_SINCLAIR` | Thank you. |
 | `DX_M07_0750_SINCLAIR` | My ship is taking heavy damage! |
 | `DX_M07_0760_SINCLAIR` | My ship is breaking up! |
-| `DX_M07_0770_SINCLAIR` | . |
+| `DX_M07_0770_SINCLAIR` | (no words) |
 | `DX_M07_0830_SINCLAIR` | There! More Rheinland gunships! |
 | `DX_M07_1010_SINCLAIR` | I don't understand. Do you think all of this is happening because of the artifact? |
 | `DX_M07_1150_SINCLAIR` | What did the bartender say about Chris? |
@@ -66,17 +68,17 @@ Dr. Sinclair. 93 lines.
 | `gcs_combat_insights_02-` | One is right behind me. I need help. |
 | `gcs_combat_taking_damage_worst_01-` | I'm getting pounded! |
 | `gcs_combat_taking_damage_worst_02-` | I can't take much more of this! |
-| `gcs_combat_order_disengage_01-` | Thank you. |
+| `gcs_combat_order_disengage_01-` | (no words) |
 | `gcs_combat_rejoiningform_01-` | I'm breaking off my pursuit. |
 | `gcs_combat_rejoiningform_02-` | Disengaging and rejoining formation. |
 | `gcs_combat_taking_damage_01-` | Hull is holding! |
 | `gcs_combat_taking_damage_02-` | I'm taking damage. |
 | `gcs_combat_taking_damage_03-` | I'm taking some hits! |
-| `gcs_combat_order_engage_01-` | Thank you. |
+| `gcs_combat_order_engage_01-` | (no words) |
 | `gcs_combat_scream_01-` | AHHHHH! |
 | `gcs_combat_scream_02-` | NOOOOO! |
-| `gcs_combat_announce_combatdrift_01-` | Thank you. |
-| `gcs_combat_deathsympathy_01-` | Thank you. |
+| `gcs_combat_announce_combatdrift_01-` | (no words) |
+| `gcs_combat_deathsympathy_01-` | (no words) |
 | `gcs_combat_hasinsights_01-` | I have one in my sights. |
 | `gcs_combat_hasinsights_02-` | Enemy is directly in front of me. |
 | `gcs_combat_announce_ff_01-` | Cease fire! |

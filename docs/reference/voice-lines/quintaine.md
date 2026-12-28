@@ -2,6 +2,8 @@
 
 Professor Quintaine. 124 lines.
 
+What Quintaine says in the cutscenes is on the pages of missions [6](cutscenes-mission-6.md), [7](cutscenes-mission-7.md) and [13](cutscenes-mission-13.md).
+
 | Line | What is said |
 | --- | --- |
 | `DX_M06_0350_QUINTAINE` | Mr. Trent, Quintaine here. I'm flying this armored transport. I know it's slow, but it contains all the equipment I need for my work. |

@@ -41,7 +41,7 @@ Pilots of fighters, lawful factions, a woman. 681 lines.
 | `DX_M11_0480B_LNC2` | Protect the jump gate at all cost. |
 | `DX_M11_0325_LSF` | Colonel Zane, we've been expecting you. Captain Walker is waiting for you inside. |
 | `DX_M13_0132_BETA_LEADER` | Beta Leader here. We're going in. |
-| `DX_M13_0180_BETA_LEADER` | Colonel Zane, this is Beta Leader, a large nomad ship just uncloaked in our sector. |
+| `DX_M13_0180_BETA_LEADER` | Colonel Zane, this is Beta Leader, a large Nomad ship just uncloaked in our sector. |
 | `DX_M13_0210_BETA_LEADER` | Understood. We're going in. |
 | `DX_M13_0230_BETA_LEADER` | I can't make out a command center. What is our primary target? |
 | `gcs_combat_announce_allclear_01-` | I show all clear, no more hostiles. |

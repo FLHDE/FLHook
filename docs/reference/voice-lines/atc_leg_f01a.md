@@ -131,7 +131,7 @@ Traffic control of bases, a woman. 417 lines.
 | `gcs_misc_number_8-` | Eight. |
 | `gcs_misc_number_9` | Nine. |
 | `gcs_misc_number_9-` | Nine. |
-| `gcs_misc_thisis+` | Thank you. |
+| `gcs_misc_thisis+` | This is... |
 | `gcs_misc_to` | To... |
 | `gcs_misc_wellwish_01-` | Good luck out there. |
 | `gcs_misc_wellwish_02-` | Good wine. |

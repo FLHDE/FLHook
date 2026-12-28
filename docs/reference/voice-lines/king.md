@@ -2,14 +2,16 @@
 
 King. 342 lines.
 
+What King says in the cutscenes is on the pages of missions [1](cutscenes-mission-1.md), [2](cutscenes-mission-2.md), [10](cutscenes-mission-10.md), [11](cutscenes-mission-11.md), [12](cutscenes-mission-12.md) and [13](cutscenes-mission-13.md).
+
 | Line | What is said |
 | --- | --- |
 | `DX_M01_0100_KING` | You must be Trent. I'm King, the CO of this mission. I contacted the lead transport of the convoy. They've completed pre-launch checks and are ready to go. Should be an easy run from here to Fort Bush and then on to Pittsburgh. Ready? |
-| `DX_M01_0120_KING` | That's the Donau, Admiral Schultzky's flagship. He's visiting Manhattan to attend a high-level meeting with President Jacoby. Keep your distance. |
+| `DX_M01_0120_KING` | That's the Donau, Admiral Schultzky's flagship. He's visiting Manhattan to attend a high-level meeting with President Jacobi. Keep your distance. |
 | `DX_M01_0270_KING` | Damn it! They blew up the door now! Newark, this is LSF Patrol Gamma 6, engaging enemy! |
 | `DX_M01_0310_KING` | Trent, we can't let them get away! Engage the enemy! |
 | `DX_M01_0331_KING` | Newark! We need reinforcements! |
-| `DX_M01_0375_KING` | Trent, there's nothing more we can do here. The transports are waiting at Fort Bush. I've uploaded a wave point to your neural net. Just fly toward it. |
+| `DX_M01_0375_KING` | Trent, there's nothing more we can do here. The transports are waiting at Fort Bush. I've uploaded a wave point to your Neural Net. Just fly toward it. |
 | `DX_M01_0380_KING` | I can't believe it. How did they get this close to Manhattan without being detected? |
 | `DX_M01_0384_KING` | Hey Trent, having trouble with your controls? Your HUD is showing the location of the waypoint in several places. A diamond-shaped icon is showing you the direction of the waypoint. You can also check the contact list. It's marked there as Mission Waypoint. Selecting either one will show you direction and distance to the waypoint. |
 | `DX_M01_0385_KING` | Still having trouble? The easiest way to find where you have to go is by selecting the waypoint. After you select it, you'll either be facing the waypoint or you won't. If you see a bigger diamond, you're still flying in the wrong direction and you have to turn your ship around. If you're facing the correct way, you see the target as a diamond shape with a distance indicator. All you have to do is fly toward that point in space. |
@@ -19,15 +21,15 @@ King. 342 lines.
 | `DX_M01_0390_KING` | First free port 7, and now this. It's getting out of control. |
 | `DX_M01_0410_KING` | Alright, we've reached the trade lane. Engaging activation sequence. Trent, you go first. |
 | `DX_M01_0411_KING` | Hey Trent, don't you know how to use a trade lane? You have to select the trade lane ring. And then use the dock maneuver at the top of your HUD. Your navigation computer will take over from there. |
-| `DX_M01_0412_KING` | Still having trouble? You have to select the trade lane ring and then the dock maneuver in your neural net. |
+| `DX_M01_0412_KING` | Still having trouble? You have to select the trade lane ring and then the dock maneuver in your Neural Net. |
 | `DX_M01_0420_KING` | Activation sequence completed. Lane jump initiated. |
 | `DX_M01_0425_KING` | This is it, Trent. This is one of the major arteries through Manhattan space. We're only taking it as far as Fort Bush. If we kept going, we'd reach the jump gate to the Colorado system. |
 | `DX_M01_0440_KING` | Transport Leader, this is LSF Patrol Gamma 6. We're here to escort you to Pittsburgh. Over. |
-| `DX_M01_0460_KING` | The planetary defense grid was offline and the order managed to break through. |
+| `DX_M01_0460_KING` | The planetary defense grid was offline and the Order managed to break through. |
 | `DX_M01_0465_KING` | They took out the Donau with their first missile salvo. We never had a chance to stop them. |
-| `DX_M01_0470_KING` | Looked like the order was determined to keep Schultzky from meeting the president. Hard to believe that this could happen. We better get going. |
+| `DX_M01_0470_KING` | Looked like the Order was determined to keep Schultzky from meeting the president. Hard to believe that this could happen. We better get going. |
 | `DX_M01_0480_KING` | Trent, take up a position near the transport. Use the formation maneuver to link up with the convoy. |
-| `DX_M01_0485_KING` | Hey Trent, are you having trouble? You have to select the transport and then use the formation maneuver in your neural net. Your navigation computer will automatically get you into a good formation position. |
+| `DX_M01_0485_KING` | Hey Trent, are you having trouble? You have to select the transport and then use the formation maneuver in your Neural Net. Your navigation computer will automatically get you into a good formation position. |
 | `DX_M01_0510_KING` | Don't worry, that's why we're here. |
 | `DX_M01_0525_KING` | Looking good so far. |
 | `DX_M01_0540_KING` | Damn it! Trent, get your weapons ready! This could get rough! |
@@ -42,7 +44,7 @@ King. 342 lines.
 | `DX_M01_0640B_KING` | We made it. Can't believe those damned rogues got the other transport. Transport leader, you guys still with us? |
 | `DX_M01_0640C_KING` | Can't believe they got the other transport! Transport Lead, are you guys still with us? |
 | `DX_M01_0670_KING` | A situation we're soon to fix. The rogues were better equipped than we expected, but we got what we came for. Thanks for playing the bait. |
-| `DX_M01_0681_KING` | I'm transferring the payment to your Neuronet account. |
+| `DX_M01_0681_KING` | I'm transferring the payment to your Neural Net account. |
 | `DX_M01_0684_KING` | You'll see soon enough. |
 | `DX_M01_0685_KING` | Go ahead and land on Pittsburgh. I'll meet you on the surface. |
 | `DX_M01_0690_KING` | What the hell are you doing? Are you crazy? Those rogues can be dangerous! Anyway, I'm glad you made it. Land on Pittsburgh, I'll meet you on the surface. |
@@ -94,17 +96,17 @@ King. 342 lines.
 | `dx_m01_1480_king` | Great shot, Delta Leader! |
 | `dx_m01_1513_king` | That was the last of them. |
 | `dx_m01_1515_king` | Engage the remaining fighters, Trent. We can't let them get away. |
-| `dx_m01_1516_king` | Good work, Trent. Let's get clear. I'm uploading coordinates for Pittsburgh to your neural net. Let's go. |
+| `dx_m01_1516_king` | Good work, Trent. Let's get clear. I'm uploading coordinates for Pittsburgh to your Neural Net. Let's go. |
 | `dx_m01_1525_king` | Great work back there Trent. Not bad for a rookie. |
 | `dx_m01_1526_king` | Something tells me I'm gonna be seen a lot more of you in the future. |
 | `dx_m01_1528_king` | What we did here today will hopefully put a dent in the growing crime problem we've been having in this system. Maybe now we can focus our full attention on the Order and anyone who supports them. Schultzky's assassination can't go unpunished. |
 | `dx_m01_1555_king` | Trent, Juni just sent me a message on the secure channel. Change of plans. I need to divert. Look, if you land on Pittsburgh, talk to one of the deep space reps. They'll have something lined up for you. Meanwhile, I'm transferring your payment now. Thanks for your help. See you around. |
 | `DX_M02_0100_KING` | There you are! I was starting to wonder if you were really okay. You are okay, aren't you? |
-| `DX_M02_0102_KING` | Good. So what was going on down there? Who's Lonegan? |
+| `DX_M02_0102_KING` | Good. So what was going on down there? Who's Lonnigan? |
 | `DX_M02_0105_KING` | And what did he say? |
 | `DX_M02_0109_KING` | Hold on, we're almost at the trade lane. |
 | `DX_M02_0110_KING` | Our flight path takes us right past Fort Bush and straight onto the Colorado gate. You first, Trenton. |
-| `DX_M02_0111_KING` | Are you having trouble? Select the trade lane and use the dock maneuver in your neural net. Your navigation computer will do the rest. |
+| `DX_M02_0111_KING` | Are you having trouble? Select the trade lane and use the dock maneuver in your Neural Net. Your navigation computer will do the rest. |
 | `DX_M02_0112_KING` | We've lost enough time here. We've got a job to do on a schedule to keep. Take the trade lane. |
 | `DX_M02_0113_KING` | That's it. Now be sure and tell Juni you aren't serious about bringing in Ashcroft. See ya. |
 | `DX_M02_0130_KING` | Activation sequence completed. Lane jump initiated. |
@@ -173,11 +175,11 @@ King. 342 lines.
 | `DX_M02_1203_KING` | Last one! That was close. Thank you, Alpha Wing. |
 | `DX_M02_1210_KING` | This way, Trent. Juni's waiting. |
 | `DX_M02_1230_KING` | For the rogues to attack so close to Fort Bush, Ashcroft must really know something important. |
-| `DX_M02_1250_KING` | This is Patrol Gamma 6 on special LSF assignment. We're bringing a prisoner to LSF Commander Junko Zane. Over. |
+| `DX_M02_1250_KING` | This is Patrol Gamma 6 on special LSF assignment. We're bringing a prisoner to LSF Commander Jun'ko Zane. Over. |
 | `DX_M02_1310_KING` | Roger that. Gamma Six out. Time to collect your credits, Trent. |
 | `DX_M02_1320_KING` | Hold on. Yeah, I understand. Yes, I'm leaving right now. Over. Hey, Trent, a convoy near Pittsburgh is in trouble and needs help. I'll see you later. |
 | `DX_M02_1330_KING` | Give Juni my best. You have clearance. Dock with the battleship. Juni is waiting. You did a great job out there, Trent. See ya. |
-| `DX_M03_1150_KING` | Junko, this is King. |
+| `DX_M03_1150_KING` | Jun'ko, this is King. |
 | `DX_M03_1220_KING` | After you called me from Willard, I started to ask around a bit. I confirmed that your CO is in prison. There's been a major shake-up in the higher ranks of the LSF. |
 | `DX_M03_1280_KING` | What? Rheinlanders? |
 | `DX_M03_1300_KING` | Okay, I'll try to find out what's going on. Talk to you soon. |
@@ -207,11 +209,11 @@ King. 342 lines.
 | `DX_M11_0817_KING` | They keep bringing in more ships! |
 | `DX_M11_0818_KING` | We can't hold them off any longer. |
 | `DX_M11_0833_KING` | Juni, he cleared a path for us. This is our chance. The jump gate is clear. |
-| `DX_M11_0834b_KING` | More nomads are closing. We have to get out of here. |
+| `DX_M11_0834b_KING` | More Nomads are closing. We have to get out of here. |
 | `DX_M11_1040_KING` | Right. |
 | `DX_M11_1470_KING` | Juni, I'm reading multiple weapons platforms directly next to the satellite. |
 | `DX_M11_1500_KING` | Good work! Let's proceed to the rendezvous. We've lost enough time here. |
-| `DX_M11_1550_KING` | That's it. The nomads are about to kill Jacoby. We're out of time. |
+| `DX_M11_1550_KING` | That's it. The Nomads are about to kill Jacobi. We're out of time. |
 | `DX_M11_1690_KING` | Liberty Rogues. Reminds me of simpler times. |
 | `DX_M11_1730_KING` | Juni, what do you know about Alaska? It's not on any of the star charts. All I've ever heard were rumors. |
 | `DX_M11_1740_KING` | I've always heard that the Navy is constructing a secret fleet there. I guess we'll see with our own eyes soon. |
@@ -233,14 +235,14 @@ King. 342 lines.
 | `dx_m12_0420_king` | Damn it! I don't think we're getting out of this one. |
 | `dx_m12_0450_king` | What? |
 | `DX_M13_0700_KING` | Look at that thing! I'm not picking up any ships! |
-| `DX_M13_0730_KING` | All fighters, engage the nomads. |
+| `DX_M13_0730_KING` | All fighters, engage the Nomads. |
 | `DX_M13_0750_KING` | What the heck is that? |
 | `DX_M13_0790_KING` | We've got incoming. |
 | `DX_M13_0840_KING` | Two down. |
 | `DX_M13_0880_KING` | Wow! Look at this place! |
 | `DX_M13_0920_KING` | Whatever it is, it's massive uploading coordinates. |
 | `DX_M13_0950_KING` | Here they come! |
-| `DX_M13_0980_KING` | Let's put an end to these nomads, once and for all! |
+| `DX_M13_0980_KING` | Let's put an end to these Nomads, once and for all! |
 | `DX_M13_1000_KING` | I'm reading a strong energy field around the structure. We have to find a way to disable it. |
 | `DX_M13_1010_KING` | We're running out of time! |
 | `DX_M13_1030_KING` | Be careful, Trent. Looks like they're surrounded by defense platforms. |

@@ -140,7 +140,7 @@ Pilots of fighters, lawful factions, a woman. 641 lines.
 | `gcs_combat_scream_03-` | (no words) |
 | `gcs_combat_scream_04-` | (no words) |
 | `gcs_combat_scream_05-` | No! |
-| `gcs_combat_scream_06-` | you |
+| `gcs_combat_scream_06-` | (no words) |
 | `gcs_combat_scream_07-` | (no words) |
 | `gcs_combat_scream_08-` | (no words) |
 | `gcs_combat_taking_damage_01-` | I'm taking hostile fire here. |

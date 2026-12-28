@@ -127,7 +127,7 @@ Spectator of the race. 14 lines.
 | `DX_M06_1080_C-SPECTATOR` | Come on, Tripp. |
 | `DX_M06_1110_C-SPECTATOR` | Ha! This kid's got some skills! I like it! I like it! |
 | `DX_M06_1140_C-SPECTATOR` | It's the final stretch! Hovis! Hovis! |
-| `DX_M06_1170_C-SPECTATOR` | (no words) |
+| `DX_M06_1170_C-SPECTATOR` | Hovis, what the hell was that? |
 | `DX_M06_1220_C-SPECTATOR` | Not a bad show at all. I feel for you. I really do. |
 | `DX_M06_1250_C-SPECTATOR` | I was tired of all this winning. Can't anybody beat him? |
 
@@ -175,6 +175,8 @@ Spectator of the race. 13 lines.
 ## dexter
 
 Dexter Hovis. 23 lines.
+
+What Hovis says in the cutscenes is on the page of mission [6](cutscenes-mission-6.md).
 
 | Line | What is said |
 | --- | --- |
@@ -293,7 +295,7 @@ Juni, in the first mission. 2 lines.
 | Line | What is said |
 | --- | --- |
 | `dx_m01_1580_juni` | Trent, this is Juni. Good job. King just told me how impressed he was with you. Hope this wasn't too much for your first assignment. I wanted to meet up with you, but the attack on Schultzky has everyone rattled. |
-| `dx_m01_1585_juni` | President Jacoby's ordered a full investigation to determine what can be done about the order. It'll likely mean more work for us soon. Meanwhile, why don't you spread your wings a bit? Familiarize yourself with the New York system. Maybe see what work you can pick up. I'll be in touch. Juni out. |
+| `dx_m01_1585_juni` | President Jacobi's ordered a full investigation to determine what can be done about the Order. It'll likely mean more work for us soon. Meanwhile, why don't you spread your wings a bit? Familiarize yourself with the New York system. Maybe see what work you can pick up. I'll be in touch. Juni out. |
 
 ## kyoto
 
@@ -354,7 +356,7 @@ San Diego Border Station. 2 lines.
 | Line | What is said |
 | --- | --- |
 | `DX_M03_0424_LSFSTATION` | This is Liberty Border Station, San Diego. Please identify yourself. |
-| `DX_M03_0430_LSFSTATION` | Acknowledged, Commander. The convoy has already left and is waiting at the Brewer Passage. Hold on, we're uploading a waypoint to your neural net. |
+| `DX_M03_0430_LSFSTATION` | Acknowledged, Commander. The convoy has already left and is waiting at the Brewer Passage. Hold on, we're uploading a waypoint to your Neural Net. |
 
 ## m01a_newark
 
@@ -477,7 +479,7 @@ Ryuku Base. 3 lines.
 | --- | --- |
 | `DX_M09_0390_ryuku` | Lieutenant, we have monitored your operation and are standing by. Our forces are at your disposal. |
 | `DX_M09_0391_ryuku` | Long range radar indicates that there are a large number of ships assembled in the area near the arch. It appears Tekagi is leaving his fortress. |
-| `DX_M09_0401_ryuku` | We are uploading the coordinates of the arch into your neural net. Long live the dragons! |
+| `DX_M09_0401_ryuku` | We are uploading the coordinates of the arch into your Neural Net. Long live the dragons! |
 
 ## scout
 
@@ -583,6 +585,8 @@ Battleship Unity. 2 lines.
 ## vanpelt_voice_m04
 
 Van Pelt. 10 lines.
+
+What Van Pelt says in the cutscenes is on the page of mission [4](cutscenes-mission-4.md).
 
 | Line | What is said |
 | --- | --- |

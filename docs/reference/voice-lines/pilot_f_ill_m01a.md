@@ -136,7 +136,7 @@ Pilots of fighters, criminal factions, a man. 642 lines.
 | `gcs_combat_resume_trade_03+` | Now, back to the transaction. |
 | `gcs_combat_resume_trade_04+` | We have some unfinished business. |
 | `gcs_combat_scream_01-` | (no words) |
-| `gcs_combat_scream_02-` | Oh |
+| `gcs_combat_scream_02-` | (no words) |
 | `gcs_combat_scream_03-` | (no words) |
 | `gcs_combat_scream_04-` | Aaaaaah! |
 | `gcs_combat_scream_05-` | (no words) |
@@ -286,7 +286,7 @@ Pilots of fighters, criminal factions, a man. 642 lines.
 | `gcs_patrol_finished_s_01-` | I'm done with my patrol. |
 | `gcs_patrol_idhome_p_01+` | I had a... |
 | `gcs_patrol_idhome_p_02+` | We're on patrol, Lieutenant. |
-| `gcs_patrol_idhome_s_01+` | Bye. |
+| `gcs_patrol_idhome_s_01+` | I'm from... |
 | `gcs_patrol_idhome_s_02+` | My patrol is based south of |
 | `gcs_patrol_ihave+` | I have... |
 | `gcs_patrol_ihaveonly+` | I always have... |

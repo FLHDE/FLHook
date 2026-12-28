@@ -6,7 +6,7 @@ Hans Fischer. 33 lines.
 | --- | --- |
 | `dx_m10_1260_fischer` | I'm Hans Fischer, a friend of Mr. Blix. He asked me to accompany you on your way to Holstein. Follow me. |
 | `dx_m10_1270_fischer` | We're taking the trade lane to the Frankfurt gate. |
-| `dx_m10_1280_fischer` | I'm also a good friend of Herr von Claussen. He and I have been providing Lord Hakkera with information ever since the nomads infiltrated the Rheinland government. |
+| `dx_m10_1280_fischer` | I'm also a good friend of Herr von Claussen. He and I have been providing Lord Hakkera with information ever since the Nomads infiltrated the Rheinland government. |
 | `dx_m10_1300_fischer` | Freya, this is Daumann Freighter DHC 3417. We're transporting supplies to planet Holstein. |
 | `dx_m10_1320_fischer` | Mr. Trent, please go first. |
 | `dx_m10_1330_fischer` | We're approaching the trade line. Take the lead. |

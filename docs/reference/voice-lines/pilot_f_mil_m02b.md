@@ -139,7 +139,7 @@ Pilots of fighters, military and police, a man. 642 lines.
 | `gcs_combat_scream_02-` | Yeah, yeah, yeah. |
 | `gcs_combat_scream_03-` | (no words) |
 | `gcs_combat_scream_04-` | (no words) |
-| `gcs_combat_scream_05-` | Yeah. |
+| `gcs_combat_scream_05-` | (no words) |
 | `gcs_combat_scream_06-` | NOOOOOO! |
 | `gcs_combat_scream_07-` | Get that new, alright? |
 | `gcs_combat_scream_08-` | WHAT'S HAPPENING? |
@@ -179,7 +179,7 @@ Pilots of fighters, military and police, a man. 642 lines.
 | `gcs_dockrequest_tomoor-` | To moor. |
 | `gcs_dockrequest_tradelanestart_01-` | Initiating trade lane sequence. |
 | `gcs_fidget_patrol_wpremainquery_01-` | How many waypoints to our destination? |
-| `gcs_fidget_patrolrumor_01-` | Have you heard anything about the order? An organization doesn't just spring up overnight. I think it's a conspiracy. Who knows how high up it goes. |
+| `gcs_fidget_patrolrumor_01-` | Have you heard anything about the Order? An organization doesn't just spring up overnight. I think it's a conspiracy. Who knows how high up it goes. |
 | `gcs_fidget_patrolsimple_01-` | Just keep it strict, concentrate, and be alert. |
 | `gcs_fidget_saystatus_damagelarge_01-` | The average report looks bad. I'm barely keeping it together. |
 | `gcs_fidget_saystatus_damagemedium_01-` | I'm just this side of deep-sixed myself. It looks bad in here. |

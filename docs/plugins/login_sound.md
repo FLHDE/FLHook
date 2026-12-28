@@ -6,6 +6,8 @@ Plays a sound when a player logs in. It is a random one from your list.
 
 The sounds have to be ones that the players have, because only the name is sent to them. In the window, you can choose from all sounds in the files of the game. For a sound of your own, every player needs your mod.
 
+[Voice Lines](../reference/voice-lines/README.md#cutscenes) has what is said in the cutscenes. For example, `dx_s003x_0802_trent` is Trent, who asks: "What is this stuff?"
+
 ## Settings
 
 <!-- settings of login_sound -->

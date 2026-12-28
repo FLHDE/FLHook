@@ -2,6 +2,8 @@
 
 Lord Hakkera. 134 lines.
 
+What Hakkera says in the cutscenes is on the pages of missions [7](cutscenes-mission-7.md), [9](cutscenes-mission-9.md), [10](cutscenes-mission-10.md) and [11](cutscenes-mission-11.md).
+
 | Line | What is said |
 | --- | --- |
 | `DX_M09_0620_HAKKERA` | We have to get back to Kyoto. I'm sending you the jump hole coordinates. Hurry! |
@@ -9,10 +11,10 @@ Lord Hakkera. 134 lines.
 | `DX_M09_0670_HAKKERA` | He didn't make it. He sacrificed his life to end Tekagi's reign. |
 | `DX_M09_0690_HAKKERA` | We can talk about this more later. I will explain when we are in Chugoku. |
 | `DX_M09_0690B_HAKKERA` | We've reached the jump hole. And Mr. Trent, please go first. |
-| `DX_M09_0710_HAKKERA` | He was killed by a nomad. We only know a few things about them. They are a species with the ability to possess humans and have been slowly infiltrating the colonies. |
-| `DX_M09_0715_HAKKERA` | It appears that they are mostly targeting high-ranking government and military officials. Tekagi was one of these people. Up until today, no one had ever seen a nomad and lived to talk about it. |
-| `DX_M09_0730_HAKKERA` | Before we ever met, the order was founded to protect us from the nomads. About two months ago, a Rheinland expedition to an uncharted planet found... something. Soon after that, key positions in the Rheinland government were replaced, and Rheinland's politics became more and more aggressive. |
-| `DX_M09_0740_HAKKERA` | We believe these nomads attempted to infiltrate the Liberty Government when Admiral Schultzky came to visit Manhattan. We had to prevent this at all costs, which is why we destroyed the Donau. |
+| `DX_M09_0710_HAKKERA` | He was killed by a Nomad. We only know a few things about them. They are a species with the ability to possess humans and have been slowly infiltrating the colonies. |
+| `DX_M09_0715_HAKKERA` | It appears that they are mostly targeting high-ranking government and military officials. Tekagi was one of these people. Up until today, no one had ever seen a Nomad and lived to talk about it. |
+| `DX_M09_0730_HAKKERA` | Before we ever met, the Order was founded to protect us from the Nomads. About two months ago, a Rheinland expedition to an uncharted planet found... something. Soon after that, key positions in the Rheinland government were replaced, and Rheinland's politics became more and more aggressive. |
+| `DX_M09_0740_HAKKERA` | We believe these Nomads attempted to infiltrate the Liberty Government when Admiral Schultzky came to visit Manhattan. We had to prevent this at all costs, which is why we destroyed the Donau. |
 | `DX_M09_0750_HAKKERA` | We're approaching Kyoto. This is Lord Hakkera. We are on approach. |
 | `DX_M09_0770_HAKKERA` | Our mission was successful. We have a Proteus Tome and Lord Tekagi is dead. But we paid a high price for this. Lieutenant Ozu is gone. |
 | `DX_M09_HAKKERA_TEMP1` | My radar showing new enemies. |
@@ -24,7 +26,7 @@ Lord Hakkera. 134 lines.
 | `dx_m10_1050_hakkera` | Proceed, Kobo. |
 | `dx_m10_1060_hakkera` | Trent, I will follow you through. |
 | `dx_m10_1070_hakkera` | There's no time for this, Trent. Take the jump hole. |
-| `dx_m10_1080_hakkera` | You dishonor yourself and the order. Kobo, come with me. |
+| `dx_m10_1080_hakkera` | You dishonor yourself and the Order. Kobo, come with me. |
 | `dx_m10_1090_hakkera` | We have to be careful. According to our informants, a large Rheinland fleet is amassing in this area. And Mr. Trent, take the lead. |
 | `dx_m10_1110_hakkera` | The reports were accurate. Rheinland seems to be moving their entire northern fleet into Sigma. |
 | `dx_m10_1150_hakkera` | Trent, the jump ball is near. We have to make a run for it. |

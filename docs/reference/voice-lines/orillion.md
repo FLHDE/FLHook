@@ -2,11 +2,13 @@
 
 Orillion. 103 lines.
 
+What Orillion says in the cutscenes is on the pages of missions [10](cutscenes-mission-10.md), [11](cutscenes-mission-11.md) and [13](cutscenes-mission-13.md).
+
 | Line | What is said |
 | --- | --- |
-| `DX_M11_0110_Orillion` | Colonel Zane, I'm hoping you can bring Jacoby back alive. Do you know how important she will be for the Order in the days ahead? |
+| `DX_M11_0110_Orillion` | Colonel Zane, I'm hoping you can bring Jacobi back alive. Do you know how important she will be for the Order in the days ahead? |
 | `DX_M11_0130_Orillion` | This is as far as the Osiris can take you. The jump hole to the New York Badlands is in the debris field a short distance from here. You will meet Walker at Buffalo, inside the Badlands. Orillion out. |
-| `DX_M11_1100_Orillion` | Junko, Mr. Trent, get aboard quickly. |
+| `DX_M11_1100_Orillion` | Jun'ko, Mr. Trent, get aboard quickly. |
 | `DX_M13_0100_ORILLION` | This is Orillion. The base is taking heavy damage from the Nomad attack group. Several dozen small Nomad ships. We don't know where they're coming from. You have to hold them off as long as you can. Orillion out. |
 | `DX_M13_0460_ORILLION` | Colonel Trent, Colonel Zane, break away from the battle and return to base immediately. |
 | `DX_M13_0480_ORILLION` | That's an order. Our Tinker Toy Weapon is ready. |
@@ -15,17 +17,17 @@ Orillion. 103 lines.
 | `DX_M13_0630_ORILLION` | Now that we're all here, let's move out. The coordinates to the Nomad Jump Gate have been uploaded into everyone's neural nets. |
 | `DX_M13_0650_ORILLION` | The Osiris is too large for the Nomad Gate and won't be able to assist us. |
 | `DX_M13_0660_ORILLION` | According to our scans, the Nomad Gate is close, just outside the nebula. Expect heavy resistance once we clear it. |
-| `DX_M13_0680_ORILLION` | The Osiris will create a diversion on the other side of the system. Hopefully the nomads will fall for it. Our strategy is to head directly into the nomad gate. We believe the alien homeworld lies directly on the other side. Our best chance is a frontal assault with everything we have. |
-| `DX_M13_0710_ORILLION` | Keep your eyes open. The nomads are bound to know we're coming. |
+| `DX_M13_0680_ORILLION` | The Osiris will create a diversion on the other side of the system. Hopefully the Nomads will fall for it. Our strategy is to head directly into the Nomad gate. We believe the alien homeworld lies directly on the other side. Our best chance is a frontal assault with everything we have. |
+| `DX_M13_0710_ORILLION` | Keep your eyes open. The Nomads are bound to know we're coming. |
 | `DX_M13_0740_ORILLION` | Trent, take point through the gate. Everybody else, follow. |
 | `DX_M13_0760_ORILLION` | Looks like a giant barrier of some sort. We must find a way to break through it. |
 | `DX_M13_0780_ORILLION` | I'm reading several strong energy signatures on the surface. Those could be our targets. All ships head for the barrier. |
 | `DX_M13_0800_ORILLION` | We have to make sure that Trent can activate the artifact once we're on the other side. Alpha Wing, take flanking positions. |
 | `DX_M13_0820_ORILLION` | Understood. Trent, you and your wing have to take out the power generators. All of the units continue to engage the Nomad fighters. |
 | `DX_M13_0870_ORILLION` | All units, proceed to the opening. Trent, you and your wing go first. |
-| `DX_M13_0900_ORILLION` | Incredible! It's similar to the old theory of a Dyson Sphere. It allows the nomads to harvest all energy coming from that sun. |
+| `DX_M13_0900_ORILLION` | Incredible! It's similar to the old theory of a Dyson Sphere. It allows the Nomads to harvest all energy coming from that sun. |
 | `DX_M13_0930_ORILLION` | All units, proceed to King's coordinates. Trent, this could be your target. |
-| `DX_M13_0960_ORILLION` | Trent, Juni, take your wings and proceed to the structure ahead. King, go with them. All of the units, stay here and engage the nomads. |
+| `DX_M13_0960_ORILLION` | Trent, Juni, take your wings and proceed to the structure ahead. King, go with them. All of the units, stay here and engage the Nomads. |
 | `bc_enter_dist_follow_01` | Good. You have entered range. |
 | `bc_enter_dist_follow_02` | There you are. Let's go. |
 | `bc_enter_far_teth_01` | You've entered range. |

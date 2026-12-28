@@ -286,7 +286,7 @@ Pilots of fighters, lawful factions, a man. 640 lines.
 | `gcs_patrol_idhome_p_02+` | We're on a patrol mission for... |
 | `gcs_patrol_idhome_s_01+` | I'm en route from... |
 | `gcs_patrol_idhome_s_02+` | My patrol is based at |
-| `gcs_patrol_ihave+` | Bye. |
+| `gcs_patrol_ihave+` | I have... |
 | `gcs_patrol_ihaveonly+` | I have only... |
 | `gcs_patrol_morewpstogo-` | More waypoints to go. |
 | `gcs_patrol_morewptogo-` | More waypoint to go. |

@@ -6,7 +6,7 @@ Pilots of fighters, criminal factions, a man. 648 lines.
 | --- | --- |
 | `DX_M04_1070_LANEHACKER_1` | Bounty hunter ships, cease fire! These two are under the protection of the lane hackers! |
 | `DX_M04_1090_LANEHACKER_1` | You leave us no choice. All ships, open fire! |
-| `DX_M04_1120_LANEHACKER_1` | We've got to get out of here. Everybody's looking for you. Uploading a waypoint to your neural net. Come with us! |
+| `DX_M04_1120_LANEHACKER_1` | We've got to get out of here. Everybody's looking for you. Uploading a waypoint to your Neural Net. Come with us! |
 | `DX_M04_1140_LANEHACKER_1` | The enemies of liberty are our friends. |
 | `DX_M04_1170_LANEHACKER_1` | We're maintaining a base in the asteroid field nearby. The Navy isn't aware of its existence. It's the only safe place for you right now. |
 | `DX_M04_1180_LANEHACKER_1` | This is DeltaWink. We found them. Repeat, we found them. |

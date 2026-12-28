@@ -2,6 +2,8 @@
 
 Juni (Jun'ko Zane). 450 lines.
 
+What Juni says in the cutscenes is on the pages of missions [1](cutscenes-mission-1.md), [2](cutscenes-mission-2.md), [3](cutscenes-mission-3.md), [4](cutscenes-mission-4.md), [5](cutscenes-mission-5.md), [7](cutscenes-mission-7.md), [8](cutscenes-mission-8.md), [10](cutscenes-mission-10.md), [11](cutscenes-mission-11.md), [12](cutscenes-mission-12.md) and [13](cutscenes-mission-13.md).
+
 | Line | What is said |
 | --- | --- |
 | `DX_M02_0000_JUNI` | Trent, this is Juni. I have a new assignment for you if you're interested. Meet me on Manhattan. King and I will be waiting for you in the bar. |
@@ -23,13 +25,13 @@ Juni (Jun'ko Zane). 450 lines.
 | `DX_M03_0227_JUNI` | Trent, I have you on my scanners. Glad you're here. You're just in time. |
 | `DX_M03_0234_JUNI` | Just land and I'll tell you everything you need to know. I'll wait for you in the bar. Juni out. |
 | `DX_M03_0267_JUNI` | There you are. I'm switching to a secure channel. Time to find out if there really is a traitor behind the artifact smuggling. We'll take the trade lane to San Diego. You first, Trent. Let's go. |
-| `DX_M03_0268_JUNI` | Are you having trouble? Select the trade lane and use the dock maneuver in your neural net. Your navigation computer will do the rest. |
+| `DX_M03_0268_JUNI` | Are you having trouble? Select the trade lane and use the dock maneuver in your Neural Net. Your navigation computer will do the rest. |
 | `DX_M03_0269_JUNI` | We've lost enough time here. The convoy is not going to wait for us, Trent. We've got to go. |
 | `DX_M03_0270_JUNI` | That's it. You should have just told me that you're not interested in this mission. See ya. |
 | `DX_M03_0300_JUNI` | The LSF took out a criminal hideout in Magellan, based on information I got out of Ashcroft. We found hundreds of artifacts. The convoy we're escorting is bringing them to the LSF research lab here in California. |
 | `DX_M03_0320_JUNI` | The existence of the convoy has been kept secret, and only a selected few know about its cargo and destination. |
 | `DX_M03_0340_JUNI` | If Ashcroft is telling the truth and there really is a traitor working inside the Liberty Military or the LSF, this will lure him out. It's simply too good to pass up. |
-| `DX_M03_0427_JUNI` | L.S.F. Commander Junko Zane, we're here on special assignment to escort a convoy to research station Willard. |
+| `DX_M03_0427_JUNI` | L.S.F. Commander Jun'ko Zane, we're here on special assignment to escort a convoy to research station Willard. |
 | `DX_M03_0440_JUNI` | Got it. Thank you, San Diego. Trent, we're gonna hurry. Let's go. |
 | `DX_M03_0441_JUNI` | Hey, Trent! We have to get to the transports. If there is an attack, it'll be inside the Barrera Passage. Let's go. |
 | `DX_M03_0442_JUNI` | Come on, we have to get to the transports. Fly to the waypoint and take up position. Hurry! |
@@ -99,7 +101,7 @@ Juni (Jun'ko Zane). 450 lines.
 | `DX_M04_0370_JUNI` | Thanks for getting us out of there. It started to look grim. |
 | `DX_M04_0390_JUNI` | What? |
 | `DX_M04_0410C_JUNI` | Trent, I've uploaded new coordinates. You're gonna meet a friend of mine. Take point. |
-| `DX_M04_0440_JUNI` | Dr. Van Pelt, this is Junko, Junko Zane. |
+| `DX_M04_0440_JUNI` | Dr. Van Pelt, this is Jun'ko, Jun'ko Zane. |
 | `DX_M04_0460_JUNI` | Too long to explain. We need a place to hide. |
 | `DX_M04_0708_JUNI` | Oh my God, Van Pelt! |
 | `DX_M04_0710_JUNI` | No! Come on Trent, we gotta help him! |
@@ -126,7 +128,7 @@ Juni (Jun'ko Zane). 450 lines.
 | `DX_M04_1300_JUNI` | Target the leader. |
 | `DX_M04_1350_JUNI` | It's best if we split up. With that price on our heads, every bounty hunter in the colonies is going to be after us. I'll go to Cambridge to find Professor Quintaine. Trent, find your friend on Leeds and stay out of sight. I'm uploading the coordinates of the Leeds jump hole. I'm going to go. |
 | `DX_M04_1360_JUNI` | I'll contact you when I reach Cambridge. Good luck and be careful. |
-| `DX_M04_1370_JUNI` | Trent, this is Juni. I'm on New London. King just contacted me. He's with Walker. He said the Navy has been placed on heightened alert. Jacoby has classified all artifacts as illegal. And congratulations. You and I are now Liberty's most wanted criminals. Take on a few jobs and try to get a new ship. I'll contact you when I find Quintaine. Juni out. |
+| `DX_M04_1370_JUNI` | Trent, this is Juni. I'm on New London. King just contacted me. He's with Walker. He said the Navy has been placed on heightened alert. Jacobi has classified all artifacts as illegal. And congratulations. You and I are now Liberty's most wanted criminals. Take on a few jobs and try to get a new ship. I'll contact you when I find Quintaine. Juni out. |
 | `DX_M04_1380_JUNI` | Trent, this is Juni. I've made it to Cambridge. No luck so far finding the professor. I'll contact you when I hear anything. Until then, keep a low profile. Every bounty hunter in the colonies is probably looking for us. |
 | `DX_M05_0000_JUNI` | Trent, this is Juni. I've finally found a lead that might help us find Professor Quintaine. Meet me on Cambridge. I'll be waiting for you in the bar. |
 | `DX_M05_0100_JUNI` | Took you long enough. We don't have any time to waste. Let's go. |
@@ -135,13 +137,13 @@ Juni (Jun'ko Zane). 450 lines.
 | `DX_M05_0120_JUNI` | Maybe this Dr. Sinclair is all we need to find out more about our artifact. |
 | `DX_M05_0126_JUNI` | Roger Norfolk. Our destination is Sprague and Omega-3. We have no intention to enter Rheinland territory. |
 | `DX_M05_0130_JUNI` | Hold on. We'll take this trade lane. You lead, Trent. |
-| `DX_M05_0131_JUNI` | This entire conflict with Rheinland is about the damn alien artifacts. Did you hear that President Jacoby is now trying to persuade the Queen to ban all artifacts here in Bretonia? I'm sure she has her reasons. |
+| `DX_M05_0131_JUNI` | This entire conflict with Rheinland is about the damn alien artifacts. Did you hear that President Jacobi is now trying to persuade the Queen to ban all artifacts here in Bretonia? I'm sure she has her reasons. |
 | `DX_M05_0140_JUNI` | There's the jump gate. You first, Trent. |
 | `DX_M05_0150_JUNI` | The star chart describes Sprague as an unpopulated planet with no trade-lane connections. We'll have to fly from here to Freeport 1 and then through open space. |
 | `DX_M05_0160_JUNI` | This is where we have to leave the trade line. |
 | `DX_M05_0180_JUNI` | 3.1, we're on our way to Sprague to bring supplies to an archaeological expedition. Have you detected any Rheinland ships in the area? |
 | `DX_M05_0200_JUNI` | Understood. Thanks for the warning. |
-| `DX_M05_0201_JUNI` | Trent, I've uploaded the coordinates to Sprague into your neural net. Come on. |
+| `DX_M05_0201_JUNI` | Trent, I've uploaded the coordinates to Sprague into your Neural Net. Come on. |
 | `DX_M05_0210_JUNI` | This situation is really getting out of control now. A blockade in Omega-7? Rheinland is now in direct violation of the Borman Treaty. |
 | `DX_M05_0220_JUNI` | The colonies haven't been this close to an open military conflict since the 80-year war between Rheinland and the GMG. |
 | `DX_M05_0230_JUNI` | Vance gave me the frequency of the dig site beacon. I'm not picking up the signal yet. We probably have to get closer. |
@@ -250,7 +252,7 @@ Juni (Jun'ko Zane). 450 lines.
 | `DX_M09_0660_JUNI` | Wait! Where's Ozu? |
 | `DX_M09_0680_JUNI` | How? |
 | `DX_M09_0700_JUNI` | Lord Hakkera, what is going on? |
-| `DX_M09_0720_JUNI` | How long have you known about these nomads? |
+| `DX_M09_0720_JUNI` | How long have you known about these Nomads? |
 | `DX_M09_JUNI_TEMP2` | All right, people, here we go. |
 | `DX_M09_JUNI_TEMP3` | All escorts engage. |
 | `DX_M09_JUNI_TEMP4` | Trent, I need help over here! |
@@ -273,7 +275,7 @@ Juni (Jun'ko Zane). 450 lines.
 | `DX_M11_0660_JUNI` | Or dead. We don't have any choice. Maybe we just got lucky. Ready your sidearms. I'll dock first. Trent, you're next. Then King. |
 | `DX_M11_0803_JUNI` | Here comes the hard part. We're not going to surprise them this time. |
 | `DX_M11_0804_JUNI` | What is that? |
-| `DX_M11_0806_JUNI` | Do not engage the nomads. |
+| `DX_M11_0806_JUNI` | Do not engage the Nomads. |
 | `DX_M11_0808_JUNI` | They blocked the jump gate! We're trapped! |
 | `DX_M11_0812_JUNI` | There's only one way out! We have to punch through them! |
 | `DX_M11_0820_JUNI` | Walker, what are you talking about? |
@@ -299,7 +301,7 @@ Juni (Jun'ko Zane). 450 lines.
 | `DX_M11_1712B_JUNI` | Understood. We'll see you at the rendezvous. Trent, take point. |
 | `DX_M11_1713_JUNI` | There's a jump hole nearby that'll get us very close to our target. |
 | `DX_M11_1733_JUNI` | Me too. The only thing I know for sure is that the Navy has a jump gate at the heart of Zone 21. It leads to Alaska. Everything else is rumor or speculation. |
-| `dx_m12_0110_juni` | Are you detecting any nomads in the area? |
+| `dx_m12_0110_juni` | Are you detecting any Nomads in the area? |
 | `dx_m12_0150_juni` | Trent, you take point. King and I will take flanking positions. |
 | `dx_m12_0190_juni` | Scanners picking up massive readings! |
 | `dx_m12_0210_juni` | The power cell seems to be inside a central chamber. Looks like the only way in is through the vents on the top of the structure. |
@@ -324,14 +326,14 @@ Juni (Jun'ko Zane). 450 lines.
 | `DX_M13_0120_JUNI` | This is Colonel Zane. We are entering combat. |
 | `DX_M13_0135_JUNI` | Roger that, Alpha. |
 | `DX_M13_0150_JUNI` | Trent, that's a personnel transport. We need to help them first. Let's go! |
-| `DX_M13_0170_JUNI` | The nomads will pay for this! |
+| `DX_M13_0170_JUNI` | The Nomads will pay for this! |
 | `DX_M13_0190_JUNI` | Acknowledged. I bet it's the base they're launching from. All units, concentrate your fire on the Nomad battleship. |
 | `DX_M13_0240_JUNI` | Beta Wing, concentrate your fire on the engines. Alpha Wing, take out those turrets. |
 | `DX_M13_0250_JUNI` | Alpha-1 is down! |
 | `DX_M13_0260_JUNI` | We lost Alpha 2! |
 | `DX_M13_0270_JUNI` | Alpha-3 has been destroyed! |
-| `DX_M13_0280_JUNI` | The nomads took out Alpha 4! |
-| `DX_M13_0290_JUNI` | Alpha 5, a nomad is on your tail! Get out of there! |
+| `DX_M13_0280_JUNI` | The Nomads took out Alpha 4! |
+| `DX_M13_0290_JUNI` | Alpha 5, a Nomad is on your tail! Get out of there! |
 | `DX_M13_0300_JUNI` | They're taking out Beta-1. |
 | `DX_M13_0310_JUNI` | Watch out, Minotaur! Pull up! |
 | `DX_M13_0320_JUNI` | Beta-3 is down! |
@@ -340,8 +342,8 @@ Juni (Jun'ko Zane). 450 lines.
 | `DX_M13_0350_JUNI` | Gamma 1 is on fire! |
 | `DX_M13_0360_JUNI` | We just lost Gamma 2! |
 | `DX_M13_0370_JUNI` | Gamma 3 has been destroyed! |
-| `DX_M13_0380_JUNI` | A nomad has locked onto you Gamma 4, get out of there! |
-| `DX_M13_0390_JUNI` | Damn it! The nomads have destroyed Gamma 5! |
+| `DX_M13_0380_JUNI` | A Nomad has locked onto you Gamma 4, get out of there! |
+| `DX_M13_0390_JUNI` | Damn it! The Nomads have destroyed Gamma 5! |
 | `DX_M13_0400_JUNI` | We're doing well. Let's keep it up. |
 | `DX_M13_0410_JUNI` | The Nomad ship is taking a beating. Keep concentrating your fire on it. |
 | `DX_M13_0420_JUNI` | We almost got it! All wings, let's finish this thing off! |
@@ -353,22 +355,22 @@ Juni (Jun'ko Zane). 450 lines.
 | `DX_M13_0500_JUNI` | You go first Trent, I'll meet you on the surface. |
 | `DX_M13_0520_JUNI` | Yes, sir. |
 | `DX_M13_0540_JUNI` | Damn it! Trent, we have to protect the transport at all costs. Quintaine, keep heading toward the Osiris. |
-| `DX_M13_0560_JUNI` | We made it! The nomads are falling back! |
+| `DX_M13_0560_JUNI` | We made it! The Nomads are falling back! |
 | `DX_M13_0580_JUNI` | Roger that. What's the situation? |
 | `DX_M13_0600_JUNI` | That bad? |
 | `DX_M13_0620_JUNI` | Okay, this is it. Go ahead and land, Trent. I'll meet up with you on the deck. |
 | `DX_M13_0640_JUNI` | Alright people, here we go. |
 | `DX_M13_0690_JUNI` | I see the gate. There it is. |
-| `DX_M13_0720_JUNI` | There! A nomad battleship! |
+| `DX_M13_0720_JUNI` | There! A Nomad battleship! |
 | `DX_M13_0770_JUNI` | How do we do that? |
 | `DX_M13_0810_JUNI` | I found an entrance through the barrier, but it looks heavily shielded. Looks like several power generators are supplying the shield with enough power that I can't penetrate it. |
 | `DX_M13_0830_JUNI` | The first generator is gone. Good job, Alpha. |
 | `DX_M13_0860_JUNI` | You did it Trent! The shield is going down! |
 | `DX_M13_0875_JUNI` | Trent, fly through the opening in the barrier. We'll follow you. |
-| `DX_M13_0890_JUNI` | It looks like the nomads built a complete shell around this sun. |
+| `DX_M13_0890_JUNI` | It looks like the Nomads built a complete shell around this sun. |
 | `DX_M13_0940_JUNI` | More Nomad ships! |
 | `DX_M13_0970_JUNI` | Alright, it's up to us. |
-| `DX_M13_0990_JUNI` | It's a city. A giant nomad city. |
+| `DX_M13_0990_JUNI` | It's a city. A giant Nomad city. |
 | `DX_M13_1020_JUNI` | Trent, there are several generators powering that shield, much like the ones we destroyed earlier. Try taking them out. We'll cover you. |
 | `DX_M13_1050_JUNI` | You did it! The shield is coming down! |
 | `bc_enter_dist_follow_01` | There you are. Let's go. |

@@ -179,7 +179,7 @@ Pilots of fighters, military and police, a man. 642 lines.
 | `gcs_dockrequest_tomoor-` | To moor. |
 | `gcs_dockrequest_tradelanestart_01-` | Initiating trade lane sequence. |
 | `gcs_fidget_patrol_wpremainquery_01-` | How many waypoints to our destination? |
-| `gcs_fidget_patrolrumor_01-` | Have you heard anything about the order? An organization doesn't just spring up overnight. I think it's a conspiracy. Who knows how high up it goes? |
+| `gcs_fidget_patrolrumor_01-` | Have you heard anything about the Order? An organization doesn't just spring up overnight. I think it's a conspiracy. Who knows how high up it goes? |
 | `gcs_fidget_patrolsimple_01-` | Just keep it strict. Concentrate and be alert. |
 | `gcs_fidget_saystatus_damagelarge_01-` | Damage report looks bad. I'm barely keeping it together. |
 | `gcs_fidget_saystatus_damagemedium_01-` | I'm just this side of deep-sixed myself. It looks bad in here. |

@@ -2,6 +2,8 @@
 
 Von Claussen. 128 lines.
 
+What Von Claussen says in the cutscenes is on the pages of missions [10](cutscenes-mission-10.md) and [13](cutscenes-mission-13.md).
+
 | Line | What is said |
 | --- | --- |
 | `dx_m10_0160_vonclaussen` | Perfect. That fits well into my plans. I have a piece of unfinished business I want to take care of. We have to fly to a nearby rebel base. |
@@ -18,7 +20,7 @@ Von Claussen. 128 lines.
 | `dx_m10_0361b_vonclaussen` | Sensor shows the passage is opening up into a huge open area. We are also picking up a massive installation. That will be our target. |
 | `dx_m10_0363b_vonclaussen` | For the sake of peace, that installation must fall at all costs. |
 | `dx_m10_0370b_vonclaussen` | All remaining fighters, break and hit the installation. Hit whatever you can! |
-| `dx_m10_0381b_vonclaussen` | Centos indicates that those are battleship class nomads moored with the station. If we take out the station, those vessels will be destroyed as well. |
+| `dx_m10_0381b_vonclaussen` | Centos indicates that those are battleship class Nomads moored with the station. If we take out the station, those vessels will be destroyed as well. |
 | `dx_m10_0390b_vonclaussen` | All fighters, it's the installation with everything you have. |
 | `dx_m10_0402b_vonclaussen` | We simply can't do enough damage to the installation. |
 | `dx_m10_0420b_vonclaussen` | No time left. We've got to get out of here. We've done everything we can. Our best hope now is to warn Kusari of this fleet. |
@@ -39,9 +41,9 @@ Von Claussen. 128 lines.
 | `dx_m10_0830_vonclaussen` | That's it! You're not getting me killed! |
 | `dx_m12_0440_vonclaussen` | For every spirit there's a proper place in hell. |
 | `dx_m12_0470_von_claussen` | Here is Van Lansy's judgement under the signed up place in hell. |
-| `dx_m12_0490_vonclaussen` | Long range radar picked up increased nomad activity in this area. I thought you could use some help. We have to leave before they return. Head to Toledo. |
+| `dx_m12_0490_vonclaussen` | Long range radar picked up increased Nomad activity in this area. I thought you could use some help. We have to leave before they return. Head to Toledo. |
 | `dx_m12_0500_vonclaussen` | We have reports that the Kusari fleet has been defeated near New Tokyo. |
-| `dx_m12_0520_vonclaussen` | The nomads are now freely roaming throughout the colonies. They've begun their attack on Bretonia. Nothing can stop them now. |
+| `dx_m12_0520_vonclaussen` | The Nomads are now freely roaming throughout the colonies. They've begun their attack on Bretonia. Nothing can stop them now. |
 | `dx_m12_0540_vonclaussen` | Professor Quintaine has everything prepared. Land on Toledo. |
 | `DX_M13_0670_VONCLAUSSN` | That's our strategy. |
 | `DX_M13_0850_VONCLAUSSN` | Trent's wing has destroyed the third generator. Only one more. |

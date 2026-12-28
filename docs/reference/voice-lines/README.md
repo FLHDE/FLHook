@@ -1,6 +1,9 @@
 # Voice Lines
 
-These are all 24,001 recordings of the game: what is said, by which voice, and the nickname of each line. The NPCs of [NPC Control](../../plugins/npc_control.md) have such a voice, and [Wave Defence](../../plugins/wave_defence.md) lets them say such a line.
+These are all recordings of speech in the game: what is said, by whom, and the nickname of each line. There are two kinds:
+
+- 24,001 lines that belong to a voice. The NPCs of [NPC Control](../../plugins/npc_control.md) have such a voice, and [Wave Defence](../../plugins/wave_defence.md) lets them say such a line.
+- 959 lines of the [cutscenes](#cutscenes), and 19 recordings with a whole conversation. They are sounds and don't belong to a voice, so NPCs can't say them, but [Login Sound](../../plugins/login_sound.md) can play them.
 
 The texts are not from the game, which has none for them. A computer has listened to the recordings and written down what it has understood, so there are mistakes, above all in names and in short lines. Listen to a line in the game before you use it.
 
@@ -70,6 +73,28 @@ The names of the voices and lines are those in the files `voices_*.ini` in `DATA
 | [vonclaussn](vonclaussn.md) | Von Claussen | 128 |
 | [walker](walker.md) | Captain Walker | 115 |
 | [walkerlc\_m11](characters-with-few-lines.md#walkerlc_m11) | Cruiser LNS Phoenix | 5 |
+
+## Cutscenes
+
+These are the conversations on bases, in the order of the story. The names of the lines are those in the files `story_sounds.ini` and `gf_sounds.ini` in `DATA\AUDIO`.
+
+| Mission | Where |
+| --- | --- |
+| [Mission 1](cutscenes-mission-1.md) | Planet Manhattan, Planet Pittsburgh |
+| [Mission 2](cutscenes-mission-2.md) | Planet Manhattan, Battleship Missouri |
+| [Mission 3](cutscenes-mission-3.md) | Planet Manhattan, Planet California Minor |
+| [Mission 4](cutscenes-mission-4.md) | Planet Manhattan, Benford Station, Planet Leeds |
+| [Mission 5](cutscenes-mission-5.md) | Planet Cambridge, Planet Sprague, Baxter Research Station, Planet Leeds |
+| [Mission 6](cutscenes-mission-6.md) | Battleship Hood, Mining Station Glorious |
+| [Mission 7](cutscenes-mission-7.md) | Planet Leeds, Cali Base, Planet Kyushu |
+| [Mission 8](cutscenes-mission-8.md) | Shinagawa Station, Kyoto Base |
+| [Mission 9](cutscenes-mission-9.md) | Kyoto Base, Ryuku Base |
+| [Mission 10](cutscenes-mission-10.md) | Kyoto Base, Planet New Berlin, Planet Holstein, Bruchsal Base, Battleship Osiris |
+| [Mission 11](cutscenes-mission-11.md) | Battleship Osiris, Buffalo Base, Prison Station Mitchell |
+| [Mission 12](cutscenes-mission-12.md) | Battleship Osiris |
+| [Mission 13](cutscenes-mission-13.md) | Planet Toledo, Battleship Osiris, Space, Planet Manhattan |
+
+[Other recordings](other-recordings.md) has the text of the intro, and what is in the files but not used.
 
 ## Pilots and Bases
 

@@ -135,7 +135,7 @@ Pilots of fighters, criminal factions, a man. 642 lines.
 | `gcs_combat_resume_trade_02+` | Let's get back to our deal. |
 | `gcs_combat_resume_trade_03+` | Now, back to the transaction. |
 | `gcs_combat_resume_trade_04+` | We have some unfinished business. |
-| `gcs_combat_scream_01-` | Yeah! |
+| `gcs_combat_scream_01-` | (no words) |
 | `gcs_combat_scream_02-` | (no words) |
 | `gcs_combat_scream_03-` | (no words) |
 | `gcs_combat_scream_04-` | (no words) |
@@ -170,7 +170,7 @@ Pilots of fighters, criminal factions, a man. 642 lines.
 | `gcs_dockrequest_jumpgatedelayed_01-` | Apparently we're not the only ones going to... |
 | `gcs_dockrequest_jumpgateopen_01-` | Watch yourselves, boys. |
 | `gcs_dockrequest_jumpgateopenafterdelay_01-` | All clear. Our turn. |
-| `gcs_dockrequest_request_01+` | Yeah. |
+| `gcs_dockrequest_request_01+` | I want... |
 | `gcs_dockrequest_request_02+` | I'm requesting |
 | `gcs_dockrequest_thankshelp_01-` | Thanks for the help. |
 | `gcs_dockrequest_thisourstop_01-` | All right, this is the end of the line. |

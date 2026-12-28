@@ -158,7 +158,7 @@ Pilots of freighters and transports, lawful factions, a man. 313 lines.
 | `gcs_combat_taking_damage_worst_05-` | I've got a leak here. |
 | `gcs_combat_taking_damage_worst_06-` | We got to win! |
 | `gcs_combat_taking_damage_worst_07-` | Halt reach! |
-| `gcs_combat_taking_damage_worst_08-` | Thank you. |
+| `gcs_combat_taking_damage_worst_08-` | I've got fire! |
 | `gcs_combat_takinglead_01-` | I'm taking the lead. |
 | `gcs_combat_takinglead_02-` | I'm leading the pack. |
 | `gcs_combat_takinglead_03-` | I'm on point. |

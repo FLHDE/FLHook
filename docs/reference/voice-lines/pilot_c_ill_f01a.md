@@ -140,7 +140,7 @@ Pilots of freighters and transports, criminal factions, a woman. 313 lines.
 | `gcs_combat_scream_03-` | (no words) |
 | `gcs_combat_scream_04-` | WHAT?! AHHHHH! |
 | `gcs_combat_scream_05-` | Come on! |
-| `gcs_combat_scream_06-` | Yeah! |
+| `gcs_combat_scream_06-` | (no words) |
 | `gcs_combat_scream_07-` | Get me up or I'll make you |
 | `gcs_combat_scream_08-` | What's that smell? |
 | `gcs_combat_taking_damage_01-` | Enemies firing. |

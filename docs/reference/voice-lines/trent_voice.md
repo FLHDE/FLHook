@@ -2,6 +2,8 @@
 
 Edison Trent, the player. 226 lines.
 
+What Trent says in the cutscenes is on the pages of missions [1](cutscenes-mission-1.md), [2](cutscenes-mission-2.md), [3](cutscenes-mission-3.md), [4](cutscenes-mission-4.md), [5](cutscenes-mission-5.md), [6](cutscenes-mission-6.md), [7](cutscenes-mission-7.md), [8](cutscenes-mission-8.md), [9](cutscenes-mission-9.md), [10](cutscenes-mission-10.md), [11](cutscenes-mission-11.md), [12](cutscenes-mission-12.md) and [13](cutscenes-mission-13.md).
+
 | Line | What is said |
 | --- | --- |
 | `DX_M01_0105_TRENT` | It's good to meet you, King. |
@@ -183,8 +185,8 @@ Edison Trent, the player. 226 lines.
 | `GCS_Trent_F07cP020` | No thanks, not really what I'm looking for. |
 | `GCS_Trent_F07cP021` | No dice. Sorry, I'm not interested. |
 | `GCS_Trent_F07cP022` | Not for me. Better find someone else. |
-| `$BGCS_Trent_F07cP03_1` | (no words) |
-| `GCS_Trent_F07cP030` | (no words) |
+| `$BGCS_Trent_F07cP03_1` | That's not what I had in mind. Thanks anyway. |
+| `GCS_Trent_F07cP030` | That's not what I had in mind. Thanks anyway. |
 | `$BGCS_Trent_F07cP04_2` | Sorry, no deal. |
 | `GCS_Trent_F07cP040` | Sorry, no deal. |
 | `GCS_Trent_F07cP041` | No way, sorry. |
@@ -197,8 +199,8 @@ Edison Trent, the player. 226 lines.
 | `GCS_Trent_F09bP022` | Thanks for the heads up. Never know. |
 | `GCS_Trent_F09bP023` | Every little bit helps. Thank you. |
 | `GCS_Trent_F09bP024` | I'll keep that in mind. Thank you. |
-| `$BGCS_Trent_W04aP01_6` | (no words) |
-| `GCS_Trent_W04aP010` | (no words) |
+| `$BGCS_Trent_W04aP01_6` | Wondering if we could do a little business. |
+| `GCS_Trent_W04aP010` | Wondering if we could do a little business. |
 | `GCS_Trent_W04aP011` | If you have what I want, I'm ready to deal. |
 | `GCS_Trent_W04aP012` | Thought I'd see if you had anything I need. |
 | `GCS_Trent_W04aP013` | Saw your stock here. Thought I'd check it out. |

@@ -34,4 +34,4 @@ These are for looking something up:
 - [All settings of FLHook](reference/settings.md)
 - [All commands for players](reference/player-commands.md)
 - [All commands for admins](reference/admin-commands.md)
-- [All voice lines of the game](reference/voice-lines/README.md)
+- [All voice lines and cutscenes of the game](reference/voice-lines/README.md)

@@ -2,6 +2,8 @@
 
 Tobias. 116 lines.
 
+What Tobias says in the cutscenes is on the pages of missions [4](cutscenes-mission-4.md), [5](cutscenes-mission-5.md) and [7](cutscenes-mission-7.md).
+
 | Line | What is said |
 | --- | --- |
 | `DX_M07_0480_TOBIAS` | Open fire, chaps. We have to take out that cruiser. |

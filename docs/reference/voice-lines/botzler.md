@@ -2,6 +2,8 @@
 
 Botzler, and the Rheinland agent. 84 lines.
 
+What Botzler says in the cutscenes is on the page of mission [10](cutscenes-mission-10.md).
+
 | Line | What is said |
 | --- | --- |
 | `DX_M07_0150_RH_AGENT_01` | We told you we wouldn't be far. Give up the artifact. All exits out of this system are blocked. You cannot get out. |
@@ -10,13 +12,13 @@ Botzler, and the Rheinland agent. 84 lines.
 | `DX_M07_0290_RH_AGENT_01` | I told you we'd meet again for the last time. Surrender the artifact! |
 | `DX_M07_0440_RH_AGENT_01` | This is the end. You have nowhere else to run. Give up! Now! |
 | `DX_M07_0460_RH_AGENT_01` | You fools! You will be destroyed! |
-| `DX_m10_0630_botzler` | We made it. Where are the order ships? |
+| `DX_m10_0630_botzler` | We made it. Where are the Order ships? |
 | `DX_M10_0280B_BOZTLER` | This will not be an easy operation. The installation is surrounded by a radioactive field that has been further reinforced by mines. In addition, there is only one known way in and out of the field. A small passage located to the east of the field. Our scouts report that it is no more than 100 meters wide. |
 | `DX_M10_0300B_BOZTLER` | Be wary of the narrow passage. The mines are low yield, but will still do quite a bit of damage to your ship. |
 | `dx_m10_0320B_BOTZLER` | We're here. All fighters break formation. |
 | `dx_m10_0362B_BOTZLER` | All fighters, arm weapons and prepare to engage on passage exit. |
 | `DX_M10_0380B_BOTZLER` | Herr von Claussen, I'm picking up another passage on the far side of the interior. We must use this passage as our means of escape. We will not survive a head-on fight with the capital ships. |
-| `dx_m10_0383B_BOTZLER` | Keep trying. That station must fall. Those nomad battleships must not be allowed to survive. |
+| `dx_m10_0383B_BOTZLER` | Keep trying. That station must fall. Those Nomad battleships must not be allowed to survive. |
 | `dx_m10_0401B_BOTZLER` | This act will not go unpunished. |
 | `dx_m10_0403B_BOTZLER` | My wing has been destroyed! |
 | `DX_M10_0430B_BOTZLER` | No! My men will not have died in vain! |
@@ -65,7 +67,7 @@ Botzler, and the Rheinland agent. 84 lines.
 | `gcs_combat_insights_02-` | Mr. Trent, I have a ship on my tail. |
 | `gcs_combat_taking_damage_worst_01-` | I'm getting pounded. |
 | `gcs_combat_taking_damage_worst_02-` | I cannot take more of this. |
-| `gcs_combat_order_disengage_01-` | Thank you. |
+| `gcs_combat_order_disengage_01-` | (no words) |
 | `gcs_combat_rejoiningform_01-` | I'm breaking off my pursuit. |
 | `gcs_combat_rejoiningform_02-` | Disengaging and rejoining formation. |
 | `gcs_combat_taking_damage_01-` | Hull is holding. |

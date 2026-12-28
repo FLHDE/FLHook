@@ -2,6 +2,8 @@
 
 Captain Walker. 115 lines.
 
+What Walker says in the cutscenes is on the pages of missions [3](cutscenes-mission-3.md) and [11](cutscenes-mission-11.md).
+
 | Line | What is said |
 | --- | --- |
 | `DX_M03_1320_WALKER` | There you are. I'm switching to a private channel. Juni, I just received new orders from High Command. My group has been ordered back to Space Dock for an inspection. We're supposed to depart in half an hour. |
@@ -16,25 +18,25 @@ Captain Walker. 115 lines.
 | `DX_M03_1550_WALKER` | Cutie! No! |
 | `DX_M03_1650_WALKER` | Farewell, Proudship. |
 | `DX_M03_1690_WALKER` | We did it! All the gunboats are out of it! |
-| `DX_M03_1750_WALKER` | Junko, I'll have to stay here and deploy repair teams. Why don't you join me in the station and we can discuss what's going on with the LSF and the Navy. |
+| `DX_M03_1750_WALKER` | Jun'ko, I'll have to stay here and deploy repair teams. Why don't you join me in the station and we can discuss what's going on with the LSF and the Navy. |
 | `DX_M04_0200_WALKER` | Walker here. We'll take care of the battleship. |
 | `DX_M04_0210_WALKER` | All hands, fire at will. I repeat, all hands, fire at will. |
 | `DX_M04_0230_WALKER` | The trade lane is clear. Juni, Trent, get out of here. King, go with them. |
 | `DX_M04_0250_WALKER` | I'll be fine. Now go! |
 | `DX_M11_0402_WALKER` | Acknowledged. We're already at the rendezvous point. |
-| `DX_M11_0406_WALKER` | Thank you, Junko. A lot has happened since you left Liberty. The democracy we once served is now a bloodthirsty military dictatorship. My crew and I were forced to leave the central systems. We've been prowling the independent worlds, destroying Rheinland supply depots. A strange life for a career Navy officer. |
+| `DX_M11_0406_WALKER` | Thank you, Jun'ko. A lot has happened since you left Liberty. The democracy we once served is now a bloodthirsty military dictatorship. My crew and I were forced to leave the central systems. We've been prowling the independent worlds, destroying Rheinland supply depots. A strange life for a career Navy officer. |
 | `DX_M11_0410_WALKER` | True. Follow me. |
 | `DX_M11_0500_WALKER` | There's no way we can handle this gate with these ships on our backs. |
-| `DX_M11_0605_WALKER` | I don't have an easy answer, King. It doesn't matter until we get Jacoby. |
+| `DX_M11_0605_WALKER` | I don't have an easy answer, King. It doesn't matter until we get Jacobi. |
 | `DX_M11_0640_WALKER` | Something's wrong. The prison station should be hailing us by now. |
 | `DX_M11_0802_WALKER` | Form up. Let's get out of here. |
 | `DX_M11_0807_WALKER` | The jump gate is near. Stay on course. We'll make it. |
-| `DX_M11_0819_WALKER` | Junko, we'll all die if we stay here! You've got to get the President to safety! |
+| `DX_M11_0819_WALKER` | Jun'ko, we'll all die if we stay here! You've got to get the President to safety! |
 | `DX_M11_0821_WALKER` | I have a large quantity of gravimetric mines on board. Enough for both of these battleships. I just need to get close enough. |
 | `DX_M11_0823_WALKER` | I know. It's what has to be done. The president is the only thing that matters now. Get her out of here. |
 | `DX_M11_0825_WALKER` | No, there isn't. Now get out of here or you'll be killed too. |
 | `DX_M11_0829_WALKER` | Charges are active. Campbell, lower the core damping field. |
-| `DX_M11_0831_WALKER` | Goodbye Junko. Win this one for me. |
+| `DX_M11_0831_WALKER` | Goodbye Jun'ko. Win this one for me. |
 | `DX_M11_1130_WALKER` | Roger! Moving out! Don't fire on anything! |
 | `DX_M11_1400_WALKER` | We should be at the prison shortly. |
 | `DX_M11_1711_WALKER` | I have to rejoin my attack group on the far side of the Badlands. I'm sorry that I can't come with you now, but we'll meet you as planned at Zone 21. |
@@ -105,7 +107,7 @@ Captain Walker. 115 lines.
 | `gcs_combat_order_engage_01-` | Engage. |
 | `gcs_combat_order_engage_02-` | Attack! |
 | `gcs_combat_scream_01-` | AHHHHH! |
-| `gcs_combat_scream_02-` | Yeah! |
+| `gcs_combat_scream_02-` | (no words) |
 | `gcs_combat_announce_combatdrift_01-` | Trent, return to the battle area. We need you here. |
 | `gcs_combat_announce_combatdrift_02-` | Where are you going? |
 | `gcs_combat_deathsympathy_01-` | We just lost one. |

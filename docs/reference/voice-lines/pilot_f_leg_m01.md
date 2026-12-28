@@ -179,7 +179,7 @@ Pilots of fighters, lawful factions, a man. 683 lines.
 | `gcs_combat_resume_trade_03+` | Let's get this show on the road. |
 | `gcs_combat_resume_trade_04+` | Can we get back to our business now? |
 | `gcs_combat_scream_01-` | (no words) |
-| `gcs_combat_scream_02-` | Yeah! |
+| `gcs_combat_scream_02-` | (no words) |
 | `gcs_combat_scream_03-` | What the hell? |
 | `gcs_combat_scream_04-` | Come on, come on, stop! |
 | `gcs_combat_scream_05-` | NOOOOO! |
