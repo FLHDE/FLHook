@@ -316,6 +316,17 @@ TEST_CASE("Cloak: the item can be a weapon that needs energy")
 	CHECK(anna.Read() == Lines {L"Your ship has no energy left for the cloaking device."});
 	CHECK(isPowerOn());
 	CHECK(std::string_view(weaponGroups.c_str()) == "wg = 0, HpWeapon02\n");
+
+	// If the ship is destroyed while it is cloaked, the next one must not cloak as soon as the player chooses a group of weapons
+	Wait(5);
+	anna.Say(L"/cloak");
+	REQUIRE(std::string_view(weaponGroups.c_str()).find("HpWeapon01") != std::string_view::npos);
+	DestroyShip(anna, DamageCause::Gun);
+	anna.GoToCharacterList();
+	anna.Select(L"Anna");
+	anna.Launch();
+	anna.SendPosition();
+	CHECK(std::string_view(Players[anna.client].weaponGroup.value.c_str()) == "wg = 0, HpWeapon02\n");
 }
 
 TEST_CASE("Cloak: missiles don't find ships that are cloaked")

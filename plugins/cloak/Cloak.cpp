@@ -465,7 +465,8 @@ namespace Plugins::Cloak
 	}
 
 	/**
-	 * @brief Called when the game of a player tells the server where the ship is. So it knows the ship now, and can be told that it is visible.
+	 * @brief Called when the game of a player tells the server where the ship is. So it knows the ship now, and can be told that it is visible. The weapon can
+	 * still be in all weapon groups if the last ship was destroyed while it was cloaked.
 	 * @param update The position.
 	 * @param client The player.
 	 */
@@ -476,6 +477,8 @@ namespace Plugins::Cloak
 			return;
 		XActivateEquip change {ship.id, ship.cloak, false};
 		GetClientInterface()->Send_FLPACKET_COMMON_ACTIVATEEQUIP(client, change);
+		if (!ship.shouldBeCloaked)
+			SwitchWeapon(client, false);
 	}
 
 	/**
