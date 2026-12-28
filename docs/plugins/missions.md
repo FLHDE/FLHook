@@ -289,7 +289,7 @@ A conversation on the radio. `Act_StartDialog` starts it. Each line comes after 
 | `Act_ChatMsg` | `label, any text` | Writes something into the chat. |
 | `Act_DisplayMsg` | `label, text` | Shows a text in the middle of the screen. |
 | `Act_PopUpDialog` | `name, label, title, text, [close, yes, no and later = close]` | Shows a window with these buttons. See `Cnd_PopUpDialog`. |
-| `Act_SetNNObj` | `label, text, [system, position], [route = false], [target]` | Shows players what they have to do, and the way. Without a system, there is only the text. If it is in another system, the next jump gate is shown too. |
+| `Act_SetNNObj` | `label, text, [system, position], [route = false], [target]` | Shows players what they have to do, and the way. Without a system, there is only the text. If it is in another system, the way goes to the next jump gate first. With `route = true`, it goes through trade lanes in the system of the target too, otherwise straight to it. |
 | `Act_NNPath` | `label, text, [system, position], [route = false], [target]` | Sets waypoints, like players can do it themselves on the map. With `route = true`, over the best way. Without a system, it removes them. It does nothing for players who have something from `Act_SetNNObj`. |
 | `Act_Mark` | `label, target, [true or false = false]` | Marks something for players, or takes the mark away. |
 | `Act_PlaySoundEffect` | `label, sound` | Plays a sound. |
@@ -344,7 +344,6 @@ After the target, the three orders that begin with `Goto` have these values: `[d
 ## What Is Different from the Story
 
 - The missions run on the server, for any number of players. That is why players have labels.
-- The way that `Act_SetNNObj` shows only has the jump gates and not the trade lanes.
 - Stations of missions don't talk to players who dock or undock.
 - `Cnd_HealthDec` and `Cnd_HealthInc` only know the hull, and no other parts of a ship.
 - The random missions of the game with their own rewards are not part of this. They work like always.

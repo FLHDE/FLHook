@@ -3,30 +3,6 @@
 /** @brief Shows players the way. */
 namespace Plugins::Missions
 {
-	/** @brief A place in the packets about waypoints. */
-	struct Waypoint final
-	{
-		Vector position {};
-		uint object = 0;
-		uint system = 0;
-	};
-
-	/** @brief The packet about waypoints. Its size depends on how many there are. */
-	struct WaypointPacket final
-	{
-		int reputation = 0;
-		uint count = 0;
-		bool isImpossible = false;
-		std::array<Waypoint, 2> waypoints;
-
-		/**
-		 * @brief Calculates how much of it has to be sent.
-		 * @return The size in bytes.
-		 */
-		int GetSize() const { return static_cast<int>(offsetof(WaypointPacket, waypoints) + count * sizeof(Waypoint)); }
-	};
-	static_assert(sizeof(WaypointPacket) == 52);
-
 	/**
 	 * @brief Finds the object in space that belongs to a base.
 	 * @param base The base.
@@ -64,23 +40,15 @@ namespace Plugins::Missions
 		if (target.text)
 			pub::Player::DisplayMissionMessage(client, CreateText(target.text), MissionMessageType_Type1, true);
 
-		WaypointPacket packet;
-		packet.reputation = Players[client].iReputation;
 		const Waypoint end {target.position, target.object, target.system};
-		if (!target.system)
-			pub::Player::ReturnBestPath(client, reinterpret_cast<uchar*>(&packet), packet.GetSize());
-		else if (!target.usesRoute)
+		if (!target.system || !target.usesRoute)
 		{
-			packet.count = 1;
-			packet.waypoints[0] = end;
-			pub::Player::ReturnBestPath(client, reinterpret_cast<uchar*>(&packet), packet.GetSize());
+			BestPathInfo path {.reputation = Players[client].iReputation, .count = target.system ? 1u : 0u, .waypoints = {end}};
+			const size_t size = offsetof(BestPathInfo, waypoints) + path.count * sizeof(Waypoint);
+			pub::Player::ReturnBestPath(client, reinterpret_cast<uchar*>(&path), static_cast<int>(size));
 		}
 		else if (const auto start = FindPlayer(client))
-		{
-			packet.count = 2;
-			packet.waypoints = {*start, end};
-			Server.RequestBestPath(client, reinterpret_cast<uchar*>(&packet), packet.GetSize());
-		}
+			Hk::Player::SendBestPath(client, start->system, start->position, end.system, end.position);
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -106,66 +74,126 @@ namespace Plugins::Missions
 	}
 
 	/**
-	 * @brief Finds where a player has to fly to next.
-	 * @param client The player.
-	 * @param objective Where they should get to in the end.
-	 * @return The jump gate to the next system, the target system if they are there already or if there is no way, or 0 if there is no place.
+	 * @brief Finds the system on the other side of a jump gate or jump hole.
+	 * @param object The object.
+	 * @return The system, or 0 if it is something else.
 	 */
-	static uint FindNextPlace(ClientId client, const Objective& objective)
+	static uint FindSystemBehind(uint object)
 	{
-		uint system = 0;
-		pub::Player::GetSystem(client, system);
-		if (!objective.system || system == objective.system)
-			return objective.system;
-		const uint jump = Hk::Solar::FindNextJump(system, objective.system);
-		return jump ? jump : objective.system;
+		uint type = 0;
+		pub::SpaceObj::GetType(object, type);
+		if (!(type & (OBJ_JUMP_GATE | OBJ_JUMP_HOLE)))
+			return 0;
+		const auto* solar = static_cast<const CSolar*>(::FindObject(object));
+		return solar ? solar->get_dest_system() : 0;
 	}
 
 	/**
-	 * @brief Creates the way from a player to their objective.
+	 * @brief Finds the way from a player to their objective, up to where they leave the system.
 	 * @param client The player.
 	 * @param objective The objective.
-	 * @param nextPlace Where the player has to fly to next, see FindNextPlace.
+	 * @return The waypoints. The last one is the target, or the jump gate to the next system. There are none if the player is on the way to another system.
+	 */
+	static std::vector<Waypoint> FindWay(ClientId client, const Objective& objective)
+	{
+		const auto start = FindPlayer(client);
+		if (!start || !objective.system)
+			return {};
+
+		Waypoint end {objective.position, objective.object, objective.system};
+		const uint jump = start->system == objective.system ? 0 : Hk::Solar::FindNextJump(start->system, objective.system);
+		if (jump)
+		{
+			Matrix rotation {};
+			end = {.object = jump, .system = start->system};
+			pub::SpaceObj::GetLocation(jump, end.position, rotation);
+		}
+		if (end.system != start->system || (!jump && !objective.usesRoute))
+			return {end};
+
+		auto way = Hk::Player::FindBestPath(client, *start, end).value();
+		if (way.empty())
+			return {end};
+		way.back().object = end.object; // the game leaves it out
+		return way;
+	}
+
+	/**
+	 * @brief Checks whether two ways are the same.
+	 * @param first One of them.
+	 * @param second The other one.
+	 * @return True if a player would see no difference.
+	 */
+	static bool IsSameWay(const std::vector<Waypoint>& first, const std::vector<Waypoint>& second)
+	{
+		return std::ranges::equal(first, second, [](const Waypoint& one, const Waypoint& other) {
+			return one.object == other.object && one.system == other.system && Hk::Math::Distance3D(one.position, other.position) < 1;
+		});
+	}
+
+	/**
+	 * @brief Writes what a player has to do at the first waypoint, if it is a trade lane, a jump gate or a jump hole.
+	 * @param way The waypoints.
+	 * @return The text, or nothing if the player only has to fly there.
+	 */
+	static std::optional<FmtStr> CreateInstruction(const std::vector<Waypoint>& way)
+	{
+		constexpr uint LANE_TEXT = 13060;
+		constexpr uint LANE_TO_JUMP_TEXT = 13071;
+		constexpr uint JUMP_TEXT = 13080;
+		if (way.empty())
+			return std::nullopt;
+
+		uint type = 0;
+		pub::SpaceObj::GetType(way.front().object, type);
+		const bool isLane = type & OBJ_TRADELANE_RING;
+		if (!isLane && way.size() > 1)
+			return std::nullopt;
+		const uint nextSystem = FindSystemBehind(way.back().object);
+		if (!nextSystem)
+			return isLane ? std::optional(FmtStr(LANE_TEXT, nullptr)) : std::nullopt;
+		FmtStr text(isLane ? LANE_TO_JUMP_TEXT : JUMP_TEXT, nullptr);
+		text.append_system(nextSystem);
+		return text;
+	}
+
+	/**
+	 * @brief Creates what a player sees of the way to their objective.
+	 * @param client The player.
+	 * @param objective The objective.
+	 * @param way The waypoints, see FindWay.
 	 * @return The parts of the way.
 	 */
-	static std::vector<pub::Player::MissionObjective> CreateWay(ClientId client, const Objective& objective, uint nextPlace)
+	static std::vector<pub::Player::MissionObjective> CreateParts(ClientId client, const Objective& objective, const std::vector<Waypoint>& way)
 	{
 		using enum pub::Player::MissionObjectiveType;
 		constexpr uint LAUNCH_TEXT = 13081;
-		constexpr uint JUMP_TEXT = 13080;
 		if (!objective.system)
 			return {{MissionText | SimpleEntry | ActiveLog, CreateText(objective.text)}};
 
-		std::vector<pub::Player::MissionObjective> way;
+		// Only the first text appears in the middle of the screen, and none while a trade lane carries the player
+		const bool isInTradelane = ClientInfo[client].isInTradelane;
+		uint firstText = isInTradelane ? 0 : MissionText;
+
+		std::vector<pub::Player::MissionObjective> parts;
 		uint base = 0;
 		pub::Player::GetBase(client, base);
-		const auto start = FindPlayer(client);
-		if (base && start)
+		if (const auto start = FindPlayer(client); base && start)
 		{
 			FmtStr text(LAUNCH_TEXT, nullptr);
 			text.append_base(base);
-			way.push_back(CreatePart(MissionText, text, *start));
+			parts.push_back(CreatePart(std::exchange(firstText, 0), text, *start));
 		}
-		if (nextPlace != objective.system)
-		{
-			Waypoint jump {.object = nextPlace};
-			Matrix rotation {};
-			uint nextSystem = 0;
-			pub::SpaceObj::GetLocation(nextPlace, jump.position, rotation);
-			pub::SpaceObj::GetSystem(nextPlace, jump.system);
-			if (const auto* solar = static_cast<const CSolar*>(::FindObject(nextPlace)))
-				nextSystem = solar->get_dest_system();
-			FmtStr text(JUMP_TEXT, nullptr);
-			text.append_system(nextSystem);
-			way.push_back(CreatePart(way.empty() ? ObjectiveWaypoint | MissionText : ObjectiveWaypoint, text, jump));
-		}
+		const auto instruction = isInTradelane ? std::nullopt : CreateInstruction(way);
+		if (instruction)
+			parts.push_back(CreatePart(ObjectiveWaypoint | std::exchange(firstText, 0), *instruction, way.front()));
 
 		// Without another waypoint before the last one, the game doesn't draw the lines on the map correctly, and the target can't be selected
+		for (const auto& waypoint : way | std::views::drop(instruction ? 1 : 0))
+			parts.push_back(CreatePart(IntermediateWaypoint, FmtStr(1, nullptr), waypoint));
 		const Waypoint end {objective.position, objective.object, objective.system};
-		const uint lastType = ObjectiveWaypoint | ActiveLog | (way.empty() ? MissionText : SimpleEntry);
-		way.push_back(CreatePart(IntermediateWaypoint, FmtStr(1, nullptr), end));
-		way.push_back(CreatePart(lastType, CreateText(objective.text), end));
-		return way;
+		parts.push_back(CreatePart(ObjectiveWaypoint | ActiveLog | firstText, CreateText(objective.text), end));
+		return parts;
 	}
 
 	/**
@@ -185,8 +213,8 @@ namespace Plugins::Missions
 		description.append_fmt_str(reward);
 		description.append_fmt_str(CreateText(offer.description));
 
-		const auto way = CreateWay(client, *participant.objective, participant.nextPlace);
-		pub::Player::SetMissionObjectives(client, mission.id, way.data(), way.size(), CreateText(offer.title), 0, description);
+		const auto parts = CreateParts(client, *participant.objective, participant.way);
+		pub::Player::SetMissionObjectives(client, mission.id, parts.data(), parts.size(), CreateText(offer.title), 0, description);
 	}
 
 	void SetObjective(Mission& mission, ClientId client, const Objective& objective)
@@ -195,7 +223,8 @@ namespace Plugins::Missions
 		if (player == mission.players.end())
 			return;
 		player->second.objective = objective;
-		player->second.nextPlace = FindNextPlace(client, objective);
+		player->second.way = FindWay(client, objective);
+		pub::Player::GetBase(client, player->second.base);
 		SendObjective(mission, client, player->second);
 	}
 
@@ -206,19 +235,37 @@ namespace Plugins::Missions
 
 	void UpdateObjectives(Mission& mission)
 	{
+		constexpr mstime INTERVAL = 1000;
+		const mstime now = GetNow();
 		for (auto& [client, participant] : mission.players)
 		{
-			if (!participant.objective || !IsPlaying(client))
+			if (!participant.objective || !IsPlaying(client) || ClientInfo[client].isInTradelane || now - participant.lastUpdate < INTERVAL)
 				continue;
+			participant.lastUpdate = now;
 
 			// On the way to another system, the player is neither in space nor on a base
 			uint base = 0;
 			pub::Player::GetBase(client, base);
 			if (!base && !GetSpaceId({true, client}))
 				continue;
-			const uint nextPlace = FindNextPlace(client, *participant.objective);
-			if (std::exchange(participant.nextPlace, nextPlace) != nextPlace)
-				SendObjective(mission, client, participant);
+			auto way = FindWay(client, *participant.objective);
+			if (base == participant.base && IsSameWay(way, participant.way))
+				continue;
+			participant.base = base;
+			participant.way = std::move(way);
+			SendObjective(mission, client, participant);
 		}
+	}
+
+	void EnterTradelane(Mission& mission, ClientId client, uint ring)
+	{
+		const auto player = mission.players.find(client);
+		if (player == mission.players.end())
+			return;
+		auto& way = player->second.way;
+		if (way.size() < 2 || way.front().object != ring)
+			return;
+		way.erase(way.begin());
+		SendObjective(mission, client, player->second);
 	}
 } // namespace Plugins::Missions

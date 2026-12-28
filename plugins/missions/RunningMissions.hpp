@@ -46,7 +46,9 @@ namespace Plugins::Missions
 		std::set<uint> lockedDocks;
 		bool hasMusic = false;
 		std::optional<Objective> objective;
-		uint nextPlace = 0; // where the objective leads to now: a jump gate, or the system of the objective
+		std::vector<Waypoint> way; // to the objective, as the player sees it
+		uint base = 0;             // where the player was when the way was sent, 0 in space
+		mstime lastUpdate = 0;     // of the way
 	};
 
 	/** @brief A message on the radio that somebody is listening to. */

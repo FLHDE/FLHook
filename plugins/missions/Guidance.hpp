@@ -51,10 +51,18 @@ namespace Plugins::Missions
 	void ClearObjective(const Mission& mission, ClientId client);
 
 	/**
-	 * @brief Shows players the next part of the way after they have got to another system.
+	 * @brief Shows players the way again if it has changed, for example because they have flown somewhere else or have got to another system.
 	 * @param mission The mission.
 	 */
 	void UpdateObjectives(Mission& mission);
+
+	/**
+	 * @brief Called when a player enters a trade lane. The way goes on from its exit then.
+	 * @param mission The mission.
+	 * @param client The player.
+	 * @param ring Where the player has entered it.
+	 */
+	void EnterTradelane(Mission& mission, ClientId client, uint ring);
 
 	/**
 	 * @brief Sets the waypoints of a player, like the player can do it on the map.

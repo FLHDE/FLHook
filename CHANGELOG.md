@@ -208,7 +208,7 @@ Plugins:
 - `Hk::Admin::LightFuse` lets fuses burn for as long as they should. Everything in them had happened at once.
 - New helpers in `Hk::Npcs`: NPCs of plugins can dock, use jump gates and trade lanes, and talk on the radio like those of the game, and dock together with others. They can also get the names, the voices and the looks that the pilots of their faction have.
 - New helpers for what several plugins had on their own: `Hk::Message::CreateText` and `JoinTexts`, `Hk::Solar::Exists` and `CreateReputation`, `Hk::Personalities::SetPersonality`, `FindFaction`, `IsLoadout`, and `DataManager::GetPath`.
-- New helpers for solars and for the way through jump gates, and hooks for finished radio messages and for the lists of mission boards.
+- New helpers for solars, for the way through jump gates and for the best path through trade lanes (`Hk::Player::FindBestPath`), and hooks for finished radio messages and for the lists of mission boards.
 - Removed the template for Visual Studio, Doxygen and `sonar-project.properties`.
 
 ## 4.0.33

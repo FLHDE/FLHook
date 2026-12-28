@@ -798,6 +798,79 @@ Act_LeaveMsn = pilots
 	CHECK_FALSE(HasHeardAbout(anna, "li03"));
 }
 
+/**
+ * @brief Tells the server that a player is at another place, and waits until the missions have noticed it.
+ * @param player The player.
+ * @param position The new place.
+ */
+static void FlyTo(const Player& player, const Vector& position)
+{
+	for (int i = 0; i < 2; i++) // after one packet, the server thinks that the ship flies on at the speed it came with
+		player.SendPosition(position, EulerMatrix({0, 0, 0}));
+	Wait(1);
+}
+
+TEST_CASE("Missions: the way to the objective goes through trade lanes")
+{
+	const Player anna(L"Anna");
+	anna.Launch();
+	RunAsAdmin(L"beam Anna li03_01_base");
+	anna.Land("li03_01_base");
+	anna.Launch();
+	const LoadedMissions missions(R"(
+[Mission]
+nickname = far_away
+initstate = active
+
+[Trigger]
+nickname = start
+initstate = active
+Act_AddLabel = stranger, pilots
+Act_SetNNObj = pilots, 1, li03, 150000, 0, 0, true
+
+[Trigger]
+nickname = without_lanes
+Act_SetNNObj = pilots, 1, li03, 150000, 0, 0, false
+)");
+	CHECK(TakeWarnings() == std::vector<std::string> {});
+	const uint ship = GetShip(anna);
+	const uint entrance = CreateID("li03_lane_1");
+	const uint middle = CreateID("li03_lane_2");
+	const uint exit = CreateID("li03_lane_3");
+	const auto countPackets = [&](const std::vector<std::string>& names) {
+		return CountPackets(anna, names);
+	};
+	CHECK(countPackets({"li03_lane_1", "li03_lane_3"}) == 1);
+	Wait(5);
+	CHECK(countPackets({"li03_lane_3"}) == 0); // it is still the same way
+
+	FlyTo(anna, {35000, 0, 0});
+	FakeNetwork::TakePackets(anna.client);
+	GetServer().GoTradelane(anna.client, {ship, entrance, middle});
+	Wait(3);
+	CHECK(countPackets({"li03_lane_3"}) == 1);
+
+	// Somebody has stopped the ship on the way
+	FlyTo(anna, {80000, 0, 0});
+	GetServer().StopTradelane(anna.client, ship, entrance, middle);
+	Wait(2);
+	CHECK(countPackets({"li03_lane_2", "li03_lane_3"}) == 1);
+
+	GetServer().GoTradelane(anna.client, {ship, middle, exit});
+	FlyTo(anna, {140000, 0, 0});
+	GetServer().StopTradelane(anna.client, ship, middle, exit);
+	FakeNetwork::TakePackets(anna.client);
+	Wait(2);
+	CHECK(countPackets({"li03_lane_1"}) == 0);
+
+	FlyTo(anna, {10000, 0, 0});
+	Wait(2);
+	CHECK(countPackets({"li03_lane_1", "li03_lane_3"}) >= 1);
+	RunAsAdmin(L"triggerstart far_away without_lanes");
+	Wait(3);
+	CHECK(countPackets({"li03_lane_1"}) == 0);
+}
+
 /** @brief One of the example missions of the guide. */
 class Example
 {
@@ -835,18 +908,6 @@ static std::vector<uint> FindShips(const NewObjects& objects)
 	std::erase_if(ships, [](uint object) { return !FindShip(object); });
 	std::ranges::sort(ships);
 	return ships;
-}
-
-/**
- * @brief Tells the server that a player is at another place, and waits until the missions have noticed it.
- * @param player The player.
- * @param position The new place.
- */
-static void FlyTo(const Player& player, const Vector& position)
-{
-	for (int i = 0; i < 2; i++) // after one packet, the server thinks that the ship flies on at the speed it came with
-		player.SendPosition(position, EulerMatrix({0, 0, 0}));
-	Wait(1);
 }
 
 TEST_CASE("Missions: the example with the trap works")

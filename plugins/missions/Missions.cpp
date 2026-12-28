@@ -138,6 +138,17 @@ namespace Plugins::Missions
 	}
 
 	/**
+	 * @brief Called after a player has entered a trade lane.
+	 * @param client The player.
+	 * @param tradelane The ring where they are, and the next one.
+	 */
+	void AfterGoTradelane(ClientId& client, const XGoTradelane& tradelane)
+	{
+		for (auto& mission : global->missions)
+			EnterTradelane(mission, client, tradelane.iTradelaneSpaceObj1);
+	}
+
+	/**
 	 * @brief Called when a player has heard a line on the radio. A message is complete after its last line.
 	 * @param sender Who has said it.
 	 * @param receiver The ship of the player.
@@ -403,6 +414,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->AddHook(IEngine__ShipDestroyed, &ShipDestroyed);
 	info->AddHook(IServerImpl__LaunchComplete, &AfterLaunchComplete, After);
 	info->AddHook(IServerImpl__JumpInComplete, &AfterJumpInComplete, After);
+	info->AddHook(IServerImpl__GoTradelane, &AfterGoTradelane, After);
 	info->AddHook(IServerImpl__CommComplete, &AfterCommComplete, After);
 	info->AddHook(IServerImpl__PopupDialog, &AfterPopupDialog, After);
 	info->AddHook(IServerImpl__RequestEvent, &RequestEvent);
