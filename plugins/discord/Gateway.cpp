@@ -171,10 +171,13 @@ namespace Plugins::Discord
 			Send(Operation::Resume, {{"token", global->config.token}, {"session_id", id}, {"seq", lastEvent.value_or(0)}});
 			return;
 		}
+		// What the bot wants to know. It gets its commands anyway.
+		constexpr int MESSAGES = 1 << 9;
+		constexpr int TEXT_OF_MESSAGES = 1 << 15; // has to be switched on in the Developer Portal too
 		Send(Operation::LogIn,
 		    {
 		        {"token", global->config.token},
-		        {"intents", 0}, // the bot does not want to know what happens on Discord, and gets its commands anyway
+		        {"intents", global->config.chatChannel.empty() ? 0 : MESSAGES | TEXT_OF_MESSAGES},
 		        {"properties", {{"os", "windows"}, {"browser", "FLHook"}, {"device", "FLHook"}}},
 		        {"presence", DescribeStatus()},
 		    });
@@ -201,6 +204,8 @@ namespace Plugins::Discord
 			connection.readyTime = Hk::Time::GetUnixMiliseconds();
 		else if (name == "INTERACTION_CREATE")
 			AnswerCommand(data);
+		else if (name == "MESSAGE_CREATE")
+			ReadChat(data);
 	}
 
 	/**
@@ -250,7 +255,14 @@ namespace Plugins::Discord
 			GiveUp("the token is wrong. Please check it in the settings.");
 			return;
 		}
-		if (code >= WRONG_SHARD && code <= SECRET_INTENT)
+		if (code == SECRET_INTENT)
+		{
+			GiveUp(
+			    "the bot is not allowed to read messages. Switch on the Message Content Intent on the page Bot of the Developer Portal, or empty the setting "
+			    "chatChannel.");
+			return;
+		}
+		if (code >= WRONG_SHARD && code < SECRET_INTENT)
 		{
 			GiveUp(std::format("the bot is not allowed to connect (reason {}).", code));
 			return;

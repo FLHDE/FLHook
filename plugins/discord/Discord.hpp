@@ -28,6 +28,12 @@ namespace Plugins::Discord
 		bool showSystems = false;
 		SETTING(showSystems, "/online also tells which system the players are in.");
 
+		std::string chatChannel;
+		SETTING(chatChannel,
+		    "The ID of a channel on Discord. The players and the people in this channel can read each other then, as far as the players write to everyone on "
+		    "the server. The guide tells how to find the ID. The chat stays in the game if it is empty.",
+		    Title("Channel for the chat"));
+
 		std::string address = "https://discord.com/api/v10";
 		SETTING(address, "Where Discord is. Only change it if the server can't reach Discord directly, and you know another way.", Title("Address of Discord"),
 		    NotBlank());
@@ -168,6 +174,31 @@ namespace Plugins::Discord
 	 */
 	bool WriteToChannel(const std::string& channel, const std::wstring& text);
 
+	/**
+	 * @brief Checks whether a text can be the ID of a channel. It would become a part of an address, so it must not have anything else in it.
+	 * @param channel The text.
+	 * @return True if it only has digits.
+	 */
+	bool IsChannelId(const std::string& channel);
+
 	/** @brief Sends what waits to be written into the channels. */
 	void UpdateMessages();
+
+	// Chat.cpp
+
+	/**
+	 * @brief Called when a chat message has been sent. If everybody in the game can read it, so can Discord.
+	 * @param client The player who has written it, or 0 if it comes from an admin.
+	 * @param size The number of bytes.
+	 * @param rdl The message.
+	 * @param to Who gets it.
+	 * @param unknown Not used.
+	 */
+	void AfterSubmitChat(const ClientId& client, const ulong& size, void const* const& rdl, const ClientId& to, const int& unknown);
+
+	/**
+	 * @brief Shows a message from Discord to the players, if it is in the channel for the chat.
+	 * @param message What Discord tells about it.
+	 */
+	void ReadChat(const nlohmann::json& message);
 } // namespace Plugins::Discord

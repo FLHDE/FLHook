@@ -1,5 +1,6 @@
 /**
- * @brief A bot on Discord shows how many players are online, and lists them with the command /online. Other plugins can write to Discord with it.
+ * @brief A bot on Discord shows how many players are online, and lists them with the command /online. It can also connect the chat of the game to a channel.
+ * Other plugins can write to Discord with it.
  *
  * @defgroup Discord Discord
  *
@@ -20,6 +21,11 @@ namespace Plugins::Discord
 		global->config = Serializer::JsonToObject<Config>();
 		if (global->config.address.ends_with('/'))
 			global->config.address.pop_back();
+		if (!global->config.chatChannel.empty() && !IsChannelId(global->config.chatChannel))
+		{
+			Console::ConErr("Discord: the setting chatChannel has to be the ID of the channel, which is a long number.");
+			global->config.chatChannel.clear();
+		}
 		if (global->config.token.empty())
 			Console::ConWarn("Discord: there is no bot yet, because the setting token is empty.");
 	}
@@ -61,7 +67,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
 	info->SetName(DiscordCommunicator::pluginName);
 	info->SetShortName("discord");
-	info->SetDescription("A bot on Discord shows how many players are online, and who.");
+	info->SetDescription("A bot on Discord shows how many players are online, and who. It can also connect the chat of the game to a channel.");
 	info->SetSettings<Config>();
 	info->SetReturnCode(&global->returnCode);
 	info->SetTimers(&timers);
@@ -70,6 +76,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	using enum HookedCall;
 	using enum HookStep;
 	info->AddHook(FLHook__LoadSettings, &LoadSettings, After);
+	info->AddHook(IServerImpl__SubmitChat, &AfterSubmitChat, After);
 
 	global->communicator = std::make_unique<DiscordCommunicator>(DiscordCommunicator::pluginName);
 	PluginCommunicator::ExportPluginCommunicator(global->communicator.get());

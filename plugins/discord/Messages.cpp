@@ -6,13 +6,18 @@ namespace Plugins::Discord
 {
 	constexpr size_t LONGEST_MESSAGE = 2000; // Discord doesn't take more letters
 
+	/** @brief Checks whether a text can be the ID of a channel. */
+	bool IsChannelId(const std::string& channel)
+	{
+		return !channel.empty() && std::ranges::all_of(channel, [](char digit) { return digit >= '0' && digit <= '9'; });
+	}
+
 	/** @brief Writes something into a channel. */
 	bool WriteToChannel(const std::string& channel, const std::wstring& text)
 	{
 		constexpr size_t MOST_LINES = 100; // if Discord can't be reached
 
-		const bool isId = !channel.empty() && std::ranges::all_of(channel, [](char digit) { return digit >= '0' && digit <= '9'; });
-		if (global->config.token.empty() || global->isRefused || !isId)
+		if (global->config.token.empty() || global->isRefused || !IsChannelId(channel))
 			return false;
 
 		auto& lines = global->outboxes[channel].lines;

@@ -1,7 +1,7 @@
 # Discord
 
 <!-- description of discord -->
-A bot on Discord shows how many players are online, and who.
+A bot on Discord shows how many players are online, and who. It can also connect the chat of the game to a channel.
 <!-- end -->
 
 The bot is offline while the server is down, so everyone can see on Discord whether they can play. With `/online` it answers like this:
@@ -29,6 +29,21 @@ Use a bot of its own for each server. If another program uses the same bot, both
 
 If you type `/` on Discord and the command is not there, restart Discord. It only asks for new commands from time to time.
 
+## Connecting the Chat
+
+The players and the people in one channel on Discord can read each other. This is off by default. To switch it on:
+
+1. Open the [Developer Portal](https://discord.com/developers/applications), choose your bot, and switch on **Message Content Intent** on the page **Bot**. Otherwise, the bot can't read messages.
+2. Switch on the *Developer Mode* in the settings of Discord, right-click on the channel, and choose *Copy Channel ID*.
+3. Paste the ID into the setting **Channel for the chat**. The bot needs the rights *View Channel* and *Send Messages* there.
+
+- **From the game to Discord:** Everything that the players write to everyone, which is `/universe` or `/u`. If all normal chat should be on Discord, set [Normal chat goes to](../moderation.md#who-reads-the-chat) to `Universe`. What they write to their system, to their group or to each other stays in the game.
+- **From Discord to the game:** Players see `[Discord] Bob: Hello`. Pictures and emojis are left out, because the game can't show them, and long messages are shortened. What other bots write is ignored.
+
+Players who don't want to read it type `/ignore tag [Discord]`, or `/set universechat off` to read only their own system.
+
+Nobody can call people on Discord with `@everyone` or `@Bob` from the game. The word filter of [Chat](chat.md) also works for what goes to Discord, but not for what comes from there. Discord has its own under *Server Settings* > *AutoMod*.
+
 ## Linux
 
 The connection to Discord is encrypted. Wine needs the 32-bit version of GnuTLS for that. On Debian 12, this installs it:
@@ -50,7 +65,7 @@ if (const auto* discord = static_cast<DiscordCommunicator*>(PluginCommunicator::
 	discord->Write("123456789012345678", std::format(L"**{}** has won the race!", discord->Escape(name)));
 ```
 
-The first text is the ID of the channel. To find it, switch on the *Developer Mode* in the settings of Discord, right-click on the channel, and choose *Copy Channel ID*. The bot needs the right to write there. The function returns immediately, and the bot sends the text soon after. It takes care of how much Discord allows at once.
+The first text is the ID of the channel. The bot needs the right to write there. The function returns immediately, and the bot sends the text soon after. It takes care of how much Discord allows at once.
 
 ## Settings
 
@@ -63,6 +78,7 @@ These are in the file `config/discord.json`, and in the window under *Settings* 
 | **Status**<br>`status` | What Discord shows below the name of the bot. %online and %max are replaced with how many players there are and how many there can be. Nothing is shown if it is empty. | `with %online/%max players` |
 | **Title**<br>`title` | The title of the answer to /online, for example the name of your server. | `Who Is Online` |
 | **Show systems**<br>`showSystems` | /online also tells which system the players are in. | `false` |
+| **Channel for the chat**<br>`chatChannel` | The ID of a channel on Discord. The players and the people in this channel can read each other then, as far as the players write to everyone on the server. The guide tells how to find the ID. The chat stays in the game if it is empty. | nothing |
 | **Address of Discord**<br>`address` | Where Discord is. Only change it if the server can't reach Discord directly, and you know another way. | `https://discord.com/api/v10` |
 
 <details>
@@ -71,6 +87,7 @@ These are in the file `config/discord.json`, and in the window under *Settings* 
 ```json
 {
     "address": "https://discord.com/api/v10",
+    "chatChannel": "",
     "showSystems": false,
     "status": "with %online/%max players",
     "title": "Who Is Online",

@@ -320,3 +320,83 @@ TEST_CASE("Discord: the players never wait for Discord")
 	closesocket(silent); // ends the thread that is still waiting
 	Sleep(200);
 }
+
+TEST_CASE("Discord: the players and a channel can read each other")
+{
+	FakeDiscord discord;
+	discord.SetAnswer("POST /channels/42/messages", "200 OK\r\n\r\n{}");
+	const Player anna(L"Anna");
+	const Player bob(L"Bob");
+	const LoadedPlugin plugin("discord", discord.GetSettings(R"(, "chatChannel": "42")"));
+	CHECK(discord.LogIn()["intents"] == 33280); // messages, and their text
+	const auto isMessage = [](const WebRequest& request) {
+		return request.path == "/channels/42/messages";
+	};
+
+	SUBCASE("From the game to Discord")
+	{
+		anna.Say(L"To the system");
+		anna.Say(L"/g To the group");
+		anna.Say(L"/l To those nearby");
+		RunAsAdmin(L"msgu From an admin");
+		CHECK(anna.Say(L"/u *Hello* @everyone") == Lines {L"Anna: *Hello* @everyone"});
+		CHECK(discord.WaitFor(isMessage).GetJson()["content"] == "**Anna**: \\*Hello\\* \\@everyone");
+
+		FLHookConfig::Get()->messages.defaultChat = FLHookConfig::ChatRange::Universe;
+		anna.Say(L"Normal chat");
+		CHECK(discord.WaitFor(isMessage).GetJson()["content"] == "**Anna**: Normal chat");
+	}
+
+	SUBCASE("From Discord to the game")
+	{
+		int number = 1;
+		const auto write = [&](const std::string& author, const std::string& rest) {
+			discord.Send(std::format(
+			    R"({{"op": 0, "s": {}, "t": "MESSAGE_CREATE", "d": {{"author": {{"id": "1", "username": "carl"{}}}, {}}}}})", ++number, author, rest));
+			Sleep(50);
+			Wait(1);
+			return anna.Read();
+		};
+		CHECK(write("", R"("channel_id": "42", "content": "Hello & <b>")") == Lines {L"[Discord] carl: Hello & <b>"});
+		CHECK(write(R"(, "global_name": "Carl")", R"("channel_id": "42", "content": "Hello")") == Lines {L"[Discord] Carl: Hello"});
+		CHECK(write(R"(, "global_name": "Carl")", R"("member": {"nick": "K\u00F6nig"}, "channel_id": "42", "type": 19, "content": "Hello")") ==
+		    Lines {L"[Discord] K\u00F6nig: Hello"});
+		CHECK(write("", R"("channel_id": "42", "content": "<@7> <@!8>\n\n<:smile:123> <@&5> <#6> \ud83d\ude00 end",
+			"mentions": [{"id": "7", "username": "dora"}, {"id": "8", "username": "emil", "member": {"nick": "Emil"}}])") ==
+		    Lines {L"[Discord] carl: @dora @Emil :smile: @role #channel end"});
+		const auto shortened = write("", std::format(R"("channel_id": "42", "content": "{}")", std::string(2000, 'a')));
+		CHECK(shortened == Lines {L"[Discord] carl: " + std::wstring(300, L'a') + L"..."});
+
+		CHECK(write("", R"("channel_id": "43", "content": "Another channel")").empty());
+		CHECK(write(R"(, "bot": true)", R"("channel_id": "42", "content": "Another bot")").empty());
+		CHECK(write("", R"("channel_id": "42", "type": 7, "content": "")").empty());
+		CHECK(write("", R"("channel_id": "42", "content": "\ud83d\ude00")").empty());
+
+		bob.Read();
+		bob.Say(L"/ignore tag [discord]");
+		CHECK(write("", R"("channel_id": "42", "content": "Hello")").size() == 1);
+		CHECK(bob.Read().empty());
+		anna.Say(L"/set universechat off");
+		CHECK(write("", R"("channel_id": "42", "content": "Hello")").empty());
+	}
+	CHECK_FALSE(discord.Take(isMessage));
+}
+
+TEST_CASE("Discord: the console tells what is missing for the chat")
+{
+	FakeDiscord discord;
+	SUBCASE("The bot is not allowed to read messages")
+	{
+		const LoadedPlugin plugin("discord", discord.GetSettings(R"(, "chatChannel": "42")"));
+		REQUIRE(discord.WaitFor("socket", "/").text == "open");
+		discord.Close(4014);
+		CHECK(discord.WaitFor("GET", "/gateway/bot").method.empty());
+		CHECK(CountInConsole("Switch on the Message Content Intent") == 1);
+	}
+	SUBCASE("It is not the ID of a channel")
+	{
+		const LoadedPlugin plugin("discord", discord.GetSettings(R"(, "chatChannel": "chat")"));
+		CHECK(CountInConsole("has to be the ID of the channel") >= 1);
+		CHECK(discord.LogIn()["intents"] == 0);
+	}
+}
