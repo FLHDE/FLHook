@@ -233,6 +233,7 @@ set(plugins
 	daily_tasks
 	death_penalty
 	depot
+	discord
 	docking_rules
 	friend_or_foe
 	hangar

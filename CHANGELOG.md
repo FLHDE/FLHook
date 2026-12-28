@@ -26,6 +26,7 @@ The first version of FLHook: HD Edition. It is based on FLHook 4.0.33, but most 
 
 New plugins:
 - Bank: a simple bank for all characters of an account, with `/bank balance`, `/bank deposit` and `/bank withdraw`. It replaces Cash Manager.
+- Discord: a bot on Discord shows how many players are online, and lists them with `/online`. The idea comes from the bot of Freelancer: Sirius Revival.
 - Hangar: leaves ships with their equipment and cargo at a base.
 - Wave Defence: `/wave` starts a battle for a group against waves of enemies, with a reward for each wave. Its settings have an example with five waves, whose leaders are characters from the story of the game.
 

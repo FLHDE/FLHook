@@ -583,6 +583,7 @@ TEST_CASE("Guide: the commands in the text exist")
 	    "/group",
 	    "/local",
 	    "/system", // commands of the game
+	    "/online", // a command on Discord
 	};
 	const auto add = [&commands](const std::vector<Command>& more, const std::string& sign) {
 		for (const auto& command : more)
