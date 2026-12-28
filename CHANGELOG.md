@@ -54,7 +54,6 @@ New in the other plugins:
 - Purchase Restrictions: items can be bound to a player, who can't give them away.
 - Rename: `allowedSigns` and `refuseUnreadableNames` limit the letters of names, like on Freelancer: Sirius Revival. `asciiNamesOnly` is now also checked with `/rename`.
 - Reputation Rules: `shareWithGroup` gives everyone in a group the reputation for the ships and stations that one of them destroys, like on Freelancer: Sirius Revival.
-- Server Status: `discordWebhook` shows in a channel of Discord who is online, like the bot of Freelancer: Sirius Revival.
 - Ship Customization (was Light Control): `/engine` changes the engine of a ship to an equal one.
 - Solar Control: `airlockDockRange` decides from how far away players can dock at an airlock.
 - Story Missions (was Dynamic Missions) works as a plugin. `.storystart` starts a mission of the story for a player.
@@ -85,7 +84,7 @@ These plugins have a new name:
 | NPC Spin Protection | Spin Protection |
 | Restarts | Character Restarts |
 | Sound Manager | Login Sound |
-| Stats | Server Status |
+| Stats | Status File |
 | Warehouse | Depot |
 
 These commands have changed:
@@ -191,7 +190,7 @@ Plugins:
 - NPC Control: about half of the values for pilots were read wrongly, so NPCs flew and fought in another way than they should. `.aicome` and `.aifollow` also called NPCs in other systems. The headsets of the pilots were never shown.
 - Rename: the same tag could be created twice, and characters with a new name or account were only known after a restart.
 - Rename, Character Restarts and Wardrobe: one player who didn't leave held up the changes of everyone else.
-- Server Status: a letter such as ü in the name of a ship or system left the list of players empty.
+- Status File: a letter such as ü in the name of a ship or system left the list of players empty.
 - Ship Customization: some lights could be changed without paying.
 - Solar Control: stations of missions had no loadout, solars in systems without a base could crash the server, and solars could appear again at each login.
 - System Sensor: was switched off when the player entered a trade lane or a jump gate.

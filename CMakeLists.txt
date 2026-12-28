@@ -253,11 +253,11 @@ set(plugins
 	rename
 	repair_guns
 	reputation_rules
-	server_status
 	ship_customization
 	solar_control
 	spin_protection
 	startup_solars
+	status_file
 	story_missions
 	system_sensor
 	tax

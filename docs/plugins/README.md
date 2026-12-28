@@ -26,7 +26,7 @@ See [Installation](../installation.md#which-plugins-to-start-with) for which one
 
 ## Chat and Small Helpers
 
-<!-- plugins: chat afk autobuy misc_commands mark login_sound server_status -->
+<!-- plugins: chat afk autobuy misc_commands mark login_sound status_file -->
 | Plugin | What it does |
 | --- | --- |
 | [Chat](chat.md) | Messages for everyone: a greeting, the news that are shown regularly, and special banners. Also has private messages, texts on number keys, the time, invitations to a group, and a filter for swear words. |
@@ -35,7 +35,7 @@ See [Installation](../installation.md#which-plugins-to-start-with) for which one
 | [Misc Commands](misc_commands.md) | Small commands that need no plugin of their own: ship lights, shields, the position, the value of the ship, coins and dice, and help for ships that are stuck. |
 | [Mark](mark.md) | Players can mark objects in space for themselves or for their group, so that they stand out on the screen. |
 | [Login Sound](login_sound.md) | Plays a sound when a player logs in. It is a random one from your list. |
-| [Server Status](server_status.md) | Writes who is online and how the server is doing into a JSON file, for example for a website. Can also show it in Discord. |
+| [Status File](status_file.md) | Writes who is online and the load of the server into a JSON file, for example for a website. |
 <!-- end -->
 
 ## Credits, Goods and Trading
