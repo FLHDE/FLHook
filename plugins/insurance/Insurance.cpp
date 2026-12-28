@@ -255,7 +255,10 @@ namespace Plugins::Insurance
 			Hk::Player::RepairShip(client);
 		}
 		for (const auto& item : contract->items)
-			cost += item.hardpoint.empty() ? RestoreConsumable(client, item) : RestoreEquipment(client, item);
+		{
+			if (Archetype::GetEquipment(item.archId)) // a mod can have removed it since then
+				cost += item.hardpoint.empty() ? RestoreConsumable(client, item) : RestoreEquipment(client, item);
+		}
 
 		if (!contract->deposit)
 			return;

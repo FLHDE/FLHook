@@ -140,6 +140,8 @@ TEST_CASE("Insurance: the server saves the deposit, and what the player got back
 	anna.Launch(); // they come back in space, and don't pay a second time
 	CHECK(GetCash(anna) == cash);
 	LoseEverything(anna);
+	Hk::Ini::SetCharacterIni(anna.client, L"insurance.item2", L"12345 3 "); // a mod can remove an item while the player is in space
+	Hk::Ini::SetCharacterIni(anna.client, L"insurance.item3", L"12345 1 HpWeapon02");
 	anna.Land("li01_01_base");
 	reconnect();
 	CHECK(FindGun(anna));
