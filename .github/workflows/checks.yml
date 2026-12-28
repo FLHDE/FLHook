@@ -1,0 +1,82 @@
+name: Checks
+
+# Checks every pull request to master. In the settings of the repository, a rule for master can require "All checks", so that only
+# pull requests can be merged that pass. docs/CONTRIBUTING.md tells how to run the same checks on your own computer.
+on:
+  pull_request:
+    branches: [ master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new commit replaces the checks of the one before
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  VCPKG_ROOT: C:\vcpkg
+
+jobs:
+  tests:
+    name: Tests
+    runs-on: windows-2025-vs2026 # Visual Studio 2026 is necessary
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: ~/AppData/Local/vcpkg/archives
+          key: vcpkg-${{ hashFiles('vcpkg.json', 'cmake/triplets/*') }}
+      - run: cmake --preset default
+      - run: cmake --build --preset tests
+      - run: ctest --preset tests
+
+  release:
+    name: Release build without warnings
+    runs-on: windows-2025-vs2026
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: ~/AppData/Local/vcpkg/archives
+          key: vcpkg-${{ hashFiles('vcpkg.json', 'cmake/triplets/*') }}
+      - run: cmake --preset default
+      - run: cmake --build --preset release -- -warnAsError
+      - name: Every header for plugins works on its own
+        run: cmake --build build --config Release --target FLHook_verify_interface_header_sets -- -m -warnAsError
+
+  clang-tidy:
+    name: clang-tidy
+    runs-on: windows-2025-vs2026
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: ~/AppData/Local/vcpkg/archives
+          key: vcpkg-${{ hashFiles('vcpkg.json', 'cmake/triplets/*') }}
+      - run: cmake --preset default
+      - uses: microsoft/setup-msbuild@v3
+      - run: msbuild build/FLHook.slnx -t:ClangTidy -p:Configuration=Release "-p:ClangTidyChecks=-clang-analyzer-*" -m -warnAsError
+        shell: pwsh
+
+  clang-format:
+    name: clang-format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # The version of Visual Studio 2026. Another one could want other line breaks.
+      - run: git ls-files '*.cpp' '*.hpp' '*.h' ':!external' | xargs pipx run clang-format==22.1.3 --dry-run -Werror
+
+  all:
+    name: All checks
+    if: always()
+    needs: [ tests, release, clang-tidy, clang-format ]
+    runs-on: ubuntu-latest
+    steps:
+      # Runs the command true or false
+      - run: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && !contains(needs.*.result, 'skipped') }}
