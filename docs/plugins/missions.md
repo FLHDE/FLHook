@@ -330,7 +330,7 @@ An `[ObjList]` has a `nickname`, and orders that an NPC follows one after the ot
 | `GotoObj` | `goto_cruise or goto_no_cruise, target, …` | Flies to something. |
 | `GotoSpline` | `goto_cruise or goto_no_cruise, 4 positions, …` | Flies along a curve. |
 | `Follow` | `target, position, [distance = 100]` | Stays next to a ship. The position is seen from the target. |
-| `Dock` | `target` | Docks at a station, a jump gate or a large ship. |
+| `Dock` | `target` | Docks at a station, a jump gate or a large ship. The others of its formation dock after it. |
 | `Delay` | `seconds` | Waits. |
 | `Idle` | | Does what it wants. |
 | `StayInRange` | `target or position, [distance = 100], [true or false = true]` | Doesn't fly further away than this, or may do it again. |

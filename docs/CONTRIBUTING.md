@@ -39,6 +39,7 @@ To work in Visual Studio, run the first command and then open the solution that 
 - `tests`: the tests of FLHook itself, and what all tests need. See [Running the Tests](#running-the-tests).
 - `watcher`: FLWatcher, the small program that starts the server again. It doesn't use anything of FLHook except the name of the event in `source\Features\Heartbeat.hpp`, which FLHook sets every 10 seconds to show that the server doesn't hang.
 - `docs`: the guide for admins, see [Updating the Guide](#updating-the-guide).
+- `docs\examples`: files that admins can copy to their server. The tests run them as they are, so the small world of the tests has to have everything that they need.
 
 ## Checking the Code
 
