@@ -36,6 +36,7 @@ namespace IServerImplHook
 	struct SubmitData
 	{
 		bool inSubmitChat = false;
+		uint client = 0; // who has written it, or 0 for the console
 		std::wstring characterName;
 	};
 	const DLL extern std::unique_ptr<SubmitData> chatData;

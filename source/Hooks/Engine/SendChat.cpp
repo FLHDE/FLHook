@@ -9,6 +9,18 @@ void IEngineHook::SendChatPacket(ClientId client, ClientId clientTo, uint size, 
 	CallMember<void>(RCSendChatMsg, reinterpret_cast<char*>(&Client) + 4, client, clientTo, size, rdl);
 }
 
+/**
+ * @brief Checks whether a player has switched off a message with /set universechat.
+ * @param client The player who would receive it.
+ * @param clientTo Who it is for.
+ * @return True if it is for everyone, and the player who has written it is in another system.
+ */
+static bool IsFromUnwantedSystem(ClientId client, ClientId clientTo)
+{
+	const uint sender = IServerImplHook::chatData->client;
+	return clientTo == SpecialChatIds::UNIVERSE && !ClientInfo[client].readsUniverseChat && Players[client].systemId != Players[sender].systemId;
+}
+
 /** @brief Replaces the function that sends a chat message to a player. */
 void __stdcall IEngineHook::SendChat(ClientId client, ClientId clientTo, uint size, void* rdl)
 {
@@ -23,8 +35,9 @@ void __stdcall IEngineHook::SendChat(ClientId client, ClientId clientTo, uint si
 			const int spaceAfterColonOffset = buffer[sender.length() + 1] == ' ' ? sender.length() + 2 : 0;
 			const std::wstring text = buffer.substr(spaceAfterColonOffset, buffer.length() - spaceAfterColonOffset);
 
-			const bool isSpecialChat = clientTo & 0x10000; // universe, system, local or group
-			if ((clientTo & 0xFFFF) != 0 && Hk::Message::IsIgnored(client, sender, !isSpecialChat))
+			const bool isSpecialChat = clientTo & 0x10000;                                          // universe, system, local or group
+			const bool isFromPlayer = IServerImplHook::chatData->client != SpecialChatIds::CONSOLE; // everybody has to read the messages of admins
+			if (isFromPlayer && (Hk::Message::IsIgnored(client, sender, !isSpecialChat) || IsFromUnwantedSystem(client, clientTo)))
 				return;
 
 			const std::wstring traDataFormat = Hk::Message::GetChatFormat(client);

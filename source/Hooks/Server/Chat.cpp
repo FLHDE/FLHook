@@ -20,30 +20,40 @@ namespace IServerImplHook
 	}
 
 	/**
-	 * @brief Reads the commands of the game that choose who gets a message: /g, /s and /l.
+	 * @brief Reads the commands of the game that choose who gets a message, for example /g or /group.
 	 * @param text The message.
 	 * @param to Receives who gets it.
 	 * @return False if the text starts with none of them.
 	 */
 	static bool ChooseRecipient(const std::wstring& text, CHAT_ID& to)
 	{
-		if (text.length() != 2 && !(text.length() > 2 && text[2] == ' '))
+		static const std::map<std::wstring, uint> recipients = {
+		    {L"/g", SpecialChatIds::GROUP},
+		    {L"/group", SpecialChatIds::GROUP},
+		    {L"/s", SpecialChatIds::SYSTEM},
+		    {L"/system", SpecialChatIds::SYSTEM},
+		    {L"/l", SpecialChatIds::LOCAL},
+		    {L"/local", SpecialChatIds::LOCAL},
+		};
+		const auto recipient = recipients.find(text.substr(0, text.find(L' ')));
+		if (recipient == recipients.end())
 			return false;
 
-		switch (text[1])
-		{
-			case 'g':
-				to.iId = SpecialChatIds::GROUP;
-				return true;
-			case 's':
-				to.iId = SpecialChatIds::SYSTEM;
-				return true;
-			case 'l':
-				to.iId = SpecialChatIds::LOCAL;
-				return true;
-			default:
-				return false;
-		}
+		to.iId = recipient->second;
+		return true;
+	}
+
+	/**
+	 * @brief Checks whether a player may write to everyone. The game has the same commands as FLHook, but the settings can switch them off.
+	 * @param text The message.
+	 * @param to Who gets it.
+	 * @return False if it is a message to everyone, and those are switched off.
+	 */
+	static bool IsUniverseAllowed(const std::wstring& text, CHAT_ID to)
+	{
+		const auto command = ToLower(text.substr(0, text.find(L' ')));
+		const bool isToUniverse = to.iId == SpecialChatIds::UNIVERSE || command == L"/u" || command == L"/universe";
+		return !isToUniverse || FindCommand(GetPlayerCommands(), L"/universe").command;
 	}
 
 	/**
@@ -169,6 +179,7 @@ namespace IServerImplHook
 			if (to.iId > SpecialChatIds::GROUP_EVENT || to.iId > SpecialChatIds::PLAYER_MAX && to.iId < SpecialChatIds::SPECIAL_BASE)
 				return false;
 
+			chatData->client = from.iId;
 			if (from.iId == SpecialChatIds::CONSOLE)
 				chatData->characterName = L"CONSOLE";
 			else if (const auto character = Hk::Client::GetCharacterNameByID(from.iId); character.has_value())
@@ -182,9 +193,15 @@ namespace IServerImplHook
 
 			const std::wstring text = Hk::Message::ReadChatText(rdlReader, size);
 
-			// The setting makes this a message to the players nearby. With /s, the player can still write to the system.
-			if (messages.defaultLocalChat && to.iId == SpecialChatIds::SYSTEM)
-				to.iId = SpecialChatIds::LOCAL;
+			if (from.iId != SpecialChatIds::CONSOLE && !IsUniverseAllowed(text, to))
+			{
+				PrintUserCmdText(from.iId, L"You can't write to the whole universe on this server.");
+				return false;
+			}
+
+			// The game sends normal chat to the system. The settings can change that, and with /s the player can still write to the system.
+			if (to.iId == SpecialChatIds::SYSTEM)
+				to.iId = Hk::Message::GetNormalRecipient(from.iId);
 
 			bool recipientChosen = false;
 			if (text[0] == '/')

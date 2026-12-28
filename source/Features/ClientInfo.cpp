@@ -45,6 +45,7 @@ void LoadUserSettings(ClientId client)
 
 	info->chatSize = ReadChoice(settingsFile, "ChatSize", ChatSize::Default);
 	info->chatStyle = ReadChoice(settingsFile, "ChatStyle", ChatStyle::Default);
+	info->readsUniverseChat = ReadChoice(settingsFile, "UniverseChat", true);
 
 	info->ignoreList.clear();
 	for (int i = 1;; i++)

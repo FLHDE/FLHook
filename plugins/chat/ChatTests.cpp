@@ -13,6 +13,28 @@ TEST_CASE("Chat: players can save messages")
 	CHECK(anna.Say(L"/6") == Lines {L"You have not targeted a player."});
 }
 
+TEST_CASE("Chat: saved messages go to those who also read the normal chat")
+{
+	const LoadedPlugin plugin("chat");
+	const Player anna(L"Anna");
+	const Player bob(L"Bob");
+	bob.Launch();
+	RunAsAdmin(L"beam Bob li03_01_base"); // to another system
+	anna.Say(L"/setmsg 5 Hello");
+	(void)bob.Read();
+
+	CHECK(anna.Say(L"/5") == Lines {L"Anna: Hello"});
+	CHECK(bob.Read().empty());
+	CHECK(anna.Say(L"/u5") == Lines {L"Anna: Hello"});
+	CHECK(bob.Read() == Lines {L"Anna: Hello"});
+
+	auto& defaultChat = FLHookConfig::Get()->messages.defaultChat;
+	defaultChat = FLHookConfig::ChatRange::Universe;
+	CHECK(anna.Say(L"/5") == Lines {L"Anna: Hello"});
+	CHECK(bob.Read() == Lines {L"Anna: Hello"});
+	defaultChat = FLHookConfig::ChatRange::System;
+}
+
 TEST_CASE("Chat: private messages arrive, and can be answered")
 {
 	const LoadedPlugin plugin("chat");

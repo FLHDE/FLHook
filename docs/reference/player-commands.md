@@ -12,12 +12,14 @@ If you don't want one of them on your server, add it to **Switched-off commands*
 | `/set diemsg <all/system/self/none>` | Sets whose death messages you see. |
 | `/set diemsgsize <small/default>` | Sets the text size of death messages. |
 | `/set chatfont <small/default/big> <default/bold/italic/underline>` | Sets the font of chat. |
+| `/set universechat <on/off>` | Decides whether you read what players in other systems write to everyone. |
 | `/ignore [player] [private]` | Hides what a player writes, or only their private messages. Without a player, it shows whom you ignore. |
 | `/ignore tag <tag> [private]` | Hides what everyone writes who has this in their name. |
 | `/unignore <number>` | Shows again what a player writes. The number is the one that /ignore shows. |
 | `/unignore all` | Shows again what all players write. |
 | `/list [name]` | Lists the players who are online, with their ID, faction and ship. With a part of a name, only those with that name. |
 | `/id` | Shows your ID. Others can type it instead of your name. |
+| `/universe <message>` | Sends a message to everyone on the server. Shortcut: `/u`. |
 | `/invite [player]` | Invites a player to your group. Without a name, it is the one that you have targeted. Shortcut: `/i`. |
 | `/factioninvite <tag>` | Invites everyone who has this in their name to your group. Shortcut: `/fi`. |
 | `/givecash <player> <amount>` | Gives credits to a player who is online. |
@@ -93,10 +95,11 @@ If you don't want one of them on your server, add it to **Switched-off commands*
 
 | Command | What it does |
 | --- | --- |
-| `/setmsg [0-9] [message]` | Saves a message under a number. Under 5, /5 sends it, /s5 sends it to the system, /l5 to players nearby, /g5 to your group, /t5 to your target, and /r5 to the last person who sent you a private message. /setmsg alone shows your saved messages. |
+| `/setmsg [0-9] [message]` | Saves a message under a number. Under 5, /5 sends it, /s5 sends it to the system, /l5 to players nearby, /u5 to everyone, /g5 to your group, /t5 to your target, and /r5 to the last person who sent you a private message. /setmsg alone shows your saved messages. |
 | `/<0-9>` | Sends your saved message with this number, e.g. /5. |
 | `/s<0-9>` | Sends your saved message with this number to the system, e.g. /s5. |
 | `/l<0-9>` | Sends your saved message with this number to players nearby, e.g. /l5. |
+| `/u<0-9>` | Sends your saved message with this number to everyone on the server, e.g. /u5. |
 | `/r<0-9>` | Sends your saved message with this number to the last person who sent you a private message, e.g. /r5. |
 | `/g<0-9>` | Sends your saved message with this number to your group, e.g. /g5. |
 | `/t<0-9>` | Sends your saved message with this number to your target, e.g. /t5. |

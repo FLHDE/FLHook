@@ -258,6 +258,30 @@ namespace Hk::Message
 		}
 	}
 
+	/** @brief Sends a chat message to everyone on the server. */
+	void SendUniverseChat(uint fromClientId, const std::wstring& text)
+	{
+		char buffer[0x1000];
+		uint usedSize = 0;
+		if (FMsgEncodeXML(L"<TEXT>" + XMLText(text) + L"</TEXT>", buffer, sizeof(buffer), usedSize).has_value())
+			IServerImplHook::SubmitChat({fromClientId}, usedSize, buffer, {SpecialChatIds::UNIVERSE}, -1);
+	}
+
+	/** @brief Finds out who reads what a player writes if they don't choose somebody. */
+	uint GetNormalRecipient(ClientId client)
+	{
+		switch (FLHookConfig::GetConst()->messages.defaultChat)
+		{
+			case FLHookConfig::ChatRange::Local:
+				return SpecialChatIds::LOCAL;
+			case FLHookConfig::ChatRange::Universe:
+				// Who doesn't read the other systems would not get their answers either
+				return ClientInfo[client].readsUniverseChat ? SpecialChatIds::UNIVERSE : SpecialChatIds::SYSTEM;
+			default:
+				return SpecialChatIds::SYSTEM;
+		}
+	}
+
 	/** @brief Sends a chat message to everyone who is near a player. */
 	void SendLocalSystemChat(uint fromClientId, const std::wstring& text)
 	{

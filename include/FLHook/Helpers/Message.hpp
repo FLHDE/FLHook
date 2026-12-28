@@ -189,6 +189,20 @@ namespace Hk::Message
 	DLL void SendSystemChat(uint fromClientId, const std::wstring& text);
 
 	/**
+	 * @brief Sends a chat message to everyone on the server. If an admin has switched off /universe, only the player is told about it.
+	 * @param fromClientId The player who sends it.
+	 * @param text The text.
+	 */
+	DLL void SendUniverseChat(uint fromClientId, const std::wstring& text);
+
+	/**
+	 * @brief Finds out who reads what a player writes if they don't choose somebody. That depends on the settings of the server and on /set universechat.
+	 * @param client The player.
+	 * @return SpecialChatIds::SYSTEM, LOCAL or UNIVERSE.
+	 */
+	DLL uint GetNormalRecipient(ClientId client);
+
+	/**
 	 * @brief Prepares a text of the game for those functions of the game that show one, for example pub::Player::DisplayMissionMessage.
 	 * @param text The number of the text. 0 is an empty text.
 	 * @return The text.

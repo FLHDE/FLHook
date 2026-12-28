@@ -63,6 +63,22 @@ static void UserCmdSetChatFont(ClientId client, ChatSize size, ChatStyle style)
 	PrintUserCmdText(client, L"Saved.");
 }
 
+/**
+ * @brief The command /set universechat: decides whether a player reads what others write to everyone. They always read those in their own system, because the
+ * normal chat can go to everyone too.
+ * @param client The player.
+ * @param isShown Whether they want to read it.
+ */
+static void UserCmdSetUniverseChat(ClientId client, bool isShown)
+{
+	const std::string settingsFile = Hk::Client::GetSettingsFile(Players.FindAccountFromClientID(client));
+	IniWrite(settingsFile, "settings", "UniverseChat", isShown ? "1" : "0");
+
+	ClientInfo[client].readsUniverseChat = isShown;
+
+	PrintUserCmdText(client, isShown ? L"You read messages from the whole universe now." : L"You only read messages from your own system now.");
+}
+
 /** @brief The commands for the settings of a player. */
 std::vector<Command> PlayerCommands::Settings()
 {
@@ -70,5 +86,6 @@ std::vector<Command> PlayerCommands::Settings()
 	    PlayerCommand(L"/set diemsg", L"<all/system/self/none>", UserCmdSetDieMsg, L"Sets whose death messages you see."),
 	    PlayerCommand(L"/set diemsgsize", L"<small/default>", UserCmdSetDieMsgSize, L"Sets the text size of death messages."),
 	    PlayerCommand(L"/set chatfont", L"<small/default/big> <default/bold/italic/underline>", UserCmdSetChatFont, L"Sets the font of chat."),
+	    PlayerCommand(L"/set universechat", L"<on/off>", UserCmdSetUniverseChat, L"Decides whether you read what players in other systems write to everyone."),
 	};
 }

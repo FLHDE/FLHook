@@ -158,6 +158,16 @@ static void UserCmdGiveCash(ClientId client, const OnlinePlayer& target, Credits
 	PrintUserCmdText(target.client, std::format(L"{} has given you {} credits.", Hk::Client::GetCharacterNameByID(client).value_or(L""), amount));
 }
 
+/**
+ * @brief The command /universe: sends a chat message to everyone on the server.
+ * @param client The player.
+ * @param message The message.
+ */
+static void UserCmdUniverse(ClientId client, const Text& message)
+{
+	Hk::Message::SendUniverseChat(client, message);
+}
+
 /** @brief The commands about players. */
 std::vector<Command> PlayerCommands::Players()
 {
@@ -167,6 +177,7 @@ std::vector<Command> PlayerCommands::Players()
 	        UserCmdList,
 	        L"Lists the players who are online, with their ID, faction and ship. With a part of a name, only those with that name."),
 	    PlayerCommand(L"/id", L"", UserCmdID, L"Shows your ID. Others can type it instead of your name."),
+	    PlayerCommand({L"/universe", L"/u"}, L"<message>", UserCmdUniverse, L"Sends a message to everyone on the server."),
 	    PlayerCommand(
 	        {L"/invite", L"/i"}, L"[player]", UserCmdInvite, L"Invites a player to your group. Without a name, it is the one that you have targeted."),
 	    PlayerCommand({L"/factioninvite", L"/fi"}, L"<tag>", UserCmdFactionInvite, L"Invites everyone who has this in their name to your group."),

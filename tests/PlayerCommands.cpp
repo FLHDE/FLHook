@@ -51,6 +51,101 @@ TEST_CASE("Mistyped commands are not shown to the others")
 	CHECK(bob.Read() == Lines {L"Anna: ..."});
 }
 
+/** @brief Somebody in New York and somebody in another system. */
+struct TwoSystems
+{
+	const Player anna {L"Anna"};
+	const Player bob {L"Bob"};
+
+	TwoSystems()
+	{
+		Players[bob.client].systemId = CreateID("li03");
+		(void)bob.Read();
+	}
+	~TwoSystems()
+	{
+		// The game still has the player in the list of this system. It crashes later if it can't remove them from there when they leave.
+		Players[bob.client].systemId = Players[anna.client].systemId;
+		FLHookConfig::Get()->messages.defaultChat = FLHookConfig::ChatRange::System;
+		FLHookConfig::Get()->general.disabledCommands.clear();
+		FLHookConfig::Get()->messages.suppressInvalidCommands = true;
+	}
+	TwoSystems(const TwoSystems&) = delete;
+	TwoSystems& operator=(const TwoSystems&) = delete;
+};
+
+TEST_CASE("Players can write to everyone")
+{
+	const TwoSystems players;
+	const auto& [anna, bob] = players;
+
+	CHECK(anna.Say(L"/u Hello") == Lines {L"Anna: Hello"});
+	CHECK(bob.Read() == Lines {L"Anna: Hello"});
+	CHECK(anna.Say(L"/Universe Hello & <b>") == Lines {L"Anna: Hello & <b>"});
+	CHECK(bob.Read() == Lines {L"Anna: Hello & <b>"});
+	CHECK(anna.Say(L"/u") == Lines {L"Something is missing. Usage: /universe <message>"});
+
+	bob.Say(L"/ignore Anna");
+	bob.Say(L"/ignore tag console"); // nobody can ignore the admins
+	anna.Say(L"/u Hello");
+	CHECK(bob.Read().empty());
+	RunAsAdmin(L"msg Bob Hello");
+	RunAsAdmin(L"msgu Hello");
+	CHECK(bob.Read().size() == 2);
+}
+
+TEST_CASE("Normal chat can go to everyone")
+{
+	const TwoSystems players;
+	const auto& [anna, bob] = players;
+
+	anna.Say(L"Hello");
+	CHECK(bob.Read().empty());
+
+	FLHookConfig::Get()->messages.defaultChat = FLHookConfig::ChatRange::Universe;
+	CHECK(anna.Say(L"Hello") == Lines {L"Anna: Hello"});
+	CHECK(bob.Read() == Lines {L"Anna: Hello"});
+	CHECK(anna.Say(L"/s Hello") == Lines {L"Anna: Hello"});
+	CHECK(anna.Say(L"/system Hello") == Lines {L"Anna: Hello"});
+	CHECK(bob.Read().empty());
+
+	// Who doesn't want to read the other systems doesn't write to them either, but still reads the own one
+	CHECK(bob.Say(L"/set universechat off") == Lines {L"You only read messages from your own system now."});
+	anna.Say(L"Hello");
+	CHECK(bob.Read().empty());
+	CHECK(bob.Say(L"Hello") == Lines {L"Bob: Hello"});
+	CHECK(anna.Read().empty());
+	CHECK(bob.Say(L"/u Hello") == Lines {L"Bob: Hello"});
+	CHECK(anna.Read() == Lines {L"Bob: Hello"});
+	Hk::Message::MsgU(L"From an admin");
+	CHECK(bob.Read().size() == 1);
+	const Player carl(L"Carl");
+	Players[bob.client].systemId = Players[carl.client].systemId;
+	carl.Say(L"Hello");
+	CHECK(bob.Read() == Lines {L"Carl: Hello"});
+}
+
+TEST_CASE("Writing to everyone can be switched off")
+{
+	const TwoSystems players;
+	const auto& [anna, bob] = players;
+	const Lines refusal = {L"You can't write to the whole universe on this server."};
+
+	FLHookConfig::Get()->general.disabledCommands = {L"/universe"};
+	FLHookConfig::Get()->messages.suppressInvalidCommands = false; // the game itself has these commands too
+	CHECK(anna.Say(L"/u Hello") == refusal);
+	CHECK(anna.Say(L"/Universe Hello") == refusal);
+	CHECK(anna.Say(L"Hello", SpecialChatIds::UNIVERSE) == refusal); // a changed game could send this
+	CHECK(bob.Read().empty());
+
+	// The normal chat is another setting
+	FLHookConfig::Get()->messages.defaultChat = FLHookConfig::ChatRange::Universe;
+	anna.Say(L"Hello");
+	CHECK(bob.Read() == Lines {L"Anna: Hello"});
+	Hk::Message::MsgU(L"From an admin");
+	CHECK(bob.Read().size() == 1);
+}
+
 TEST_CASE("Players can ignore others")
 {
 	const Player anna(L"Anna");

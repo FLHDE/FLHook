@@ -120,8 +120,10 @@ namespace Plugins::Chat
 
 		global->info[client].slots[*slot] = *message;
 		PrintUserCmdText(client, std::format(L"Saved. Type /{} to send it.", *slot));
-		PrintUserCmdText(
-		    client, std::format(L"/s{0} sends it to the system, /l{0} to players nearby, /g{0} to your group, /t{0} to your target, /r{0} as a reply.", *slot));
+		PrintUserCmdText(client,
+		    std::format(
+		        L"/s{0} sends it to the system, /l{0} to players nearby, /u{0} to everyone, /g{0} to your group, /t{0} to your target, /r{0} as a reply.",
+		        *slot));
 	}
 
 	/** @brief The command /s<0-9>: sends a saved message to the system. */
@@ -138,13 +140,27 @@ namespace Plugins::Chat
 			Hk::Message::SendLocalSystemChat(client, message);
 	}
 
-	/** @brief The command /<0-9>: sends a saved message to the system or to the players nearby, the same as when a player types something. */
+	/** @brief The command /u<0-9>: sends a saved message to everyone on the server. */
+	void UserCmdUMsg(ClientId client, uint slot)
+	{
+		if (const auto message = GetPresetMessage(client, slot); !message.empty())
+			Hk::Message::SendUniverseChat(client, message);
+	}
+
+	/** @brief The command /<0-9>: sends a saved message to those who also read it when the player types something. */
 	void UserCmdMsg(ClientId client, uint slot)
 	{
-		if (FLHookConfig::GetConst()->messages.defaultLocalChat)
-			UserCmdLMsg(client, slot);
-		else
-			UserCmdSMsg(client, slot);
+		switch (Hk::Message::GetNormalRecipient(client))
+		{
+			case SpecialChatIds::LOCAL:
+				UserCmdLMsg(client, slot);
+				break;
+			case SpecialChatIds::UNIVERSE:
+				UserCmdUMsg(client, slot);
+				break;
+			default:
+				UserCmdSMsg(client, slot);
+		}
 	}
 
 	/** @brief The command /r<0-9>: sends a saved message to whoever has sent the last private message. */

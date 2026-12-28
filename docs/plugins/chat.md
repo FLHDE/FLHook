@@ -31,10 +31,11 @@ Players can save ten messages for each character, for example with `/setmsg 1 I 
 
 | Command | What it does |
 | --- | --- |
-| `/setmsg [0-9] [message]` | Saves a message under a number. Under 5, /5 sends it, /s5 sends it to the system, /l5 to players nearby, /g5 to your group, /t5 to your target, and /r5 to the last person who sent you a private message. /setmsg alone shows your saved messages. |
+| `/setmsg [0-9] [message]` | Saves a message under a number. Under 5, /5 sends it, /s5 sends it to the system, /l5 to players nearby, /u5 to everyone, /g5 to your group, /t5 to your target, and /r5 to the last person who sent you a private message. /setmsg alone shows your saved messages. |
 | `/<0-9>` | Sends your saved message with this number, e.g. /5. |
 | `/s<0-9>` | Sends your saved message with this number to the system, e.g. /s5. |
 | `/l<0-9>` | Sends your saved message with this number to players nearby, e.g. /l5. |
+| `/u<0-9>` | Sends your saved message with this number to everyone on the server, e.g. /u5. |
 | `/r<0-9>` | Sends your saved message with this number to the last person who sent you a private message, e.g. /r5. |
 | `/g<0-9>` | Sends your saved message with this number to your group, e.g. /g5. |
 | `/t<0-9>` | Sends your saved message with this number to your target, e.g. /t5. |

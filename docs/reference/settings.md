@@ -75,7 +75,7 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
 
 | Setting | What it does | Default |
 | --- | --- | --- |
-| **Chat is local**<br>`defaultLocalChat` | What players write goes to those nearby instead of to the whole system. | `false` |
+| **Normal chat goes to**<br>`defaultChat` | Who reads what players write: everyone in their system, only ships nearby (Local), or everyone on the server (Universe). Universe is good for a server with few players, who otherwise don't notice each other. /s, /l and /u always choose one of them. It can be System, Local, Universe. | `System` |
 | **Echo commands**<br>`echoCommands` | Players see the commands that they have typed. | `true` |
 | **Hide unknown commands**<br>`suppressInvalidCommands` | Commands that don't exist are not shown to the other players. | `true` |
 | **Death messages**<br>`dieMsg` | Shows a message when a player dies. | `true` |
@@ -280,7 +280,7 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
             "other": "Death: %victim has died",
             "suicide": "Death: %victim committed suicide"
         },
-        "defaultLocalChat": false,
+        "defaultChat": "System",
         "dieMsg": true,
         "dockingMessages": true,
         "echoCommands": true,

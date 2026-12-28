@@ -22,7 +22,7 @@ This guide is for everyone who runs a server. If you want to change FLHook itsel
 | [The Window](window.md) | What each tab is for |
 | [Configuration](configuration.md) | Where the settings are, how to change them, and what colors and formats there are |
 | [Admins](admins.md) | Making someone an admin, their rights, and where commands can be typed |
-| [Moderation](moderation.md) | Kicks, bans, swear words and logs |
+| [Moderation](moderation.md) | Kicks, bans, swear words, who reads the chat, and logs |
 | [Mistakes of the Game](game-fixes.md) | Which crashes and other mistakes of FLServer FLHook corrects |
 | [Operating a Server](operating.md) | Restarts, starting the server again after a crash, backups and updates |
 | [Admin Socket](admin-socket.md) | How other programs control the server |

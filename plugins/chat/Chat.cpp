@@ -207,11 +207,12 @@ namespace Plugins::Chat
 
 	const std::vector commands = {
 	    PlayerCommand(L"/setmsg", L"[0-9] [message]", UserCmdSetMsg,
-	        L"Saves a message under a number. Under 5, /5 sends it, /s5 sends it to the system, /l5 to players nearby, /g5 to your group, "
+	        L"Saves a message under a number. Under 5, /5 sends it, /s5 sends it to the system, /l5 to players nearby, /u5 to everyone, /g5 to your group, "
 	        L"/t5 to your target, and /r5 to the last person who sent you a private message. /setmsg alone shows your saved messages."),
 	    PartOf(L"/setmsg", PlayerCommand(L"/<0-9>", L"", UserCmdMsg, L"Sends your saved message with this number, e.g. /5.")),
 	    PartOf(L"/setmsg", PlayerCommand(L"/s<0-9>", L"", UserCmdSMsg, L"Sends your saved message with this number to the system, e.g. /s5.")),
 	    PartOf(L"/setmsg", PlayerCommand(L"/l<0-9>", L"", UserCmdLMsg, L"Sends your saved message with this number to players nearby, e.g. /l5.")),
+	    PartOf(L"/setmsg", PlayerCommand(L"/u<0-9>", L"", UserCmdUMsg, L"Sends your saved message with this number to everyone on the server, e.g. /u5.")),
 	    PartOf(L"/setmsg",
 	        PlayerCommand(
 	            L"/r<0-9>", L"", UserCmdRMsg, L"Sends your saved message with this number to the last person who sent you a private message, e.g. /r5.")),

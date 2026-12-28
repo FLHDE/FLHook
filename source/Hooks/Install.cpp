@@ -156,6 +156,9 @@ void InstallHooksBeforeFirstUpdate()
 	patches.Detour(sendCommDetour, SendComm);
 	patches.ReplacePointer(DALIB_ADDR(0x4BEC), NakedDisconnectPacketSent, &originalDisconnectPacketSent);
 
+	// The game only lets accounts with a special right write to everyone. SubmitChat decides that now.
+	patches.Write(SRV_ADDR(0x399AB), {0xEB});
+
 	PreventCrashes();
 	CorrectMistakes();
 	WriteSettingsToGame();

@@ -88,6 +88,7 @@ struct ClientData
 	ChatSize deathMessageSize = ChatSize::Default;
 	ChatSize chatSize = ChatSize::Default;
 	ChatStyle chatStyle = ChatStyle::Default;
+	bool readsUniverseChat = true;
 
 	uint connects = 0; // goes up with each player who gets this ID
 	uint groupId = 0;  // their group before they went to the character menu

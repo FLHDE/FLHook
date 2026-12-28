@@ -212,11 +212,22 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		SETTING(other, "For everything else, such as flying into a sun. %victim is replaced.");
 	};
 
+	/** @brief Who reads what players write if they don't choose somebody. */
+	enum class ChatRange
+	{
+		System,
+		Local,
+		Universe,
+	};
+
 	/** @brief What the players see in the chat. */
 	struct Message final : Reflectable
 	{
-		bool defaultLocalChat = false;
-		SETTING(defaultLocalChat, "What players write goes to those nearby instead of to the whole system.", Title("Chat is local"));
+		ChatRange defaultChat = ChatRange::System;
+		SETTING(defaultChat,
+		    "Who reads what players write: everyone in their system, only ships nearby (Local), or everyone on the server (Universe). Universe is good for a "
+		    "server with few players, who otherwise don't notice each other. /s, /l and /u always choose one of them.",
+		    Title("Normal chat goes to"));
 
 		bool echoCommands = true;
 		SETTING(echoCommands, "Players see the commands that they have typed.");

@@ -112,7 +112,14 @@ namespace Plugins::Chat
 	void UserCmdLMsg(ClientId client, uint slot);
 
 	/**
-	 * @brief The command /<0-9>: sends a saved message to the system or to the players nearby, the same as when a player types something.
+	 * @brief The command /u<0-9>: sends a saved message to everyone on the server.
+	 * @param client The player.
+	 * @param slot The number of the message.
+	 */
+	void UserCmdUMsg(ClientId client, uint slot);
+
+	/**
+	 * @brief The command /<0-9>: sends a saved message to those who also read it when the player types something.
 	 * @param client The player.
 	 * @param slot The number of the message.
 	 */

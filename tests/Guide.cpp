@@ -580,6 +580,9 @@ TEST_CASE("Guide: the commands in the text exist")
 	    "/conn", // an argument of FLServer, and an example for a setting
 	    ".invalid",
 	    ".ini", // the endings of files
+	    "/group",
+	    "/local",
+	    "/system", // commands of the game
 	};
 	const auto add = [&commands](const std::vector<Command>& more, const std::string& sign) {
 		for (const auto& command : more)

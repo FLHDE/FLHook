@@ -25,6 +25,21 @@ The plugin [Chat](plugins/chat.md#swear-words) has a list of words that can't be
 
 To hide messages that start with certain words, without a punishment, use **Hidden chat messages** in the [settings of FLHook](reference/settings.md#general).
 
+## Who Reads the Chat
+
+What players type is read by everyone in their system. These commands choose somebody else:
+
+| Command | Who reads it |
+| --- | --- |
+| `/s` or `/system` | Everyone in the system |
+| `/l` or `/local` | Ships nearby |
+| `/g` or `/group` | The group |
+| `/u` or `/universe` | Everyone on the server |
+
+With few players on the server, they often don't notice that somebody else is online. Then set **Normal chat goes to** to *Universe* in the [settings of FLHook](reference/settings.md#messages), so that everyone reads everything. Players who don't like that type `/set universechat off`. They only read and write to their own system then, as if this was not switched on.
+
+If you don't want players to write to the whole server, add `/universe` to the **Switched-off commands** in the [settings of FLHook](reference/settings.md#general).
+
 ## Following the Chat
 
 The tab [Chat](window.md#chat) of the window shows what players write. Players can use `/ignore` themselves if they don't want to read what somebody writes.

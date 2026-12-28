@@ -19,6 +19,7 @@ The first version of FLHook: HD Edition. It is based on FLHook 4.0.33, but most 
 - `.shutdown` can count down and warn the players. `.cancelshutdown` stops it.
 - `.enableplugin` and `.disableplugin` also decide whether a plugin is loaded when the server starts again. By default, only five plugins that every server can use are loaded, instead of all in the folder.
 - `/list` shows who is online, with their ID, faction and ship. `/givecash`, `/invite` and all other commands for players accept a name, a part of it, an ID, `me` or `target`.
+- `/universe` or `/u` sends a message to everyone on the server. For servers with few players, `defaultChat` can also send the normal chat to everyone. `/set universechat off` is for players who only want to read their own system.
 - `disabledCommands` switches off any command for players.
 - The admin socket can be limited to one address with `bindAddress`.
 - FLHook corrects small mistakes of the game with shields, engines, jump gates, missions and nanobots, like on [Freelancer: Sirius Revival](https://github.com/Freelancer-Sirius-Revival/FLSR). The [guide](docs/game-fixes.md) tells which, and the settings under `fixes` switch them off.
