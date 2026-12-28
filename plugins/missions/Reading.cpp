@@ -373,6 +373,8 @@ namespace Plugins::Missions
 			else if (const auto order = ReadOrder(line.key, values))
 				orders.push_back(order);
 		}
+		if (nickname.empty())
+			notes.AddMistake(section.number, "the nickname is missing.");
 		AddPart(mission.orders, section, notes, nickname, orders);
 	}
 
