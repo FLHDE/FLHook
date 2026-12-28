@@ -85,8 +85,15 @@ system = li01
 archetype = largestation1
 loadout = nothing
 faction = nobody
+
+[NpcShipArch]
+nickname = pirate
+level = dangerous
+ship_archetype = ge_fighter
+pilot = pilot_pirate_ace
 )");
 	const std::vector<std::string> expected {"test.ini, line 4: 'yes' is not one of these: active, inactive.",
+	    "test.ini, line 30: 'dangerous' is not a level. It is a number, or a number after a d, for example d5.",
 	    "test.ini, line 8: there is no system with the name 'li09'.",
 	    "test.ini, line 9: there is no [NpcShipArch] with the name 'nothing'.",
 	    "test.ini, line 6: this NPC can't be created, because it needs an npc_ship and a system.",
@@ -348,7 +355,7 @@ static bool Accept(const Player& player, uint number)
 	for (const auto& packet : FakeNetwork::TakePackets(player.client))
 	{
 		if (*reinterpret_cast<const ushort*>(packet.data()) == ANSWER)
-			return static_cast<bool>(packet[packet.size() - 7]);
+			return packet[packet.size() - 7] != std::byte {0};
 	}
 	return false;
 }

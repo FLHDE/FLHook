@@ -101,9 +101,9 @@ namespace Plugins::Missions
 	 * @param part The part.
 	 */
 	template<typename T>
-	static void AddPart(std::map<uint, T>& parts, const Section& section, Notes& notes, const std::string& nickname, T part)
+	static void AddPart(std::map<uint, T>& parts, const Section& section, Notes& notes, const std::string& nickname, const T& part)
 	{
-		if (!nickname.empty() && !parts.try_emplace(CreateID(nickname.c_str()), std::move(part)).second)
+		if (!nickname.empty() && !parts.try_emplace(CreateID(nickname.c_str()), part).second)
 			notes.AddMistake(section.number, std::format("there is another [{}] with the name '{}'.", section.name, nickname));
 	}
 
@@ -283,8 +283,11 @@ namespace Plugins::Missions
 		        {"pilot", [&](Values& values) { ship.pilot = ReadKnown(values, "pilot", IsPilot); }},
 		        {"level",
 		            [&](Values& values) {
-			            const std::string level = values.ReadText(); // for example 5 or d5
-			            ship.level = std::clamp(atoi(level.c_str() + (level.starts_with('d') ? 1 : 0)), 0, 255);
+			            const std::string text = values.ReadText();
+			            if (const auto level = ReadLevel(text))
+				            ship.level = std::clamp(*level, 0, 255);
+			            else
+				            values.AddMistake(std::format("'{}' is not a level. It is a number, or a number after a d, for example d5.", text));
 		            }},
 		    });
 		if (!ship.archetype || ship.pilot.empty())

@@ -8,6 +8,13 @@ namespace Plugins::Missions
 	void ReadGameFiles();
 
 	/**
+	 * @brief Reads how difficult an NPC is.
+	 * @param text The text, for example 5 or d5.
+	 * @return The level, or nothing if the text is none.
+	 */
+	std::optional<int> ReadLevel(std::string_view text);
+
+	/**
 	 * @brief Finds the places of the ships in a formation of the game.
 	 * @param formation The formation.
 	 * @return The places. The first one is that of the leader. There are none if there is no such formation.

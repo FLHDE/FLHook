@@ -173,7 +173,7 @@ A kind of NPC. You only need it if none in `DATA\MISSIONS\npcships.ini` is right
 | `archetype`, `loadout` | The ship and its equipment. |
 | `pilot` | How it flies and fights, from `pilots_population.ini`. |
 | `state_graph` | How it behaves, for example `FIGHTER`, `FREIGHTER`, `GUNBOAT` or `CRUISER`. |
-| `level` | The level that players see, from 0 to 255. |
+| `level` | The level that players see, from 0 to 255. The way of the game, for example `d5`, is fine as well. |
 
 ### MsnNpc
 

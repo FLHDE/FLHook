@@ -1,5 +1,7 @@
 #include "Missions.hpp"
 
+#include <charconv>
+
 /** @brief Reads what the server does not know itself, or does not tell: the formations, the kinds of NPCs, and how reputations change. */
 namespace Plugins::Missions
 {
@@ -16,9 +18,10 @@ namespace Plugins::Missions
 		std::map<uint, std::vector<Vector>> formations;
 		std::map<uint, ShipDefinition> ships;
 		std::map<uint, Empathy> empathies; // by the faction
+		bool areRead = false;
 	};
 
-	static std::optional<GameFiles> files;
+	static GameFiles files;
 
 	/**
 	 * @brief Reads all sections of one kind in a file of the game.
@@ -58,10 +61,19 @@ namespace Plugins::Missions
 		std::vector<Vector>* places = nullptr;
 		ReadFile("MISSIONS\\formations.ini", "Formation", [&places](INI_Reader& ini) {
 			if (ini.is_value("nickname"))
-				places = &files->formations[CreateID(ini.get_value_string(0))];
+				places = &files.formations[CreateID(ini.get_value_string(0))];
 			else if (ini.is_value("pos") && places) // The place of a player, pl_pos, stays free
 				places->push_back(ReadVector(ini));
 		});
+	}
+
+	std::optional<int> ReadLevel(std::string_view text)
+	{
+		if (text.starts_with('d') || text.starts_with('D'))
+			text.remove_prefix(1);
+		int level = 0;
+		const auto result = std::from_chars(text.data(), text.data() + text.size(), level);
+		return result.ec == std::errc() && result.ptr == text.data() + text.size() ? std::optional(level) : std::nullopt;
 	}
 
 	/** @brief Reads the kinds of NPCs. */
@@ -70,7 +82,7 @@ namespace Plugins::Missions
 		ShipDefinition* ship = nullptr;
 		ReadFile("MISSIONS\\npcships.ini", "NPCShipArch", [&ship](INI_Reader& ini) {
 			if (ini.is_value("nickname"))
-				ship = &files->ships[CreateID(ini.get_value_string(0))];
+				ship = &files.ships[CreateID(ini.get_value_string(0))];
 			else if (!ship)
 				return;
 			else if (ini.is_value("ship_archetype"))
@@ -82,7 +94,7 @@ namespace Plugins::Missions
 			else if (ini.is_value("state_graph"))
 				ship->stateGraph = ini.get_value_string(0);
 			else if (ini.is_value("level"))
-				ship->level = atoi(ini.get_value_string(0) + 1); // for example d5
+				ship->level = ReadLevel(ini.get_value_string(0)).value_or(ship->level);
 		});
 	}
 
@@ -92,7 +104,7 @@ namespace Plugins::Missions
 		Empathy* empathy = nullptr;
 		ReadFile("MISSIONS\\empathy.ini", "RepChangeEffects", [&empathy](INI_Reader& ini) {
 			if (ini.is_value("group"))
-				empathy = &files->empathies[CreateID(ini.get_value_string(0))];
+				empathy = &files.empathies[CreateID(ini.get_value_string(0))];
 			else if (!empathy)
 				return;
 			else if (ini.is_value("event"))
@@ -107,9 +119,9 @@ namespace Plugins::Missions
 
 	void ReadGameFiles()
 	{
-		if (files)
+		if (files.areRead)
 			return;
-		files.emplace();
+		files.areRead = true;
 		ReadFormations();
 		ReadShips();
 		ReadEmpathies();
@@ -131,18 +143,18 @@ namespace Plugins::Missions
 
 	const std::vector<Vector>& GetFormation(uint formation)
 	{
-		return Find(files->formations, formation);
+		return Find(files.formations, formation);
 	}
 
 	const ShipDefinition* GetShipOfGame(uint name)
 	{
-		const auto ship = files->ships.find(name);
-		return ship != files->ships.end() ? &ship->second : nullptr;
+		const auto ship = files.ships.find(name);
+		return ship != files.ships.end() ? &ship->second : nullptr;
 	}
 
 	float GetReputationChange(const std::string& faction, const std::string& event)
 	{
-		const auto& events = Find(files->empathies, CreateID(faction.c_str())).events;
+		const auto& events = Find(files.empathies, CreateID(faction.c_str())).events;
 		const auto change = events.find(event);
 		return change != events.end() ? change->second : 0;
 	}
@@ -163,7 +175,7 @@ namespace Plugins::Missions
 		if (!group)
 			return;
 		adjust(*group, change);
-		for (const auto& [other, rate] : Find(files->empathies, CreateID(faction.c_str())).others)
+		for (const auto& [other, rate] : Find(files.empathies, CreateID(faction.c_str())).others)
 		{
 			if (other != *group)
 				adjust(other, change * rate);
