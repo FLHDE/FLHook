@@ -4,6 +4,7 @@
 #include "Window/SettingValues.hpp"
 
 #include <regex>
+#include <set>
 
 // The guide for admins in the folder docs. Its tables of settings, commands and plugins are made from the code. They are between two comments that
 // GitHub does not show, for example "<!-- settings of bank -->" and "<!-- end -->". These tests fail if they are out of date. "Updating the Guide" in
@@ -568,6 +569,44 @@ TEST_CASE("Guide: every plugin has a page")
 		CHECK(has("settings") == !plugin->info->settingsFile_.empty());
 		CHECK(has("commands") == !CreateCommands(*plugin).empty());
 		CHECK_MESSAGE(overview.find("](" + name + ".md)") != std::string::npos, "It is not in plugins/README.md");
+	}
+}
+
+TEST_CASE("Guide: the commands in the text exist")
+{
+	const AllPlugins plugins;
+	std::set<std::string> commands = {
+	    "/p",
+	    "/conn", // an argument of FLServer, and an example for a setting
+	    ".invalid",
+	    ".ini", // the endings of files
+	};
+	const auto add = [&commands](const std::vector<Command>& more, const std::string& sign) {
+		for (const auto& command : more)
+		{
+			for (const auto& name : command.names)
+				commands.insert(sign + ToNarrow(name.substr(0, name.find_first_of(L" <"))));
+		}
+	};
+	add(GetCorePlayerCommands(), ""); // their names begin with the slash
+	add(GetCoreAdminCommands(), ".");
+	for (const auto& plugin : *PluginManager::Get())
+	{
+		if (plugin->commands)
+			add(*plugin->commands, "");
+		if (plugin->adminCommands)
+			add(*plugin->adminCommands, ".");
+	}
+
+	static const std::regex command("`([/.][a-z]+)");
+	for (const auto& path : GetPages())
+	{
+		if (path.filename() == "CONTRIBUTING.md")
+			continue; // it is not about commands
+
+		const auto page = Read(path);
+		for (std::sregex_iterator match(page.begin(), page.end(), command); match != std::sregex_iterator(); ++match)
+			CHECK_MESSAGE(commands.contains((*match).str(1)), path.string(), " has a command that does not exist: ", (*match).str(1));
 	}
 }
 

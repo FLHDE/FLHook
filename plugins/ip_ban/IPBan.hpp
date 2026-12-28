@@ -18,7 +18,8 @@ struct Config final : Reflectable
 
 	uint connectionsPerIp = 0;
 	SETTING(connectionsPerIp,
-	    "How many players can be online from the same IP address. Whoever joins after that is kicked, except for superadmins. 0 allows any number.");
+	    "How many players can be online from the same IP address. Whoever joins after that is kicked, except for superadmins. 0 allows any number.",
+	    Title("Connections per IP"));
 
 	std::vector<std::wstring> allowedAccounts;
 	SETTING(allowedAccounts,

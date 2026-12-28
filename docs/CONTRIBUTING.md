@@ -31,7 +31,8 @@ To work in Visual Studio, run the first command and then open the solution that 
 - `source`: FLHook itself. Headers in here are only for FLHook. If one has the same name as a header for plugins, it has what plugins do not need.
 - `source\Hooks`: the functions that the game calls instead of its own ones. `Install.cpp` lists everything that FLHook changes in the game.
 - `source\Fixes`: how FLHook corrects mistakes of the game. `Fixes.hpp` has what the hooks call, and `ReplacedFunctions.hpp` has what stands in for functions of the game.
-- `source\Features`: what FLHook does by itself, such as commands, bans, mail and loading plugins.
+- `source\Features`: what FLHook does by itself, such as bans, mail, restarts and loading plugins.
+- `source\Commands`: the commands of FLHook itself, and how the text that somebody types becomes the arguments of a command.
 - `source\Admin`: the console, the admin socket and admins in the game.
 - `source\Window`: the window of FLHook. It runs on its own thread, so it only sees copies of what is in the game (`Snapshot`), and everything it does runs later on the thread of the game (`AdminConsole::RunLater`).
 - `source\Helpers`: the functions of the namespace `Hk`, which plugins use as well.
@@ -136,7 +137,7 @@ The guide in `docs` is written by hand, except the tables of settings, commands 
 cmake --build build --config ReleaseWithDebug --target update_docs
 ```
 
-A test fails if you forget it, or if a page has a link to a file that doesn't exist.
+A test fails if you forget it, or if a page mentions a command or has a link to a file that doesn't exist. The rest of the text can't be tested, so read the page of a plugin again after you have changed what the plugin does.
 
 The tables are between two comments, for example `<!-- settings of bank -->` and `<!-- end -->`. `<!-- file examples/missions/rescue.ini -->` shows a file of the folder `docs` in the same way. A new plugin needs a page `docs\plugins\<short name>.md` with a description, settings and commands like this, and a place in one of the lists in `docs\plugins\README.md`.
 

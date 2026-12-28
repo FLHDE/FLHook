@@ -82,6 +82,8 @@ Everything that players own is in the folder `My Games\Freelancer`, in the docum
 | Hangars | `hangar.sqlite` next to `Accts` |
 | Mails that wait for players | `mail.sqlite` next to `Accts` |
 | Progress of community goals | `CommunityGoals.json` next to `Accts` |
+| How much is left in the fields of [Mining Control](plugins/mining_control.md) | `MiningStats.json` next to `Accts` |
+| The message of [Server Status](plugins/server_status.md) in Discord | `DiscordMessage.json` next to `Accts` |
 | Who is on board of a [carrier](plugins/carrier.md) | `Passengers.json` next to `Accts` |
 | Settings of FLHook | `EXE\FLHook.json` |
 | Settings of the plugins, and character files for restarts | `EXE\config` |

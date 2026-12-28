@@ -44,6 +44,9 @@ They are in `EXE\logs`:
 | `flhook_cheaters.log` | Who has probably cheated, and how |
 | `flhook_perftimers.log` | What was slow, if **Log what is slow** is switched on |
 | `crashes.log` | Crashes that FLHook has [prevented](game-fixes.md#crashes) |
+| `npc.log` | What was created with [NPC Control](plugins/npc_control.md) |
+| `FLWatcher.log` | When [FLWatcher](operating.md#flwatcher) has started the server, and why |
+| `flhook_hashmap.log` | Numbers that the game uses instead of nicknames, if **Debug mode** is switched on. This file gets large. |
 | `debug` | A folder for debug logs and crash dumps |
 
 FLHook adds to these files and never deletes them, so clean up from time to time. They have IP addresses of players, so don't give them to others.
