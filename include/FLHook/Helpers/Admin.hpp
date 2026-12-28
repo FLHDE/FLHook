@@ -72,7 +72,7 @@ namespace Hk::Admin
 	 * @param alsoInCharacterMenu Whether players count who have not chosen a character yet.
 	 * @return The player, or an error.
 	 */
-	DLL cpp::result<PlayerInfo, Error> GetPlayerInfo(const std::variant<uint, std::wstring>& player, bool alsoInCharacterMenu);
+	DLL cpp::result<PlayerInfo, Error> GetPlayerInfo(const PlayerRef& player, bool alsoInCharacterMenu);
 
 	/**
 	 * @brief Finds everyone who is playing.
@@ -93,21 +93,21 @@ namespace Hk::Admin
 	 * @param rights The names of the rights, e.g. "cash, kickban".
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> SetAdmin(const std::variant<uint, std::wstring>& player, const std::wstring& rights);
+	DLL cpp::result<void, Error> SetAdmin(const PlayerRef& player, const std::wstring& rights);
 
 	/**
 	 * @brief Finds what a player may do as an admin.
 	 * @param player The player, as client ID or name of the character.
 	 * @return The names of the rights. The error is NoAdmin for other players.
 	 */
-	DLL cpp::result<std::wstring, Error> GetAdmin(const std::variant<uint, std::wstring>& player);
+	DLL cpp::result<std::wstring, Error> GetAdmin(const PlayerRef& player);
 
 	/**
 	 * @brief Takes all rights of an admin away.
 	 * @param player The player, as client ID or name of the character.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> DelAdmin(const std::variant<uint, std::wstring>& player);
+	DLL cpp::result<void, Error> DelAdmin(const PlayerRef& player);
 
 	/**
 	 * @brief Stops or allows new NPCs.

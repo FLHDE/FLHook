@@ -63,7 +63,7 @@ namespace Hk::Client
 		return GetAccountFolder(account) + "flhookuser.ini";
 	}
 
-	cpp::result<const std::wstring, Error> GetCharFileName(const std::variant<uint, std::wstring>& player, bool returnValueIfNoFile)
+	cpp::result<const std::wstring, Error> GetCharFileName(const PlayerRef& player, bool returnValueIfNoFile)
 	{
 		static const auto GetFLName = reinterpret_cast<GetFLNameFunction>(SRV_ADDR(0x66370));
 
@@ -76,7 +76,7 @@ namespace Hk::Client
 
 			GetFLName(buffer.data(), ToWChar(Players.GetActiveCharacterName(client)));
 		}
-		else if ((player.index() && GetAccountByCharName(std::get<std::wstring>(player))) || returnValueIfNoFile)
+		else if ((std::holds_alternative<std::wstring>(player) && GetAccountByCharName(std::get<std::wstring>(player))) || returnValueIfNoFile)
 		{
 			GetFLName(buffer.data(), std::get<std::wstring>(player).c_str());
 		}
@@ -89,7 +89,7 @@ namespace Hk::Client
 		return ToWide(buffer);
 	}
 
-	cpp::result<const std::wstring, Error> GetCharFileName(const std::variant<uint, std::wstring>& player)
+	cpp::result<const std::wstring, Error> GetCharFileName(const PlayerRef& player)
 	{
 		return GetCharFileName(player, false);
 	}
@@ -126,12 +126,12 @@ namespace Hk::Client
 		return {};
 	}
 
-	cpp::result<CAccount*, Error> ExtractAccount(const std::variant<uint, std::wstring>& player)
+	cpp::result<CAccount*, Error> ExtractAccount(const PlayerRef& player)
 	{
 		if (ClientId client = Hk::Client::ExtractClientID(player); client != UINT_MAX)
 			return Players.FindAccountFromClientID(client);
 
-		if (!player.index())
+		if (std::holds_alternative<uint>(player))
 			return nullptr;
 
 		const auto account = GetAccountByCharName(std::get<std::wstring>(player));

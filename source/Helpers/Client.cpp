@@ -254,9 +254,9 @@ namespace Hk::Client
 		}
 	}
 
-	uint ExtractClientID(const std::variant<uint, std::wstring>& player)
+	uint ExtractClientID(const PlayerRef& player)
 	{
-		if (!player.index())
+		if (std::holds_alternative<uint>(player))
 		{
 			const uint id = std::get<uint>(player);
 			return IsValidClientID(id) ? id : -1;

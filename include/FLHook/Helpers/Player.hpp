@@ -50,7 +50,7 @@ namespace Hk::Player
 	 * @param player The player, as client ID or name of the character.
 	 * @return The credits, or an error.
 	 */
-	DLL cpp::result<const uint, Error> GetCash(const std::variant<uint, std::wstring>& player);
+	DLL cpp::result<const uint, Error> GetCash(const PlayerRef& player);
 
 	/**
 	 * @brief Gives a character credits, all of them or none if the character would have more than the server allows.
@@ -58,7 +58,7 @@ namespace Hk::Player
 	 * @param amount The number of credits.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> AddCash(const std::variant<uint, std::wstring>& player, uint amount);
+	DLL cpp::result<void, Error> AddCash(const PlayerRef& player, uint amount);
 
 	/**
 	 * @brief Takes credits from a character.
@@ -66,7 +66,7 @@ namespace Hk::Player
 	 * @param amount The number of credits.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> RemoveCash(const std::variant<uint, std::wstring>& player, uint amount);
+	DLL cpp::result<void, Error> RemoveCash(const PlayerRef& player, uint amount);
 
 	/**
 	 * @brief Gives credits to a character or takes them away. This also works if the character is offline.
@@ -74,7 +74,7 @@ namespace Hk::Player
 	 * @param amount The number of credits. It is negative to take them away.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> AdjustCash(const std::variant<uint, std::wstring>& player, int amount);
+	DLL cpp::result<void, Error> AdjustCash(const PlayerRef& player, int amount);
 
 	/**
 	 * @brief Checks whether a player has this many credits, and tells them if not.
@@ -99,7 +99,7 @@ namespace Hk::Player
 	 * @param player The player, as client ID or name of the character.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> Kick(const std::variant<uint, std::wstring>& player);
+	DLL cpp::result<void, Error> Kick(const PlayerRef& player);
 
 	/**
 	 * @brief Kicks a player after telling them why.
@@ -107,7 +107,7 @@ namespace Hk::Player
 	 * @param reason The reason. If it is empty, the player is kicked at once.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> KickReason(const std::variant<uint, std::wstring>& player, const std::wstring& reason);
+	DLL cpp::result<void, Error> KickReason(const PlayerRef& player, const std::wstring& reason);
 
 	/**
 	 * @brief Bans an account, or lifts the ban.
@@ -115,7 +115,7 @@ namespace Hk::Player
 	 * @param ban Whether it is banned.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> Ban(const std::variant<uint, std::wstring>& player, bool ban);
+	DLL cpp::result<void, Error> Ban(const PlayerRef& player, bool ban);
 
 	/**
 	 * @brief Bans a player for some time.
@@ -123,7 +123,7 @@ namespace Hk::Player
 	 * @param duration For how many minutes.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> TempBan(const std::variant<uint, std::wstring>& player, uint duration);
+	DLL cpp::result<void, Error> TempBan(const PlayerRef& player, uint duration);
 
 	/**
 	 * @brief Moves a player to a base.
@@ -131,14 +131,14 @@ namespace Hk::Player
 	 * @param base The base, as ID or nickname.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> Beam(const std::variant<uint, std::wstring>& player, const std::variant<uint, std::wstring>& base);
+	DLL cpp::result<void, Error> Beam(const PlayerRef& player, const IdOrName& base);
 
 	/**
 	 * @brief Saves the character of a player.
 	 * @param player The player, as client ID or name of the character.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> SaveChar(const std::variant<uint, std::wstring>& player);
+	DLL cpp::result<void, Error> SaveChar(const PlayerRef& player);
 
 	/**
 	 * @brief Finds what is in the ship of a player.
@@ -146,7 +146,7 @@ namespace Hk::Player
 	 * @param remainingHoldSize Receives how much still fits in the cargo hold.
 	 * @return The cargo and the equipment, or an error.
 	 */
-	DLL cpp::result<const std::list<CargoInfo>, Error> EnumCargo(const std::variant<uint, std::wstring>& player, int& remainingHoldSize);
+	DLL cpp::result<const std::list<CargoInfo>, Error> EnumCargo(const PlayerRef& player, int& remainingHoldSize);
 
 	/**
 	 * @brief Takes something from the ship of a player.
@@ -155,7 +155,7 @@ namespace Hk::Player
 	 * @param count How many.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> RemoveCargo(const std::variant<uint, std::wstring>& player, ushort cargoId, int count);
+	DLL cpp::result<void, Error> RemoveCargo(const PlayerRef& player, ushort cargoId, int count);
 
 	/**
 	 * @brief Puts something in the cargo hold of a player.
@@ -165,7 +165,7 @@ namespace Hk::Player
 	 * @param isMission Whether it belongs to a mission, so that it can't be sold.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> AddCargo(const std::variant<uint, std::wstring>& player, uint goodId, int count, bool isMission);
+	DLL cpp::result<void, Error> AddCargo(const PlayerRef& player, uint goodId, int count, bool isMission);
 
 	/**
 	 * @brief Puts something in the cargo hold of a player.
@@ -175,7 +175,7 @@ namespace Hk::Player
 	 * @param isMission Whether it belongs to a mission, so that it can't be sold.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> AddCargo(const std::variant<uint, std::wstring>& player, const std::wstring& good, int count, bool isMission);
+	DLL cpp::result<void, Error> AddCargo(const PlayerRef& player, const std::wstring& good, int count, bool isMission);
 
 	/**
 	 * @brief Counts how many of an item are in the cargo hold. Mounted equipment and items for a mission don't count.
@@ -218,7 +218,7 @@ namespace Hk::Player
 	 * @param onlyDelete Whether the character is deleted instead.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> Rename(const std::variant<uint, std::wstring>& player, const std::wstring& newCharacterName, bool onlyDelete);
+	DLL cpp::result<void, Error> Rename(const PlayerRef& player, const std::wstring& newCharacterName, bool onlyDelete);
 
 	/**
 	 * @brief Moves a character to another account. Kicks everyone who is logged in to one of the two accounts.
@@ -242,14 +242,14 @@ namespace Hk::Player
 	 * @param player The player, as client ID or name of the character.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> Kill(const std::variant<uint, std::wstring>& player);
+	DLL cpp::result<void, Error> Kill(const PlayerRef& player);
 
 	/**
 	 * @brief Finds whether a player can join when the server is almost full.
 	 * @param player The player, as client ID or name of the character.
 	 * @return Whether there is a reserved slot, or an error.
 	 */
-	DLL cpp::result<bool, Error> GetReservedSlot(const std::variant<uint, std::wstring>& player);
+	DLL cpp::result<bool, Error> GetReservedSlot(const PlayerRef& player);
 
 	/**
 	 * @brief Decides whether a player can join when the server is almost full.
@@ -257,21 +257,21 @@ namespace Hk::Player
 	 * @param reservedSlot Whether there is a reserved slot.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> SetReservedSlot(const std::variant<uint, std::wstring>& player, bool reservedSlot);
+	DLL cpp::result<void, Error> SetReservedSlot(const PlayerRef& player, bool reservedSlot);
 
 	/**
 	 * @brief Sets the reputation of a player to that of a new character.
 	 * @param player The player, as client ID or name of the character.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> ResetRep(const std::variant<uint, std::wstring>& player);
+	DLL cpp::result<void, Error> ResetRep(const PlayerRef& player);
 
 	/**
 	 * @brief Finds everyone who is in the group of a player.
 	 * @param player The player, as client ID or name of the character.
 	 * @return The members, with the player, or an error.
 	 */
-	DLL cpp::result<std::vector<GroupMember>, Error> GetGroupMembers(const std::variant<uint, std::wstring>& player);
+	DLL cpp::result<std::vector<GroupMember>, Error> GetGroupMembers(const PlayerRef& player);
 
 	/**
 	 * @brief Sets what a faction thinks of a player.
@@ -280,7 +280,7 @@ namespace Hk::Player
 	 * @param value From -1 (hostile) to 1 (friendly).
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> SetRep(const std::variant<uint, std::wstring>& player, const std::wstring& repGroup, float value);
+	DLL cpp::result<void, Error> SetRep(const PlayerRef& player, const std::wstring& repGroup, float value);
 
 	/**
 	 * @brief Finds what a faction thinks of a player.
@@ -288,14 +288,14 @@ namespace Hk::Player
 	 * @param repGroup The faction, as ID or nickname.
 	 * @return From -1 (hostile) to 1 (friendly), or an error.
 	 */
-	DLL cpp::result<float, Error> GetRep(const std::variant<uint, std::wstring>& player, const std::variant<uint, std::wstring>& repGroup);
+	DLL cpp::result<float, Error> GetRep(const PlayerRef& player, const IdOrName& repGroup);
 
 	/**
 	 * @brief Reads the file of a character.
 	 * @param player The player, as client ID or name of the character.
 	 * @return The lines of the file, or an error.
 	 */
-	DLL cpp::result<std::list<std::wstring>, Error> ReadCharFile(const std::variant<uint, std::wstring>& player);
+	DLL cpp::result<std::list<std::wstring>, Error> ReadCharFile(const PlayerRef& player);
 
 	/**
 	 * @brief Replaces the file of a character. The player has to be online.
@@ -303,7 +303,7 @@ namespace Hk::Player
 	 * @param data The new content, with a backslash and an n for each new line.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> WriteCharFile(const std::variant<uint, std::wstring>& player, std::wstring data);
+	DLL cpp::result<void, Error> WriteCharFile(const PlayerRef& player, std::wstring data);
 
 	/**
 	 * @brief Lets the server calculate again what the ship and the equipment of a player are worth, which its check for cheaters compares.
@@ -343,7 +343,7 @@ namespace Hk::Player
 	 * @param equip The new cargo and equipment.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> SetEquip(const std::variant<uint, std::wstring>& player, const st6::list<EquipDesc>& equip);
+	DLL cpp::result<void, Error> SetEquip(const PlayerRef& player, const st6::list<EquipDesc>& equip);
 
 	/**
 	 * @brief Mounts a piece of equipment on the ship of a player.
@@ -352,7 +352,7 @@ namespace Hk::Player
 	 * @param hardpoint The hardpoint for it.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> AddEquip(const std::variant<uint, std::wstring>& player, uint goodId, const std::string& hardpoint);
+	DLL cpp::result<void, Error> AddEquip(const PlayerRef& player, uint goodId, const std::string& hardpoint);
 
 	/**
 	 * @brief Makes the checks for cheaters that the server makes when a player leaves a base, and kicks the player if they fail. Nobody fails them in space.
@@ -388,28 +388,28 @@ namespace Hk::Player
 	 * @param player The player, as client ID or name of the character.
 	 * @return The time in seconds, or an error.
 	 */
-	DLL cpp::result<int, Error> GetOnlineTime(const std::variant<uint, std::wstring>& player);
+	DLL cpp::result<int, Error> GetOnlineTime(const PlayerRef& player);
 
 	/**
 	 * @brief Finds the rank of a player.
 	 * @param player The player, as client ID or name of the character.
 	 * @return The rank, or an error.
 	 */
-	DLL cpp::result<int, Error> GetRank(const std::variant<uint, std::wstring>& player);
+	DLL cpp::result<int, Error> GetRank(const PlayerRef& player);
 
 	/**
 	 * @brief Finds the faction that a player belongs to.
 	 * @param player The player, as client ID or name of the character.
 	 * @return The nickname of the faction, e.g. li_n_grp, or an error.
 	 */
-	DLL cpp::result<std::wstring, Error> GetAffiliation(const std::variant<uint, std::wstring>& player);
+	DLL cpp::result<std::wstring, Error> GetAffiliation(const PlayerRef& player);
 
 	/**
 	 * @brief Finds what a player owns: the credits, and what they would get for the ship, the equipment and the cargo at their last base.
 	 * @param player The player, as client ID or name of the character.
 	 * @return The number of credits, or an error.
 	 */
-	DLL cpp::result<const uint, Error> GetShipValue(const std::variant<uint, std::wstring>& player);
+	DLL cpp::result<const uint, Error> GetShipValue(const PlayerRef& player);
 
 	/**
 	 * @brief Moves a ship to another place in the same system.
@@ -438,42 +438,42 @@ namespace Hk::Player
 	 * @param player The player, as client ID or name of the character.
 	 * @return The object in space, or an error.
 	 */
-	DLL cpp::result<const ShipId, Error> GetTarget(const std::variant<uint, std::wstring>& player);
+	DLL cpp::result<const ShipId, Error> GetTarget(const PlayerRef& player);
 
 	/**
 	 * @brief Finds which player a player has targeted.
 	 * @param player The player, as client ID or name of the character.
 	 * @return The other player. The error is TargetIsNotPlayer if it is something else.
 	 */
-	DLL cpp::result<ClientId, Error> GetTargetClientID(const std::variant<uint, std::wstring>& player);
+	DLL cpp::result<ClientId, Error> GetTargetClientID(const PlayerRef& player);
 
 	/**
 	 * @brief Finds the base at which a player is docked.
 	 * @param player The player, as client ID or name of the character.
 	 * @return The base. The error is PlayerNotDocked if there is none.
 	 */
-	DLL cpp::result<const BaseId, Error> GetCurrentBase(const std::variant<uint, std::wstring>& player);
+	DLL cpp::result<const BaseId, Error> GetCurrentBase(const PlayerRef& player);
 
 	/**
 	 * @brief Finds the system of a player.
 	 * @param player The player, as client ID or name of the character.
 	 * @return The system, or an error.
 	 */
-	DLL cpp::result<const SystemId, Error> GetSystem(const std::variant<uint, std::wstring>& player);
+	DLL cpp::result<const SystemId, Error> GetSystem(const PlayerRef& player);
 
 	/**
 	 * @brief Finds the ship of a player as an object in space.
 	 * @param player The player, as client ID or name of the character.
 	 * @return The ship. The error is PlayerNotInSpace if there is none.
 	 */
-	DLL cpp::result<const ShipId, Error> GetShip(const std::variant<uint, std::wstring>& player);
+	DLL cpp::result<const ShipId, Error> GetShip(const PlayerRef& player);
 
 	/**
 	 * @brief Finds the type of the ship of a player.
 	 * @param player The player, as client ID or name of the character.
 	 * @return The ID of the type, or an error.
 	 */
-	DLL cpp::result<const uint, Error> GetShipID(const std::variant<uint, std::wstring>& player);
+	DLL cpp::result<const uint, Error> GetShipID(const PlayerRef& player);
 
 	/**
 	 * @brief Marks an object for a player, or removes the mark.
@@ -482,14 +482,14 @@ namespace Hk::Player
 	 * @param markStatus 1 for a mark, 0 for none.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> MarkObj(const std::variant<uint, std::wstring>& player, uint objectId, int markStatus);
+	DLL cpp::result<void, Error> MarkObj(const PlayerRef& player, uint objectId, int markStatus);
 
 	/**
 	 * @brief Counts how many players a player has killed.
 	 * @param player The player, as client ID or name of the character.
 	 * @return The number of kills, or an error.
 	 */
-	DLL cpp::result<int, Error> GetPvpKills(const std::variant<uint, std::wstring>& player);
+	DLL cpp::result<int, Error> GetPvpKills(const PlayerRef& player);
 
 	/**
 	 * @brief Sets how many players a player has killed.
@@ -497,14 +497,14 @@ namespace Hk::Player
 	 * @param killAmount The number of kills.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> SetPvpKills(const std::variant<uint, std::wstring>& player, int killAmount);
+	DLL cpp::result<void, Error> SetPvpKills(const PlayerRef& player, int killAmount);
 
 	/**
 	 * @brief Adds one to the players that a player has killed.
 	 * @param player The player, as client ID or name of the character.
 	 * @return The new number of kills, or an error.
 	 */
-	DLL cpp::result<int, Error> IncrementPvpKills(const std::variant<uint, std::wstring>& player);
+	DLL cpp::result<int, Error> IncrementPvpKills(const PlayerRef& player);
 
 	/**
 	 * @brief Finds a system.
@@ -537,6 +537,5 @@ namespace Hk::Player
 	 * @param targetPosition The position where it ends.
 	 * @return Always 0, or an error.
 	 */
-	DLL cpp::result<int, Error> SendBestPath(
-	    const std::variant<uint, std::wstring>& player, int startSystemId, Vector startPosition, int targetSystemId, Vector targetPosition);
+	DLL cpp::result<int, Error> SendBestPath(const PlayerRef& player, int startSystemId, Vector startPosition, int targetSystemId, Vector targetPosition);
 } // namespace Hk::Player

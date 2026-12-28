@@ -40,7 +40,7 @@ namespace Hk::Admin
 		return ip.data();
 	}
 
-	cpp::result<PlayerInfo, Error> GetPlayerInfo(const std::variant<uint, std::wstring>& player, bool alsoInCharacterMenu)
+	cpp::result<PlayerInfo, Error> GetPlayerInfo(const PlayerRef& player, bool alsoInCharacterMenu)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
@@ -113,7 +113,7 @@ namespace Hk::Admin
 		return connection;
 	}
 
-	cpp::result<void, Error> SetAdmin(const std::variant<uint, std::wstring>& player, const std::wstring& rights)
+	cpp::result<void, Error> SetAdmin(const PlayerRef& player, const std::wstring& rights)
 	{
 		auto account = Hk::Client::ExtractAccount(player);
 		if (account.has_error())
@@ -126,7 +126,7 @@ namespace Hk::Admin
 		return {};
 	}
 
-	cpp::result<std::wstring, Error> GetAdmin(const std::variant<uint, std::wstring>& player)
+	cpp::result<std::wstring, Error> GetAdmin(const PlayerRef& player)
 	{
 		auto account = Hk::Client::ExtractAccount(player);
 		if (account.has_error())
@@ -147,7 +147,7 @@ namespace Hk::Admin
 		return ToWide(IniGetS(adminFile, "admin", "rights", ""));
 	}
 
-	cpp::result<void, Error> DelAdmin(const std::variant<uint, std::wstring>& player)
+	cpp::result<void, Error> DelAdmin(const PlayerRef& player)
 	{
 		auto account = Hk::Client::ExtractAccount(player);
 		if (account.has_error())

@@ -2,7 +2,7 @@
 
 namespace Hk::Player
 {
-	cpp::result<void, Error> ResetRep(const std::variant<uint, std::wstring>& player)
+	cpp::result<void, Error> ResetRep(const PlayerRef& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
@@ -37,7 +37,7 @@ namespace Hk::Player
 		return {};
 	}
 
-	cpp::result<void, Error> SetRep(const std::variant<uint, std::wstring>& player, const std::wstring& repGroup, float value)
+	cpp::result<void, Error> SetRep(const PlayerRef& player, const std::wstring& repGroup, float value)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
@@ -53,13 +53,13 @@ namespace Hk::Player
 		return {};
 	}
 
-	cpp::result<float, Error> GetRep(const std::variant<uint, std::wstring>& player, const std::variant<uint, std::wstring>& repGroup)
+	cpp::result<float, Error> GetRep(const PlayerRef& player, const IdOrName& repGroup)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
 
 		uint repGroupId = 0;
-		if (repGroup.index() == 1)
+		if (std::holds_alternative<std::wstring>(repGroup))
 		{
 			pub::Reputation::GetReputationGroup(repGroupId, ToNarrow(std::get<std::wstring>(repGroup)).c_str());
 			if (repGroupId == UINT_MAX)
@@ -77,7 +77,7 @@ namespace Hk::Player
 		return playerFactionReputation;
 	}
 
-	cpp::result<std::wstring, Error> GetAffiliation(const std::variant<uint, std::wstring>& player)
+	cpp::result<std::wstring, Error> GetAffiliation(const PlayerRef& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);

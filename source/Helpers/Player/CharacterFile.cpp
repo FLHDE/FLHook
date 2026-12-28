@@ -3,7 +3,7 @@
 
 namespace Hk::Player
 {
-	cpp::result<std::string, Error> GetCharFilePath(const std::variant<uint, std::wstring>& player)
+	cpp::result<std::string, Error> GetCharFilePath(const PlayerRef& player)
 	{
 		const auto account = Hk::Client::ExtractAccount(player);
 		if (account.has_error() || !account.value())
@@ -20,7 +20,7 @@ namespace Hk::Player
 		return path;
 	}
 
-	cpp::result<std::list<std::wstring>, Error> ReadCharFile(const std::variant<uint, std::wstring>& player)
+	cpp::result<std::list<std::wstring>, Error> ReadCharFile(const PlayerRef& player)
 	{
 		return ReadFromCharFile(player, [](const std::string& file) {
 			std::list<std::wstring> lines;
@@ -31,7 +31,7 @@ namespace Hk::Player
 		});
 	}
 
-	cpp::result<void, Error> WriteCharFile(const std::variant<uint, std::wstring>& player, std::wstring data)
+	cpp::result<void, Error> WriteCharFile(const PlayerRef& player, std::wstring data)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
@@ -76,7 +76,7 @@ namespace Hk::Player
 		return {};
 	}
 
-	cpp::result<void, Error> SaveChar(const std::variant<uint, std::wstring>& player)
+	cpp::result<void, Error> SaveChar(const PlayerRef& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
@@ -90,7 +90,7 @@ namespace Hk::Player
 
 	void SaveChar(ClientId client)
 	{
-		SaveChar(std::variant<uint, std::wstring>(client));
+		SaveChar(PlayerRef(client));
 	}
 
 	cpp::result<void, Error> PlayerRecalculateCRC(ClientId client)
@@ -104,7 +104,7 @@ namespace Hk::Player
 	}
 } // namespace Hk::Player
 
-std::string GetUserFilePath(const std::variant<uint, std::wstring>& player, const std::string& extension)
+std::string GetUserFilePath(const PlayerRef& player, const std::string& extension)
 {
 	const auto account = Hk::Client::ExtractAccount(player);
 	if (account.has_error() || !account.value())

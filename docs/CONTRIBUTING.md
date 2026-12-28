@@ -79,7 +79,7 @@ Every function has a comment that says what it does. Visual Studio shows it when
  * @param amount The number of credits.
  * @return An error if it did not work.
  */
-DLL cpp::result<void, Error> AddCash(const std::variant<uint, std::wstring>& player, uint amount);
+DLL cpp::result<void, Error> AddCash(const PlayerRef& player, uint amount);
 ```
 
 - Types have a `@brief` as well. Constructors only need one if they do something unexpected.

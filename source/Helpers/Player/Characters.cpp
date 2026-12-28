@@ -138,7 +138,7 @@ namespace Hk::Player
 		return ReplaceCharacter(oldAccount.value(), character, account, character);
 	}
 
-	cpp::result<void, Error> Rename(const std::variant<uint, std::wstring>& player, const std::wstring& newCharacterName, bool onlyDelete)
+	cpp::result<void, Error> Rename(const PlayerRef& player, const std::wstring& newCharacterName, bool onlyDelete)
 	{
 		const auto accountResult = Hk::Client::ExtractAccount(player);
 		if (accountResult.has_error() || !accountResult.value())

@@ -158,7 +158,7 @@ namespace Hk::Client
 	 * @param player The player, as client ID or name of the character.
 	 * @return The name of the file without ".fl", or an error.
 	 */
-	DLL cpp::result<const std::wstring, Error> GetCharFileName(const std::variant<uint, std::wstring>& player);
+	DLL cpp::result<const std::wstring, Error> GetCharFileName(const PlayerRef& player);
 
 	/**
 	 * @brief Finds the file of a character.
@@ -166,7 +166,7 @@ namespace Hk::Client
 	 * @param returnValueIfNoFile Whether the name is also returned if there is no such file.
 	 * @return The name of the file without ".fl", or an error.
 	 */
-	DLL cpp::result<const std::wstring, Error> GetCharFileName(const std::variant<uint, std::wstring>& player, bool returnValueIfNoFile);
+	DLL cpp::result<const std::wstring, Error> GetCharFileName(const PlayerRef& player, bool returnValueIfNoFile);
 
 	/**
 	 * @brief Finds the file of a character, whether it exists or not.

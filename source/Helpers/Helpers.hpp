@@ -60,13 +60,13 @@ namespace Hk
 		 * @param player The player, as client ID or name of the character.
 		 * @return The client ID, or UINT_MAX if the player is not online.
 		 */
-		uint ExtractClientID(const std::variant<uint, std::wstring>& player);
+		uint ExtractClientID(const PlayerRef& player);
 
 		/**
 		 * @brief Finds the account of a character.
 		 * @param player The player, as client ID or name of the character.
 		 * @return The account. It is null if there is no player with this client ID, or an error.
 		 */
-		cpp::result<CAccount*, Error> ExtractAccount(const std::variant<uint, std::wstring>& player);
+		cpp::result<CAccount*, Error> ExtractAccount(const PlayerRef& player);
 	} // namespace Client
 } // namespace Hk

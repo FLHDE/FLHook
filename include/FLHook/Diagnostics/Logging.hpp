@@ -66,7 +66,7 @@ DLL void HandleCheater(ClientId client, bool ban, const std::string& reason);
  * @param reason The reason.
  * @return Always true.
  */
-DLL bool AddCheaterLog(const std::variant<uint, std::wstring>& player, const std::string& reason);
+DLL bool AddCheaterLog(const PlayerRef& player, const std::string& reason);
 
 /**
  * @brief Writes to the log that a player is being kicked.

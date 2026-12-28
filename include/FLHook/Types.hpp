@@ -1,5 +1,8 @@
 #pragma once
 
+#include <string>
+#include <variant>
+
 using uint = unsigned int;
 using uchar = unsigned char;
 using ushort = unsigned short;
@@ -18,6 +21,12 @@ using BaseId = const uint;
 using RepId = const ushort;
 using GoodId = const uint;
 using ArchId = const uint;
+
+/** @brief A player: the client ID of somebody who is online, or the name of a character. */
+using PlayerRef = std::variant<uint, std::wstring>;
+
+/** @brief Something in the game that has a nickname, for example a base or a system: its ID, or the nickname. */
+using IdOrName = std::variant<uint, std::wstring>;
 
 constexpr int TIME_UPDATE = 50;
 constexpr int MAX_CLIENT_ID = 249;

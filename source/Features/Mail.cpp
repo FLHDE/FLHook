@@ -1,9 +1,9 @@
 #include "Global.hpp"
 #include "Helpers/Helpers.hpp"
 
-std::string MailManager::GetCharacterName(const std::variant<uint, std::wstring>& character)
+std::string MailManager::GetCharacterName(const PlayerRef& character)
 {
-	if (!character.index())
+	if (std::holds_alternative<uint>(character))
 	{
 		const auto name = Hk::Client::GetCharacterNameByID(std::get<uint>(character));
 		if (name.has_error())
@@ -46,7 +46,7 @@ MailManager::MailManager()
 	}
 }
 
-cpp::result<void, std::string> MailManager::SendNewMail(const std::variant<uint, std::wstring>& character, const MailItem& item) const
+cpp::result<void, std::string> MailManager::SendNewMail(const PlayerRef& character, const MailItem& item) const
 {
 	const auto characterName = GetCharacterName(character);
 	if (characterName.empty())
@@ -91,8 +91,7 @@ cpp::result<void, std::string> MailManager::SendNewMail(const std::variant<uint,
 
 using namespace std::string_literals;
 
-cpp::result<std::vector<MailManager::MailItem>, std::string> MailManager::GetMail(
-    const std::variant<uint, std::wstring>& character, const bool& ignoreRead, const int& page)
+cpp::result<std::vector<MailManager::MailItem>, std::string> MailManager::GetMail(const PlayerRef& character, const bool& ignoreRead, const int& page)
 {
 	const auto characterName = GetCharacterName(character);
 	if (characterName.empty())
@@ -147,7 +146,7 @@ cpp::result<std::vector<MailManager::MailItem>, std::string> MailManager::GetMai
 	}
 }
 
-cpp::result<MailManager::MailItem, std::string> MailManager::GetMailById(const std::variant<uint, std::wstring>& character, const int64& index)
+cpp::result<MailManager::MailItem, std::string> MailManager::GetMailById(const PlayerRef& character, const int64& index)
 {
 	const auto characterName = GetCharacterName(character);
 	if (characterName.empty())
@@ -186,7 +185,7 @@ cpp::result<MailManager::MailItem, std::string> MailManager::GetMailById(const s
 	}
 }
 
-cpp::result<void, std::string> MailManager::DeleteMail(const std::variant<uint, std::wstring>& character, const int64& index) const
+cpp::result<void, std::string> MailManager::DeleteMail(const PlayerRef& character, const int64& index) const
 {
 	const auto characterName = GetCharacterName(character);
 	if (characterName.empty())
@@ -213,7 +212,7 @@ cpp::result<void, std::string> MailManager::DeleteMail(const std::variant<uint, 
 	return {};
 }
 
-cpp::result<int64, std::string> MailManager::PurgeAllMail(const std::variant<uint, std::wstring>& character, const bool& readMailOnly)
+cpp::result<int64, std::string> MailManager::PurgeAllMail(const PlayerRef& character, const bool& readMailOnly)
 {
 	const auto characterName = GetCharacterName(character);
 	if (characterName.empty())
@@ -268,7 +267,7 @@ cpp::result<int64, std::string> MailManager::UpdateCharacterName(const std::stri
 	}
 }
 
-cpp::result<int64, std::string> MailManager::GetUnreadMail(const std::variant<uint, std::wstring>& character)
+cpp::result<int64, std::string> MailManager::GetUnreadMail(const PlayerRef& character)
 {
 	const auto characterName = GetCharacterName(character);
 	if (characterName.empty())
@@ -295,7 +294,7 @@ cpp::result<int64, std::string> MailManager::GetUnreadMail(const std::variant<ui
 	return 0;
 }
 
-void MailManager::SendMailNotification(const std::variant<uint, std::wstring>& character)
+void MailManager::SendMailNotification(const PlayerRef& character)
 {
 	const auto client = Hk::Client::ExtractClientID(character);
 	if (client == UINT_MAX)

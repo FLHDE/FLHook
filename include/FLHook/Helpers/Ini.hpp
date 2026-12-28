@@ -18,7 +18,7 @@ namespace Hk::Ini
 	 * @param value The value.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> WriteToPlayerFile(const std::variant<uint, std::wstring>& player, const std::wstring& key, const std::wstring& value);
+	DLL cpp::result<void, Error> WriteToPlayerFile(const PlayerRef& player, const std::wstring& key, const std::wstring& value);
 
 	/**
 	 * @brief Remembers something about a character. It is stored in the file of the character when the server saves it.

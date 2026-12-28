@@ -19,7 +19,7 @@ DLL BOOL FileExists(LPCTSTR path);
  * @param extension What comes after the name of the file of the character, e.g. ".ini".
  * @return The path, or an empty text if there is no such character.
  */
-DLL std::string GetUserFilePath(const std::variant<uint, std::wstring>& player, const std::string& extension);
+DLL std::string GetUserFilePath(const PlayerRef& player, const std::string& extension);
 
 /**
  * @brief Reads a text from an INI file.

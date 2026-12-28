@@ -2,7 +2,7 @@
 
 namespace Hk::Player
 {
-	cpp::result<void, Error> Kick(const std::variant<uint, std::wstring>& player)
+	cpp::result<void, Error> Kick(const PlayerRef& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
@@ -12,7 +12,7 @@ namespace Hk::Player
 		return {};
 	}
 
-	cpp::result<void, Error> KickReason(const std::variant<uint, std::wstring>& player, const std::wstring& reason)
+	cpp::result<void, Error> KickReason(const PlayerRef& player, const std::wstring& reason)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
@@ -44,7 +44,7 @@ namespace Hk::Player
 			ClientInfo[client].kickTime = kickTime;
 	}
 
-	cpp::result<void, Error> Ban(const std::variant<uint, std::wstring>& player, bool ban)
+	cpp::result<void, Error> Ban(const PlayerRef& player, bool ban)
 	{
 		auto account = Hk::Client::ExtractAccount(player);
 		if (account.has_error())
@@ -59,10 +59,10 @@ namespace Hk::Player
 		return {};
 	}
 
-	cpp::result<void, Error> TempBan(const std::variant<uint, std::wstring>& player, uint duration)
+	cpp::result<void, Error> TempBan(const PlayerRef& player, uint duration)
 	{
 		uint clientId = 0;
-		if (player.index() != 0)
+		if (std::holds_alternative<std::wstring>(player))
 		{
 			const auto& characterName = std::get<std::wstring>(player);
 			auto client = Hk::Client::GetClientIdFromCharName(characterName);
@@ -85,7 +85,7 @@ namespace Hk::Player
 		return {};
 	}
 
-	cpp::result<void, Error> Kill(const std::variant<uint, std::wstring>& player)
+	cpp::result<void, Error> Kill(const PlayerRef& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
@@ -100,7 +100,7 @@ namespace Hk::Player
 		return {};
 	}
 
-	cpp::result<bool, Error> GetReservedSlot(const std::variant<uint, std::wstring>& player)
+	cpp::result<bool, Error> GetReservedSlot(const PlayerRef& player)
 	{
 		const auto account = Hk::Client::ExtractAccount(player);
 		if (account.has_error() || !account.value())
@@ -111,7 +111,7 @@ namespace Hk::Player
 		return IniGetB(settingsFile, "Settings", "ReservedSlot", false);
 	}
 
-	cpp::result<void, Error> SetReservedSlot(const std::variant<uint, std::wstring>& player, bool reservedSlot)
+	cpp::result<void, Error> SetReservedSlot(const PlayerRef& player, bool reservedSlot)
 	{
 		auto account = Hk::Client::ExtractAccount(player);
 		if (account.has_error())

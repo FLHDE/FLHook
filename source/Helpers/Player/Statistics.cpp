@@ -2,7 +2,7 @@
 
 namespace Hk::Player
 {
-	cpp::result<int, Error> GetRank(const std::variant<uint, std::wstring>& player)
+	cpp::result<int, Error> GetRank(const PlayerRef& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
@@ -18,12 +18,12 @@ namespace Hk::Player
 		return static_cast<int>(rank);
 	}
 
-	cpp::result<int, Error> GetOnlineTime(const std::variant<uint, std::wstring>& player)
+	cpp::result<int, Error> GetOnlineTime(const PlayerRef& player)
 	{
 		return ReadFromCharFile(player, [](const std::string& file) { return IniGetI(file, "mPlayer", "total_time_played", 0); });
 	}
 
-	cpp::result<int, Error> GetPvpKills(const std::variant<uint, std::wstring>& player)
+	cpp::result<int, Error> GetPvpKills(const PlayerRef& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
@@ -32,7 +32,7 @@ namespace Hk::Player
 		return kills;
 	}
 
-	cpp::result<void, Error> SetPvpKills(const std::variant<uint, std::wstring>& player, int killAmount)
+	cpp::result<void, Error> SetPvpKills(const PlayerRef& player, int killAmount)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
@@ -42,7 +42,7 @@ namespace Hk::Player
 		return {};
 	}
 
-	cpp::result<int, Error> IncrementPvpKills(const std::variant<uint, std::wstring>& player)
+	cpp::result<int, Error> IncrementPvpKills(const PlayerRef& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);

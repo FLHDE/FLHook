@@ -61,7 +61,7 @@ namespace Hk::Ini
 		}
 	}
 
-	cpp::result<void, Error> WriteToPlayerFile(const std::variant<uint, std::wstring>& player, const std::wstring& key, const std::wstring& value)
+	cpp::result<void, Error> WriteToPlayerFile(const PlayerRef& player, const std::wstring& key, const std::wstring& value)
 	{
 		const auto client = Hk::Client::ExtractClientID(player);
 		const auto account = Hk::Client::GetAccountByClientID(client);

@@ -2,7 +2,7 @@
 
 namespace Hk::Player
 {
-	cpp::result<const ShipId, Error> GetShip(const std::variant<uint, std::wstring>& player)
+	cpp::result<const ShipId, Error> GetShip(const PlayerRef& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
@@ -15,7 +15,7 @@ namespace Hk::Player
 		return ship;
 	}
 
-	cpp::result<const uint, Error> GetShipID(const std::variant<uint, std::wstring>& player)
+	cpp::result<const uint, Error> GetShipID(const PlayerRef& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
@@ -44,7 +44,7 @@ namespace Hk::Player
 		return killer == victim ? 0 : killer;
 	}
 
-	cpp::result<const ShipId, Error> GetTarget(const std::variant<uint, std::wstring>& player)
+	cpp::result<const ShipId, Error> GetTarget(const PlayerRef& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		const auto ship = GetShip(client);
@@ -59,7 +59,7 @@ namespace Hk::Player
 		return target;
 	}
 
-	cpp::result<ClientId, Error> GetTargetClientID(const std::variant<uint, std::wstring>& player)
+	cpp::result<ClientId, Error> GetTargetClientID(const PlayerRef& player)
 	{
 		const auto target = GetTarget(player);
 		if (target.has_error())
@@ -72,7 +72,7 @@ namespace Hk::Player
 		return targetClientId;
 	}
 
-	cpp::result<void, Error> MarkObj(const std::variant<uint, std::wstring>& player, uint objectId, int markStatus)
+	cpp::result<void, Error> MarkObj(const PlayerRef& player, uint objectId, int markStatus)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);

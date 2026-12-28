@@ -19,7 +19,7 @@ namespace Hk::Player
 	 * @param player The player, as client ID or name of the character.
 	 * @return The path, or an error.
 	 */
-	cpp::result<std::string, Error> GetCharFilePath(const std::variant<uint, std::wstring>& player);
+	cpp::result<std::string, Error> GetCharFilePath(const PlayerRef& player);
 
 	/**
 	 * @brief Calls a function with the path of the file of a character, or of a decrypted copy if the file is encrypted.
@@ -28,7 +28,7 @@ namespace Hk::Player
 	 * @return What the function returns, or an error.
 	 */
 	template<typename F>
-	cpp::result<std::invoke_result_t<F, const std::string&>, Error> ReadFromCharFile(const std::variant<uint, std::wstring>& player, const F& read)
+	cpp::result<std::invoke_result_t<F, const std::string&>, Error> ReadFromCharFile(const PlayerRef& player, const F& read)
 	{
 		const auto file = GetCharFilePath(player);
 		if (file.has_error())

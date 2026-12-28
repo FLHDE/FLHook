@@ -57,7 +57,7 @@ namespace Hk::Message
 	 * @param message The message.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> Msg(const std::variant<uint, std::wstring>& player, const std::wstring& message);
+	DLL cpp::result<void, Error> Msg(const PlayerRef& player, const std::wstring& message);
 
 	/**
 	 * @brief Sends a message from the server to everyone in a system.
@@ -65,7 +65,7 @@ namespace Hk::Message
 	 * @param message The message.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> MsgS(const std::variant<std::wstring, uint>& system, const std::wstring& message);
+	DLL cpp::result<void, Error> MsgS(const IdOrName& system, const std::wstring& message);
 
 	/**
 	 * @brief Sends a message from the server to everyone.
@@ -106,7 +106,7 @@ namespace Hk::Message
 	 * @param xmlString The message, e.g. from FormatMsg.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> FMsg(const std::variant<uint, std::wstring>& player, const std::wstring& xmlString);
+	DLL cpp::result<void, Error> FMsg(const PlayerRef& player, const std::wstring& xmlString);
 
 	/**
 	 * @brief Sends a message with a format to everyone in a system.
@@ -114,7 +114,7 @@ namespace Hk::Message
 	 * @param xmlString The message, e.g. from FormatMsg.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> FMsgS(const std::variant<std::wstring, uint>& system, const std::wstring& xmlString);
+	DLL cpp::result<void, Error> FMsgS(const IdOrName& system, const std::wstring& xmlString);
 
 	/**
 	 * @brief Sends a message with a format to everyone.

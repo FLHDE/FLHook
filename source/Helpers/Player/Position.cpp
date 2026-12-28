@@ -2,7 +2,7 @@
 
 namespace Hk::Player
 {
-	cpp::result<const BaseId, Error> GetCurrentBase(const std::variant<uint, std::wstring>& player)
+	cpp::result<const BaseId, Error> GetCurrentBase(const PlayerRef& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
@@ -17,7 +17,7 @@ namespace Hk::Player
 		return cpp::fail(Error::PlayerNotDocked);
 	}
 
-	cpp::result<const SystemId, Error> GetSystem(const std::variant<uint, std::wstring>& player)
+	cpp::result<const SystemId, Error> GetSystem(const PlayerRef& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
@@ -42,7 +42,7 @@ namespace Hk::Player
 	cpp::result<const uint, Error> GetSystemByNickname(std::variant<std::string, std::wstring> nickname)
 	{
 		uint system = 0;
-		const std::string name = nickname.index() == 0 ? std::get<std::string>(nickname) : ToNarrow(std::get<std::wstring>(nickname));
+		const std::string name = std::holds_alternative<std::string>(nickname) ? std::get<std::string>(nickname) : ToNarrow(std::get<std::wstring>(nickname));
 		pub::GetSystemID(system, name.c_str());
 		if (!system)
 			return cpp::fail(Error::InvalidSystem);
@@ -87,7 +87,7 @@ namespace Hk::Player
 		return false;
 	}
 
-	cpp::result<void, Error> Beam(const std::variant<uint, std::wstring>& player, const std::variant<uint, std::wstring>& targetBase)
+	cpp::result<void, Error> Beam(const PlayerRef& player, const IdOrName& targetBase)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
@@ -98,7 +98,7 @@ namespace Hk::Player
 			return cpp::fail(ship.error());
 		}
 
-		if (targetBase.index() == 1)
+		if (std::holds_alternative<std::wstring>(targetBase))
 		{
 			const std::string baseName = ToNarrow(std::get<std::wstring>(targetBase));
 
@@ -205,8 +205,7 @@ namespace Hk::Player
 		return {};
 	}
 
-	cpp::result<int, Error> SendBestPath(
-	    const std::variant<uint, std::wstring>& player, int startSystemId, Vector startPosition, int targetSystemId, Vector targetPosition)
+	cpp::result<int, Error> SendBestPath(const PlayerRef& player, int startSystemId, Vector startPosition, int targetSystemId, Vector targetPosition)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);

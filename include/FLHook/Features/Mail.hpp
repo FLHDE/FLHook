@@ -20,7 +20,7 @@ class DLL MailManager : public Singleton<MailManager>
 	 * @param character The character, as client ID or name.
 	 * @return The name, or an empty text if there is no such character.
 	 */
-	static std::string GetCharacterName(const std::variant<uint, std::wstring>& character);
+	static std::string GetCharacterName(const PlayerRef& character);
 
   public:
 	/** @brief One mail. */
@@ -73,7 +73,7 @@ class DLL MailManager : public Singleton<MailManager>
 	 * @param item The mail.
 	 * @return An error if it could not be sent.
 	 */
-	cpp::result<void, std::string> SendNewMail(const std::variant<uint, std::wstring>& character, const MailItem& item) const;
+	cpp::result<void, std::string> SendNewMail(const PlayerRef& character, const MailItem& item) const;
 
 	/**
 	 * @brief Reads the mail of a character, the newest first.
@@ -82,7 +82,7 @@ class DLL MailManager : public Singleton<MailManager>
 	 * @param page Which 15 of them. The first page is 1.
 	 * @return The mail, or an error.
 	 */
-	cpp::result<std::vector<MailItem>, std::string> GetMail(const std::variant<uint, std::wstring>& character, const bool& ignoreRead, const int& page);
+	cpp::result<std::vector<MailItem>, std::string> GetMail(const PlayerRef& character, const bool& ignoreRead, const int& page);
 
 	/**
 	 * @brief Reads one mail, which counts as read after that.
@@ -90,7 +90,7 @@ class DLL MailManager : public Singleton<MailManager>
 	 * @param index The number of the mail.
 	 * @return The mail, or an error.
 	 */
-	cpp::result<MailItem, std::string> GetMailById(const std::variant<uint, std::wstring>& character, const int64& index);
+	cpp::result<MailItem, std::string> GetMailById(const PlayerRef& character, const int64& index);
 
 	/**
 	 * @brief Deletes one mail.
@@ -98,7 +98,7 @@ class DLL MailManager : public Singleton<MailManager>
 	 * @param index The number of the mail.
 	 * @return An error if it could not be deleted.
 	 */
-	cpp::result<void, std::string> DeleteMail(const std::variant<uint, std::wstring>& character, const int64& index) const;
+	cpp::result<void, std::string> DeleteMail(const PlayerRef& character, const int64& index) const;
 
 	/**
 	 * @brief Deletes all mail of a character.
@@ -106,7 +106,7 @@ class DLL MailManager : public Singleton<MailManager>
 	 * @param readMailOnly Whether mail that has not been read stays.
 	 * @return How many have been deleted, or an error.
 	 */
-	cpp::result<int64, std::string> PurgeAllMail(const std::variant<uint, std::wstring>& character, const bool& readMailOnly);
+	cpp::result<int64, std::string> PurgeAllMail(const PlayerRef& character, const bool& readMailOnly);
 
 	/**
 	 * @brief Gives the mail of a character to the new name.
@@ -121,13 +121,13 @@ class DLL MailManager : public Singleton<MailManager>
 	 * @param character The character, as client ID or name.
 	 * @return How many there are, or an error.
 	 */
-	cpp::result<int64, std::string> GetUnreadMail(const std::variant<uint, std::wstring>& character);
+	cpp::result<int64, std::string> GetUnreadMail(const PlayerRef& character);
 
 	/**
 	 * @brief Tells a player if there is mail that they have not read.
 	 * @param character The character, as client ID or name.
 	 */
-	void SendMailNotification(const std::variant<uint, std::wstring>& character);
+	void SendMailNotification(const PlayerRef& character);
 
 	/** @brief Deletes the mail of characters that no longer exist. */
 	void CleanUpOldMail();

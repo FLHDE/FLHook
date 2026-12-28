@@ -4,7 +4,7 @@
 
 namespace Hk::Message
 {
-	cpp::result<void, Error> Msg(const std::variant<uint, std::wstring>& player, const std::wstring& message)
+	cpp::result<void, Error> Msg(const PlayerRef& player, const std::wstring& message)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
@@ -24,18 +24,24 @@ namespace Hk::Message
 		return {};
 	}
 
-	cpp::result<void, Error> MsgS(const std::variant<std::wstring, uint>& system, const std::wstring& message)
+	/**
+	 * @brief Finds the ID of a system.
+	 * @param system The system, as ID or nickname.
+	 * @return The ID, or 0 if there is no such system.
+	 */
+	static uint GetSystemId(const IdOrName& system)
 	{
+		if (const auto* id = std::get_if<uint>(&system))
+			return *id;
+
 		uint systemId = 0;
-		if (!system.index())
-		{
-			std::wstring systemName = std::get<std::wstring>(system);
-			pub::GetSystemID(systemId, ToNarrow(systemName).c_str());
-		}
-		else
-		{
-			systemId = std::get<uint>(system);
-		}
+		pub::GetSystemID(systemId, ToNarrow(std::get<std::wstring>(system)).c_str());
+		return systemId;
+	}
+
+	cpp::result<void, Error> MsgS(const IdOrName& system, const std::wstring& message)
+	{
+		const uint systemId = GetSystemId(system);
 
 		const std::wstring xml = L"<TRA data=\"0xE6C68400\" mask=\"-1\"/><TEXT>" + XMLText(message) + L"</TEXT>";
 		uint usedSize = 0;
@@ -104,7 +110,7 @@ namespace Hk::Message
 		return {};
 	}
 
-	cpp::result<void, Error> FMsg(const std::variant<uint, std::wstring>& player, const std::wstring& xmlString)
+	cpp::result<void, Error> FMsg(const PlayerRef& player, const std::wstring& xmlString)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
@@ -114,18 +120,9 @@ namespace Hk::Message
 		return FMsg(client, xmlString);
 	}
 
-	cpp::result<void, Error> FMsgS(const std::variant<std::wstring, uint>& system, const std::wstring& xmlString)
+	cpp::result<void, Error> FMsgS(const IdOrName& system, const std::wstring& xmlString)
 	{
-		uint systemId = 0;
-		if (!system.index())
-		{
-			std::wstring systemName = std::get<std::wstring>(system);
-			pub::GetSystemID(systemId, ToNarrow(systemName).c_str());
-		}
-		else
-		{
-			systemId = std::get<uint>(system);
-		}
+		const uint systemId = GetSystemId(system);
 		char buffer[0xFFFF];
 		uint usedSize = 0;
 		if (const auto err = FMsgEncodeXML(xmlString, buffer, sizeof(buffer), usedSize); err.has_error())

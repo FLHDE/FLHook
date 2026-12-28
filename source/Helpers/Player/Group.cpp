@@ -26,7 +26,7 @@ namespace Hk::Player
 		return Players.GetGroupID(client);
 	}
 
-	cpp::result<std::vector<GroupMember>, Error> GetGroupMembers(const std::variant<uint, std::wstring>& player)
+	cpp::result<std::vector<GroupMember>, Error> GetGroupMembers(const PlayerRef& player)
 	{
 		std::vector<GroupMember> members;
 		ClientId client = Hk::Client::ExtractClientID(player);

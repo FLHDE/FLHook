@@ -2,7 +2,7 @@
 
 namespace Hk::Player
 {
-	cpp::result<const uint, Error> GetCash(const std::variant<uint, std::wstring>& player)
+	cpp::result<const uint, Error> GetCash(const PlayerRef& player)
 	{
 		if (ClientId client = Hk::Client::ExtractClientID(player); client != UINT_MAX)
 		{
@@ -14,13 +14,13 @@ namespace Hk::Player
 			return static_cast<uint>(cash);
 		}
 
-		if (!player.index())
+		if (std::holds_alternative<uint>(player))
 			return cpp::fail(Error::InvalidClientId);
 
 		return ReadFromCharFile(player, [](const std::string& file) { return static_cast<uint>(IniGetI(file, "Player", "money", -1)); });
 	}
 
-	cpp::result<void, Error> AdjustCash(const std::variant<uint, std::wstring>& player, int amount)
+	cpp::result<void, Error> AdjustCash(const PlayerRef& player, int amount)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
@@ -30,7 +30,7 @@ namespace Hk::Player
 			return {};
 		}
 
-		if (!player.index())
+		if (std::holds_alternative<uint>(player))
 		{
 			return cpp::fail(client == UINT_MAX ? Error::InvalidClientId : Error::CharacterNotSelected);
 		}
@@ -60,7 +60,7 @@ namespace Hk::Player
 		return {};
 	}
 
-	cpp::result<void, Error> AddCash(const std::variant<uint, std::wstring>& player, uint amount)
+	cpp::result<void, Error> AddCash(const PlayerRef& player, uint amount)
 	{
 		const auto cashBefore = GetCash(player);
 		if (cashBefore.has_error())
@@ -78,7 +78,7 @@ namespace Hk::Player
 		return {};
 	}
 
-	cpp::result<void, Error> RemoveCash(const std::variant<uint, std::wstring>& player, uint amount)
+	cpp::result<void, Error> RemoveCash(const PlayerRef& player, uint amount)
 	{
 		return AdjustCash(player, -static_cast<int>(amount));
 	}

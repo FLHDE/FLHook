@@ -2,7 +2,7 @@
 
 namespace Hk::Player
 {
-	cpp::result<const std::list<CargoInfo>, Error> EnumCargo(const std::variant<uint, std::wstring>& player, int& remainingHoldSize)
+	cpp::result<const std::list<CargoInfo>, Error> EnumCargo(const PlayerRef& player, int& remainingHoldSize)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
@@ -20,7 +20,7 @@ namespace Hk::Player
 		return cargo;
 	}
 
-	cpp::result<void, Error> RemoveCargo(const std::variant<uint, std::wstring>& player, ushort cargoId, int count)
+	cpp::result<void, Error> RemoveCargo(const PlayerRef& player, ushort cargoId, int count)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
@@ -44,7 +44,7 @@ namespace Hk::Player
 		return {};
 	}
 
-	cpp::result<void, Error> AddCargo(const std::variant<uint, std::wstring>& player, uint goodId, int count, bool isMission)
+	cpp::result<void, Error> AddCargo(const PlayerRef& player, uint goodId, int count, bool isMission)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
@@ -107,7 +107,7 @@ namespace Hk::Player
 		return {};
 	}
 
-	cpp::result<void, Error> AddCargo(const std::variant<uint, std::wstring>& player, const std::wstring& good, int count, bool isMission)
+	cpp::result<void, Error> AddCargo(const PlayerRef& player, const std::wstring& good, int count, bool isMission)
 	{
 		uint goodId = ToInt(good);
 		if (!goodId)
@@ -194,7 +194,7 @@ namespace Hk::Player
 		return cargo.has_value() && std::ranges::any_of(cargo.value(), [archId](const CargoInfo& item) { return item.isMounted && item.archId == archId; });
 	}
 
-	cpp::result<void, Error> SetEquip(const std::variant<uint, std::wstring>& player, const st6::list<EquipDesc>& equip)
+	cpp::result<void, Error> SetEquip(const PlayerRef& player, const st6::list<EquipDesc>& equip)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
@@ -264,7 +264,7 @@ namespace Hk::Player
 		return PlayerRecalculateCRC(client);
 	}
 
-	cpp::result<void, Error> AddEquip(const std::variant<uint, std::wstring>& player, uint goodId, const std::string& hardpoint)
+	cpp::result<void, Error> AddEquip(const PlayerRef& player, uint goodId, const std::string& hardpoint)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
@@ -341,7 +341,7 @@ namespace Hk::Player
 		return hull->fPrice * *shipResaleFactor;
 	}
 
-	cpp::result<const uint, Error> GetShipValue(const std::variant<uint, std::wstring>& player)
+	cpp::result<const uint, Error> GetShipValue(const PlayerRef& player)
 	{
 		if (ClientId client = Hk::Client::ExtractClientID(player); client != UINT_MAX && !Hk::Client::IsInCharSelectMenu(client))
 		{
