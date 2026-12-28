@@ -189,6 +189,7 @@ Plugins:
 - The code is sorted by topic, `docs/CONTRIBUTING.md` tells where things are. Crash dumps and the log say more about errors.
 - Every function has a comment with its arguments and its result, which Visual Studio shows.
 - Variables, members, types and functions have names of whole words, such as `characterName` instead of `wscCharname`, `CargoInfo` instead of `CARGO_INFO` and `ToWide` instead of `stows`. The headers of the game keep theirs.
+- The priority of a hook has an effect again: plugins with a higher one are called first. FLHook had ignored it since February 2023.
 - Removed the template for Visual Studio, Doxygen and `sonar-project.properties`.
 
 ## 4.0.33

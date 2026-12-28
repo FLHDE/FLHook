@@ -227,8 +227,9 @@ void PluginManager::AddHooks(const std::shared_ptr<PluginData>& plugin, CCmds* a
 		}
 		else
 		{
-			pluginHooks_[GetHookIndex(hook.targetFunction_, hook.step_)].push_back(
-			    {hook.targetFunction_, hook.hookFunction_, hook.step_, hook.priority_, plugin});
+			auto& hooks = pluginHooks_[GetHookIndex(hook.targetFunction_, hook.step_)];
+			hooks.emplace_back(hook.targetFunction_, hook.hookFunction_, hook.step_, hook.priority_, plugin);
+			std::ranges::stable_sort(hooks, std::ranges::greater {}, &PluginHookData::priority);
 		}
 	}
 }

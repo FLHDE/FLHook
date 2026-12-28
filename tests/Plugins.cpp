@@ -66,3 +66,39 @@ TEST_CASE("The plugins that are loaded by default exist")
 		CHECK(std::filesystem::exists("plugins/" + plugin + ".dll"));
 	}
 }
+
+static std::string calledHooks;
+
+/** @brief A function of a plugin that writes down that it was called. */
+template<char Name>
+static void WriteDownCall()
+{
+	calledHooks += Name;
+}
+
+TEST_CASE("Plugins with a higher priority are called first, all others in the order in which they were loaded")
+{
+	using enum HookedCall;
+	using enum HookStep;
+	const auto info = std::make_shared<PluginInfo>();
+	info->AddHook(FLHook__LoadSettings, &WriteDownCall<'a'>, After);
+	info->AddHook(FLHook__LoadSettings, &WriteDownCall<'b'>, After, -1);
+	info->AddHook(FLHook__LoadSettings, &WriteDownCall<'c'>, After);
+	info->AddHook(FLHook__LoadSettings, &WriteDownCall<'d'>, After, 5);
+	info->AddHook(FLHook__LoadSettings, &WriteDownCall<'e'>, After);
+
+	auto returnCode = ReturnCode::Default;
+	const auto plugin = std::make_shared<PluginData>();
+	plugin->returnCode = &returnCode;
+	plugin->info = info;
+
+	Admin admin(false);
+	PluginManager manager; // one of its own, because the plugins of the server should not notice this
+	manager.AddHooks(plugin, &admin);
+	CHECK(admin.lines.empty());
+
+	calledHooks.clear();
+	bool skipFunctionCall = false;
+	manager.CallPlugins<void>(FLHook__LoadSettings, After, skipFunctionCall);
+	CHECK(calledHooks == "daceb");
+}

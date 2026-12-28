@@ -29,17 +29,6 @@ struct PluginHookData
 };
 
 /**
- * @brief Sorts the plugins, so that those with a higher priority are called first.
- * @param lhs The first plugin.
- * @param rhs The second plugin.
- * @return True if the first one is called before the second one.
- */
-inline bool operator<(const PluginHookData& lhs, const PluginHookData& rhs)
-{
-	return lhs.priority > rhs.priority;
-}
-
-/**
  * @brief Finds where the plugins for a step of a function are in the list.
  * @param target The function.
  * @param step Before or after it.
@@ -63,13 +52,6 @@ class PluginManager : public Singleton<PluginManager>
 	 */
 	void ClearData(bool free);
 
-	/**
-	 * @brief Adds the hooks of a plugin, except those that can't work.
-	 * @param plugin The plugin.
-	 * @param adminInterface Who gets to know how it went.
-	 */
-	void AddHooks(const std::shared_ptr<PluginData>& plugin, CCmds* adminInterface);
-
   public:
 	PluginManager();
 	~PluginManager();
@@ -85,6 +67,14 @@ class PluginManager : public Singleton<PluginManager>
 	 * @param fileName The name of the DLL, with or without ".dll".
 	 */
 	void Load(const std::wstring& fileName, CCmds*, bool);
+
+	/**
+	 * @brief Adds the hooks of a plugin, except those that can't work. Those with a higher priority are called first, all others in the order in which they
+	 * were added.
+	 * @param plugin The plugin.
+	 * @param adminInterface Who gets to know how it went.
+	 */
+	void AddHooks(const std::shared_ptr<PluginData>& plugin, CCmds* adminInterface);
 
 	/**
 	 * @brief Unloads a plugin.
