@@ -106,40 +106,19 @@ namespace Plugins::NPCControl
 	}
 
 	/**
-	 * @brief Creates the names and the faction of an NPC.
-	 * @param archetype The NPC from the settings.
-	 * @return The ID of the reputation.
+	 * @brief Finds the name of the pilot of an NPC.
+	 * @param npc The NPC.
+	 * @return The name.
 	 */
-	static int CreateReputation(const Npc& archetype)
+	static FmtStr GetName(const Npc& npc)
 	{
-		// If this is empty, the scanner shows the name of the pilot
-		FmtStr scannerName(0, nullptr);
-		scannerName.begin_mad_lib(0);
-		scannerName.end_mad_lib();
-
-		FmtStr pilotName(0, nullptr);
-		pilotName.begin_mad_lib(16163); // the text "%s0 %s1"
-		if (archetype.nameId != 0)
-		{
-			pilotName.append_string(archetype.nameId);
-			if (archetype.secondNameId != 0)
-			{
-				pilotName.append_string(archetype.secondNameId);
-			}
-		}
-		else
-		{
-			pilotName.append_string(RandomInfocardID()); // the first name
-			pilotName.append_string(RandomInfocardID()); // the last name
-		}
-		pilotName.end_mad_lib();
-
-		int reputation = 0;
-		pub::Reputation::Alloc(reputation, scannerName, pilotName);
-		uint faction = 0;
-		pub::Reputation::GetReputationGroup(faction, archetype.faction.c_str());
-		pub::Reputation::SetAffiliation(reputation, faction);
-		return reputation;
+		constexpr uint TWO_PARTS = 16163; // "%s0 %s1"
+		std::vector<uint> parts {npc.nameId};
+		if (npc.nameId && npc.secondNameId)
+			parts.push_back(npc.secondNameId);
+		if (!npc.nameId)
+			parts = {RandomInfocardID(), RandomInfocardID()}; // the first name and the last name
+		return Hk::Message::JoinTexts(TWO_PARTS, parts);
 	}
 
 	/**
@@ -172,7 +151,7 @@ namespace Plugins::NPCControl
 		shipInfo.iLevel = 19;
 
 		shipInfo.vPos = varyPosition ? Hk::Math::RandomPlaceNear(position) : position;
-		shipInfo.iRep = CreateReputation(archetype);
+		shipInfo.iRep = Hk::Solar::CreateReputation(Hk::Message::CreateText(0), GetName(archetype), archetype.faction);
 
 		uint spaceId = 0;
 		pub::SpaceObj::Create(spaceId, shipInfo);

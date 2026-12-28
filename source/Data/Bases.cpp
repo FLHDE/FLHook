@@ -22,7 +22,7 @@ bool LoadBaseMarket()
 {
 	INI_Reader ini;
 
-	if (!ini.open("..\\data\\equipment\\market_misc.ini", false))
+	if (!ini.open(DataManager::Get()->GetPath("equipment\\market_misc.ini").c_str(), false))
 		return false;
 
 	while (ini.read_header())

@@ -4,6 +4,11 @@
 
 namespace Hk::Solar
 {
+	bool Exists(uint spaceId)
+	{
+		return spaceId && pub::SpaceObj::ExistsAndAlive(spaceId) == 0;
+	}
+
 	cpp::result<const SystemId, Error> GetSystemBySpaceId(uint spaceId)
 	{
 		uint system = 0;
@@ -125,6 +130,18 @@ namespace Hk::Solar
 			return 0;
 		SendToPlayers(spaceId, info);
 		return spaceId;
+	}
+
+	int CreateReputation(const FmtStr& name, const FmtStr& pilot, const std::string& faction)
+	{
+		int reputation = 0;
+		pub::Reputation::Alloc(reputation, name, pilot);
+		uint group = UINT_MAX;
+		if (!faction.empty())
+			pub::Reputation::GetReputationGroup(group, faction.c_str());
+		if (group != UINT_MAX)
+			pub::Reputation::SetAffiliation(reputation, group);
+		return reputation;
 	}
 
 	cpp::result<float, Error> GetMass(uint spaceId)

@@ -10,16 +10,6 @@ namespace Plugins::Mark
 	std::unique_ptr<Global> global = std::make_unique<Global>();
 
 	/**
-	 * @brief Checks whether an object was destroyed or has left the game. ExistsAndAlive returns 0 for the ones that do exist.
-	 * @param object The object in space.
-	 * @return True if that is the case.
-	 */
-	static bool IsGone(uint object)
-	{
-		return pub::SpaceObj::ExistsAndAlive(object) != 0;
-	}
-
-	/**
 	 * @brief Checks whether a ship is invisible. A mark would show where it is.
 	 * @param object The object in space.
 	 * @return True if that is the case.
@@ -113,7 +103,7 @@ namespace Plugins::Mark
 		auto& marks = global->marks[client.value()];
 		std::vector<uint> objects = std::move(marks.objects);
 		objects.insert(objects.end(), marks.objectsElsewhere.begin(), marks.objectsElsewhere.end());
-		std::erase_if(objects, IsGone);
+		std::erase_if(objects, std::not_fn(Hk::Solar::Exists));
 
 		marks.objects.clear();
 		marks.objectsElsewhere.clear();
@@ -141,7 +131,7 @@ namespace Plugins::Mark
 			return;
 
 		auto& objects = global->marks[client.value()].objects;
-		std::erase_if(objects, IsGone);
+		std::erase_if(objects, std::not_fn(Hk::Solar::Exists));
 		for (const auto object : objects)
 			ShowMark(client.value(), object);
 	}

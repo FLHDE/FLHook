@@ -306,6 +306,21 @@ namespace Hk::Message
 
 		return L"<TRA data=\"" + traData + L"\" mask=\"-1\"/><TEXT>" + XMLText(message) + L"</TEXT>";
 	}
+
+	FmtStr CreateText(uint text)
+	{
+		return JoinTexts(text, {});
+	}
+
+	FmtStr JoinTexts(uint format, const std::vector<uint>& texts)
+	{
+		FmtStr result(format, nullptr);
+		result.begin_mad_lib(format);
+		for (const uint text : texts)
+			result.append_string(text);
+		result.end_mad_lib();
+		return result;
+	}
 } // namespace Hk::Message
 
 void PrintUserCmdText(ClientId client, const std::wstring& text)

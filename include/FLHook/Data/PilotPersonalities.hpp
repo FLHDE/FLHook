@@ -28,4 +28,14 @@ namespace Hk::Personalities
 	 * @param stateGraph Decides how it behaves, for example "FIGHTER".
 	 */
 	DLL void SetPilot(uint spaceId, const std::string& pilotNickname, const std::string& stateGraph);
+
+	/**
+	 * @brief Decides how an NPC or a solar behaves. This is for pilots that are not exactly like one of the game.
+	 * @param spaceId The NPC or the solar.
+	 * @param personality How it flies and fights.
+	 * @param stateGraph Decides how it behaves, for example "FIGHTER".
+	 * @param type Whether it is on its own or follows a leader.
+	 */
+	DLL void SetPersonality(uint spaceId, const pub::AI::Personality& personality, const std::string& stateGraph,
+	    pub::StateGraph::Type type = pub::StateGraph::TYPE_STANDARD);
 } // namespace Hk::Personalities

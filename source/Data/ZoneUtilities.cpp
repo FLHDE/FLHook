@@ -59,7 +59,7 @@ namespace Hk::ZoneUtilities
 	static void ForEachSection(const std::string& file, const std::function<void(INI_Reader&)>& read)
 	{
 		INI_Reader ini;
-		if (!ini.open(("..\\data\\" + file).c_str(), false))
+		if (!ini.open(DataManager::Get()->GetPath(file).c_str(), false))
 			return;
 
 		while (ini.read_header())

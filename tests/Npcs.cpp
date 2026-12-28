@@ -34,6 +34,17 @@ class DockListener
 	}
 };
 
+TEST_CASE("Npcs: what was destroyed does not exist any more, even if the server still knows it for a moment")
+{
+	const uint ship = CreateNpc("li_n_grp");
+	CHECK(Hk::Solar::Exists(ship));
+	CHECK(Hk::Solar::Exists(CreateID("li01_01")));
+	CHECK_FALSE(Hk::Solar::Exists(0));
+	pub::SpaceObj::Destroy(ship, DestroyType::VANISH);
+	CHECK(FindShip(ship));
+	CHECK_FALSE(Hk::Solar::Exists(ship));
+}
+
 TEST_CASE("Npcs: only ships of the traffic can dock")
 {
 	const DockListener station;

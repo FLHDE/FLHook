@@ -141,7 +141,7 @@ namespace Plugins::DynamicMissions
 
 		const auto folder = "m" + std::string(magic_enum::enum_name(global->mission)).substr(sizeof("Mission_") - 1);
 		INI_Reader ini;
-		if (!ini.open(std::format(R"(..\DATA\MISSIONS\{0}\{0}.ini)", folder).c_str(), false))
+		if (!ini.open(DataManager::Get()->GetPath(std::format("MISSIONS\\{0}\\{0}.ini", folder)).c_str(), false))
 			return;
 
 		while (ini.read_header())

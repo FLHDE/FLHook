@@ -478,7 +478,7 @@ namespace Hk::Personalities
 		};
 
 		INI_Reader ini;
-		if (!ini.open(R"(..\DATA\MISSIONS\pilots_population.ini)", false))
+		if (!ini.open(DataManager::Get()->GetPath("MISSIONS\\pilots_population.ini").c_str(), false))
 		{
 			Console::ConWarn("Unable to parse pilot_population");
 			return;
@@ -530,10 +530,17 @@ namespace Hk::Personalities
 			return;
 		}
 
+		SetPersonality(spaceId, personality.value(), stateGraph);
+	}
+
+	void SetPersonality(uint spaceId, const pub::AI::Personality& personality, const std::string& stateGraph, pub::StateGraph::Type type)
+	{
 		pub::AI::SetPersonalityParams parameters;
-		parameters.iStateGraph = pub::StateGraph::get_state_graph(stateGraph.c_str(), pub::StateGraph::TYPE_STANDARD);
+		parameters.iStateGraph = pub::StateGraph::get_state_graph(stateGraph.c_str(), type);
 		parameters.bStateId = true;
-		parameters.personality = personality.value();
+		parameters.pContentCallback = nullptr;
+		parameters.pDirectiveCallback = nullptr;
+		parameters.personality = personality;
 		pub::AI::SubmitState(spaceId, &parameters);
 	}
 } // namespace Hk::Personalities

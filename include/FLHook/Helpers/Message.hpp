@@ -6,6 +6,7 @@
 
 #include <string>
 #include <variant>
+#include <vector>
 
 /** @brief Who a message is for, if it is not a single player. */
 struct SpecialChatIds
@@ -185,4 +186,19 @@ namespace Hk::Message
 	 * @param text The text.
 	 */
 	DLL void SendSystemChat(uint fromClientId, const std::wstring& text);
+
+	/**
+	 * @brief Prepares a text of the game for those functions of the game that show one, for example pub::Player::DisplayMissionMessage.
+	 * @param text The number of the text. 0 is an empty text.
+	 * @return The text.
+	 */
+	DLL FmtStr CreateText(uint text);
+
+	/**
+	 * @brief Puts texts of the game together.
+	 * @param format The number of the text with the places for the others, for example 16163, which is "%s0 %s1".
+	 * @param texts The numbers of the others.
+	 * @return The text.
+	 */
+	DLL FmtStr JoinTexts(uint format, const std::vector<uint>& texts);
 } // namespace Hk::Message

@@ -20,11 +20,6 @@ namespace Plugins::Missions
 		return Exists(object) ? object : 0;
 	}
 
-	bool Exists(uint object)
-	{
-		return object && pub::SpaceObj::ExistsAndAlive(object) == 0;
-	}
-
 	bool IsPlaying(ClientId client)
 	{
 		return Hk::Client::IsValidClientID(client) && !Hk::Client::IsInCharSelectMenu(client);

@@ -53,28 +53,6 @@ namespace Plugins::SolarControl
 		return isValid;
 	}
 
-	/**
-	 * @brief Creates the name and the faction of a solar.
-	 * @param archetype The solar from the settings.
-	 * @return The ID of the reputation.
-	 */
-	static int CreateReputation(const Solar& archetype)
-	{
-		FmtStr name(archetype.nameId, nullptr);
-		name.begin_mad_lib(archetype.nameId);
-		name.end_mad_lib();
-
-		int reputation = 0;
-		pub::Reputation::Alloc(reputation, name, name);
-		if (!archetype.faction.empty())
-		{
-			uint faction = 0;
-			pub::Reputation::GetReputationGroup(faction, archetype.faction.c_str());
-			pub::Reputation::SetAffiliation(reputation, faction);
-		}
-		return reputation;
-	}
-
 	uint CreateUserDefinedSolar(const std::wstring& name, Vector position, const Matrix& rotation, SystemId system, bool varyPosition, bool mission)
 	{
 		if (!CheckSolar(name))
@@ -107,7 +85,8 @@ namespace Plugins::SolarControl
 		if (mission)
 			solarInfo.mission = 1;
 
-		solarInfo.iRep = CreateReputation(archetype);
+		const FmtStr shownName = Hk::Message::CreateText(archetype.nameId);
+		solarInfo.iRep = Hk::Solar::CreateReputation(shownName, shownName, archetype.faction);
 
 		const uint spaceId = Hk::Solar::Create(solarInfo);
 

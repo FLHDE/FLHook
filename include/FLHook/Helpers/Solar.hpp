@@ -20,6 +20,13 @@ enum class IdType
 namespace Hk::Solar
 {
 	/**
+	 * @brief Checks whether something is in space. What was destroyed still has a system and a position for a moment, but does not count.
+	 * @param spaceId The object in space. It can be 0.
+	 * @return True if that is the case.
+	 */
+	DLL bool Exists(uint spaceId);
+
+	/**
 	 * @brief Finds the system of an object in space.
 	 * @param spaceId The object in space.
 	 * @return The system, or an error.
@@ -49,6 +56,15 @@ namespace Hk::Solar
 	 * @return The solar, or 0 if it is not possible.
 	 */
 	DLL uint Create(pub::SpaceObj::SolarInfo& info);
+
+	/**
+	 * @brief Creates the names and the faction that an NPC or a solar is created with.
+	 * @param name What the scanner shows. If it is empty, that is the name of the pilot.
+	 * @param pilot The name of the pilot. For a solar, it is the same as the name.
+	 * @param faction The nickname of the faction. It can be empty.
+	 * @return The reputation, for the description of the NPC or the solar.
+	 */
+	DLL int CreateReputation(const FmtStr& name, const FmtStr& pilot, const std::string& faction);
 
 	/**
 	 * @brief Finds the mass of an object in space.

@@ -93,7 +93,7 @@ void DataManager::LoadLights()
 
 	for (const auto& file : equipmentFiles)
 	{
-		if (!ini.open(std::format("{}\\{}", this->dataPath, file).c_str(), false))
+		if (!ini.open(GetPath(file).c_str(), false))
 			continue;
 
 		while (ini.read_header())

@@ -13,6 +13,10 @@
  */
 namespace Plugins::Missions
 {
+	using Hk::Message::CreateText;
+	using Hk::Message::JoinTexts;
+	using Hk::Solar::Exists;
+
 	struct Mission;
 	struct ActiveTrigger;
 
@@ -721,13 +725,6 @@ namespace Plugins::Missions
 	uint GetSpaceId(const Member& member);
 
 	/**
-	 * @brief Checks whether something in space exists.
-	 * @param object The object.
-	 * @return True if that is the case.
-	 */
-	bool Exists(uint object);
-
-	/**
 	 * @brief Checks whether a player is online and has selected a character.
 	 * @param client The player.
 	 * @return True if that is the case.
@@ -994,13 +991,6 @@ namespace Plugins::Missions
 	void ContinueDialogs(Mission& mission, uint completed);
 
 	// Waypoints.cpp
-
-	/**
-	 * @brief Creates a text for the players.
-	 * @param text The number of the text.
-	 * @return The text.
-	 */
-	FmtStr CreateText(uint text);
 
 	/**
 	 * @brief Shows a player what to do and where to fly to.

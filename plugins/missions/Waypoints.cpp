@@ -27,14 +27,6 @@ namespace Plugins::Missions
 	};
 	static_assert(sizeof(WaypointPacket) == 52);
 
-	FmtStr CreateText(uint text)
-	{
-		FmtStr message(text, nullptr);
-		message.begin_mad_lib(text);
-		message.end_mad_lib();
-		return message;
-	}
-
 	/**
 	 * @brief Finds the object in space that belongs to a base.
 	 * @param base The base.

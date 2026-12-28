@@ -8,40 +8,6 @@ namespace Plugins::Missions
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	/**
-	 * @brief Creates a name from several texts, one after the other.
-	 * @param format The text with the places for the others, for example "%s0 %s1".
-	 * @param texts The numbers of the texts.
-	 * @return The name.
-	 */
-	static FmtStr JoinTexts(uint format, const std::vector<uint>& texts)
-	{
-		FmtStr name(0, nullptr);
-		name.begin_mad_lib(format);
-		for (const uint text : texts)
-			name.append_string(text);
-		name.end_mad_lib();
-		return name;
-	}
-
-	/**
-	 * @brief Creates a reputation with a name.
-	 * @param formation The name of the formation. It is shown instead of the pilot on the scanner.
-	 * @param name The name of the solar or of the pilot.
-	 * @param faction The nickname of the faction. It can be empty.
-	 * @return The reputation.
-	 */
-	static int CreateReputation(const FmtStr& formation, const FmtStr& name, const std::string& faction)
-	{
-		int reputation = 0;
-		pub::Reputation::Alloc(reputation, formation, name);
-		uint group = UINT_MAX;
-		pub::Reputation::GetReputationGroup(group, faction.c_str());
-		if (!faction.empty() && group != UINT_MAX)
-			pub::Reputation::SetAffiliation(reputation, group);
-		return reputation;
-	}
-
-	/**
 	 * @brief Chooses one of several things.
 	 * @param all All of them. There has to be at least one.
 	 * @return One of them.
@@ -101,7 +67,7 @@ namespace Plugins::Missions
 			name = JoinTexts(TWO_PARTS, {ship->iIdsName, nameOfShip});
 		else if (!(ship->iArchType & LARGE_SHIPS) && firstName && lastName)
 			name = JoinTexts(TWO_PARTS, {firstName, lastName});
-		info.iRep = CreateReputation(CreateText(0), name, npc.faction);
+		info.iRep = Hk::Solar::CreateReputation(CreateText(0), name, npc.faction);
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -157,7 +123,7 @@ namespace Plugins::Missions
 		info.Costume = solar.costume;
 		info.iVoiceId = solar.voice;
 		info.baseId = solar.base;
-		info.iRep = CreateReputation(CreateText(solar.text), CreateText(solar.text), solar.faction);
+		info.iRep = Hk::Solar::CreateReputation(CreateText(solar.text), CreateText(solar.text), solar.faction);
 
 		// No other solar may ever have had this name, because destroyed ones still exist
 		const std::string number = std::format(":{}", ++global->createdSolars);
@@ -189,24 +155,6 @@ namespace Plugins::Missions
 	}
 
 	/**
-	 * @brief Decides how an NPC behaves.
-	 * @param ship The ship.
-	 * @param stateGraph The behaviour, for example "FIGHTER".
-	 * @param type Whether it is on its own or follows a leader.
-	 * @param personality How it flies and fights.
-	 */
-	static void SetBehaviour(uint ship, const std::string& stateGraph, pub::StateGraph::Type type, const pub::AI::Personality& personality)
-	{
-		pub::AI::SetPersonalityParams parameters;
-		parameters.iStateGraph = pub::StateGraph::get_state_graph(stateGraph.c_str(), type);
-		parameters.bStateId = true;
-		parameters.pContentCallback = nullptr;
-		parameters.pDirectiveCallback = nullptr;
-		parameters.personality = personality;
-		pub::AI::SubmitState(ship, &parameters);
-	}
-
-	/**
 	 * @brief Changes whether an NPC is on its own or follows a leader.
 	 * @param mission The mission.
 	 * @param name The name of the NPC.
@@ -223,7 +171,8 @@ namespace Plugins::Missions
 
 		pub::AI::DirectiveCancelOp cancel;
 		pub::AI::SubmitDirective(object.id, &cancel);
-		SetBehaviour(object.id, ship->stateGraph, leader == object.id ? pub::StateGraph::TYPE_STANDARD : pub::StateGraph::TYPE_ESCORT, personality);
+		const auto type = leader == object.id ? pub::StateGraph::TYPE_STANDARD : pub::StateGraph::TYPE_ESCORT;
+		Hk::Personalities::SetPersonality(object.id, personality, ship->stateGraph, type);
 		pub::AI::update_formation_state(object.id, leader, place);
 		Hk::Npcs::SetWing(object.id, leader); // so that they also dock together
 		object.leader = leader;
@@ -327,7 +276,7 @@ namespace Plugins::Missions
 			Console::ConWarn(std::format("The mission {} can't create an NPC.", mission.definition->nickname));
 			return 0;
 		}
-		SetBehaviour(id, ship->stateGraph, pub::StateGraph::TYPE_STANDARD, personality.value());
+		Hk::Personalities::SetPersonality(id, personality.value(), ship->stateGraph);
 		pub::AI::DirectiveCancelOp cancel;
 		pub::AI::SubmitDirective(id, &cancel);
 		pub::AI::update_formation_state(id, id, {0, 0, 0});

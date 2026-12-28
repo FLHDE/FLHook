@@ -129,7 +129,7 @@ namespace Hk::Npcs
 	{
 		constexpr int NEW_SHIP = 0x1010;
 		const auto* object = FindShip(ship);
-		if (!object || pub::SpaceObj::ExistsAndAlive(ship) != 0) // a destroyed ship still exists for a moment
+		if (!object || !Hk::Solar::Exists(ship))
 			return cpp::fail(Error::InvalidShip);
 
 		const uint system = object->iSystem;

@@ -9,7 +9,7 @@ namespace Hk::Player
 	static cpp::result<SCreateCharacterInfo, Error> GetNewCharacterInfo()
 	{
 		INI_Reader ini;
-		if (!ini.open("..\\DATA\\CHARACTERS\\newcharacter.ini", false))
+		if (!ini.open(DataManager::Get()->GetPath("CHARACTERS\\newcharacter.ini").c_str(), false))
 			return cpp::fail(Error::MpNewCharacterFileNotFoundOrInvalid);
 
 		SCreateCharacterInfo info {};

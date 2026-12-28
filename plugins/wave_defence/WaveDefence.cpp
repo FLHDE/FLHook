@@ -35,20 +35,6 @@ namespace Plugins::WaveDefence
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	/**
-	 * @brief Shows a text of the game in the middle of the screen, as missions do.
-	 * @param client The player.
-	 * @param text The number of the text.
-	 * @param type What it looks like.
-	 */
-	static void ShowMissionText(ClientId client, uint text, MissionMessageType type)
-	{
-		FmtStr message(0, nullptr);
-		message.begin_mad_lib(text);
-		message.end_mad_lib();
-		pub::Player::DisplayMissionMessage(client, message, type, true);
-	}
-
-	/**
 	 * @brief Plays music for a player.
 	 * @param client The player.
 	 * @param nickname The nickname of the music.
@@ -208,7 +194,7 @@ namespace Plugins::WaveDefence
 			// Somebody else could already be there, or they are in the character menu
 			if (const auto name = Hk::Client::GetCharacterNameByID(player.client); name.has_error() || name.value() != player.character)
 				continue;
-			ShowMissionText(player.client, MISSION_FAILED, MissionMessageType_Failure);
+			pub::Player::DisplayMissionMessage(player.client, Hk::Message::CreateText(MISSION_FAILED), MissionMessageType_Failure, true);
 			PlayMusic(player.client, global->config.failureMusic);
 		}
 	}
@@ -244,7 +230,7 @@ namespace Plugins::WaveDefence
 		battle.pauseUntil = 0;
 		MakeHostile(battle);
 		for (const auto& player : battle.players)
-			ShowMissionText(player.client, DEFEND_YOURSELF, MissionMessageType_Type2);
+			pub::Player::DisplayMissionMessage(player.client, Hk::Message::CreateText(DEFEND_YOURSELF), MissionMessageType_Type2, true);
 		Say(battle, battle.battlefield.waves[battle.wave].startLine);
 		return true;
 	}
@@ -260,7 +246,7 @@ namespace Plugins::WaveDefence
 
 		for (const auto& player : battle.players)
 		{
-			ShowMissionText(player.client, MISSION_SUCCESSFUL, MissionMessageType_Type3);
+			pub::Player::DisplayMissionMessage(player.client, Hk::Message::CreateText(MISSION_SUCCESSFUL), MissionMessageType_Type3, true);
 			PlayMusic(player.client, global->config.victoryMusic);
 		}
 	}
