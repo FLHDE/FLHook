@@ -202,6 +202,18 @@ TEST_CASE("Carrier: passengers follow the ship to its base, or to where it was l
 		anna.Launch();
 		CHECK(IsAt(anna, "li01", {20000, 0, -50}));
 	}
+	SUBCASE("the ship is on the base that is also its interior")
+	{
+		RunAsAdmin(L"beam Bob li03_01_base");
+		bob.Land("li03_01_base");
+		anna.Launch();
+		CHECK(IsAt(anna, "li03", {10000, 0, -50}));
+		bob.Launch();
+		RunAsAdmin(L"beam Anna li03_01_base");
+		anna.Land("li03_01_base");
+		anna.Launch();
+		CHECK(IsAt(anna, "li03", {10000, 0, -50})); // they have nothing to do with the ship any more
+	}
 	SUBCASE("the player with the ship has left")
 	{
 		bob.Leave();

@@ -174,6 +174,13 @@ namespace Plugins::Carrier
 			return;
 		}
 
+		if (destination.base == CreateID(passenger->interior.c_str()))
+		{
+			// The ship is on the same base, so they have just left it. If they got back there, they would be on board again and could never leave.
+			RemovePassenger(std::wstring(passenger->name));
+			return;
+		}
+
 		if (!destination.base && destination.system != system)
 		{
 			// This function is called again when the ship is in the next system

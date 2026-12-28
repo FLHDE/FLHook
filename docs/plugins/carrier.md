@@ -11,7 +11,7 @@ Players can dock at the large ships of others. While they are on board, they are
 
 Whoever dies after that is on board again. So a large ship can bring its whole group to a fight far away, and keep them there. This ends when they dock somewhere else, or leave the group.
 
-If the large ship is on a base when a player undocks, they get to this base. If its player is not online, they get to the last base where it has been, or to where they have docked at it if it was at none since. So nobody gets lost, also if the server is restarted while they are on board.
+If the large ship is on a base when a player undocks, they get to this base. If its player is not online, they get to the last base where it has been, or to where they have docked at it if it was at none since. So nobody gets lost, also if the server is restarted while they are on board. If the large ship is on the base that is also its own interior, they just undock from there and are not its passengers any more.
 
 Nobody can leave the ship while it is in a trade lane, about to jump, or invisible with [Cloak](cloak.md).
 
