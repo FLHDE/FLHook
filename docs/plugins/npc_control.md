@@ -17,6 +17,8 @@ NPCs attack whoever is an enemy of their faction, like all others in the game.
 
 Some loadouts from the story of the game have a cloaking device, for example many with `Nomad` in their name. A ship with one of them is invisible, and nobody can target it.
 
+When a player hails an NPC, its pilot answers on the radio. Voices that start with `pilot_` do this like the NPCs of the game: they say who they are, and enemies are less friendly. For all other voices, such as those from the story, choose under **Hail lines** what they say. Without any, they stay silent.
+
 ## Fleets and Startup NPCs
 
 A fleet has several kinds of NPCs, for example a battleship with six fighters. `.aifleet` creates it at once.
@@ -72,6 +74,7 @@ These are in the file `config/npc_control.json`, and in the window under *Settin
 | **Head**<br>`head` | The head of its pilot. | `li_newscaster_head_gen_hat` |
 | **Body**<br>`body` | The body of its pilot. | `pl_female1_journeyman_body` |
 | **Accessory**<br>`accessory` | What its pilot wears, for example a headset. If this is empty, it is nothing. | `comm_br_darcy_female` |
+| **Hail lines**<br>`hailLines` | What its pilot answers when a player hails it: the nicknames of lines that this voice has. One of them is chosen each time. If there are none, voices that start with pilot\_ answer like the NPCs of the game, and all others stay silent. | nothing |
 
 ### Fleets
 
@@ -112,6 +115,7 @@ These are in the file `config/npc_control.json`, and in the window under *Settin
             "behaviour": "FIGHTER",
             "body": "pl_female1_journeyman_body",
             "faction": "li_n_grp",
+            "hailLines": [],
             "head": "li_newscaster_head_gen_hat",
             "loadout": "MP_ge_fighter",
             "nameId": 197808,

@@ -39,7 +39,7 @@ New in the other plugins:
 - Depot (was Warehouse) is part of the build again.
 - Dynamic Missions works as a plugin.
 - Kill Tracker: titles for the number of kills.
-- NPC Control: the voice and the look of each NPC can be chosen.
+- NPC Control: the voice and the look of each NPC can be chosen, and NPCs answer when players hail them.
 - Purchase Restrictions: items can be bound to a player, who can't give them away.
 - Ship Customization (was Light Control): `/engine` changes the engine of a ship to an equal one.
 - Solar Control: `airlockDockRange` decides from how far away players can dock at an airlock.

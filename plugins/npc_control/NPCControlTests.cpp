@@ -120,3 +120,58 @@ TEST_CASE("NPC Control: pilots have the voice and the look from the settings")
 	}
 	anna.Say(L".aidestroy");
 }
+
+TEST_CASE("NPC Control: pilots answer when a player hails them")
+{
+	const LoadedPlugin plugin("npc_control",
+	    R"({"npcs": {
+			"fighter": {"ship": "ge_fighter", "loadout": "MP_ge_fighter", "faction": "fc_x_grp", "pilot": "pilot_pirate_ace", "voice": "pilot_f_leg_m01"},
+			"freighter": {"ship": "ge_fighter", "loadout": "MP_ge_fighter", "faction": "fc_x_grp", "pilot": "pilot_pirate_ace", "voice": "pilot_c_leg_m01"},
+			"walker": {"ship": "ge_fighter", "loadout": "MP_ge_fighter", "faction": "fc_x_grp", "pilot": "pilot_pirate_ace", "voice": "walker",
+				"hailLines": ["farewell"]},
+			"silent": {"ship": "ge_fighter", "loadout": "MP_ge_fighter", "faction": "fc_x_grp", "pilot": "pilot_pirate_ace", "voice": "walker"}}})");
+	const Player anna(L"Anna");
+	RunAsAdmin(L"setadmin Anna superadmin");
+	anna.Launch();
+
+	const auto create = [&anna](const std::wstring& name) {
+		anna.Say(L".aidestroy");
+		anna.Say(L".aicreate 1 " + name);
+		return FindNpc(anna);
+	};
+	const auto hail = [&anna](uint npc) {
+		Wait(1);
+		(void)FakeNetwork::TakePackets(anna.client);
+		GetServer().Hail(GetShip(anna), npc, anna.client);
+		return FakeNetwork::TakePackets(anna.client);
+	};
+	const auto setAttitude = [&anna](uint npc, float attitude) {
+		int npcReputation = 0;
+		int playerReputation = 0;
+		pub::SpaceObj::GetRep(npc, npcReputation);
+		pub::Player::GetRep(anna.client, playerReputation);
+		pub::Reputation::SetAttitude(npcReputation, playerReputation, attitude);
+	};
+
+	const uint fighter = create(L"fighter");
+	setAttitude(fighter, 0);
+	auto answer = hail(fighter);
+	CHECK(Contains(answer, "gcs_misc_thisis+"));
+	CHECK(Contains(answer, "gcs_refer_faction_fc_x_short"));
+	CHECK(Contains(answer, "gcs_fidget_saystatus_damagenone_01-"));
+	answer = hail(fighter);
+	CHECK(!Contains(answer, "gcs_misc_thisis+"));
+	CHECK((Contains(answer, "gcs_phail_blowoff_01-") || Contains(answer, "gcs_phail_blowoff_02-")));
+	setAttitude(fighter, -1);
+	answer = hail(fighter);
+	CHECK((Contains(answer, "gcs_dhail_angry_response_01-") || Contains(answer, "gcs_phail_combatblowoff_01-")));
+
+	const uint freighter = create(L"freighter");
+	answer = hail(freighter);
+	CHECK(Contains(answer, "gcs_misc_thisis+"));
+	CHECK(!Contains(answer, "gcs_fidget_saystatus_damagenone_01-"));
+
+	CHECK(Contains(hail(create(L"walker")), "farewell"));
+	CHECK(hail(create(L"silent")).empty());
+	anna.Say(L".aidestroy");
+}

@@ -447,6 +447,127 @@ namespace Plugins::NPCControl
 		commands->Print(std::format("Created the fleet {}.", wstos(fleetName)));
 	}
 
+	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	// Answers on the radio
+	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+	/**
+	 * @brief Chooses one of several voice lines.
+	 * @param lines The nicknames of the lines.
+	 * @return One of them.
+	 */
+	static std::string ChooseLine(const std::vector<std::string>& lines)
+	{
+		return lines[Hk::Math::RandomInt(0, lines.size() - 1)];
+	}
+
+	/**
+	 * @brief Checks whether an NPC is an enemy of a player.
+	 * @param npc The ship of the NPC.
+	 * @param client The player.
+	 * @return True if that is the case.
+	 */
+	static bool IsEnemy(uint npc, ClientId client)
+	{
+		constexpr float HOSTILE = -0.6f;
+		int npcReputation = 0;
+		int playerReputation = 0;
+		float attitude = 0;
+		pub::SpaceObj::GetRep(npc, npcReputation);
+		pub::Player::GetRep(client, playerReputation);
+		pub::Reputation::GetAttitude(npcReputation, playerReputation, attitude);
+		return attitude <= HOSTILE;
+	}
+
+	/**
+	 * @brief Lets a pilot say who it is, for example "This is Liberty Navy Alpha 3-4". The same ship always has the same number.
+	 * @param ship The ship of the NPC.
+	 * @param faction Who it belongs to.
+	 * @return The voice lines.
+	 */
+	static std::vector<std::string> Introduce(uint ship, const std::string& faction)
+	{
+		constexpr uint FORMATIONS = 29;
+		constexpr uint NUMBERS = 9;
+		return {
+		    "gcs_misc_thisis+",
+		    std::format("gcs_refer_faction_{}_short", faction.substr(0, faction.rfind("_grp"))),
+		    std::format("gcs_refer_formationdesig_{:02}", ship % FORMATIONS + 1),
+		    std::format("gcs_misc_number_{}", ship / FORMATIONS % NUMBERS + 1),
+		    "gcs_misc_dash",
+		    std::format("gcs_misc_number_{}-", ship % NUMBERS + 1),
+		};
+	}
+
+	/**
+	 * @brief Lets a pilot say how badly its ship is damaged.
+	 * @param ship The ship of the NPC.
+	 * @return The voice line.
+	 */
+	static std::string DescribeDamage(uint ship)
+	{
+		float hull = 0;
+		pub::SpaceObj::GetRelativeHealth(ship, hull);
+		return std::format("gcs_fidget_saystatus_damage{}_01-", hull > 0.95f ? "none" : hull > 0.6f ? "small" : hull > 0.3f ? "medium" : "large");
+	}
+
+	/**
+	 * @brief Decides what an NPC answers to a player.
+	 * @param ship The ship of the NPC.
+	 * @param npc Its settings.
+	 * @param client The player.
+	 * @return The voice lines. There are none if it has nothing to say.
+	 */
+	static std::vector<std::string> CreateAnswer(uint ship, const Npc& npc, ClientId client)
+	{
+		if (!npc.hailLines.empty())
+			return {ChooseLine(npc.hailLines)};
+
+		const std::string voice = ToLower(npc.voice);
+		if (!voice.starts_with("pilot_"))
+			return {};
+
+		const bool isFighter = voice.starts_with("pilot_f_"); // the others can hardly say more than who they are
+		if (isFighter && IsEnemy(ship, client))
+			return {ChooseLine({"gcs_dhail_angry_response_01-", "gcs_phail_combatblowoff_01-"})};
+
+		if (std::exchange(global->lastHailed[client], ship) == ship)
+			return {ChooseLine(isFighter ? std::vector<std::string> {"gcs_phail_blowoff_01-", "gcs_phail_blowoff_02-"}
+			                             : std::vector<std::string> {"gcs_misc_ack_01-", "gcs_misc_ack_02-", "gcs_misc_ack_03-"})};
+
+		auto answer = Introduce(ship, ToLower(npc.faction));
+		if (isFighter)
+			answer.push_back(DescribeDamage(ship));
+		return answer;
+	}
+
+	/**
+	 * @brief Called before a player hails somebody. The game only knows the NPCs that it has created itself, so it can't let ours answer.
+	 * @param playerShip The ship of the player.
+	 * @param target Who is hailed.
+	 * @param client The player.
+	 */
+	void Hail(const uint& playerShip, const uint& target, ClientId& client)
+	{
+		const auto npc = global->spawnedNpcs.find(target);
+		if (npc == global->spawnedNpcs.end())
+			return;
+
+		global->returnCode = ReturnCode::SkipFunctionCall;
+		auto lines = CreateIDs(CreateAnswer(target, npc->second, client));
+		if (!lines.empty()) // the game takes the voice, the look and the name from the ship
+			pub::SpaceObj::SendComm(target, playerShip, 0, nullptr, 0, lines.data(), static_cast<int>(lines.size()), 0, 0.5f, true);
+	}
+
+	/**
+	 * @brief Forgets a player who leaves.
+	 * @param client The player.
+	 */
+	void ClearClientInfo(ClientId& client)
+	{
+		global->lastHailed.erase(client);
+	}
+
 	const std::vector adminCommands = {
 	    OnlyInGame(AdminCommand(RIGHT_SUPERADMIN, L"aicreate", L"<count> <npc name>", AdminCmdAIMake, L"Creates NPCs next to you.")),
 	    CannotBeUndone(
@@ -484,7 +605,10 @@ REFL_AUTO(type(Npc), field(ship, AttrPick(GameList::Ships), AttrHelp("What it fl
         AttrHelp("The nickname of the voice of its pilot. The page \"Voice Lines\" of the guide lists all of them. If this is empty, it never says anything.")),
     field(head, AttrPick(GameList::BodyParts), AttrHelp("The head of its pilot.")),
     field(body, AttrPick(GameList::BodyParts), AttrHelp("The body of its pilot.")),
-    field(accessory, AttrPick(GameList::BodyParts), AttrHelp("What its pilot wears, for example a headset. If this is empty, it is nothing.")));
+    field(accessory, AttrPick(GameList::BodyParts), AttrHelp("What its pilot wears, for example a headset. If this is empty, it is nothing.")),
+    field(hailLines,
+        AttrHelp("What its pilot answers when a player hails it: the nicknames of lines that this voice has. One of them is chosen each time. If there are "
+                 "none, voices that start with pilot_ answer like the NPCs of the game, and all others stay silent.")));
 REFL_AUTO(type(Fleet),
     field(npcs, AttrPickFrom("npcs"), AttrColumns("NPC", "Count"), AttrHelp("Which of the NPCs from the settings are in the fleet, and how many of each.")));
 REFL_AUTO(type(StartupNpc), field(npc, AttrPickFrom("npcs"), AttrHelp("One of the NPCs from the settings.")),
@@ -512,6 +636,8 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 	pi->emplaceHook(HookedCall::IServerImpl__Startup, &AfterStartup, HookStep::After);
 	pi->emplaceHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
+	pi->emplaceHook(HookedCall::IServerImpl__Hail, &Hail);
+	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
 
 	global->communicator = new NpcCommunicator(NpcCommunicator::pluginName);
 	PluginCommunicator::ExportPluginCommunicator(global->communicator);

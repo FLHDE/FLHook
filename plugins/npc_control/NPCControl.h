@@ -19,6 +19,7 @@ namespace Plugins::NPCControl
 		std::string head = "li_newscaster_head_gen_hat";
 		std::string body = "pl_female1_journeyman_body";
 		std::string accessory = "comm_br_darcy_female";
+		std::vector<std::string> hailLines;
 	};
 
 	/** @brief NPCs that are created together. */
@@ -73,6 +74,7 @@ namespace Plugins::NPCControl
 		Config config;
 		ReturnCode returnCode = ReturnCode::Default;
 		std::map<uint, Npc> spawnedNpcs; // by the ship, with the settings from when it was created
+		std::map<uint, uint> lastHailed; // by the player, so that nobody introduces themselves twice in a row
 		std::shared_ptr<spdlog::logger> log = nullptr;
 		NpcCommunicator* communicator = nullptr;
 	};
