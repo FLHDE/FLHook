@@ -49,7 +49,7 @@ GitHub checks every pull request to `master`: it builds FLHook, runs the tests, 
 `.clang-tidy` lists checks that find likely bugs and needless code. To run them on everything, which takes a few minutes, use this command after `cmake --preset default`:
 
 ```
-msbuild build\FLHook.slnx -t:ClangTidy -p:Configuration=Release -p:ClangTidyChecks=-clang-analyzer-* -m
+msbuild build\FLHook.slnx -t:ClangTidy -p:Configuration=Release -p:ClangTidyChecks=-clang-analyzer-* -p:ClangTidyToolExeAdditionalOptions=--warnings-as-errors=* -m
 ```
 
 To check a single plugin, use its project instead, such as `build\arena.vcxproj`, and add `-p:Platform=Win32`.

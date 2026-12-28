@@ -52,7 +52,7 @@ TEST_CASE("Players get the warnings from the settings before a daily restart")
 	const Player anna(L"Anna");
 
 	// In 3 to 4 minutes, so the first warning is over already
-	const auto restart = static_cast<time_t>(Hk::Time::GetUnixMiliseconds() / 60'000 * 60 + 4 * 60);
+	const auto restart = static_cast<time_t>(Hk::Time::GetUnixMiliseconds() / 60'000 * 60 + 4ULL * 60);
 	tm clock {};
 	localtime_s(&clock, &restart);
 	FLHookConfig::TimeOfDay time;

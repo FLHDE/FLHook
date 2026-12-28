@@ -73,11 +73,12 @@ static mstime GetTime()
 void Wait(uint seconds)
 {
 	// FLServer.exe tells the server how much time has passed. Without that, nothing moves, and what was destroyed remains.
-	constexpr float STEP = 0.25;
+	constexpr int STEPS = 4; // for each second
+	constexpr float STEP = 1.0f / STEPS;
 	for (uint i = 0; i < seconds; i++)
 	{
 		waited += 1000;
-		for (float time = 0; time < 1; time += STEP)
+		for (int step = 0; step < STEPS; step++)
 		{
 			Timing::UpdateGlobalTime(STEP);
 			GetServer().ElapseTime(STEP);

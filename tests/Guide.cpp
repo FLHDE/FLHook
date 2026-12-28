@@ -12,8 +12,6 @@
 using nlohmann::json;
 using Kind = SettingInfo::Kind;
 
-SettingInfo DescribeSettings();
-
 namespace
 {
 	const std::filesystem::path docs = DOCS_FOLDER;
@@ -193,6 +191,7 @@ namespace
 		if (info.kind == Kind::Choice)
 		{
 			std::vector<std::string> names;
+			names.reserve(info.choices.size());
 			for (const auto& choice : info.choices)
 				names.push_back(WStringToUtf8(Window::GetReadableName(choice)));
 			return "It can be " + Join(names, ", ") + ".";

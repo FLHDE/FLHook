@@ -247,7 +247,7 @@ Lines Player::Read() const
 			lines.push_back(Hk::Message::ReadChatText(chat->text, chat->size));
 
 		// The ship is where the game says. If the server moves it, the game has to answer.
-		if (Vector place; chat->type == WAS_MOVED && GetShip(*this))
+		if (Vector place {}; chat->type == WAS_MOVED && GetShip(*this))
 		{
 			memcpy(&place, packet.data() + 14, sizeof(place));
 			for (int i = 0; i < 2; i++) // after one answer, the server thinks that the ship flies on at the speed it came with
