@@ -21,23 +21,11 @@ namespace Plugins::NPCControl
 	 */
 	bool IsHookNPC(CShip* ship)
 	{
-		if (ship->is_player())
-		{
+		if (ship->is_player() || !global->spawnedNpcs.erase(ship->get_id()))
 			return false;
-		}
 
-		auto iter = global->spawnedNpcs.begin();
-		while (iter != global->spawnedNpcs.end())
-		{
-			if (*iter == ship->get_id())
-			{
-				ship->clear_equip_and_cargo();
-				global->spawnedNpcs.erase(iter);
-				return true;
-			}
-			iter++;
-		}
-		return false;
+		ship->clear_equip_and_cargo();
+		return true;
 	}
 
 	/**
@@ -55,20 +43,47 @@ namespace Plugins::NPCControl
 	}
 
 	/**
+	 * @brief Finds an NPC in the settings, or tells the admins that it is not there.
+	 * @param name Its name in the settings.
+	 * @return The NPC, or nullptr.
+	 */
+	static const Npc* FindNpc(const std::wstring& name)
+	{
+		const auto found = global->config.npcs.find(name);
+		if (found != global->config.npcs.end())
+			return &found->second;
+
+		Console::ConErr(std::format("There is no NPC with the name '{}' in the settings.", wstos(name)));
+		return nullptr;
+	}
+
+	/**
+	 * @brief Finds out what the pilot of an NPC looks like.
+	 * @param npc The NPC.
+	 * @return Its head, its body and what it wears.
+	 */
+	static Costume CreateCostume(const Npc& npc)
+	{
+		Costume costume {};
+		costume.head = CreateID(npc.head.c_str());
+		costume.body = CreateID(npc.body.c_str());
+		if (!npc.accessory.empty())
+			costume.accessory[costume.accessories++] = CreateID(npc.accessory.c_str());
+		return costume;
+	}
+
+	/**
 	 * @brief Checks whether everything about an NPC exists in the game, because the game would crash otherwise. The loadout and the faction are optional.
 	 * @param name The name of the NPC in the settings.
 	 * @return True if that is the case.
 	 */
 	bool CheckNpc(const std::wstring& name)
 	{
-		const auto found = global->config.npcs.find(name);
-		if (found == global->config.npcs.end())
-		{
-			Console::ConErr(std::format("There is no NPC with the name '{}' in the settings.", wstos(name)));
+		const auto* found = FindNpc(name);
+		if (!found)
 			return false;
-		}
 
-		const auto& npc = found->second;
+		const auto& npc = *found;
 		bool isValid = true;
 		const auto check = [&isValid, &name](bool isKnown, const char* what, const std::string& nickname) {
 			if (isKnown)
@@ -150,10 +165,8 @@ namespace Plugins::NPCControl
 		si.shipArchetype = CreateID(arch.ship.c_str());
 		si.mOrientation = rotation;
 		si.iLoadout = CreateID(arch.loadout.c_str());
-		si.iLook1 = CreateID("li_newscaster_head_gen_hat");
-		si.iLook2 = CreateID("pl_female1_journeyman_body");
-		si.iComm = CreateID("comm_br_darcy_female");
-		si.iPilotVoice = CreateID("pilot_f_leg_f01a");
+		si.costume = CreateCostume(arch);
+		si.iPilotVoice = CreateID(arch.voice.c_str());
 		si.iHealth = UINT_MAX; // the maximum of the ship
 		si.iLevel = 19;
 
@@ -164,7 +177,7 @@ namespace Plugins::NPCControl
 		pub::SpaceObj::Create(spaceObj, si);
 		Hk::Personalities::SetPilot(spaceObj, arch.pilot, arch.behaviour);
 
-		global->spawnedNpcs.push_back(spaceObj);
+		global->spawnedNpcs[spaceObj] = arch;
 		if (global->log)
 			global->log->log(spdlog::level::info, "Created " + wstos(name));
 
@@ -269,11 +282,11 @@ namespace Plugins::NPCControl
 	 */
 	std::vector<uint> GetNpcsToOrder(const std::wstring& characterName)
 	{
-		if (const auto target = Hk::Player::GetTarget(characterName);
-		    target.has_value() && std::ranges::find(global->spawnedNpcs, target.value()) != global->spawnedNpcs.end())
+		if (const auto target = Hk::Player::GetTarget(characterName); target.has_value() && global->spawnedNpcs.contains(target.value()))
 			return {target.value()};
 
-		return global->spawnedNpcs;
+		const auto ships = std::views::keys(global->spawnedNpcs);
+		return {ships.begin(), ships.end()};
 	}
 
 	/**
@@ -466,7 +479,12 @@ REFL_AUTO(type(Npc), field(ship, AttrPick(GameList::Ships), AttrHelp("What it fl
         AttrHelp("The first part of its name. The button searches in all texts of the game. With 0, it gets a random name.")),
     field(secondNameId, AttrPick(GameList::Texts), AttrHelp("The second part of its name. With 0, there is none.")),
     field(pilot, AttrPick(GameList::Pilots), AttrHelp("How well it flies and fights.")),
-    field(behaviour, AttrOptions("FIGHTER TRANSPORT GUNBOAT CRUISER NOTHING"), AttrHelp("How it moves. This should fit to the ship.")));
+    field(behaviour, AttrOptions("FIGHTER TRANSPORT GUNBOAT CRUISER NOTHING"), AttrHelp("How it moves. This should fit to the ship.")),
+    field(voice,
+        AttrHelp("The nickname of the voice of its pilot. The page \"Voice Lines\" of the guide lists all of them. If this is empty, it never says anything.")),
+    field(head, AttrPick(GameList::BodyParts), AttrHelp("The head of its pilot.")),
+    field(body, AttrPick(GameList::BodyParts), AttrHelp("The body of its pilot.")),
+    field(accessory, AttrPick(GameList::BodyParts), AttrHelp("What its pilot wears, for example a headset. If this is empty, it is nothing.")));
 REFL_AUTO(type(Fleet),
     field(npcs, AttrPickFrom("npcs"), AttrColumns("NPC", "Count"), AttrHelp("Which of the NPCs from the settings are in the fleet, and how many of each.")));
 REFL_AUTO(type(StartupNpc), field(npc, AttrPickFrom("npcs"), AttrHelp("One of the NPCs from the settings.")),

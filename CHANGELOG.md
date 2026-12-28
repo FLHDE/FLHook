@@ -39,6 +39,7 @@ New in the other plugins:
 - Depot (was Warehouse) is part of the build again.
 - Dynamic Missions works as a plugin.
 - Kill Tracker: titles for the number of kills.
+- NPC Control: the voice and the look of each NPC can be chosen.
 - Purchase Restrictions: items can be bound to a player, who can't give them away.
 - Ship Customization (was Light Control): `/engine` changes the engine of a ship to an equal one.
 - Solar Control: `airlockDockRange` decides from how far away players can dock at an airlock.
@@ -165,7 +166,7 @@ Plugins:
 - Mark: marks and settings were not restored, and a group mark could be on the wrong ship.
 - Mining Control: bonuses were given for the wrong guns, everything that isn't a rock gave ore as well, zones without settings never recharged, and the last ore in a field was lost.
 - Misc Commands: `.smiteall`, `/me` and `/do` left out players if somebody was in the character selection.
-- NPC Control: about half of the values for pilots were read wrongly, so NPCs flew and fought in another way than they should. `.aicome` and `.aifollow` also called NPCs in other systems.
+- NPC Control: about half of the values for pilots were read wrongly, so NPCs flew and fought in another way than they should. `.aicome` and `.aifollow` also called NPCs in other systems. The headsets of the pilots were never shown.
 - Rename: the same tag could be created twice, and characters with a new name or account were only known after a restart.
 - Rename, Character Restarts and Wardrobe: one player who didn't leave held up the changes of everyone else.
 - Server Status: a letter such as ü in the name of a ship or system left the list of players empty.

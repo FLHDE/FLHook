@@ -1,4 +1,33 @@
+#include "FakeNetwork.hpp"
 #include "Test.hpp"
+
+/**
+ * @brief Checks whether a player has got something with a nickname from the server since the last time.
+ * @param packets What the player has got.
+ * @param nickname The nickname.
+ * @return True if that is the case.
+ */
+static bool Contains(const std::vector<FakeNetwork::Packet>& packets, const std::string& nickname)
+{
+	const uint id = CreateID(nickname.c_str());
+	return std::ranges::any_of(packets, [&id](const auto& packet) { return !std::ranges::search(packet, std::as_bytes(std::span(&id, 1))).empty(); });
+}
+
+/**
+ * @brief Finds an NPC that a plugin has created.
+ * @param player The player, whose own ship is not meant.
+ * @return Its ship.
+ */
+static uint FindNpc(const Player& player)
+{
+	uint npc = 0;
+	for (const auto* object = CObject::FindFirst(CObject::CSHIP_OBJECT); object; object = CObject::FindNext())
+	{
+		if (const uint ship = static_cast<const CSimple*>(object)->get_id(); ship != GetShip(player) && pub::SpaceObj::ExistsAndAlive(ship) == 0)
+			npc = ship;
+	}
+	return npc;
+}
 
 /**
  * @brief Describes an NPC for the settings.
@@ -63,16 +92,31 @@ TEST_CASE("NPC Control: admins can create fleets, and give orders to a single NP
 	CHECK(anna.Say(L".aicome") == Lines {L"Ordered 3 NPCs to come to you."});
 	CHECK(anna.Say(L".aifollow") == Lines {L"Ordered 3 NPCs to follow Anna."});
 
-	uint npc = 0;
-	for (const auto* object = CObject::FindFirst(CObject::CSHIP_OBJECT); object; object = CObject::FindNext())
-	{
-		if (const uint ship = static_cast<const CSimple*>(object)->get_id(); ship != GetShip(anna) && pub::SpaceObj::ExistsAndAlive(ship) == 0)
-			npc = ship;
-	}
+	const uint npc = FindNpc(anna);
 	anna.Target(npc);
 	CHECK(anna.Say(L".aidestroy") == Lines {L"Destroyed 1 NPC."});
 	CHECK(pub::SpaceObj::ExistsAndAlive(npc) != 0);
 	CHECK(CountObjects(CObject::CSHIP_OBJECT) == before + 3);
 	anna.Say(L".aidestroy");
 	CHECK(CountObjects(CObject::CSHIP_OBJECT) == before + 1);
+}
+
+TEST_CASE("NPC Control: pilots have the voice and the look from the settings")
+{
+	const LoadedPlugin plugin("npc_control",
+	    R"({"npcs": {"rogue": {"ship": "ge_fighter", "loadout": "MP_ge_fighter", "faction": "fc_x_grp", "pilot": "pilot_pirate_ace",
+			"voice": "deep", "head": "bald", "body": "tall", "accessory": "hat"}}})");
+	const Player anna(L"Anna");
+	RunAsAdmin(L"setadmin Anna superadmin");
+	anna.Launch();
+	anna.Say(L".aicreate 1 rogue");
+	Wait(1);
+
+	const auto packets = FakeNetwork::TakePackets(anna.client);
+	for (const std::string nickname : {"deep", "bald", "tall", "hat"})
+	{
+		INFO("nickname: ", nickname);
+		CHECK(Contains(packets, nickname));
+	}
+	anna.Say(L".aidestroy");
 }

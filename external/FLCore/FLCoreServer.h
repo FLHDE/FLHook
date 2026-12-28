@@ -953,19 +953,7 @@ namespace pub
 			uint iUnk1 = 0; // 0
 			uint iLoadout;
 			OwnerList<pub::SpaceObj::CargoDesc> cargoDesc;
-			uint iLook1 = 0;
-			uint iLook2 = 0;
-			uint unk4 = 0; // 0
-			uint unk5 = 0; // 0
-			uint iComm = 0;
-			float fUnk2 = 0;
-			float fUnk3 = 0;
-			float fUnk4 = 0;
-			float fUnk5 = 0;
-			float fUnk6 = 0;
-			float fUnk7 = 0;
-			float fUnk8 = 0;
-			uint iUnk2 = 0;
+			Costume costume;
 
 			int iRep = 0; // increases for each NPC spawned, starts at 0 or 1
 			uint iPilotVoice = 0;

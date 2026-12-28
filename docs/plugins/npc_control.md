@@ -4,7 +4,7 @@
 Admins can create ships of NPCs and tell them what to do, for example for events.
 <!-- end -->
 
-First describe the NPCs under *Settings* > *NPC Control*: what they fly, what is mounted on it, who they belong to and how well they fight. Then, in the game:
+First describe the NPCs under *Settings* > *NPC Control*: what they fly, what is mounted on it, who they belong to, how well they fight, and what their pilots look and sound like. Then, in the game:
 
 1. `.npclist` shows what you can create.
 2. `.aicreate 3 example` creates three of the NPC called `example` next to you.
@@ -14,6 +14,8 @@ First describe the NPCs under *Settings* > *NPC Control*: what they fly, what is
 Orders are for all NPCs that were created like this. If you have targeted one of them, they are only for that one. `.aifollow` and `.aicome` leave out NPCs in other systems, because they can't get to you from there.
 
 NPCs attack whoever is an enemy of their faction, like all others in the game.
+
+Some loadouts from the story of the game have a cloaking device, for example many with `Nomad` in their name. A ship with one of them is invisible, and nobody can target it.
 
 ## Fleets and Startup NPCs
 
@@ -66,6 +68,10 @@ These are in the file `config/npc_control.json`, and in the window under *Settin
 | **Second name ID**<br>`secondNameId` | The second part of its name. With 0, there is none. | `197809` |
 | **Pilot**<br>`pilot` | How well it flies and fights. | `pilot_pirate_ace` |
 | **Behaviour**<br>`behaviour` | How it moves. This should fit to the ship. | `FIGHTER` |
+| **Voice**<br>`voice` | The nickname of the voice of its pilot. The page "Voice Lines" of the guide lists all of them. If this is empty, it never says anything. | `pilot_f_leg_f01a` |
+| **Head**<br>`head` | The head of its pilot. | `li_newscaster_head_gen_hat` |
+| **Body**<br>`body` | The body of its pilot. | `pl_female1_journeyman_body` |
+| **Accessory**<br>`accessory` | What its pilot wears, for example a headset. If this is empty, it is nothing. | `comm_br_darcy_female` |
 
 ### Fleets
 
@@ -102,13 +108,17 @@ These are in the file `config/npc_control.json`, and in the window under *Settin
     },
     "npcs": {
         "example": {
+            "accessory": "comm_br_darcy_female",
             "behaviour": "FIGHTER",
+            "body": "pl_female1_journeyman_body",
             "faction": "li_n_grp",
+            "head": "li_newscaster_head_gen_hat",
             "loadout": "MP_ge_fighter",
             "nameId": 197808,
             "pilot": "pilot_pirate_ace",
             "secondNameId": 197809,
-            "ship": "ge_fighter"
+            "ship": "ge_fighter",
+            "voice": "pilot_f_leg_f01a"
         }
     },
     "randomNameIds": [

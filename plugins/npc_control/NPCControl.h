@@ -15,6 +15,10 @@ namespace Plugins::NPCControl
 		uint secondNameId = 197809;
 		std::string pilot = "pilot_pirate_ace";
 		std::string behaviour = "FIGHTER";
+		std::string voice = "pilot_f_leg_f01a";
+		std::string head = "li_newscaster_head_gen_hat";
+		std::string body = "pl_female1_journeyman_body";
+		std::string accessory = "comm_br_darcy_female";
 	};
 
 	/** @brief NPCs that are created together. */
@@ -68,7 +72,7 @@ namespace Plugins::NPCControl
 	{
 		Config config;
 		ReturnCode returnCode = ReturnCode::Default;
-		std::vector<uint> spawnedNpcs;
+		std::map<uint, Npc> spawnedNpcs; // by the ship, with the settings from when it was created
 		std::shared_ptr<spdlog::logger> log = nullptr;
 		NpcCommunicator* communicator = nullptr;
 	};
