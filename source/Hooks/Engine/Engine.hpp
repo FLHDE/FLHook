@@ -92,7 +92,7 @@ namespace IEngineHook
 
 	/**
 	 * @brief Calls ShipDestroyed before the function of the game. The game gives this function only two arguments. The damage is what its caller has on the
-	 * stack behind them.
+	 * stack behind them. If the ship was not destroyed by damage, the plugins get an empty list.
 	 */
 	void NakedShipDestroyed();
 

@@ -4,30 +4,35 @@
 namespace IEngineHook
 {
 	/**
-	 * @brief Copies the damage of a ship, because it is gone soon.
-	 * @param damageList The damage.
-	 * @return The copy, or nothing if the damage can't be read.
+	 * @brief Checks whether there is damage where NakedShipDestroyed has found it. If the ship was not destroyed by damage, there is something else.
+	 * @param damageList What could be the damage.
+	 * @param attacker The ship that has destroyed this one. The damage also has it.
+	 * @return True if it is the damage.
 	 */
-	static std::optional<DamageList> CopyDamage(const DamageList* damageList)
+	static bool IsDamage(const DamageList* damageList, uint attacker)
 	{
 		try
 		{
-			return *damageList;
+			return damageList->get_inflictor_id() == attacker;
 		}
 		catch (...)
 		{
-			return std::nullopt;
+			return false;
 		}
 	}
 
 	/**
 	 * @brief Called by NakedShipDestroyed before a ship disappears.
-	 * @param damageList The damage.
+	 * @param damageList What could be the damage.
 	 * @param inspect The ship.
 	 * @param kill 1 if it was destroyed, and 0 if it disappears for another reason.
+	 * @param attacker The ship that has destroyed it.
 	 */
-	void __stdcall ShipDestroyed(DamageList* damageList, DWORD* inspect, uint kill)
+	void __stdcall ShipDestroyed(DamageList* damageList, DWORD* inspect, uint kill, uint attacker)
 	{
+		DamageList noDamage;
+		if (!IsDamage(damageList, attacker))
+			damageList = &noDamage;
 		CallPluginsBefore(HookedCall::IEngine__ShipDestroyed, damageList, inspect, kill);
 
 		TRY_HOOK
@@ -36,8 +41,7 @@ namespace IEngineHook
 			{
 				if (const ClientId client = GetObjectOf(inspect)->GetOwnerPlayer())
 				{
-					if (const auto damage = CopyDamage(damageList))
-						AnnounceDeath(client, *damage);
+					AnnounceDeath(client, *damageList);
 					ClientInfo[client].ship = 0;
 				}
 			}
@@ -54,6 +58,7 @@ namespace IEngineHook
         mov eax, [esp+0Ch]
         mov edx, [esp+4]
         push ecx
+        push [esp+0Ch]
         push edx
         push ecx
         push eax

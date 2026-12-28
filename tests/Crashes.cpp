@@ -53,6 +53,22 @@ TEST_CASE("The game calculates correctly after a crash")
 	CHECK(sum == 2);
 }
 
+TEST_CASE("Plugins get no damage if a ship is destroyed without any")
+{
+	const LoadedPlugin plugin("community_goals");
+	auto* object = GetInspect(CreateNpc("fc_x_grp"));
+	const char* table = *reinterpret_cast<const char* const*>(object);
+	const auto function = *reinterpret_cast<const DWORD*>(table + (SRV_ADDR(0x87274) - table));
+	__asm {
+		push 0x10 // where the damage would be
+		push 0
+		push 1
+		mov ecx, object
+		call function
+		add esp, 4
+	}
+}
+
 TEST_CASE("The distances of NPCs are used as soon as they are changed, and 0 leaves those of the game")
 {
 	auto& settings = FLHookConfig::Get()->npcs;

@@ -119,6 +119,7 @@ Rights:
 
 Crashes and stability:
 - After a crash that FLHook had prevented, calculations of the game could go wrong. A ship could get a place that is no number then, which brought the server down some minutes later.
+- When a plugin or an admin destroyed a ship, Community Goals, Daily Tasks, Death Penalty and Kill Tracker read something else instead of the damage. They could fail, or count it for the wrong player.
 - The server didn't start if its folder was not writable, or if a port of the admin socket was in use.
 - One plugin with a mistake in a timer could stop the whole server.
 - The clock started again at 0 every 49.7 days. Bans, bounties and delayed kicks at that moment never ended.
