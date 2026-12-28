@@ -266,6 +266,30 @@ will_crash:
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	// The list of characters in RemoteClient.dll
+	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+	/* The server writes the list of characters into a buffer of 10,240 bytes on the stack, and tries again with a larger one if the list does not fit. It
+	 * checks the space for each value, but copies the name and the description of a character even if there is none. That overwrites the return address behind
+	 * the buffer, so the server crashes when a player with a long list logs in. It takes several characters with a lot of different equipment and cargo, and
+	 * one of the two texts has to be exactly at the end of the buffer. */
+
+	static const void* leaveCharacterList = nullptr;
+
+	/** @brief Replaces "jbe" and "mov [ebx+0Ch], 16h" in front of both copies. Leaves the function of the game if the text does not fit. */
+	static __declspec(naked) void CheckSpaceForText()
+	{
+		__asm {
+        ja is_full
+        ret
+is_full:
+        mov dword ptr [ebx + 0Ch], 16h
+        add esp, 4
+        jmp dword ptr [leaveCharacterList]
+		}
+	}
+
+	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	// Time
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -328,5 +352,10 @@ will_crash:
 		patches.Call(ModuleAddress(engine, 0x124BD), Call124BD);
 		patches.Write(ModuleAddress(engine, 0x11A6D), {0x90});
 		patches.Jump(ModuleAddress(engine, 0x11A6E), Jump11A6D);
+
+		leaveCharacterList = RC_ADDR(0x12638);
+		patches.Call(RC_ADDR(0x11C84), CheckSpaceForText); // the name
+		patches.Call(RC_ADDR(0x11D0C), CheckSpaceForText); // the description
+		patches.Write(RC_ADDR(0x11D11), {0x90, 0x90, 0x90, 0x90});
 	}
 } // namespace Plugins::CrashCatcher

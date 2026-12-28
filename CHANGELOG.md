@@ -103,6 +103,7 @@ Crashes and stability:
 - One plugin with a mistake in a timer could stop the whole server.
 - The clock started again at 0 every 49.7 days. Bans, bounties and delayed kicks at that moment never ended.
 - Crash Catcher didn't catch crashes, and one of its patches had switched off a part of the NPC behaviour.
+- A mistake of the game: accounts with several characters and a lot of different cargo could crash the server at every login. It depended on what was at byte 10,240 of their character list. Crash Catcher prevents that now.
 - The server crashed after Crash Catcher or Solar Control had been unloaded.
 - Crashes in `/showscan` without a scan, and in Startup Solars if another plugin was missing.
 - FLHook wrote behind the end of its list of players when a character was created.

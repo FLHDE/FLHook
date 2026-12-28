@@ -6,6 +6,8 @@ Prevents known crashes of FLServer. Every server should have it.
 
 FLServer has some mistakes that make it crash. This plugin catches those that are known, and writes them to `logs\crashes.log`. Players don't notice anything.
 
+One of these mistakes locks players out: with several characters and a lot of different cargo, the server can crash each time they log in. With this plugin they can play again, and nothing has to be deleted from their characters.
+
 It also saves characters a minute after they have picked up or dropped cargo, so that less is lost if the server crashes after all.
 
 The three distances decide from how far away players see NPCs. Larger distances look better, but the server has more to do.
