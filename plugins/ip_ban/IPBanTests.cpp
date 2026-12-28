@@ -26,3 +26,31 @@ TEST_CASE("IP Ban: authchar lets an account join that would be banned")
 	Wait(LONG_ENOUGH);
 	CHECK_FALSE(Hk::Client::IsValidClientID(anna.client)); // it was too late for the first time
 }
+
+TEST_CASE("IP Ban: only some players can be online from the same address")
+{
+	const LoadedPlugin plugin("ip_ban", R"({"bannedIps": [], "connectionsPerIp": 2})");
+	const Player anna(L"Anna");
+	Player bob(L"Bob");
+	Player berta(L"Berta");
+	Wait(LONG_ENOUGH);
+	CHECK(IsOnline(anna));
+	CHECK(IsOnline(bob));
+	CHECK_FALSE(IsOnline(berta));
+
+	bob.Leave();
+	berta.ComeBack();
+	berta.Select(L"Berta");
+	Wait(LONG_ENOUGH);
+	CHECK(IsOnline(berta));
+
+	bob.ComeBack(); // this time, Bob is the one who comes last
+	bob.Select(L"Bob");
+	RunAsAdmin(L"setadmin Bob superadmin");
+	Wait(LONG_ENOUGH);
+	CHECK_FALSE(IsOnline(bob)); // it was too late for the first time
+	bob.ComeBack();
+	bob.Select(L"Bob");
+	Wait(LONG_ENOUGH);
+	CHECK(IsOnline(bob));
+}

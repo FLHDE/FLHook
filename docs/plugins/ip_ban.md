@@ -1,7 +1,7 @@
 # IP Ban
 
 <!-- description of ip_ban -->
-Bans players by their IP address, or by the login ID that Freelancer keeps in the registry of their computer.
+Bans players by their IP address, or by the login ID that Freelancer keeps in the registry of their computer. Can also limit how many can join from the same address.
 <!-- end -->
 
 FLHook can ban accounts itself, but players can simply create a new one. This plugin finds them by other means:
@@ -12,6 +12,8 @@ FLHook can ban accounts itself, but players can simply create a new one. This pl
 If this hits someone who has done nothing, let their account in with `.authchar <player>`, or add it to **Allowed accounts**.
 
 Players are checked when they dock or undock for the first time after joining. They see the **Ban message**, and are kicked some seconds later.
+
+With **Connections per IP**, only that many players can be online from the same address. It doesn't apply to superadmins and **Allowed accounts**. Players who live together have the same address, so don't set it to 1 without a reason. The idea comes from [Freelancer: Sirius Revival](https://github.com/Freelancer-Sirius-Revival/FLSR).
 
 If you change the file yourself, `.reloadbans` reads it again.
 
@@ -38,6 +40,7 @@ These are in the file `config/ip_ban.json`, and in the window under *Settings* >
 | **Ban message**<br>`banMessage` | What banned players see before they are kicked. | `You are banned, please contact an administrator` |
 | **Banned IPs**<br>`bannedIps` | Players with one of these IP addresses are kicked. \* stands for anything, for example 10.0.\*, and ? for one character. | `192.0.2.*` |
 | **Banned login IDs**<br>`bannedLoginIds` | Players with one of these login IDs are kicked. The login IDs are in the login\_ files in the folders of the accounts. | `example` |
+| **Connections per ip**<br>`connectionsPerIp` | How many players can be online from the same IP address. Whoever joins after that is kicked, except for superadmins. 0 allows any number. | `0` |
 | **Allowed accounts**<br>`allowedAccounts` | These accounts can join in any case. This is the name of the folder of the account, for example 12-3456abcd. The command .authchar adds the account of a character. | nothing |
 
 <details>
@@ -52,7 +55,8 @@ These are in the file `config/ip_ban.json`, and in the window under *Settings* >
     ],
     "bannedLoginIds": [
         "example"
-    ]
+    ],
+    "connectionsPerIp": 0
 }
 ```
 

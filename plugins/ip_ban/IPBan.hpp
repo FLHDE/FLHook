@@ -16,6 +16,10 @@ struct Config final : Reflectable
 	std::vector<std::string> bannedLoginIds = {"example"};
 	SETTING(bannedLoginIds, "Players with one of these login IDs are kicked. The login IDs are in the login_ files in the folders of the accounts.");
 
+	uint connectionsPerIp = 0;
+	SETTING(connectionsPerIp,
+	    "How many players can be online from the same IP address. Whoever joins after that is kicked, except for superadmins. 0 allows any number.");
+
 	std::vector<std::wstring> allowedAccounts;
 	SETTING(allowedAccounts,
 	    "These accounts can join in any case. This is the name of the folder of the account, for example 12-3456abcd. The command .authchar adds the account "

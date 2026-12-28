@@ -95,6 +95,36 @@ namespace Plugins::IPBan
 		return std::ranges::find(global->config.allowedAccounts, directory) != global->config.allowedAccounts.end();
 	}
 
+	/**
+	 * @brief Checks whether a player is a superadmin.
+	 * @param client The player.
+	 * @return True if that is the case.
+	 */
+	static bool IsSuperadmin(ClientId client)
+	{
+		const auto rights = Hk::Admin::GetAdmin(client);
+		return rights.has_value() && ToLower(rights.value()).find(L"superadmin") != std::wstring::npos;
+	}
+
+	/**
+	 * @brief Checks whether others from the IP address of a player are already online, and take all places that it has.
+	 * @param client The player.
+	 * @return True if that is the case.
+	 */
+	static bool HasTooManyConnections(ClientId client)
+	{
+		const uint limit = global->config.connectionsPerIp;
+		if (limit == 0 || IsSuperadmin(client))
+			return false;
+
+		const auto ip = Hk::Admin::GetPlayerIP(client);
+		const auto isOther = [client, &ip](const auto& checked) {
+			const ClientId other = checked.first;
+			return checked.second && other != client && Hk::Client::IsValidClientID(other) && Hk::Admin::GetPlayerIP(other) == ip;
+		};
+		return !ip.empty() && std::ranges::count_if(global->checkedClients, isOther) >= static_cast<int>(limit);
+	}
+
 	/** @brief Reads the settings. */
 	void LoadSettings()
 	{
@@ -107,20 +137,32 @@ namespace Plugins::IPBan
 	}
 
 	/**
-	 * @brief Checks once per connection whether a player is banned, and kicks them if so.
+	 * @brief Checks once per connection whether a player may be here, and kicks them if not.
 	 * @param client The player.
 	 * @param delay How long they can read the message, in milliseconds.
 	 */
-	static void KickIfBanned(ClientId client, uint delay)
+	static void CheckPlayer(ClientId client, uint delay)
 	{
 		if (global->checkedClients[client])
 			return;
 
 		global->checkedClients[client] = true;
-		if (IsBanned(client) && !IsAuthenticated(client))
+		if (IsAuthenticated(client))
+			return;
+
+		if (IsBanned(client))
 		{
 			AddKickLog(client, "IP banned");
 			Hk::Player::MsgAndKick(client, global->config.banMessage, delay);
+		}
+		else if (HasTooManyConnections(client))
+		{
+			AddKickLog(client, "Too many players from this IP address");
+			Hk::Player::MsgAndKick(client,
+			    std::format(L"Only {} player{} can be online from your IP address.",
+			        global->config.connectionsPerIp,
+			        global->config.connectionsPerIp == 1 ? L"" : L"s"),
+			    delay);
 		}
 	}
 
@@ -131,7 +173,7 @@ namespace Plugins::IPBan
 	 */
 	void PlayerLaunch([[maybe_unused]] const uint& ship, ClientId& client)
 	{
-		KickIfBanned(client, 15000);
+		CheckPlayer(client, 15000);
 	}
 
 	/**
@@ -141,7 +183,7 @@ namespace Plugins::IPBan
 	 */
 	void BaseEnter([[maybe_unused]] const uint& baseId, ClientId& client)
 	{
-		KickIfBanned(client, 7000);
+		CheckPlayer(client, 7000);
 	}
 
 	/**
@@ -204,7 +246,8 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
 	info->SetName("IP Ban");
 	info->SetShortName("ip_ban");
-	info->SetDescription("Bans players by their IP address, or by the login ID that Freelancer keeps in the registry of their computer.");
+	info->SetDescription("Bans players by their IP address, or by the login ID that Freelancer keeps in the registry of their computer. Can also limit "
+	                     "how many can join from the same address.");
 	info->SetSettings<Config>();
 	info->SetAdminCommands(&adminCommands);
 	info->SetReturnCode(&global->returnCode);
