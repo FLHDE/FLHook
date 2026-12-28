@@ -35,6 +35,7 @@
 #include <FLHook/Helpers/Memory.hpp>
 #include <FLHook/Helpers/Message.hpp>
 #include <FLHook/Helpers/MessageStyle.hpp>
+#include <FLHook/Helpers/Npcs.hpp>
 #include <FLHook/Helpers/Player.hpp>
 #include <FLHook/Helpers/Solar.hpp>
 #include <FLHook/Helpers/Sql.hpp>

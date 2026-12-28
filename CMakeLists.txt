@@ -124,6 +124,7 @@ add_library(FLHook SHARED
 	source/Helpers/Ini.cpp
 	source/Helpers/Math.cpp
 	source/Helpers/Message.cpp
+	source/Helpers/Npcs.cpp
 	source/Helpers/Player/Cash.cpp
 	source/Helpers/Player/CharacterFile.cpp
 	source/Helpers/Player/Characters.cpp

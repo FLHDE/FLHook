@@ -205,6 +205,8 @@ Plugins:
 - Variables, members, types and functions have names of whole words, such as `characterName` instead of `wscCharname`, `CargoInfo` instead of `CARGO_INFO` and `ToWide` instead of `stows`. The headers of the game keep theirs.
 - The priority of a hook has an effect again: plugins with a higher one are called first. FLHook had ignored it since February 2023.
 - `Hk::Admin::LightFuse` lets fuses burn for as long as they should. Everything in them had happened at once.
+- New helpers in `Hk::Npcs`: NPCs of plugins can dock, use jump gates and trade lanes, and talk on the radio like those of the game, and dock together with others.
+- New helpers for solars and for the way through jump gates, and hooks for finished radio messages and for the lists of mission boards.
 - Removed the template for Visual Studio, Doxygen and `sonar-project.properties`.
 
 ## 4.0.33
