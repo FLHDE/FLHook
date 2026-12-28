@@ -55,7 +55,7 @@ See [Installation](../installation.md#which-plugins-to-start-with) for which one
 
 ## Fighting
 
-<!-- plugins: arena betting bounty_hunt friend_or_foe kill_tracker death_penalty cargo_drop loot_tables -->
+<!-- plugins: arena betting bounty_hunt friend_or_foe kill_tracker death_penalty insurance cargo_drop loot_tables -->
 | Plugin | What it does |
 | --- | --- |
 | [Arena](arena.md) | Players on a base can go to an arena system to fight each other, and come back to the base afterwards. |
@@ -64,6 +64,7 @@ See [Installation](../installation.md#which-plugins-to-start-with) for which one
 | [Friend or Foe](friend_or_foe.md) | Players can make others their friends or enemies, so that the game shows them in green or red. Whoever attacks a player becomes an enemy of the whole group. |
 | [Kill Tracker](kill_tracker.md) | Counts how many players each character has killed, gives them titles for it, and tells who did the most damage to a destroyed player. |
 | [Death Penalty](death_penalty.md) | Players lose credits when they die, depending on what their ship is worth. Their killer can get a part of it. |
+| [Insurance](insurance.md) | Players pay a deposit when they undock. At the next base, their ship is repaired and lost equipment and ammo are replaced for it, also after they have died. They get the rest back. |
 | [Cargo Drop](cargo_drop.md) | Decides what happens to the cargo of players who disconnect in space or die. It can stay in space for others to collect. Destroyed ships can also leave parts behind. |
 | [Loot Tables](loot_tables.md) | Decides what destroyed ships leave behind, and how likely each item is. |
 <!-- end -->

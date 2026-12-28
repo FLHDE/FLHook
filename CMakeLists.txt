@@ -227,6 +227,7 @@ set(plugins
 	game_fixes
 	hangar
 	hull_regeneration
+	insurance
 	ip_ban
 	jump_drive
 	kill_tracker

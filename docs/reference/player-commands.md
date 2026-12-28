@@ -153,6 +153,12 @@ If you don't want one of them on your server, add it to **Switched-off commands*
 | `/hangar store` | Leaves your ship at this base, with its equipment and cargo. You get a simple one until you have another. |
 | `/hangar take <number>` | Gets a ship back, and leaves the one that you have here. The number is the one that /hangar shows. |
 
+## [Insurance](../plugins/insurance.md)
+
+| Command | What it does |
+| --- | --- |
+| `/insurance [none/equipment/consumables/all]` | Chooses what you get back at the next base if you lose it: equipment such as guns, consumables such as ammo and nanobots, or both. The ship is repaired with each of them. /insurance alone shows what is insured. |
+
 ## [Jump Drive](../plugins/jump_drive.md)
 
 | Command | What it does |

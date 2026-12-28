@@ -39,6 +39,7 @@ New plugins, ported from the [FLHook 2.0 plugins of ||KOS||Acid](https://sourcef
 New plugins, ported from the [server plugin of Freelancer: Sirius Revival](https://github.com/Freelancer-Sirius-Revival/FLSR):
 - Friend or Foe (their IFF): players can make others their friends or enemies, and whoever attacks somebody becomes an enemy of the group.
 - Game Fixes: fixes small mistakes of the game with shields, engines, jump gates, missions and nanobots.
+- Insurance: players pay a deposit when they undock, and get their ship repaired and refilled for it at the next base, also after they have died.
 
 New in the other plugins:
 - Depot (was Warehouse) is part of the build again.

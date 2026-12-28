@@ -59,7 +59,7 @@ We have changed the plugins so much that it would be unfair to the original auth
 * **IrateRedKite** wrote Daily Tasks and Startup Solars.
 * **w0dk4** wrote Connection Monitor and Dynamic Missions.
 * **88Flak** wrote Death Penalty, **M0tah** Mark, **MadHunter** Arena, **Nekura Mew** Tax, **Shiniri** Loot Tables, and the developers of **Discovery** NPC Control, together with Raikkonen.
-* **Skotty** and **Nekura** of **Freelancer: Sirius Revival** allowed us to take over features of [their server plugin](https://github.com/Freelancer-Sirius-Revival/FLSR): the plugins Game Fixes and Friend or Foe (their IFF by Skotty), the limit of players per IP address in IP Ban, the rules for names in Rename, and the shared reputation of groups in Reputation Rules come from there.
+* **Skotty** and **Nekura** of **Freelancer: Sirius Revival** allowed us to take over features of [their server plugin](https://github.com/Freelancer-Sirius-Revival/FLSR): the plugins Game Fixes, Friend or Foe (their IFF by Skotty) and Insurance, the limit of players per IP address in IP Ban, the rules for names in Rename, and the shared reputation of groups in Reputation Rules come from there.
 * **adoxa** had the idea for Hangar, and wrote one of the fixes in Crash Catcher.
 * **Crazy**, **CzaroMain**, **FriendlyFire**, **Schmackbolzen**, **wire0** and **zibbizor** fixed and improved many things.
 
