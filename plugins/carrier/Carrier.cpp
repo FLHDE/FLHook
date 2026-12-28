@@ -345,8 +345,10 @@ namespace Plugins::Carrier
 		RemovePassenger(name);
 		for (auto& passenger : global->list.passengers)
 		{
-			if (passenger.carrier == name)
-				passenger.carrier.clear();
+			if (passenger.carrier != name)
+				continue;
+			passenger.carrier.clear();
+			Save();
 		}
 	}
 

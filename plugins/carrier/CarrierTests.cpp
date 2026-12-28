@@ -221,6 +221,19 @@ TEST_CASE("Carrier: passengers follow the ship to its base, or to where it was l
 		FinishJump(anna);
 		CHECK(IsAt(anna, "li01", {1000, -20, 0}));
 	}
+	SUBCASE("the player with the ship was deleted, and somebody else has got the name")
+	{
+		bob.Leave();
+		RunAsAdmin(L"deletechar Bob");
+		const Player other(L"Bob");
+		SetShip(other, "li_freighter");
+		RunAsAdmin(L"unloadplugin carrier"); // like a restart of the server
+		RunAsAdmin(L"loadplugin carrier");
+		other.Launch();
+		anna.Launch();
+		FinishJump(anna);
+		CHECK(IsAt(anna, "li01", {1000, -20, 0})); // where they have docked at the old ship
+	}
 	SUBCASE("the player with the ship has left after they were on a base")
 	{
 		RunAsAdmin(L"beam Bob li01_02_base");
