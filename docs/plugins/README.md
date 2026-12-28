@@ -103,10 +103,11 @@ See [Installation](../installation.md#which-plugins-to-start-with) for which one
 
 ## Tasks and Events
 
-<!-- plugins: missions daily_tasks community_goals wave_defence npc_control solar_control startup_solars -->
+<!-- plugins: missions story_missions daily_tasks community_goals wave_defence npc_control solar_control startup_solars -->
 | Plugin | What it does |
 | --- | --- |
 | [Missions](missions.md) | Players fly missions that you write in text files, similar to the missions of the story: with NPCs, stations, dialogs and rewards. They find them in space or on the mission boards of bases. |
+| [Story Missions](story_missions.md) | Admins can start a mission of the single player story for a player. |
 | [Daily Tasks](daily_tasks.md) | Gives every player some random tasks each day, for example to deliver goods or to destroy ships of a faction, and a reward for each. |
 | [Community Goals](community_goals.md) | Goals for all players together, for example to sell an amount of goods to a base, or to destroy a number of ships of a faction. |
 | [Wave Defence](wave_defence.md) | Players and their group can fight against waves of enemies, and get credits for each wave. Needs NPC Control and Solar Control. |

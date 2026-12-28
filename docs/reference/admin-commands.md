@@ -127,4 +127,11 @@
 | `.solarcreate <count> <solar name>` | Creates solars next to you. Only works in the game. | superadmin |
 | `.solarformationcreate <formation name>` | Creates a formation of solars next to you. Only works in the game. | superadmin |
 | `.solardestroy` | Destroys all solars that were created. | superadmin |
+
+## [Story Missions](../plugins/story_missions.md)
+
+| Command | What it does | Right |
+| --- | --- | --- |
+| `.storystart <player> <mission>` | Starts a mission of the story for a player and their group. | superadmin |
+| `.storystop` | Ends the mission of the story that is running. | superadmin |
 <!-- end -->

@@ -258,6 +258,7 @@ set(plugins
 	solar_control
 	spin_protection
 	startup_solars
+	story_missions
 	system_sensor
 	tax
 	wardrobe

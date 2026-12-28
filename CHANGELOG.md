@@ -56,6 +56,7 @@ New in the other plugins:
 - Server Status: `discordWebhook` shows in a channel of Discord who is online, like the bot of Freelancer: Sirius Revival.
 - Ship Customization (was Light Control): `/engine` changes the engine of a ship to an equal one.
 - Solar Control: `airlockDockRange` decides from how far away players can dock at an airlock.
+- Story Missions (was Dynamic Missions) works as a plugin. `.storystart` starts a mission of the story for a player.
 
 ### Changed
 - All settings have been sorted, have clearer names, and are explained in the window and in the guide. Values that aren't allowed go back to the default, with a message in the console.
@@ -76,6 +77,7 @@ These plugins have a new name:
 | Advanced Startup Solars | Startup Solars |
 | Cash Manager | Bank |
 | Condata | Connection Monitor |
+| Dynamic Missions | Story Missions |
 | Event | Community Goals |
 | Light Control | Ship Customization |
 | Message | Chat |
@@ -104,6 +106,7 @@ These commands have changed:
 | `/togglelights` | `/lights toggle` |
 | `/wardrobe list`, `/wardrobe change` | `/wardrobe head` or `/wardrobe body`, with a name to change it |
 | `.getplayers`, `.getplayerinfo` | `.players`. The old ones still work. |
+| `.startmission`, `.endmission` | `.storystart`, `.storystop` |
 
 ### Fixed
 
@@ -196,7 +199,6 @@ Plugins:
 ### Removed
 - `/automark`.
 - Cash Manager with its passwords and transfers. See Bank.
-- Dynamic Missions, which could start the missions of the story for a player. Missions does far more, with missions that you write yourself.
 - Settings that had no effect.
 
 ### For programmers

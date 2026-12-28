@@ -6,7 +6,7 @@ Players fly missions that you write in text files, similar to the missions of th
 
 The format of the files is nearly the one of the story missions in `DATA\MISSIONS`. If you have written a mission for Freelancer before, you know most of it already. The missions for the server plugin of Freelancer: Sirius Revival work as well.
 
-There are no missions at first, so the plugin does nothing until you write one.
+There are no missions at first, so the plugin does nothing until you write one. To start one of the missions of the story instead, use [Story Missions](story_missions.md).
 
 - [A First Mission](#a-first-mission)
 - [How a File Is Built](#how-a-file-is-built)
