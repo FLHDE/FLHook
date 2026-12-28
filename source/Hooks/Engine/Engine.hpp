@@ -1,5 +1,6 @@
 #pragma once
 #include "Global.hpp"
+#include <FLHook/Hooks/PatchList.hpp>
 
 /**
  * @brief The functions in this folder are called for what the game does inside of itself, for example when a ship is damaged. Those with __fastcall stand in
@@ -177,6 +178,7 @@ namespace IEngineHook
 
 	// SendComm.cpp
 	extern FunctionDetour<decltype(&pub::SpaceObj::SendComm)> sendCommDetour;
+	extern PatchList callsignPatches; // the callsign of the player who was called last
 
 	/**
 	 * @brief Replaces the function that sends a voice line. NPCs call players by the callsign that they have.

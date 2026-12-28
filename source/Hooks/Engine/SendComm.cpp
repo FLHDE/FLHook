@@ -1,6 +1,7 @@
 #include "Hooks/Engine/Engine.hpp"
 
 FunctionDetour<decltype(&pub::SpaceObj::SendComm)> IEngineHook::sendCommDetour(pub::SpaceObj::SendComm);
+PatchList IEngineHook::callsignPatches;
 
 int IEngineHook::SendComm(
     uint fromShipId, uint toShipId, uint voiceId, const Costume* costume, uint infocardId, uint* a5, int a6, uint infocardId2, float a8, bool a9)
@@ -14,8 +15,6 @@ int IEngineHook::SendComm(
 			const auto& ci = ClientInfo[client];
 			const auto* conf = FLHookConfig::c();
 
-			static std::array<byte, 8> num1RewriteBytes = {0xBA, 0x00, 0x00, 0x00, 0x00, 0x90, 0x90, 0x90};
-
 			const HMODULE content = GetModuleHandle("content.dll");
 			constexpr DWORD factionOffset = 0x6fb632c + 18 - 0x6ea0000;
 			constexpr DWORD numberOffset1 = 0x6eeb49b - 0x6ea0000;
@@ -27,14 +26,20 @@ int IEngineHook::SendComm(
 			const auto playerNumber2 = ModuleAddress(content, numberOffset2);
 			const auto playerFormation = ModuleAddress(content, formationOffset);
 
+			// Including the end of the string, or the rest of a longer one would remain behind it.
+			const auto writeText = [](char* address, const std::string& text) {
+				callsignPatches.Write(address, std::vector<byte>(text.c_str(), text.c_str() + text.size() + 1));
+			};
+
+			callsignPatches.Undo(); // the callsign of the player before
 			if (!conf->callsign.disableRandomisedFormations)
 			{
-				memcpy(num1RewriteBytes.data() + 1, &ci.formationNumber1, 4);
-				WriteProcMem(playerNumber1, num1RewriteBytes.data(), num1RewriteBytes.size());
-				WriteProcMem(playerNumber2, &ci.formationNumber2, 1);
-				DWORD _ = 0;
-				VirtualProtect(playerFormation, 2, PAGE_READWRITE, &_);
-				std::sprintf(playerFormation, "%02d", ci.formationTag);
+				// mov edx, (the number)
+				callsignPatches.Write(playerNumber1, {0xBA});
+				callsignPatches.WriteValue(playerNumber1 + 1, ci.formationNumber1);
+				callsignPatches.Write(playerNumber1 + 5, {0x90, 0x90, 0x90});
+				callsignPatches.WriteValue(playerNumber2, static_cast<byte>(ci.formationNumber2));
+				writeText(playerFormation, std::format("{:02}", ci.formationTag));
 			}
 
 			if (!conf->callsign.disableUsingAffiliationForCallsign)
@@ -47,8 +52,7 @@ int IEngineHook::SendComm(
 					faction = wstos(affiliation.value().substr(0, affiliation.value().size() - 4));
 				}
 
-				// Including the end of the string, or the rest of a longer one would remain behind it.
-				WriteProcMem(playerFactionAddr, faction.c_str(), faction.size() + 1);
+				writeText(playerFactionAddr, faction);
 			}
 		}
 

@@ -7,7 +7,8 @@
 
 /* All that FLHook changes in the code of the game, until it is unloaded. The numbers are the distances from the start of the DLL.
  *
- * Only two things are not here, because they do not stay: StartupCache while the server starts, and Hk::Admin::ChangeNPCSpawn while its load is too high. */
+ * Only three things are not here, because they do not stay: StartupCache while the server starts, Hk::Admin::ChangeNPCSpawn while its load is too high, and
+ * SendComm for the callsign of a player. */
 
 using namespace IEngineHook;
 
@@ -124,6 +125,7 @@ void InstallHooksBeforeFirstUpdate()
 void RemoveHooks()
 {
 	Hk::Admin::ChangeNPCSpawn(false);
+	callsignPatches.Undo();
 	patches.Undo();
 #ifndef DISABLE_EXTENDED_EXCEPTION_LOGGING
 	SetUnhandledExceptionFilter(nullptr);
