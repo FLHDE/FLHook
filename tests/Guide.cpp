@@ -467,6 +467,20 @@ namespace
 	}
 
 	/**
+	 * @brief Shows a file of the guide, for example an example.
+	 * @param name Its path in the folder docs.
+	 * @return The text for the guide.
+	 */
+	std::string ShowFile(const std::string& name)
+	{
+		const auto path = docs / name;
+		const auto text = Read(path);
+		if (text.empty())
+			throw std::runtime_error("The guide has nothing in the file " + name);
+		return std::format("```{}\n{}```\n", path.extension().string().substr(1), text);
+	}
+
+	/**
 	 * @brief Creates a part of the guide.
 	 * @param name What is in it, for example "settings of bank".
 	 * @return The text for the guide.
@@ -493,6 +507,8 @@ namespace
 			return getPlugin()->info->description_ + "\n";
 		if (isAbout("plugins: "))
 			return CreatePluginList(name.substr(std::string("plugins: ").size()));
+		if (isAbout("file "))
+			return ShowFile(name.substr(std::string("file ").size()));
 		throw std::runtime_error("The guide has a comment that nobody understands: " + name);
 	}
 
@@ -503,7 +519,7 @@ namespace
 	 */
 	std::string Update(const std::string& page)
 	{
-		static const std::regex start("<!-- ((settings of|commands of|description of|plugins:|all ).*?) -->\n");
+		static const std::regex start("<!-- ((settings of|commands of|description of|plugins:|file |all ).*?) -->\n");
 		std::string text;
 		auto rest = page;
 		std::smatch match;

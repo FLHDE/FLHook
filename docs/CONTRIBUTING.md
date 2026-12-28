@@ -135,7 +135,7 @@ cmake --build build --config ReleaseWithDebug --target update_docs
 
 A test fails if you forget it, or if a page has a link to a file that doesn't exist.
 
-The tables are between two comments, for example `<!-- settings of bank -->` and `<!-- end -->`. A new plugin needs a page `docs\plugins\<short name>.md` with a description, settings and commands like this, and a place in one of the lists in `docs\plugins\README.md`.
+The tables are between two comments, for example `<!-- settings of bank -->` and `<!-- end -->`. `<!-- file examples/missions/rescue.ini -->` shows a file of the folder `docs` in the same way. A new plugin needs a page `docs\plugins\<short name>.md` with a description, settings and commands like this, and a place in one of the lists in `docs\plugins\README.md`.
 
 ## Making a Release
 
