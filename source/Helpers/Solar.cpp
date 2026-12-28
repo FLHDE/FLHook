@@ -86,7 +86,7 @@ namespace Hk::Solar
 		{
 			char nickname[1024] = "";
 			pub::GetBaseNickname(nickname, sizeof(nickname), base->baseId);
-			if (ToLower(stows(nickname)) == wanted)
+			if (ToLower(ToWide(nickname)) == wanted)
 				return base;
 
 			const std::wstring name = ToLower(Message::GetWStringFromIdS(base->baseIdS));

@@ -249,5 +249,5 @@ void ReadArgument(CommandInput& input, size_t index, CharacterName& value)
 
 	// The word can also be an ID or a part of the name, so admins see whom it is about
 	if (player && input.admin && !input.admin->IsProgram() && ToLower(word) != ToLower(player->name))
-		input.admin->DoPrint(std::format("Player: {}", wstos(player->name)));
+		input.admin->DoPrint(std::format("Player: {}", ToNarrow(player->name)));
 }

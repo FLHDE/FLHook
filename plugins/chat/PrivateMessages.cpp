@@ -1,4 +1,4 @@
-#include "Chat.h"
+#include "Chat.hpp"
 
 namespace Plugins::Chat
 {
@@ -20,7 +20,7 @@ namespace Plugins::Chat
 			info->second.targetClientId = targetClient.value();
 	}
 
-	void UserCmd_ReplyToLastPMSender(ClientId client, const std::optional<Text>& message)
+	void UserCmdReplyToLastPMSender(ClientId client, const std::optional<Text>& message)
 	{
 		const uint sender = global->info[client].lastSenderId;
 		if (sender == UINT_MAX)
@@ -39,7 +39,7 @@ namespace Plugins::Chat
 		Hk::Message::SendPrivateChat(client, sender, *message);
 	}
 
-	void UserCmd_SendToLastTarget(ClientId client, const Text& message)
+	void UserCmdSendToLastTarget(ClientId client, const Text& message)
 	{
 		const uint target = global->info[client].targetClientId;
 		if (target == UINT_MAX)
@@ -52,7 +52,7 @@ namespace Plugins::Chat
 		Hk::Message::SendPrivateChat(client, target, message);
 	}
 
-	void UserCmd_PrivateMsg(ClientId client, const CharacterName& targetCharacterName, const Text& message)
+	void UserCmdPrivateMsg(ClientId client, const CharacterName& targetCharacterName, const Text& message)
 	{
 		const std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
 
@@ -66,11 +66,11 @@ namespace Plugins::Chat
 		if (clientId.has_error())
 		{
 			MailManager::MailItem item;
-			item.author = wstos(characterName);
+			item.author = ToNarrow(characterName);
 			item.subject = "Private Message";
-			item.body = wstos(message);
-			MailManager::i()->SendNewMail(targetCharacterName, item);
-			MailManager::i()->SendMailNotification(targetCharacterName);
+			item.body = ToNarrow(message);
+			MailManager::Get()->SendNewMail(targetCharacterName, item);
+			MailManager::Get()->SendMailNotification(targetCharacterName);
 			PrintUserCmdText(client, std::format(L"{} is not online, and gets the message as mail.", targetCharacterName));
 		}
 		else
@@ -80,7 +80,7 @@ namespace Plugins::Chat
 		}
 	}
 
-	void UserCmd_FactionMsg(ClientId client, const std::wstring& namePrefix, const Text& message)
+	void UserCmdFactionMsg(ClientId client, const std::wstring& namePrefix, const Text& message)
 	{
 		if (namePrefix.size() < 3)
 		{

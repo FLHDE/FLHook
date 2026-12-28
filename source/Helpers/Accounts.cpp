@@ -50,12 +50,12 @@ namespace Hk::Client
 
 		char folder[1024] = "";
 		GetFLName(folder, account->wszAccId);
-		return stows(folder);
+		return ToWide(folder);
 	}
 
 	std::string GetAccountFolder(const CAccount* account)
 	{
-		return CoreGlobals::c()->accountsPath + wstos(GetAccountDirName(account)) + "\\";
+		return CoreGlobals::GetConst()->accountsPath + ToNarrow(GetAccountDirName(account)) + "\\";
 	}
 
 	std::string GetSettingsFile(const CAccount* account)
@@ -86,7 +86,7 @@ namespace Hk::Client
 		}
 
 		buffer.resize(1024);
-		return stows(buffer);
+		return ToWide(buffer);
 	}
 
 	cpp::result<const std::wstring, Error> GetCharFileName(const std::variant<uint, std::wstring>& player)
@@ -96,7 +96,7 @@ namespace Hk::Client
 
 	std::string GetCharFilePath(const CAccount* account, const std::wstring& character)
 	{
-		return GetAccountFolder(account) + wstos(GetCharFileName(character, true).value()) + ".fl";
+		return GetAccountFolder(account) + ToNarrow(GetCharFileName(character, true).value()) + ".fl";
 	}
 
 	cpp::result<void, Error> LockAccountAccess(CAccount* account, bool kick)

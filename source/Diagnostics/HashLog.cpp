@@ -27,7 +27,7 @@ namespace HashLog
 
 	bool Open()
 	{
-		if (!FLHookConfig::c()->general.debugMode)
+		if (!FLHookConfig::GetConst()->general.debugMode)
 			return false;
 
 		try

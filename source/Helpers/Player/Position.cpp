@@ -42,7 +42,7 @@ namespace Hk::Player
 	cpp::result<const uint, Error> GetSystemByNickname(std::variant<std::string, std::wstring> nickname)
 	{
 		uint system = 0;
-		const std::string name = nickname.index() == 0 ? std::get<std::string>(nickname) : wstos(std::get<std::wstring>(nickname));
+		const std::string name = nickname.index() == 0 ? std::get<std::string>(nickname) : ToNarrow(std::get<std::wstring>(nickname));
 		pub::GetSystemID(system, name.c_str());
 		if (!system)
 			return cpp::fail(Error::InvalidSystem);
@@ -100,7 +100,7 @@ namespace Hk::Player
 
 		if (targetBase.index() == 1)
 		{
-			const std::string baseName = wstos(std::get<std::wstring>(targetBase));
+			const std::string baseName = ToNarrow(std::get<std::wstring>(targetBase));
 
 			if (pub::GetBaseID(baseId, baseName.c_str()) == -4)
 			{
@@ -112,7 +112,7 @@ namespace Hk::Player
 			baseId = std::get<uint>(targetBase);
 		}
 
-		if (std::ranges::find(FLHookConfig::c()->general.noBeamBasesHashed, baseId) != FLHookConfig::c()->general.noBeamBasesHashed.end())
+		if (std::ranges::find(FLHookConfig::GetConst()->general.noBeamBasesHashed, baseId) != FLHookConfig::GetConst()->general.noBeamBasesHashed.end())
 		{
 			return cpp::fail(Error::InvalidBaseName);
 		}
@@ -140,7 +140,7 @@ namespace Hk::Player
 			}
 			const std::wstring newFile = fileName.value() + L".fl";
 			CHARACTER_ID characterId;
-			strcpy_s(characterId.szCharFilename, wstos(newFile.substr(0, 14)).c_str());
+			strcpy_s(characterId.szCharFilename, ToNarrow(newFile.substr(0, 14)).c_str());
 			Server.CharacterSelect(characterId, client);
 		}
 

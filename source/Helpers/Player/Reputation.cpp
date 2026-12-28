@@ -43,7 +43,7 @@ namespace Hk::Player
 		RETURN_IF_OFFLINE(client);
 
 		uint repGroupId = 0;
-		pub::Reputation::GetReputationGroup(repGroupId, wstos(repGroup).c_str());
+		pub::Reputation::GetReputationGroup(repGroupId, ToNarrow(repGroup).c_str());
 		if (repGroupId == -1)
 			return cpp::fail(Error::InvalidRepGroup);
 
@@ -61,7 +61,7 @@ namespace Hk::Player
 		uint repGroupId = 0;
 		if (repGroup.index() == 1)
 		{
-			pub::Reputation::GetReputationGroup(repGroupId, wstos(std::get<std::wstring>(repGroup)).c_str());
+			pub::Reputation::GetReputationGroup(repGroupId, ToNarrow(std::get<std::wstring>(repGroup)).c_str());
 			if (repGroupId == UINT_MAX)
 				return cpp::fail(Error::InvalidRepGroup);
 		}
@@ -91,6 +91,6 @@ namespace Hk::Player
 		if (Reputation::Vibe::GetAffiliation(playerReputation, affiliation, false) != 0 || Reputation::get_nickname(nickname, affiliation) != 0)
 			return cpp::fail(Error::InvalidRepGroup);
 
-		return stows(nickname.data);
+		return ToWide(nickname.data);
 	}
 } // namespace Hk::Player

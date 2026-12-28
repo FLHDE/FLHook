@@ -95,13 +95,13 @@ namespace AddressBans
 	 */
 	static void KickIfBanned(ClientId client, const std::wstring& addressOrHostName)
 	{
-		const auto& bans = FLHookConfig::c()->bans;
+		const auto& bans = FLHookConfig::GetConst()->bans;
 		for (const auto& ban : bans.banWildcardsAndIPs)
 		{
-			if (!Wildcard::Fit(wstos(ban).c_str(), wstos(addressOrHostName).c_str()))
+			if (!Wildcard::Fit(ToNarrow(ban).c_str(), ToNarrow(addressOrHostName).c_str()))
 				continue;
 
-			AddKickLog(client, wstos(std::format(L"IP/Hostname ban({} matches {})", addressOrHostName, ban)));
+			AddKickLog(client, ToNarrow(std::format(L"IP/Hostname ban({} matches {})", addressOrHostName, ban)));
 			if (bans.banAccountOnMatch)
 				Hk::Player::Ban(client, true);
 			Hk::Player::Kick(client);

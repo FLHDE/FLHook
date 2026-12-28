@@ -1,6 +1,6 @@
 // The known crashes of the server. The code of the game is changed so that it calls the functions here, which catch the crash.
 
-#include "CrashCatcher.h"
+#include "CrashCatcher.hpp"
 
 namespace Plugins::CrashCatcher
 {

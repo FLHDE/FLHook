@@ -113,7 +113,7 @@ namespace ShutdownTimer
 	static std::optional<time_t> GetNextRestart()
 	{
 		std::optional<time_t> next;
-		for (const auto& timeOfDay : FLHookConfig::c()->restarts.times)
+		for (const auto& timeOfDay : FLHookConfig::GetConst()->restarts.times)
 		{
 			const time_t time = GetNext(timeOfDay, std::max(GetNow(), lastRestart));
 			if (!next || time < *next)
@@ -183,7 +183,7 @@ namespace ShutdownTimer
 		shutdownTime = time;
 		isRestart = true;
 		warnings.clear();
-		for (const auto& warning : FLHookConfig::c()->restarts.warnings)
+		for (const auto& warning : FLHookConfig::GetConst()->restarts.warnings)
 			warnings.push_back({GetSeconds(warning), warning.message});
 		std::ranges::sort(warnings, {}, &Warning::secondsLeft);
 	}
@@ -194,9 +194,9 @@ namespace ShutdownTimer
 		constexpr mstime PATIENCE = 60'000; // so that a short peak does not matter
 		constexpr mstime COUNTDOWN = 60'000;
 
-		const auto& limits = FLHookConfig::c()->restarts;
+		const auto& limits = FLHookConfig::GetConst()->restarts;
 		const auto time = Hk::Time::GetUnixMiliseconds();
-		const uint load = CoreGlobals::c()->serverLoadInMs;
+		const uint load = CoreGlobals::GetConst()->serverLoadInMs;
 		PROCESS_MEMORY_COUNTERS counters {};
 		GetProcessMemoryInfo(GetCurrentProcess(), &counters, sizeof(counters));
 		const uint memory = counters.WorkingSetSize / (1024 * 1024);
@@ -225,7 +225,7 @@ namespace ShutdownTimer
 			return;
 
 		uint countdown = 10; // if there are no warnings
-		for (const auto& warning : FLHookConfig::c()->restarts.warnings)
+		for (const auto& warning : FLHookConfig::GetConst()->restarts.warnings)
 			countdown = std::max(countdown, GetSeconds(warning));
 		const time_t secondsLeft = *next - GetNow();
 		if (secondsLeft > countdown)

@@ -1,4 +1,4 @@
-#include "MiscCommands.h"
+#include "MiscCommands.hpp"
 
 namespace Plugins::MiscCommands
 {
@@ -327,16 +327,16 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Misc Commands");
-	info->shortName("misc_commands");
-	info->description(
+	info->SetName("Misc Commands");
+	info->SetShortName("misc_commands");
+	info->SetDescription(
 	    "Small commands that need no plugin of their own: ship lights, shields, the position, the value of the ship, coins and dice, and help for "
 	    "ships that are stuck.");
-	info->settings<Config>();
-	info->commands(&commands);
-	info->adminCommands(&adminCommands);
-	info->timers(&timers);
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->SetSettings<Config>();
+	info->SetCommands(&commands);
+	info->SetAdminCommands(&adminCommands);
+	info->SetTimers(&timers);
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 }

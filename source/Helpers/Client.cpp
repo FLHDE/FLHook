@@ -136,7 +136,7 @@ namespace Hk::Client
 		if (!*nickname)
 			return cpp::fail(Error::InvalidBase);
 
-		return stows(nickname);
+		return ToWide(nickname);
 	}
 
 	cpp::result<const std::wstring, Error> GetSystemNickByID(uint systemId)
@@ -146,7 +146,7 @@ namespace Hk::Client
 		if (!*nickname)
 			return cpp::fail(Error::InvalidSystem);
 
-		return stows(nickname);
+		return ToWide(nickname);
 	}
 
 	cpp::result<const std::wstring, Error> GetPlayerSystem(ClientId client)

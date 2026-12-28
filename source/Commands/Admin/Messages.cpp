@@ -8,7 +8,7 @@
  */
 static void Msg(CCmds* admin, const CharacterName& player, const Text& text)
 {
-	admin->Answer(Hk::Message::Msg(player, text), std::format("Sent to {}: {}", wstos(player), wstos(text)));
+	admin->Answer(Hk::Message::Msg(player, text), std::format("Sent to {}: {}", ToNarrow(player), ToNarrow(text)));
 }
 
 /**
@@ -20,7 +20,7 @@ static void Msg(CCmds* admin, const CharacterName& player, const Text& text)
 static uint GetSystem(CCmds* admin, const std::wstring& nickname)
 {
 	uint systemId = 0;
-	pub::GetSystemID(systemId, wstos(nickname).c_str());
+	pub::GetSystemID(systemId, ToNarrow(nickname).c_str());
 	if (!systemId)
 		admin->PrintError(Error::InvalidSystem);
 	return systemId;
@@ -35,7 +35,8 @@ static uint GetSystem(CCmds* admin, const std::wstring& nickname)
 static void MsgS(CCmds* admin, const Nickname<GameList::Systems>& system, const Text& text)
 {
 	if (const uint systemId = GetSystem(admin, system))
-		admin->Answer(Hk::Message::MsgS(systemId, text), std::format("Sent to everyone in {}: {}", wstos(Hk::Message::GetSystemName(system)), wstos(text)));
+		admin->Answer(
+		    Hk::Message::MsgS(systemId, text), std::format("Sent to everyone in {}: {}", ToNarrow(Hk::Message::GetSystemName(system)), ToNarrow(text)));
 }
 
 /**
@@ -45,7 +46,7 @@ static void MsgS(CCmds* admin, const Nickname<GameList::Systems>& system, const 
  */
 static void MsgU(CCmds* admin, const Text& text)
 {
-	admin->Answer(Hk::Message::MsgU(text), std::format("Sent to everyone: {}", wstos(text)));
+	admin->Answer(Hk::Message::MsgU(text), std::format("Sent to everyone: {}", ToNarrow(text)));
 }
 
 /**
@@ -56,7 +57,7 @@ static void MsgU(CCmds* admin, const Text& text)
  */
 static void FMsg(CCmds* admin, const CharacterName& player, const Text& xml)
 {
-	admin->Answer(Hk::Message::FMsg(player, xml), std::format("Sent the message to {}.", wstos(player)));
+	admin->Answer(Hk::Message::FMsg(player, xml), std::format("Sent the message to {}.", ToNarrow(player)));
 }
 
 /**
@@ -68,7 +69,7 @@ static void FMsg(CCmds* admin, const CharacterName& player, const Text& xml)
 static void FMsgS(CCmds* admin, const Nickname<GameList::Systems>& system, const Text& xml)
 {
 	if (const uint systemId = GetSystem(admin, system))
-		admin->Answer(Hk::Message::FMsgS(systemId, xml), std::format("Sent the message to everyone in {}.", wstos(Hk::Message::GetSystemName(system))));
+		admin->Answer(Hk::Message::FMsgS(systemId, xml), std::format("Sent the message to everyone in {}.", ToNarrow(Hk::Message::GetSystemName(system))));
 }
 
 /**

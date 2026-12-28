@@ -16,7 +16,7 @@ static std::wstring GetFactionName(ClientId client)
  * @param client The player.
  * @param name A part of a name, to list only those with that name.
  */
-static void UserCmd_List(ClientId client, const std::optional<Text>& name)
+static void UserCmdList(ClientId client, const std::optional<Text>& name)
 {
 	uint count = 0;
 	for (const auto& player : Hk::Admin::GetPlayers())
@@ -39,7 +39,7 @@ static void UserCmd_List(ClientId client, const std::optional<Text>& name)
  * @brief The command /id: shows the client ID of the player.
  * @param client The player.
  */
-static void UserCmd_ID(ClientId client)
+static void UserCmdID(ClientId client)
 {
 	PrintUserCmdText(client, std::format(L"Your ID is {}.", client));
 }
@@ -49,7 +49,7 @@ static void UserCmd_ID(ClientId client)
  * @param client The player who invites.
  * @param characterName The name of the other player.
  */
-static void Invite_Player(ClientId client, const std::wstring& characterName)
+static void InvitePlayer(ClientId client, const std::wstring& characterName)
 {
 	std::wstring xml = L"<TEXT>/i " + XMLText(characterName) + L"</TEXT>";
 	char buffer[0xFFFF];
@@ -73,11 +73,11 @@ static void Invite_Player(ClientId client, const std::wstring& characterName)
  * @param client The player who invites.
  * @param player The other player. Without one, it is the one who is targeted.
  */
-static void UserCmd_Invite(ClientId client, const std::optional<OnlinePlayer>& player)
+static void UserCmdInvite(ClientId client, const std::optional<OnlinePlayer>& player)
 {
 	if (player)
 	{
-		Invite_Player(client, player->name);
+		InvitePlayer(client, player->name);
 		return;
 	}
 
@@ -88,7 +88,7 @@ static void UserCmd_Invite(ClientId client, const std::optional<OnlinePlayer>& p
 		return;
 	}
 
-	Invite_Player(client, Hk::Client::GetCharacterNameByID(target.value()).value());
+	InvitePlayer(client, Hk::Client::GetCharacterNameByID(target.value()).value());
 }
 
 /**
@@ -96,7 +96,7 @@ static void UserCmd_Invite(ClientId client, const std::optional<OnlinePlayer>& p
  * @param client The player who invites.
  * @param tag The part of the name.
  */
-static void UserCmd_FactionInvite(ClientId client, const std::wstring& tag)
+static void UserCmdFactionInvite(ClientId client, const std::wstring& tag)
 {
 	if (tag.size() < 3)
 	{
@@ -115,7 +115,7 @@ static void UserCmd_FactionInvite(ClientId client, const std::wstring& tag)
 		if (player.client == client)
 			continue;
 
-		Invite_Player(client, player.character);
+		InvitePlayer(client, player.character);
 		isSent = true;
 	}
 
@@ -162,12 +162,12 @@ std::vector<Command> PlayerCommands::Players()
 	return {
 	    PlayerCommand(L"/list",
 	        L"[name]",
-	        UserCmd_List,
+	        UserCmdList,
 	        L"Lists the players who are online, with their ID, faction and ship. With a part of a name, only those with that name."),
-	    PlayerCommand(L"/id", L"", UserCmd_ID, L"Shows your ID. Others can type it instead of your name."),
+	    PlayerCommand(L"/id", L"", UserCmdID, L"Shows your ID. Others can type it instead of your name."),
 	    PlayerCommand(
-	        {L"/invite", L"/i"}, L"[player]", UserCmd_Invite, L"Invites a player to your group. Without a name, it is the one that you have targeted."),
-	    PlayerCommand({L"/factioninvite", L"/fi"}, L"<tag>", UserCmd_FactionInvite, L"Invites everyone who has this in their name to your group."),
+	        {L"/invite", L"/i"}, L"[player]", UserCmdInvite, L"Invites a player to your group. Without a name, it is the one that you have targeted."),
+	    PlayerCommand({L"/factioninvite", L"/fi"}, L"<tag>", UserCmdFactionInvite, L"Invites everyone who has this in their name to your group."),
 	    CannotBeUndone(PlayerCommand(L"/givecash", L"<player> <amount>", UserCmdGiveCash, L"Gives credits to a player who is online.")),
 	};
 }

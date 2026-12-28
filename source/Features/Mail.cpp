@@ -9,13 +9,13 @@ std::string MailManager::GetCharacterName(const std::variant<uint, std::wstring>
 		if (name.has_error())
 			return "";
 
-		return wstos(name.value());
+		return ToNarrow(name.value());
 	}
 
 	if (const auto account = Hk::Client::GetAccountByCharName(std::get<std::wstring>(character)); account.has_error())
 		return "";
 
-	return wstos(std::get<std::wstring>(character));
+	return ToNarrow(std::get<std::wstring>(character));
 }
 
 MailManager::MailManager()
@@ -243,7 +243,7 @@ cpp::result<int64, std::string> MailManager::PurgeAllMail(const std::variant<uin
 
 cpp::result<int64, std::string> MailManager::UpdateCharacterName(const std::string& oldCharacterName, const std::string& newCharacterName)
 {
-	if (const auto account = Hk::Client::GetAccountByCharName(stows(newCharacterName)); account.has_error())
+	if (const auto account = Hk::Client::GetAccountByCharName(ToWide(newCharacterName)); account.has_error())
 	{
 		return cpp::fail(GetErrorCode(ErrorTypes::InvalidCharacter));
 	}
@@ -321,7 +321,7 @@ void MailManager::CleanUpOldMail()
 		SQLite::Statement getAllUniqueCharacterNames(db, "SELECT characterName FROM items GROUP BY characterName;");
 		while (getAllUniqueCharacterNames.executeStep())
 		{
-			const auto name = stows(getAllUniqueCharacterNames.getColumn(0));
+			const auto name = ToWide(getAllUniqueCharacterNames.getColumn(0));
 			const auto account = Hk::Client::GetAccountByCharName(name);
 			if (account.has_error())
 			{

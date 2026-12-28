@@ -1,4 +1,4 @@
-#include "CharacterRestarts.h"
+#include "CharacterRestarts.hpp"
 
 namespace Plugins::CharacterRestarts
 {
@@ -17,7 +17,7 @@ namespace Plugins::CharacterRestarts
 	 */
 	static std::string GetRestartFile(const std::wstring& name)
 	{
-		return std::format("config\\restarts\\{}.fl", wstos(name));
+		return std::format("config\\restarts\\{}.fl", ToNarrow(name));
 	}
 
 	/**
@@ -101,7 +101,7 @@ namespace Plugins::CharacterRestarts
 	 * @param client The player.
 	 * @param name The name of the restart.
 	 */
-	void UserCmd_Restart(ClientId client, const std::optional<std::wstring>& name)
+	void UserCmdRestart(ClientId client, const std::optional<std::wstring>& name)
 	{
 		if (!name)
 		{
@@ -136,7 +136,7 @@ namespace Plugins::CharacterRestarts
 		const std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
 		const uint newCash = Hk::Player::GetCash(client).value() - cost;
 		const std::string file = Hk::Client::GetCharFilePath(Players.FindAccountFromClientID(client), characterName);
-		global->offlineChanges.Add(std::format("User restart {} for {}", restartFile, wstos(characterName)),
+		global->offlineChanges.Add(std::format("User restart {} for {}", restartFile, ToNarrow(characterName)),
 		    {characterName},
 		    L"Updating character, please wait 10 seconds before reconnecting",
 		    [characterName, restartFile, newCash, file] {
@@ -147,7 +147,7 @@ namespace Plugins::CharacterRestarts
 	const std::vector<Timer> timers = {{[] { global->offlineChanges.Process(); }, 1}};
 
 	const std::vector commands = {
-	    PlayerCommand(L"/restart", L"[name]", UserCmd_Restart,
+	    PlayerCommand(L"/restart", L"[name]", UserCmdRestart,
 	        L"Lets this character start over, for example with another ship. You lose everything that it has! Without a name, it lists what you can choose."),
 	};
 } // namespace Plugins::CharacterRestarts
@@ -162,13 +162,13 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Character Restarts");
-	info->shortName("character_restarts");
-	info->description(
+	info->SetName("Character Restarts");
+	info->SetShortName("character_restarts");
+	info->SetDescription(
 	    "Players can start again with another ship, place and reputation. Each restart is a character file that you put into the folder config/restarts.");
-	info->settings<Config>();
-	info->commands(&commands);
-	info->timers(&timers);
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->SetSettings<Config>();
+	info->SetCommands(&commands);
+	info->SetTimers(&timers);
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 }

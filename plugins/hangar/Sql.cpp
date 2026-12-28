@@ -1,4 +1,4 @@
-#include "Hangar.h"
+#include "Hangar.hpp"
 
 namespace Plugins::Hangar
 {
@@ -72,7 +72,7 @@ namespace Plugins::Hangar
 	 */
 	static std::string GetAccount(const CAccount* account)
 	{
-		return wstos(account->wszAccId);
+		return ToNarrow(account->wszAccId);
 	}
 
 	/**
@@ -82,7 +82,7 @@ namespace Plugins::Hangar
 	 */
 	static std::string GetFile(const std::wstring& character)
 	{
-		return wstos(Hk::Client::GetCharFileName(character, true).value());
+		return ToNarrow(Hk::Client::GetCharFileName(character, true).value());
 	}
 
 	/**

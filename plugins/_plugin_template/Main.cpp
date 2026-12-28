@@ -1,4 +1,4 @@
-﻿// The least that a plugin needs. Copy this folder to start a new one.
+// The least that a plugin needs. Copy this folder to start a new one.
 
 #include "Main.hpp"
 
@@ -67,14 +67,14 @@ DefaultDllMainSettings(LoadSettings);
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
 	// The name that players and admins see
-	info->name("Template");
+	info->SetName("Template");
 	// In lower case and without spaces, for example for the admin command unloadplugin
-	info->shortName("template");
-	info->description("What the plugin is for, in one or two sentences. The window shows this.");
+	info->SetShortName("template");
+	info->SetDescription("What the plugin is for, in one or two sentences. The window shows this.");
 	// Shows the settings in the window of the server
-	info->settings<Config>();
-	info->commands(&commands);
-	info->adminCommands(&adminCommands);
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->SetSettings<Config>();
+	info->SetCommands(&commands);
+	info->SetAdminCommands(&adminCommands);
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 }

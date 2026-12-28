@@ -24,7 +24,7 @@ namespace IEngineHook
 
 				const std::string path = Hk::Client::GetAccountFolder(Players[client].Account) + filename;
 
-				const bool encryptFiles = !FLHookConfig::c()->general.disableCharfileEncryption;
+				const bool encryptFiles = !FLHookConfig::GetConst()->general.disableCharfileEncryption;
 
 				std::fstream saveFile;
 				std::string data;

@@ -1,4 +1,4 @@
-﻿#include "Global.hpp"
+#include "Global.hpp"
 
 std::string FLHookConfig::File()
 {
@@ -27,13 +27,12 @@ void LoadSettings()
 
 	config.general.noBeamBasesHashed = CreateIDs(config.general.noBeamBases);
 
-	auto newConfig = std::make_unique<FLHookConfig>(config);
-	FLHookConfig::i(&newConfig);
+	FLHookConfig::Replace(std::make_unique<FLHookConfig>(config));
 }
 
 void SaveSettings()
 {
-	Serializer::SaveToJson(*FLHookConfig::i());
+	Serializer::SaveToJson(*FLHookConfig::Get());
 }
 
 SettingInfo DescribeSettings()

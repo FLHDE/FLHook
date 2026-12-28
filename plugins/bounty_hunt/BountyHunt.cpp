@@ -1,4 +1,4 @@
-#include "BountyHunt.h"
+#include "BountyHunt.hpp"
 
 namespace Plugins::BountyHunt
 {
@@ -17,7 +17,7 @@ namespace Plugins::BountyHunt
 			return true;
 
 		Console::ConWarn(
-		    std::format("Unable to pay a bounty of {} credits to {}: {}", bounty.cash, wstos(character), wstos(Hk::Err::ErrGetText(payment.error()))));
+		    std::format("Unable to pay a bounty of {} credits to {}: {}", bounty.cash, ToNarrow(character), ToNarrow(Hk::Err::ErrGetText(payment.error()))));
 		return false;
 	}
 
@@ -150,7 +150,7 @@ namespace Plugins::BountyHunt
 	 * @brief Ends the bounties for a player who leaves. The credits go back to the player who has paid them.
 	 * @param client The player.
 	 */
-	void checkIfPlayerFled(ClientId client)
+	void CheckIfPlayerFled(ClientId client)
 	{
 		std::erase_if(global->bountyHunt, [client](const BountyHunt& bounty) {
 			if (bounty.targetId != client || !PayBounty(bounty, bounty.initiator))
@@ -168,7 +168,7 @@ namespace Plugins::BountyHunt
 	 */
 	void DisConnect(ClientId& client, [[maybe_unused]] const enum EFLConnection& state)
 	{
-		checkIfPlayerFled(client);
+		CheckIfPlayerFled(client);
 	}
 
 	/**
@@ -178,7 +178,7 @@ namespace Plugins::BountyHunt
 	 */
 	void CharacterSelect([[maybe_unused]] const std::string& characterFileName, ClientId& client)
 	{
-		checkIfPlayerFled(client);
+		CheckIfPlayerFled(client);
 	}
 
 	const std::vector commands = {
@@ -204,16 +204,16 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Bounty Hunt");
-	info->shortName("bounty_hunt");
-	info->description("Players can offer credits for killing another player. Whoever does it in time gets them.");
-	info->mayUnload(false);
-	info->settings<Config>();
-	info->commands(&commands);
-	info->timers(&timers);
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::IEngine__SendDeathMessage, &SendDeathMsg);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->emplaceHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
-	info->emplaceHook(HookedCall::IServerImpl__CharacterSelect, &CharacterSelect, HookStep::After);
+	info->SetName("Bounty Hunt");
+	info->SetShortName("bounty_hunt");
+	info->SetDescription("Players can offer credits for killing another player. Whoever does it in time gets them.");
+	info->SetMayUnload(false);
+	info->SetSettings<Config>();
+	info->SetCommands(&commands);
+	info->SetTimers(&timers);
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::IEngine__SendDeathMessage, &SendDeathMsg);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->AddHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
+	info->AddHook(HookedCall::IServerImpl__CharacterSelect, &CharacterSelect, HookStep::After);
 }

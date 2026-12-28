@@ -1,4 +1,4 @@
-﻿#include "Autobuy.h"
+#include "Autobuy.hpp"
 
 namespace Plugins::Autobuy
 {
@@ -29,7 +29,7 @@ namespace Plugins::Autobuy
 		 * @brief The name in the character file.
 		 * @return For example "autobuy.missiles".
 		 */
-		std::wstring GetIniName() const { return L"autobuy." + ToLower(stows(std::string(magic_enum::enum_name(item)))); }
+		std::wstring GetIniName() const { return L"autobuy." + ToLower(ToWide(std::string(magic_enum::enum_name(item)))); }
 	};
 
 	const std::vector<Setting> settings = {
@@ -184,7 +184,7 @@ namespace Plugins::Autobuy
 	 * @brief Repairs the ship if the player can pay for it.
 	 * @param client The player.
 	 */
-	void handleRepairs(ClientId& client)
+	void HandleRepairs(ClientId& client)
 	{
 		const uint repairCost = GetHullRepairCost(client) + GetEquipmentRepairCost(client);
 
@@ -366,9 +366,9 @@ namespace Plugins::Autobuy
 		auto cart = FillCart(client, clientInfo, cargo.value());
 
 		if (clientInfo.repairs)
-			handleRepairs(client);
+			HandleRepairs(client);
 
-		const auto& allBases = CoreGlobals::c()->allBases;
+		const auto& allBases = CoreGlobals::GetConst()->allBases;
 		const auto base = std::ranges::find(allBases, baseId, &BaseInfo::baseId);
 		if (base == allBases.end())
 			return;
@@ -518,14 +518,14 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Autobuy");
-	info->shortName("autobuy");
-	info->description("Buys ammo, nanobots, shield batteries and repairs when a player docks. Each player chooses what they want to have bought.");
-	info->settings<Config>();
-	info->commands(&commands);
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	info->emplaceHook(HookedCall::FLHook__LoadCharacterSettings, &LoadPlayerAutobuy, HookStep::After);
-	info->emplaceHook(HookedCall::IServerImpl__BaseEnter, &OnBaseEnter, HookStep::After);
+	info->SetName("Autobuy");
+	info->SetShortName("autobuy");
+	info->SetDescription("Buys ammo, nanobots, shield batteries and repairs when a player docks. Each player chooses what they want to have bought.");
+	info->SetSettings<Config>();
+	info->SetCommands(&commands);
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->AddHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->AddHook(HookedCall::FLHook__LoadCharacterSettings, &LoadPlayerAutobuy, HookStep::After);
+	info->AddHook(HookedCall::IServerImpl__BaseEnter, &OnBaseEnter, HookStep::After);
 }

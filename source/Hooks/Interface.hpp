@@ -23,7 +23,7 @@ std::string ToLogText(const T& value)
 	else if constexpr (std::is_convertible_v<T, const char*>)
 		return value ? value : "";
 	else if constexpr (std::is_convertible_v<T, const wchar_t*>)
-		return value ? wstos(value) : "";
+		return value ? ToNarrow(value) : "";
 	else if constexpr (std::is_pointer_v<T>)
 		return std::format("{}", static_cast<const void*>(value));
 	else
@@ -63,7 +63,7 @@ void LogCall(const char* function, const char* names, const Args&... args)
 #define CALL_SERVER_OR(onException, ...)                                                                         \
 	{                                                                                                            \
 		static PerformanceTimer timer(__FUNCTION__, 100);                                                        \
-		timer.start();                                                                                           \
+		timer.Start();                                                                                           \
 		TRY_HOOK                                                                                                 \
 		{                                                                                                        \
 			__VA_ARGS__;                                                                                         \
@@ -72,7 +72,7 @@ void LogCall(const char* function, const char* names, const Args&... args)
 			AddLog(LogType::Normal, LogLevel::Err, std::format("Exception in {} on server call", __FUNCTION__)); \
 			onException;                                                                                         \
 		})                                                                                                       \
-		timer.stop();                                                                                            \
+		timer.Stop();                                                                                            \
 	}
 
 /** @brief Calls a function of the server, and logs if it takes long. An exception is logged as well, and does nothing else. */

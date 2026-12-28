@@ -23,7 +23,7 @@ static void Help(CCmds* admin)
 	for (const auto* command : GetAdminCommands())
 	{
 		if (HasRight(admin, *command) && !command->isOnlyForPrograms)
-			admin->Print(wstos(command->Syntax()));
+			admin->Print(ToNarrow(command->Syntax()));
 	}
 
 	CallPluginsAfter(HookedCall::FLHook__AdminCommand__Help, admin);
@@ -46,7 +46,7 @@ const std::vector<Command>& GetCoreAdminCommands()
 	return commands;
 }
 
-void AdminCmd_Process(CCmds* admin, const std::wstring& text)
+void AdminCmdProcess(CCmds* admin, const std::wstring& text)
 {
 	const auto end = std::min(text.find(L' '), text.size());
 	auto name = text.substr(0, end);
@@ -63,9 +63,9 @@ void AdminCmd_Process(CCmds* admin, const std::wstring& text)
 
 	const auto* command = FindCommand(GetAdminCommands(), name).command;
 	if (!command)
-		admin->Fail(std::format("There is no command {}. help lists all commands.", wstos(name)));
+		admin->Fail(std::format("There is no command {}. help lists all commands.", ToNarrow(name)));
 	else if (!HasRight(admin, *command))
 		admin->Fail("You don't have the right to use this command.");
 	else if (const auto mistake = RunCommand(*command, text.substr(end), 0, admin, search); !mistake.empty())
-		admin->Fail(wstos(mistake));
+		admin->Fail(ToNarrow(mistake));
 }

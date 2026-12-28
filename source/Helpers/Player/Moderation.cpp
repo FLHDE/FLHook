@@ -18,7 +18,7 @@ namespace Hk::Player
 		RETURN_IF_OFFLINE(client);
 
 		if (!reason.empty())
-			MsgAndKick(client, reason, FLHookConfig::i()->messages.kickDelay);
+			MsgAndKick(client, reason, FLHookConfig::Get()->messages.kickDelay);
 		else
 			Players.FindAccountFromClientID(client)->ForceLogout();
 
@@ -29,7 +29,7 @@ namespace Hk::Player
 	{
 		if (!ClientInfo[client].kickTime)
 		{
-			const auto& messages = FLHookConfig::i()->messages;
+			const auto& messages = FLHookConfig::Get()->messages;
 			Hk::Message::FMsg(client, messages.styles.kick.Apply(ReplaceStr(messages.kickMessage, L"%reason", reason)));
 			ClientInfo[client].kickTime = Hk::Time::GetUnixMiliseconds() + interval;
 		}
@@ -80,7 +80,7 @@ namespace Hk::Player
 		if (!Hk::Client::IsValidClientID(clientId))
 			return cpp::fail(Error::InvalidClientId);
 
-		TempBanManager::i()->AddTempBan(clientId, duration);
+		TempBanManager::Get()->AddTempBan(clientId, duration);
 
 		return {};
 	}

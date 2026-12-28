@@ -181,11 +181,11 @@ bool ListSubCommands(ClientId client, const CommandList& allCommands, const std:
  * @param text The whole line.
  * @return False if it is not a command, so that it is sent as chat.
  */
-bool UserCmd_Process(ClientId client, const std::wstring& text);
+bool UserCmdProcess(ClientId client, const std::wstring& text);
 
 /**
  * @brief Runs the command that an admin has typed.
  * @param admin Who has typed the command.
  * @param text The whole line, with or without a dot at the start.
  */
-void AdminCmd_Process(CCmds* admin, const std::wstring& text);
+void AdminCmdProcess(CCmds* admin, const std::wstring& text);

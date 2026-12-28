@@ -1,4 +1,4 @@
-﻿#include "Afk.h"
+#include "Afk.hpp"
 
 namespace Plugins::Afk
 {
@@ -134,13 +134,13 @@ DefaultDllMain();
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("AFK");
-	info->shortName("afk");
-	info->description("Players can set themselves as away from the keyboard. Who writes to them is told that they are away.");
-	info->commands(&commands);
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	info->emplaceHook(HookedCall::IChat__SendChat, &SendChat);
-	info->emplaceHook(HookedCall::FLHook__SendPrivateChat, &SendPrivateChat, HookStep::After);
-	info->emplaceHook(HookedCall::IServerImpl__SubmitChat, &SubmitChat, HookStep::After);
+	info->SetName("AFK");
+	info->SetShortName("afk");
+	info->SetDescription("Players can set themselves as away from the keyboard. Who writes to them is told that they are away.");
+	info->SetCommands(&commands);
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->AddHook(HookedCall::IChat__SendChat, &SendChat);
+	info->AddHook(HookedCall::FLHook__SendPrivateChat, &SendPrivateChat, HookStep::After);
+	info->AddHook(HookedCall::IServerImpl__SubmitChat, &SubmitChat, HookStep::After);
 }

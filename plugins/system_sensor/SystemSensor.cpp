@@ -1,4 +1,4 @@
-#include "SystemSensor.h"
+#include "SystemSensor.hpp"
 
 namespace Plugins::SystemSensor
 {
@@ -31,7 +31,7 @@ namespace Plugins::SystemSensor
 	 * @param client The player.
 	 * @param traffic What the player wants to see.
 	 */
-	void UserCmd_Net(ClientId client, Traffic traffic)
+	void UserCmdNet(ClientId client, Traffic traffic)
 	{
 		auto& network = global->networks[client];
 		if (!network.availableNetworkId)
@@ -63,7 +63,7 @@ namespace Plugins::SystemSensor
 	 * @param client The player.
 	 * @param player The other player.
 	 */
-	void UserCmd_ShowScan(ClientId client, const OnlinePlayer& player)
+	void UserCmdShowScan(ClientId client, const OnlinePlayer& player)
 	{
 		const uint networkId = global->networks[client].availableNetworkId;
 		const auto target = global->networks.find(player.client);
@@ -212,14 +212,14 @@ namespace Plugins::SystemSensor
 	 * @param response What the base answers.
 	 * @return Always 0, which lets the server go on.
 	 */
-	int Dock_Call(unsigned int const& ship, unsigned int const& dockTarget, const int& cancel, const enum DOCK_HOST_RESPONSE& response)
+	int DockCall(unsigned int const& ship, unsigned int const& dockTarget, const int& cancel, const enum DOCK_HOST_RESPONSE& response)
 	{
 		if (const auto client = Hk::Client::GetClientIdByShip(ship); client.has_value() && (response == PROCEED_DOCK || response == DOCK) && cancel >= 0)
 		{
 			auto objectType = Hk::Solar::GetType(dockTarget);
 			if (objectType.has_error())
 			{
-				Console::ConWarn(wstos(Hk::Err::ErrGetText(objectType.error())));
+				Console::ConWarn(ToNarrow(Hk::Err::ErrGetText(objectType.error())));
 				return 0;
 			}
 
@@ -272,8 +272,8 @@ namespace Plugins::SystemSensor
 		DumpSensorAccess(client, L"has left a trade lane", Mode::TradeLane);
 	}
 	const std::vector commands = {
-	    PlayerCommand(L"/showscan", L"<player>", UserCmd_ShowScan, L"Shows the weapons and the cargo that a player had when the sensors saw them."),
-	    PlayerCommand(L"/net", L"<all/jumponly/off>", UserCmd_Net,
+	    PlayerCommand(L"/showscan", L"<player>", UserCmdShowScan, L"Shows the weapons and the cargo that a player had when the sensors saw them."),
+	    PlayerCommand(L"/net", L"<all/jumponly/off>", UserCmdNet,
 	        L"Shows who uses trade lanes and jump gates, or only jump gates. Your ship needs a sensor for the system."),
 	};
 } // namespace Plugins::SystemSensor
@@ -288,17 +288,18 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("System Sensor");
-	info->shortName("system_sensor");
-	info->description("Players with some equipment see who uses the trade lanes and jump gates of the system, and can look up what ship and cargo they had.");
-	info->settings<Config>();
-	info->commands(&commands);
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	info->emplaceHook(HookedCall::IEngine__DockCall, &Dock_Call);
-	info->emplaceHook(HookedCall::IServerImpl__GoTradelane, &GoTradelane);
-	info->emplaceHook(HookedCall::IServerImpl__StopTradelane, &StopTradelane);
-	info->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
-	info->emplaceHook(HookedCall::IServerImpl__JumpInComplete, &JumpInComplete);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->SetName("System Sensor");
+	info->SetShortName("system_sensor");
+	info->SetDescription(
+	    "Players with some equipment see who uses the trade lanes and jump gates of the system, and can look up what ship and cargo they had.");
+	info->SetSettings<Config>();
+	info->SetCommands(&commands);
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->AddHook(HookedCall::IEngine__DockCall, &DockCall);
+	info->AddHook(HookedCall::IServerImpl__GoTradelane, &GoTradelane);
+	info->AddHook(HookedCall::IServerImpl__StopTradelane, &StopTradelane);
+	info->AddHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
+	info->AddHook(HookedCall::IServerImpl__JumpInComplete, &JumpInComplete);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 }

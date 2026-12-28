@@ -25,7 +25,7 @@ namespace Window
 	{
 		for (const auto& item : GetList(list))
 		{
-			if (!item.name.empty() && _wcsicmp(stows(item.nickname).c_str(), nickname.c_str()) == 0)
+			if (!item.name.empty() && _wcsicmp(ToWide(item.nickname).c_str(), nickname.c_str()) == 0)
 				return item.name;
 		}
 		return nickname;
@@ -84,7 +84,7 @@ namespace Window
 		};
 		for (const auto& command : commands)
 		{
-			const auto name = wstos(command.names.front());
+			const auto name = ToNarrow(command.names.front());
 			if (const auto space = name.find(' '); space != std::string::npos)
 				add(name.substr(0, space), L"all commands that start with this");
 			if (command.partOf.empty())
@@ -98,11 +98,11 @@ namespace Window
 	 */
 	static std::shared_ptr<const Catalog> TakeCatalog()
 	{
-		static const auto coreSettings = std::make_shared<const SettingsView>(SettingsView {"FLHook", "", FLHookConfig::i()->File(), DescribeSettings()});
+		static const auto coreSettings = std::make_shared<const SettingsView>(SettingsView {"FLHook", "", FLHookConfig::Get()->File(), DescribeSettings()});
 
 		auto catalog = std::make_shared<Catalog>();
 		catalog->settings.push_back(coreSettings);
-		for (const auto& plugin : PluginManager::ir())
+		for (const auto& plugin : PluginManager::GetRef())
 		{
 			if (plugin->adminCommands)
 				AddCommands(*catalog, plugin->name, *plugin->adminCommands);
@@ -134,8 +134,8 @@ namespace Window
 		do
 		{
 			PluginView view {std::filesystem::path(file.cFileName).stem().wstring()};
-			view.isLoadedOnStart = PluginManager::isLoadedOnStart(view.file);
-			if (const auto plugin = PluginManager::i()->find(view.file))
+			view.IsLoadedOnStart = PluginManager::IsLoadedOnStart(view.file);
+			if (const auto plugin = PluginManager::Get()->Find(view.file))
 			{
 				view.name = plugin->name;
 				view.shortName = plugin->shortName;
@@ -161,13 +161,13 @@ namespace Window
 		// It is only taken again if plugins were loaded or unloaded since the last time
 		static std::shared_ptr<const Catalog> catalog;
 		static uint catalogVersion = 0;
-		if (const auto version = PluginManager::i()->GetVersion(); !catalog || catalogVersion != version)
+		if (const auto version = PluginManager::Get()->GetVersion(); !catalog || catalogVersion != version)
 		{
 			catalog = TakeCatalog();
 			catalogVersion = version;
 		}
 
-		const auto* globals = CoreGlobals::c();
+		const auto* globals = CoreGlobals::GetConst();
 
 		auto snapshot = std::make_shared<Snapshot>();
 		snapshot->loadInMs = globals->serverLoadInMs;

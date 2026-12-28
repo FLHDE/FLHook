@@ -1,4 +1,4 @@
-#include "CrashCatcher.h"
+#include "CrashCatcher.hpp"
 
 namespace Plugins::CrashCatcher
 {
@@ -69,13 +69,13 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Crash Catcher");
-	info->shortName("crash_catcher");
-	info->description("Prevents known crashes of FLServer. Every server should have it.");
-	info->settings<Config>();
-	info->timers(&timers);
-	info->returnCode(&returnCode);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->emplaceHook(HookedCall::IServerImpl__TractorObjects, &TractorObjects);
-	info->emplaceHook(HookedCall::IServerImpl__JettisonCargo, &JettisonCargo);
+	info->SetName("Crash Catcher");
+	info->SetShortName("crash_catcher");
+	info->SetDescription("Prevents known crashes of FLServer. Every server should have it.");
+	info->SetSettings<Config>();
+	info->SetTimers(&timers);
+	info->SetReturnCode(&returnCode);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->AddHook(HookedCall::IServerImpl__TractorObjects, &TractorObjects);
+	info->AddHook(HookedCall::IServerImpl__JettisonCargo, &JettisonCargo);
 }

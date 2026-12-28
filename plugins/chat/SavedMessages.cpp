@@ -1,4 +1,4 @@
-#include "Chat.h"
+#include "Chat.hpp"
 
 namespace Plugins::Chat
 {
@@ -100,7 +100,7 @@ namespace Plugins::Chat
 			PrintUserCmdText(client, L"You have no saved messages. Type for example /setmsg 5 Hello, and then /5 to send it.");
 	}
 
-	void UserCmd_SetMsg(ClientId client, std::optional<uint> slot, const std::optional<Text>& message)
+	void UserCmdSetMsg(ClientId client, std::optional<uint> slot, const std::optional<Text>& message)
 	{
 		if (!slot)
 		{
@@ -122,41 +122,41 @@ namespace Plugins::Chat
 		    client, std::format(L"/s{0} sends it to the system, /l{0} to players nearby, /g{0} to your group, /t{0} to your target, /r{0} as a reply.", *slot));
 	}
 
-	void UserCmd_SMsg(ClientId client, uint slot)
+	void UserCmdSMsg(ClientId client, uint slot)
 	{
 		if (const auto message = GetPresetMessage(client, slot); !message.empty())
 			Hk::Message::SendSystemChat(client, message);
 	}
 
-	void UserCmd_LMsg(ClientId client, uint slot)
+	void UserCmdLMsg(ClientId client, uint slot)
 	{
 		if (const auto message = GetPresetMessage(client, slot); !message.empty())
 			Hk::Message::SendLocalSystemChat(client, message);
 	}
 
-	void UserCmd_Msg(ClientId client, uint slot)
+	void UserCmdMsg(ClientId client, uint slot)
 	{
-		if (FLHookConfig::c()->messages.defaultLocalChat)
-			UserCmd_LMsg(client, slot);
+		if (FLHookConfig::GetConst()->messages.defaultLocalChat)
+			UserCmdLMsg(client, slot);
 		else
-			UserCmd_SMsg(client, slot);
+			UserCmdSMsg(client, slot);
 	}
 
-	void UserCmd_RMsg(ClientId client, uint slot)
+	void UserCmdRMsg(ClientId client, uint slot)
 	{
 		if (const auto message = GetPresetMessage(client, slot); !message.empty())
-			UserCmd_ReplyToLastPMSender(client, Text {message});
+			UserCmdReplyToLastPMSender(client, Text {message});
 	}
 
-	void UserCmd_GMsg(ClientId client, uint slot)
+	void UserCmdGMsg(ClientId client, uint slot)
 	{
 		if (const auto message = GetPresetMessage(client, slot); !message.empty())
 			Hk::Message::SendGroupChat(client, message);
 	}
 
-	void UserCmd_TMsg(ClientId client, uint slot)
+	void UserCmdTMsg(ClientId client, uint slot)
 	{
 		if (const auto message = GetPresetMessage(client, slot); !message.empty())
-			UserCmd_SendToLastTarget(client, Text {message});
+			UserCmdSendToLastTarget(client, Text {message});
 	}
 } // namespace Plugins::Chat

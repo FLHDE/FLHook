@@ -5,9 +5,9 @@
  * @param client The player.
  * @param shown Whose messages.
  */
-static void UserCmd_SetDieMsg(ClientId client, ShownDeathMessages shown)
+static void UserCmdSetDieMsg(ClientId client, ShownDeathMessages shown)
 {
-	if (!FLHookConfig::i()->messages.dieMsg)
+	if (!FLHookConfig::Get()->messages.dieMsg)
 	{
 		PrintUserCmdText(client, L"This server shows no messages about deaths.");
 		return;
@@ -33,7 +33,7 @@ enum class DeathMessageSize
  * @param client The player.
  * @param size The size.
  */
-static void UserCmd_SetDieMsgSize(ClientId client, DeathMessageSize size)
+static void UserCmdSetDieMsgSize(ClientId client, DeathMessageSize size)
 {
 	const auto deathMessageSize = static_cast<ChatSize>(size);
 
@@ -51,7 +51,7 @@ static void UserCmd_SetDieMsgSize(ClientId client, DeathMessageSize size)
  * @param size The size.
  * @param style The style.
  */
-static void UserCmd_SetChatFont(ClientId client, ChatSize size, ChatStyle style)
+static void UserCmdSetChatFont(ClientId client, ChatSize size, ChatStyle style)
 {
 	const std::string settingsFile = Hk::Client::GetSettingsFile(Players.FindAccountFromClientID(client));
 	IniWrite(settingsFile, "settings", "ChatSize", std::to_string(static_cast<int>(size)));
@@ -66,8 +66,8 @@ static void UserCmd_SetChatFont(ClientId client, ChatSize size, ChatStyle style)
 std::vector<Command> PlayerCommands::Settings()
 {
 	return {
-	    PlayerCommand(L"/set diemsg", L"<all/system/self/none>", UserCmd_SetDieMsg, L"Sets whose death messages you see."),
-	    PlayerCommand(L"/set diemsgsize", L"<small/default>", UserCmd_SetDieMsgSize, L"Sets the text size of death messages."),
-	    PlayerCommand(L"/set chatfont", L"<small/default/big> <default/bold/italic/underline>", UserCmd_SetChatFont, L"Sets the font of chat."),
+	    PlayerCommand(L"/set diemsg", L"<all/system/self/none>", UserCmdSetDieMsg, L"Sets whose death messages you see."),
+	    PlayerCommand(L"/set diemsgsize", L"<small/default>", UserCmdSetDieMsgSize, L"Sets the text size of death messages."),
+	    PlayerCommand(L"/set chatfont", L"<small/default/big> <default/bold/italic/underline>", UserCmdSetChatFont, L"Sets the font of chat."),
 	};
 }

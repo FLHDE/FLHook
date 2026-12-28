@@ -80,7 +80,7 @@ static void AddToIgnoreList(ClientId client, const std::wstring& name, const std
  * @param player Who is ignored.
  * @param onlyPrivate Whether only private messages are hidden.
  */
-static void UserCmd_Ignore(ClientId client, const std::optional<CharacterName>& player, std::optional<IgnoredMessages> onlyPrivate)
+static void UserCmdIgnore(ClientId client, const std::optional<CharacterName>& player, std::optional<IgnoredMessages> onlyPrivate)
 {
 	if (!player)
 		ShowIgnored(client);
@@ -96,7 +96,7 @@ static void UserCmd_Ignore(ClientId client, const std::optional<CharacterName>& 
  * @param tag The part of the name.
  * @param onlyPrivate Whether only private messages are hidden.
  */
-static void UserCmd_IgnoreTag(ClientId client, const std::wstring& tag, std::optional<IgnoredMessages> onlyPrivate)
+static void UserCmdIgnoreTag(ClientId client, const std::wstring& tag, std::optional<IgnoredMessages> onlyPrivate)
 {
 	AddToIgnoreList(client, tag, onlyPrivate ? L"pi" : L"i");
 }
@@ -106,7 +106,7 @@ static void UserCmd_IgnoreTag(ClientId client, const std::wstring& tag, std::opt
  * @param client The player.
  * @param number The number that /ignore shows.
  */
-static void UserCmd_Unignore(ClientId client, uint number)
+static void UserCmdUnignore(ClientId client, uint number)
 {
 	auto& list = ClientInfo[client].ignoreList;
 	if (number < 1 || number > list.size())
@@ -125,7 +125,7 @@ static void UserCmd_Unignore(ClientId client, uint number)
  * @brief The command /unignore all: shows again what everyone writes.
  * @param client The player.
  */
-static void UserCmd_UnignoreAll(ClientId client)
+static void UserCmdUnignoreAll(ClientId client)
 {
 	ClientInfo[client].ignoreList.clear();
 	SaveIgnoreList(client);
@@ -137,10 +137,10 @@ std::vector<Command> PlayerCommands::Ignore()
 	return {
 	    PlayerCommand(L"/ignore",
 	        L"[player] [private]",
-	        UserCmd_Ignore,
+	        UserCmdIgnore,
 	        L"Hides what a player writes, or only their private messages. Without a player, it shows whom you ignore."),
-	    PlayerCommand(L"/ignore tag", L"<tag> [private]", UserCmd_IgnoreTag, L"Hides what everyone writes who has this in their name."),
-	    PlayerCommand(L"/unignore", L"<number>", UserCmd_Unignore, L"Shows again what a player writes. The number is the one that /ignore shows."),
-	    PlayerCommand(L"/unignore all", L"", UserCmd_UnignoreAll, L"Shows again what all players write."),
+	    PlayerCommand(L"/ignore tag", L"<tag> [private]", UserCmdIgnoreTag, L"Hides what everyone writes who has this in their name."),
+	    PlayerCommand(L"/unignore", L"<number>", UserCmdUnignore, L"Shows again what a player writes. The number is the one that /ignore shows."),
+	    PlayerCommand(L"/unignore all", L"", UserCmdUnignoreAll, L"Shows again what all players write."),
 	};
 }

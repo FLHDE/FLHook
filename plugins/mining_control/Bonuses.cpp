@@ -1,4 +1,4 @@
-#include "MiningControl.h"
+#include "MiningControl.hpp"
 
 namespace Plugins::MiningControl
 {

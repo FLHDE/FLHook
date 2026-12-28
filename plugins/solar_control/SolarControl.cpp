@@ -1,4 +1,4 @@
-#include "SolarControl.h"
+#include "SolarControl.hpp"
 
 #include <ranges>
 
@@ -12,7 +12,7 @@ namespace Plugins::SolarControl
 	 * @param amount How many.
 	 * @param solarType The name of the solar in the settings.
 	 */
-	void AdminCommandSolarCreate(CCmds* admin, uint amount, const std::wstring& solarType)
+	void AdminCmdSolarCreate(CCmds* admin, uint amount, const std::wstring& solarType)
 	{
 		if (amount == 0)
 		{
@@ -21,7 +21,7 @@ namespace Plugins::SolarControl
 
 		if (!global->config.solars.contains(solarType))
 		{
-			admin->Fail(std::format("There is no solar {} in the settings.", wstos(solarType)));
+			admin->Fail(std::format("There is no solar {} in the settings.", ToNarrow(solarType)));
 			return;
 		}
 
@@ -39,7 +39,7 @@ namespace Plugins::SolarControl
 		{
 			CreateUserDefinedSolar(solarType, position, orientation, system, true, false);
 		}
-		admin->Print(std::format("Created {} x {}.", amount, wstos(solarType)));
+		admin->Print(std::format("Created {} x {}.", amount, ToNarrow(solarType)));
 	}
 
 	/**
@@ -47,11 +47,11 @@ namespace Plugins::SolarControl
 	 * @param admin Who has typed the command.
 	 * @param formationName The name of the formation in the settings.
 	 */
-	void AdminCommandSolarFormationCreate(CCmds* admin, const std::wstring& formationName)
+	void AdminCmdSolarFormationCreate(CCmds* admin, const std::wstring& formationName)
 	{
 		if (!global->config.formations.contains(formationName))
 		{
-			admin->Fail(std::format("There is no formation {} in the settings.", wstos(formationName)));
+			admin->Fail(std::format("There is no formation {} in the settings.", ToNarrow(formationName)));
 			return;
 		}
 
@@ -66,14 +66,14 @@ namespace Plugins::SolarControl
 		pub::SpaceObj::GetLocation(ship.value(), position, orientation);
 
 		CreateUserDefinedSolarFormation(formationName, position, system);
-		admin->Print(std::format("Created the formation {}.", wstos(formationName)));
+		admin->Print(std::format("Created the formation {}.", ToNarrow(formationName)));
 	}
 
 	/**
 	 * @brief The admin command "solardestroy": destroys all solars that this plugin has created.
 	 * @param admin Who has typed the command.
 	 */
-	void AdminCommandSolarKill(CCmds* admin)
+	void AdminCmdSolarKill(CCmds* admin)
 	{
 		for (auto const& [id, name] : global->spawnedSolars)
 		{
@@ -86,10 +86,10 @@ namespace Plugins::SolarControl
 	}
 
 	const std::vector adminCommands = {
-	    OnlyInGame(AdminCommand(RIGHT_SUPERADMIN, L"solarcreate", L"<count> <solar name>", AdminCommandSolarCreate, L"Creates solars next to you.")),
+	    OnlyInGame(AdminCommand(RIGHT_SUPERADMIN, L"solarcreate", L"<count> <solar name>", AdminCmdSolarCreate, L"Creates solars next to you.")),
 	    OnlyInGame(AdminCommand(
-	        RIGHT_SUPERADMIN, L"solarformationcreate", L"<formation name>", AdminCommandSolarFormationCreate, L"Creates a formation of solars next to you.")),
-	    CannotBeUndone(AdminCommand(RIGHT_SUPERADMIN, L"solardestroy", L"", AdminCommandSolarKill, L"Destroys all solars that were created.")),
+	        RIGHT_SUPERADMIN, L"solarformationcreate", L"<formation name>", AdminCmdSolarFormationCreate, L"Creates a formation of solars next to you.")),
+	    CannotBeUndone(AdminCommand(RIGHT_SUPERADMIN, L"solardestroy", L"", AdminCmdSolarKill, L"Destroys all solars that were created.")),
 	};
 
 	/** @brief Reads the settings. */
@@ -149,27 +149,27 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pluginInfo What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pluginInfo)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pluginInfo->name(SolarCommunicator::pluginName);
-	pluginInfo->shortName("solar_control");
-	pluginInfo->description("Admins can create stations and other objects in space. It also lets players dock at Nomad airlocks, and adds the loadouts that "
-	                        "stations from missions lack.");
-	pluginInfo->settings<Config>();
-	pluginInfo->returnCode(&global->returnCode);
-	pluginInfo->timers(&timers);
-	pluginInfo->adminCommands(&adminCommands);
+	info->SetName(SolarCommunicator::pluginName);
+	info->SetShortName("solar_control");
+	info->SetDescription("Admins can create stations and other objects in space. It also lets players dock at Nomad airlocks, and adds the loadouts that "
+	                     "stations from missions lack.");
+	info->SetSettings<Config>();
+	info->SetReturnCode(&global->returnCode);
+	info->SetTimers(&timers);
+	info->SetAdminCommands(&adminCommands);
 
 	using enum HookStep;
-	pluginInfo->emplaceHook(HookedCall::IServerImpl__Startup, &Startup, After);
-	pluginInfo->emplaceHook(HookedCall::IServerImpl__Login, &Login);
-	pluginInfo->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, After);
-	pluginInfo->emplaceHook(HookedCall::IServerImpl__SetTarget, &SetTarget, After);
-	pluginInfo->emplaceHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter);
-	pluginInfo->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch, After);
-	pluginInfo->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, After);
+	info->AddHook(HookedCall::IServerImpl__Startup, &Startup, After);
+	info->AddHook(HookedCall::IServerImpl__Login, &Login);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, After);
+	info->AddHook(HookedCall::IServerImpl__SetTarget, &SetTarget, After);
+	info->AddHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter);
+	info->AddHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch, After);
+	info->AddHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, After);
 
 	global->communicator = new SolarCommunicator(SolarCommunicator::pluginName);
 	PluginCommunicator::ExportPluginCommunicator(global->communicator);

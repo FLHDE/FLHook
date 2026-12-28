@@ -4,16 +4,16 @@ PerformanceTimer::PerformanceTimer(const std::string& function, uint warnAfter) 
 {
 }
 
-void PerformanceTimer::start()
+void PerformanceTimer::Start()
 {
 	startTime = Hk::Time::GetUnixMiliseconds();
 }
 
-uint PerformanceTimer::stop()
+uint PerformanceTimer::Stop()
 {
 	const auto duration = static_cast<uint>(Hk::Time::GetUnixMiliseconds() - startTime);
 
-	if (FLHookConfig::i()->general.logPerformanceTimers)
+	if (FLHookConfig::Get()->general.logPerformanceTimers)
 	{
 		if (duration > longest && duration > warnAfter)
 		{

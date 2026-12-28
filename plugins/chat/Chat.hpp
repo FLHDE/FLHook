@@ -95,49 +95,49 @@ namespace Plugins::Chat
 	 * @param slot The number of the message.
 	 * @param message The message.
 	 */
-	void UserCmd_SetMsg(ClientId client, std::optional<uint> slot, const std::optional<Text>& message);
+	void UserCmdSetMsg(ClientId client, std::optional<uint> slot, const std::optional<Text>& message);
 
 	/**
 	 * @brief The command /s<0-9>: sends a saved message to the system.
 	 * @param client The player.
 	 * @param slot The number of the message.
 	 */
-	void UserCmd_SMsg(ClientId client, uint slot);
+	void UserCmdSMsg(ClientId client, uint slot);
 
 	/**
 	 * @brief The command /l<0-9>: sends a saved message to the players nearby.
 	 * @param client The player.
 	 * @param slot The number of the message.
 	 */
-	void UserCmd_LMsg(ClientId client, uint slot);
+	void UserCmdLMsg(ClientId client, uint slot);
 
 	/**
 	 * @brief The command /<0-9>: sends a saved message to the system or to the players nearby, the same as when a player types something.
 	 * @param client The player.
 	 * @param slot The number of the message.
 	 */
-	void UserCmd_Msg(ClientId client, uint slot);
+	void UserCmdMsg(ClientId client, uint slot);
 
 	/**
 	 * @brief The command /r<0-9>: sends a saved message to whoever has sent the last private message.
 	 * @param client The player.
 	 * @param slot The number of the message.
 	 */
-	void UserCmd_RMsg(ClientId client, uint slot);
+	void UserCmdRMsg(ClientId client, uint slot);
 
 	/**
 	 * @brief The command /g<0-9>: sends a saved message to the group.
 	 * @param client The player.
 	 * @param slot The number of the message.
 	 */
-	void UserCmd_GMsg(ClientId client, uint slot);
+	void UserCmdGMsg(ClientId client, uint slot);
 
 	/**
 	 * @brief The command /t<0-9>: sends a saved message to the last target.
 	 * @param client The player.
 	 * @param slot The number of the message.
 	 */
-	void UserCmd_TMsg(ClientId client, uint slot);
+	void UserCmdTMsg(ClientId client, uint slot);
 
 	// PrivateMessages.cpp
 
@@ -159,14 +159,14 @@ namespace Plugins::Chat
 	 * @param client The player.
 	 * @param message The message.
 	 */
-	void UserCmd_ReplyToLastPMSender(ClientId client, const std::optional<Text>& message);
+	void UserCmdReplyToLastPMSender(ClientId client, const std::optional<Text>& message);
 
 	/**
 	 * @brief The command /target: sends a private message to the player who is targeted.
 	 * @param client The player.
 	 * @param message The message.
 	 */
-	void UserCmd_SendToLastTarget(ClientId client, const Text& message);
+	void UserCmdSendToLastTarget(ClientId client, const Text& message);
 
 	/**
 	 * @brief The command /privatemsg: if the player is offline, they get the message as mail.
@@ -174,7 +174,7 @@ namespace Plugins::Chat
 	 * @param targetCharacterName The name of the player who receives it.
 	 * @param message The message.
 	 */
-	void UserCmd_PrivateMsg(ClientId client, const CharacterName& targetCharacterName, const Text& message);
+	void UserCmdPrivateMsg(ClientId client, const CharacterName& targetCharacterName, const Text& message);
 
 	/**
 	 * @brief The command /factionmsg: sends a message to all players with a tag in their name.
@@ -182,7 +182,7 @@ namespace Plugins::Chat
 	 * @param namePrefix The tag.
 	 * @param message The message.
 	 */
-	void UserCmd_FactionMsg(ClientId client, const std::wstring& namePrefix, const Text& message);
+	void UserCmdFactionMsg(ClientId client, const std::wstring& namePrefix, const Text& message);
 
 	// Swearing.cpp
 

@@ -1,4 +1,4 @@
-#include "Wardrobe.h"
+#include "Wardrobe.hpp"
 
 namespace Plugins::Wardrobe
 {
@@ -42,7 +42,7 @@ namespace Plugins::Wardrobe
 		{
 			std::wstring names;
 			for (const auto& costume : costumes | std::views::keys)
-				names += (names.empty() ? L"" : L", ") + stows(costume);
+				names += (names.empty() ? L"" : L", ") + ToWide(costume);
 
 			PrintUserCmdText(client, names.empty() ? L"There is nothing that you could choose." : names);
 			if (!names.empty())
@@ -50,7 +50,7 @@ namespace Plugins::Wardrobe
 			return;
 		}
 
-		const auto costume = std::ranges::find_if(costumes, [&](const auto& item) { return ToLower(stows(item.first)) == ToLower(*name); });
+		const auto costume = std::ranges::find_if(costumes, [&](const auto& item) { return ToLower(ToWide(item.first)) == ToLower(*name); });
 		if (costume == costumes.end())
 		{
 			PrintUserCmdText(client, std::format(L"There is no {0} {1}. Type /wardrobe {0} to see what you can choose.", kind, *name));
@@ -67,7 +67,7 @@ namespace Plugins::Wardrobe
 		const std::string key = part == Part::Head ? "head" : "body";
 		const std::string value = " " + costume->second;
 
-		global->offlineChanges.Add(std::format("User {} costume change to {}", wstos(characterName), costume->second),
+		global->offlineChanges.Add(std::format("User {} costume change to {}", ToNarrow(characterName), costume->second),
 		    {characterName},
 		    L"Updating character, please wait 10 seconds before reconnecting",
 		    [file, key, value] { OfflineChanges::EditCharFile(file, [&] { IniWrite(file, "Player", key, value); }); });
@@ -101,12 +101,12 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Wardrobe");
-	info->shortName("wardrobe");
-	info->description("Players can change the head and the body of their character. You choose which ones there are.");
-	info->settings<Config>();
-	info->commands(&commands);
-	info->timers(&timers);
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->SetName("Wardrobe");
+	info->SetShortName("wardrobe");
+	info->SetDescription("Players can change the head and the body of their character. You choose which ones there are.");
+	info->SetSettings<Config>();
+	info->SetCommands(&commands);
+	info->SetTimers(&timers);
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 }

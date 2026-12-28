@@ -20,7 +20,7 @@ bool ListSubCommands(ClientId client, const CommandList& allCommands, const std:
 	return !commands.empty();
 }
 
-bool UserCmd_Process(ClientId client, const std::wstring& text)
+bool UserCmdProcess(ClientId client, const std::wstring& text)
 {
 	auto [pluginRet, pluginSkip] = CallPluginsBefore<bool>(HookedCall::FLHook__UserCommand__Process, client, text);
 	if (pluginSkip)
@@ -32,7 +32,7 @@ bool UserCmd_Process(ClientId client, const std::wstring& text)
 		return ListSubCommands(client, commands, text);
 
 	std::wstring character = ToWChar(Players.GetActiveCharacterName(client));
-	AddLog(LogType::UserLogCmds, LogLevel::Info, wstos(std::format(L"{}: {}", character, text)));
+	AddLog(LogType::UserLogCmds, LogLevel::Info, ToNarrow(std::format(L"{}: {}", character, text)));
 
 	try
 	{

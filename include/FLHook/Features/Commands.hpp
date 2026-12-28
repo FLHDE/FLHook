@@ -223,7 +223,7 @@ template<typename T>
 void ReadArgument(CommandInput& input, size_t index, T& value)
 {
 	const auto& word = input.words[index];
-	if (const auto found = magic_enum::enum_cast<T>(wstos(word), magic_enum::case_insensitive))
+	if (const auto found = magic_enum::enum_cast<T>(ToNarrow(word), magic_enum::case_insensitive))
 	{
 		value = *found;
 		return;
@@ -231,7 +231,7 @@ void ReadArgument(CommandInput& input, size_t index, T& value)
 
 	std::wstring names;
 	for (const auto name : magic_enum::enum_names<T>())
-		names += (names.empty() ? L"" : L", ") + ToLower(stows(std::string(name)));
+		names += (names.empty() ? L"" : L", ") + ToLower(ToWide(std::string(name)));
 	input.Reject(std::format(L"'{}' is not one of these: {}.", word, names));
 }
 
@@ -370,7 +370,7 @@ ArgumentInfo DescribeArgument()
 	{
 		info.kind = Kind::Choice;
 		for (const auto name : magic_enum::enum_names<T>())
-			info.choices.push_back(ToLower(stows(std::string(name))));
+			info.choices.push_back(ToLower(ToWide(std::string(name))));
 	}
 	return info;
 }

@@ -1,4 +1,4 @@
-﻿#include "Hooks/Engine/Engine.hpp"
+#include "Hooks/Engine/Engine.hpp"
 #include "Helpers/Helpers.hpp"
 
 SendChatMsgFunction RCSendChatMsg;
@@ -26,8 +26,8 @@ void __stdcall IEngineHook::SendChat(ClientId client, ClientId clientTo, uint si
 				return;
 
 			const std::wstring traDataFormat = Hk::Message::GetChatFormat(client);
-			const bool toSystem = CoreGlobals::c()->messageSystem; // an admin wrote to a system
-			const std::wstring traDataSenderColor = toSystem || CoreGlobals::c()->messageUniverse ? L"00FF00" : L"FFFFFF";
+			const bool toSystem = CoreGlobals::GetConst()->messageSystem; // an admin wrote to a system
+			const std::wstring traDataSenderColor = toSystem || CoreGlobals::GetConst()->messageUniverse ? L"00FF00" : L"FFFFFF";
 
 			std::wstring traDataColor = L"19BD3A"; // private messages
 			if (clientTo == 0x10000 || clientTo == 0)

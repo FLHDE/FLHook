@@ -1,4 +1,4 @@
-#include "DockingRules.h"
+#include "DockingRules.hpp"
 
 namespace Plugins::DockingRules
 {
@@ -218,17 +218,17 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Docking Rules");
-	info->shortName("docking_rules");
-	info->description("Decides who can use a base, a jump gate or a jump hole. Players need a tag in their name, or an item, or they have to pay a toll.");
-	info->settings<Config>();
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	info->emplaceHook(HookedCall::IServerImpl__RequestEvent, &RequestEvent);
-	info->emplaceHook(HookedCall::IServerImpl__RequestCancel, &RequestCancel, HookStep::After);
-	info->emplaceHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter);
-	info->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
-	info->emplaceHook(HookedCall::IServerImpl__SystemSwitchOutComplete, &SystemSwitchOutComplete);
-	info->emplaceHook(HookedCall::IEngine__DockCall, &DockCall);
+	info->SetName("Docking Rules");
+	info->SetShortName("docking_rules");
+	info->SetDescription("Decides who can use a base, a jump gate or a jump hole. Players need a tag in their name, or an item, or they have to pay a toll.");
+	info->SetSettings<Config>();
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->AddHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->AddHook(HookedCall::IServerImpl__RequestEvent, &RequestEvent);
+	info->AddHook(HookedCall::IServerImpl__RequestCancel, &RequestCancel, HookStep::After);
+	info->AddHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter);
+	info->AddHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
+	info->AddHook(HookedCall::IServerImpl__SystemSwitchOutComplete, &SystemSwitchOutComplete);
+	info->AddHook(HookedCall::IEngine__DockCall, &DockCall);
 }

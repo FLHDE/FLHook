@@ -1,4 +1,4 @@
-#include "AntiJumpDisconnect.h"
+#include "AntiJumpDisconnect.hpp"
 
 constexpr auto TEMP_BAN_MINUTES = 5;
 
@@ -26,7 +26,7 @@ namespace Plugins::AntiJumpDisconnect
 			return;
 
 		Hk::Player::Kill(client);
-		TempBanManager::i()->AddTempBan(client, TEMP_BAN_MINUTES);
+		TempBanManager::Get()->AddTempBan(client, TEMP_BAN_MINUTES);
 	}
 
 	/**
@@ -81,14 +81,15 @@ DefaultDllMain();
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Anti Jump Disconnect");
-	info->shortName("anti_jump_disconnect");
-	info->description("Kills players who disconnect while they are in a jump gate or a jump hole. If bans for some minutes are switched on in FLHook, they are "
-	                  "also banned for 5 minutes.");
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	info->emplaceHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
-	info->emplaceHook(HookedCall::IServerImpl__CharacterInfoReq, &CharacterInfoReq);
-	info->emplaceHook(HookedCall::IServerImpl__JumpInComplete, &JumpInComplete);
-	info->emplaceHook(HookedCall::IServerImpl__SystemSwitchOutComplete, &SystemSwitchOutComplete);
+	info->SetName("Anti Jump Disconnect");
+	info->SetShortName("anti_jump_disconnect");
+	info->SetDescription(
+	    "Kills players who disconnect while they are in a jump gate or a jump hole. If bans for some minutes are switched on in FLHook, they are "
+	    "also banned for 5 minutes.");
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->AddHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
+	info->AddHook(HookedCall::IServerImpl__CharacterInfoReq, &CharacterInfoReq);
+	info->AddHook(HookedCall::IServerImpl__JumpInComplete, &JumpInComplete);
+	info->AddHook(HookedCall::IServerImpl__SystemSwitchOutComplete, &SystemSwitchOutComplete);
 }

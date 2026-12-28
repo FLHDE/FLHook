@@ -1,4 +1,4 @@
-#include "ShipCustomization.h"
+#include "ShipCustomization.hpp"
 
 namespace Plugins::ShipCustomization
 {

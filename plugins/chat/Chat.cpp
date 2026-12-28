@@ -1,4 +1,4 @@
-#include "Chat.h"
+#include "Chat.hpp"
 
 namespace Plugins::Chat
 {
@@ -139,7 +139,7 @@ namespace Plugins::Chat
 			// Small and gray
 			global->sendingTime = true;
 			Hk::Message::FMsg(
-			    client, L"<TRA data=\"0xBEBEBE90\" mask=\"-1\"/><TEXT>" + XMLText(GetTimeString(FLHookConfig::i()->general.localTime)) + L"</TEXT>");
+			    client, L"<TRA data=\"0xBEBEBE90\" mask=\"-1\"/><TEXT>" + XMLText(GetTimeString(FLHookConfig::Get()->general.localTime)) + L"</TEXT>");
 			global->sendingTime = false;
 		}
 	}
@@ -165,7 +165,7 @@ namespace Plugins::Chat
 	 * @param client The player.
 	 * @param showChatTime Whether the player wants to see the time.
 	 */
-	void UserCmd_SetChatTime(ClientId client, bool showChatTime)
+	void UserCmdSetChatTime(ClientId client, bool showChatTime)
 	{
 		Hk::Ini::SetCharacterIni(client, L"msg.chat_time", showChatTime ? L"true" : L"false");
 
@@ -179,9 +179,9 @@ namespace Plugins::Chat
 	 * @brief The command /time: shows the time of the server.
 	 * @param client The player.
 	 */
-	void UserCmd_Time(ClientId client)
+	void UserCmdTime(ClientId client)
 	{
-		PrintUserCmdText(client, GetTimeString(FLHookConfig::i()->general.localTime));
+		PrintUserCmdText(client, GetTimeString(FLHookConfig::Get()->general.localTime));
 	}
 
 	/**
@@ -189,9 +189,9 @@ namespace Plugins::Chat
 	 * @param client The player.
 	 * @param text The text.
 	 */
-	void UserCmd_Do(ClientId client, const Text& text)
+	void UserCmdDo(ClientId client, const Text& text)
 	{
-		RedText(FLHookConfig::i()->messages.styles.deaths.Apply(text), Hk::Player::GetSystem(client).value());
+		RedText(FLHookConfig::Get()->messages.styles.deaths.Apply(text), Hk::Player::GetSystem(client).value());
 	}
 
 	/**
@@ -199,34 +199,33 @@ namespace Plugins::Chat
 	 * @param client The player.
 	 * @param text The text.
 	 */
-	void UserCmd_Me(ClientId client, const Text& text)
+	void UserCmdMe(ClientId client, const Text& text)
 	{
-		UserCmd_Do(client, Text {ToWChar(Players.GetActiveCharacterName(client)) + (L" " + text)});
+		UserCmdDo(client, Text {ToWChar(Players.GetActiveCharacterName(client)) + (L" " + text)});
 	}
 
 	const std::vector commands = {
-	    PlayerCommand(L"/setmsg", L"[0-9] [message]", UserCmd_SetMsg,
+	    PlayerCommand(L"/setmsg", L"[0-9] [message]", UserCmdSetMsg,
 	        L"Saves a message under a number. Under 5, /5 sends it, /s5 sends it to the system, /l5 to players nearby, /g5 to your group, "
 	        L"/t5 to your target, and /r5 to the last person who sent you a private message. /setmsg alone shows your saved messages."),
-	    PartOf(L"/setmsg", PlayerCommand(L"/<0-9>", L"", UserCmd_Msg, L"Sends your saved message with this number, e.g. /5.")),
-	    PartOf(L"/setmsg", PlayerCommand(L"/s<0-9>", L"", UserCmd_SMsg, L"Sends your saved message with this number to the system, e.g. /s5.")),
-	    PartOf(L"/setmsg", PlayerCommand(L"/l<0-9>", L"", UserCmd_LMsg, L"Sends your saved message with this number to players nearby, e.g. /l5.")),
+	    PartOf(L"/setmsg", PlayerCommand(L"/<0-9>", L"", UserCmdMsg, L"Sends your saved message with this number, e.g. /5.")),
+	    PartOf(L"/setmsg", PlayerCommand(L"/s<0-9>", L"", UserCmdSMsg, L"Sends your saved message with this number to the system, e.g. /s5.")),
+	    PartOf(L"/setmsg", PlayerCommand(L"/l<0-9>", L"", UserCmdLMsg, L"Sends your saved message with this number to players nearby, e.g. /l5.")),
 	    PartOf(L"/setmsg",
 	        PlayerCommand(
-	            L"/r<0-9>", L"", UserCmd_RMsg, L"Sends your saved message with this number to the last person who sent you a private message, e.g. /r5.")),
-	    PartOf(L"/setmsg", PlayerCommand(L"/g<0-9>", L"", UserCmd_GMsg, L"Sends your saved message with this number to your group, e.g. /g5.")),
-	    PartOf(L"/setmsg", PlayerCommand(L"/t<0-9>", L"", UserCmd_TMsg, L"Sends your saved message with this number to your target, e.g. /t5.")),
-	    PlayerCommand({L"/target", L"/t"}, L"<message>", UserCmd_SendToLastTarget, L"Sends a private message to the player that you have targeted."),
-	    PlayerCommand({L"/reply", L"/r"}, L"[message]", UserCmd_ReplyToLastPMSender,
+	            L"/r<0-9>", L"", UserCmdRMsg, L"Sends your saved message with this number to the last person who sent you a private message, e.g. /r5.")),
+	    PartOf(L"/setmsg", PlayerCommand(L"/g<0-9>", L"", UserCmdGMsg, L"Sends your saved message with this number to your group, e.g. /g5.")),
+	    PartOf(L"/setmsg", PlayerCommand(L"/t<0-9>", L"", UserCmdTMsg, L"Sends your saved message with this number to your target, e.g. /t5.")),
+	    PlayerCommand({L"/target", L"/t"}, L"<message>", UserCmdSendToLastTarget, L"Sends a private message to the player that you have targeted."),
+	    PlayerCommand({L"/reply", L"/r"}, L"[message]", UserCmdReplyToLastPMSender,
 	        L"Sends a message to the last person who sent you a private message. Without a message, it shows who that is."),
-	    PlayerCommand({L"/privatemsg", L"/pm"}, L"<player> <message>", UserCmd_PrivateMsg,
+	    PlayerCommand({L"/privatemsg", L"/pm"}, L"<player> <message>", UserCmdPrivateMsg,
 	        L"Sends a message that only this player can read. If they are offline, they get it as mail."),
-	    PlayerCommand({L"/factionmsg", L"/fm"}, L"<tag> <message>", UserCmd_FactionMsg, L"Sends a message to everyone who has this in their name."),
-	    PlayerCommand(L"/set chattime", L"<on/off>", UserCmd_SetChatTime, L"Shows the time above each message."),
-	    PlayerCommand(
-	        L"/me", L"<message>", UserCmd_Me, L"Shows a text after your name to everyone in the system. For example, /me waves shows that Bob waves."),
-	    PlayerCommand(L"/do", L"<message>", UserCmd_Do, L"Shows a text in red to everyone in the system."),
-	    PlayerCommand(L"/time", L"", UserCmd_Time, L"Shows the time of the server."),
+	    PlayerCommand({L"/factionmsg", L"/fm"}, L"<tag> <message>", UserCmdFactionMsg, L"Sends a message to everyone who has this in their name."),
+	    PlayerCommand(L"/set chattime", L"<on/off>", UserCmdSetChatTime, L"Shows the time above each message."),
+	    PlayerCommand(L"/me", L"<message>", UserCmdMe, L"Shows a text after your name to everyone in the system. For example, /me waves shows that Bob waves."),
+	    PlayerCommand(L"/do", L"<message>", UserCmdDo, L"Shows a text in red to everyone in the system."),
+	    PlayerCommand(L"/time", L"", UserCmdTime, L"Shows the time of the server."),
 	};
 } // namespace Plugins::Chat
 
@@ -240,19 +239,20 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Chat");
-	info->shortName("chat");
-	info->description("Messages for everyone: a greeting, the news that are shown regularly, and special banners. Also has private messages, texts on number "
-	                  "keys, the time, invitations to a group, and a filter for swear words.");
-	info->settings<Config>();
-	info->commands(&commands);
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::IServerImpl__SubmitChat, &SubmitChat);
-	info->emplaceHook(HookedCall::IChat__SendChat, &SendChat);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->emplaceHook(HookedCall::IServerImpl__SetTarget, &SetTarget);
-	info->emplaceHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
-	info->emplaceHook(HookedCall::IServerImpl__CharacterInfoReq, &CharacterInfoReq);
-	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	info->emplaceHook(HookedCall::IServerImpl__CharacterSelect, &PlayerLogin, HookStep::After);
+	info->SetName("Chat");
+	info->SetShortName("chat");
+	info->SetDescription(
+	    "Messages for everyone: a greeting, the news that are shown regularly, and special banners. Also has private messages, texts on number "
+	    "keys, the time, invitations to a group, and a filter for swear words.");
+	info->SetSettings<Config>();
+	info->SetCommands(&commands);
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::IServerImpl__SubmitChat, &SubmitChat);
+	info->AddHook(HookedCall::IChat__SendChat, &SendChat);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->AddHook(HookedCall::IServerImpl__SetTarget, &SetTarget);
+	info->AddHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
+	info->AddHook(HookedCall::IServerImpl__CharacterInfoReq, &CharacterInfoReq);
+	info->AddHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->AddHook(HookedCall::IServerImpl__CharacterSelect, &PlayerLogin, HookStep::After);
 }

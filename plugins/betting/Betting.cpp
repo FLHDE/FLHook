@@ -1,4 +1,4 @@
-﻿#include "Betting.h"
+#include "Betting.hpp"
 
 namespace Plugins::Betting
 {
@@ -60,7 +60,7 @@ namespace Plugins::Betting
 	 * @param client The player.
 	 * @return False if they were not in one.
 	 */
-	bool processFFA(ClientId client)
+	bool ProcessFFA(ClientId client)
 	{
 		const auto isPlaying = [](const auto& contestant) {
 			return contestant.second.accepted && !contestant.second.loser;
@@ -148,7 +148,7 @@ namespace Plugins::Betting
 	 * @brief The command /ffa accept: joins the free-for-all in the system.
 	 * @param client The player.
 	 */
-	void UserCmd_AcceptFFA(ClientId client)
+	void UserCmdAcceptFFA(ClientId client)
 	{
 		if (Hk::Player::GetShip(client).has_error())
 		{
@@ -313,7 +313,7 @@ namespace Plugins::Betting
 	 */
 	void UserCmdCancelFreeForAll(ClientId client)
 	{
-		if (!processFFA(client))
+		if (!ProcessFFA(client))
 			PrintUserCmdText(client, L"You are not in a free-for-all.");
 	}
 
@@ -334,7 +334,7 @@ namespace Plugins::Betting
 	    PlayerCommand(L"/duel cancel", L"", UserCmdCancelDuel, L"Ends a duel. Once it is accepted, you lose it like this."),
 	    PlayerCommand(L"/ffa", L"<amount>", UserCmdStartFreeForAll,
 	        L"Starts a free-for-all, and invites everyone in the system. Each player pays this amount, and the last one who is alive gets it all."),
-	    PlayerCommand(L"/ffa accept", L"", UserCmd_AcceptFFA, L"Joins the free-for-all in this system."),
+	    PlayerCommand(L"/ffa accept", L"", UserCmdAcceptFFA, L"Joins the free-for-all in this system."),
 	    PlayerCommand(L"/ffa cancel", L"", UserCmdCancelFreeForAll, L"Leaves the free-for-all. You don't get your credits back."),
 	};
 
@@ -351,7 +351,7 @@ namespace Plugins::Betting
 		if (response != PROCEED_DOCK || client.has_error())
 			return;
 
-		processFFA(client.value());
+		ProcessFFA(client.value());
 		ProcessDuel(client.value());
 	}
 
@@ -362,7 +362,7 @@ namespace Plugins::Betting
 	 */
 	void DisConnect(ClientId& client, [[maybe_unused]] const enum EFLConnection& state)
 	{
-		processFFA(client);
+		ProcessFFA(client);
 		ProcessDuel(client);
 	}
 
@@ -373,7 +373,7 @@ namespace Plugins::Betting
 	 */
 	void CharacterInfoReq(ClientId& client, [[maybe_unused]] const bool& unknown)
 	{
-		processFFA(client);
+		ProcessFFA(client);
 		ProcessDuel(client);
 	}
 
@@ -388,7 +388,7 @@ namespace Plugins::Betting
 	    [[maybe_unused]] const ClientId& clientKiller)
 	{
 		ProcessDuel(clientVictim);
-		processFFA(clientVictim);
+		ProcessFFA(clientVictim);
 	}
 } // namespace Plugins::Betting
 
@@ -402,13 +402,13 @@ DefaultDllMain();
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Betting");
-	info->shortName("betting");
-	info->description("Players can bet credits on a duel, or on a free-for-all with everyone in the system. The winner gets the pot.");
-	info->returnCode(&global->returnCode);
-	info->commands(&commands);
-	info->emplaceHook(HookedCall::IEngine__SendDeathMessage, &SendDeathMessage);
-	info->emplaceHook(HookedCall::IServerImpl__CharacterInfoReq, &CharacterInfoReq);
-	info->emplaceHook(HookedCall::IEngine__DockCall, &DockCall);
-	info->emplaceHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
+	info->SetName("Betting");
+	info->SetShortName("betting");
+	info->SetDescription("Players can bet credits on a duel, or on a free-for-all with everyone in the system. The winner gets the pot.");
+	info->SetReturnCode(&global->returnCode);
+	info->SetCommands(&commands);
+	info->AddHook(HookedCall::IEngine__SendDeathMessage, &SendDeathMessage);
+	info->AddHook(HookedCall::IServerImpl__CharacterInfoReq, &CharacterInfoReq);
+	info->AddHook(HookedCall::IEngine__DockCall, &DockCall);
+	info->AddHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
 }

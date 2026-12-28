@@ -19,7 +19,7 @@ void TempBanManager::ClearFinishedTempBans()
 
 void TempBanManager::AddTempBan(ClientId client, uint durationInMinutes, const std::wstring& banReason)
 {
-	if (!FLHookConfig::i()->general.tempBansEnabled)
+	if (!FLHookConfig::Get()->general.tempBansEnabled)
 		return;
 
 	auto account = Hk::Client::GetAccountByClientID(client);
@@ -49,7 +49,7 @@ void TempBanManager::AddTempBan(ClientId client, uint durationInMinutes)
 
 bool TempBanManager::CheckIfTempBanned(ClientId client)
 {
-	if (!FLHookConfig::i()->general.tempBansEnabled)
+	if (!FLHookConfig::Get()->general.tempBansEnabled)
 		return false;
 
 	// There is no account if the server has refused the player

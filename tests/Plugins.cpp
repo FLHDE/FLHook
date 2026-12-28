@@ -6,7 +6,7 @@ class Admin final : public CCmds
 {
 	bool isProgram_;
 
-	void DoPrint(const std::string& text) override { lines.push_back(stows(text)); }
+	void DoPrint(const std::string& text) override { lines.push_back(ToWide(text)); }
 	bool IsProgram() override { return isProgram_; }
 
   public:
@@ -40,21 +40,21 @@ LoadedPlugin::LoadedPlugin(const std::string& name, const std::string& settings)
 		std::ofstream("config/" + name + ".json") << settings;
 
 	Admin admin(false);
-	PluginManager::i()->load(stows(name), &admin, true);
-	const bool isStillLoaded = admin.lines == Lines {std::format(L"{}.dll is already loaded.", stows(name))}; // some can't be unloaded
-	CHECK((isStillLoaded || admin.lines == Lines {std::format(L"Plugin {} loaded ({}.dll)", stows(name), stows(name))}));
+	PluginManager::Get()->Load(ToWide(name), &admin, true);
+	const bool isStillLoaded = admin.lines == Lines {std::format(L"{}.dll is already loaded.", ToWide(name))}; // some can't be unloaded
+	CHECK((isStillLoaded || admin.lines == Lines {std::format(L"Plugin {} loaded ({}.dll)", ToWide(name), ToWide(name))}));
 	CallPluginsAfter(HookedCall::FLHook__LoadSettings);
 }
 
 Lines LoadedPlugin::ChangeSettings(const std::string& settings) const
 {
 	std::ofstream("config/" + name_ + ".json") << settings;
-	return RunAsAdmin(L"reloadplugin " + stows(name_));
+	return RunAsAdmin(L"reloadplugin " + ToWide(name_));
 }
 
 LoadedPlugin::~LoadedPlugin()
 {
-	(void)PluginManager::i()->unload(name_);
+	(void)PluginManager::Get()->Unload(name_);
 	loadedPlugins--;
 }
 

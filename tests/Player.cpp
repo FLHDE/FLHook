@@ -50,7 +50,7 @@ Player::~Player()
 void Player::Select(const std::wstring& character) const
 {
 	CHARACTER_ID file {};
-	strcpy_s(file.szCharFilename, (wstos(Hk::Client::GetCharFileName(character).value()) + ".fl").c_str());
+	strcpy_s(file.szCharFilename, (ToNarrow(Hk::Client::GetCharFileName(character).value()) + ".fl").c_str());
 	GetServer().CharacterSelect(file, client);
 	if (const uint base = Players[client].baseId)
 		GetServer().BaseEnter(base, client);

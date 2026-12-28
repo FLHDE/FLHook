@@ -51,7 +51,7 @@ void GameLists::ReadFile(const std::string& path, GameList list, std::initialize
 			continue;
 
 		if (!shipOfLoadout.empty())
-			item.name = stows(shipOfLoadout); // Finish replaces it with the name of the ship
+			item.name = ToWide(shipOfLoadout); // Finish replaces it with the name of the ship
 		Get(list).push_back(std::move(item));
 	}
 	ini.close();
@@ -183,7 +183,7 @@ void GameLists::Finish()
 {
 	// A loadout has the ship or solar that it is for in place of a name
 	const auto getArchetype = [](const GameListItem& loadout) {
-		return wstos(loadout.name);
+		return ToNarrow(loadout.name);
 	};
 	TakeNames(Get(GameList::Loadouts), Get(GameList::Ships), getArchetype);
 	TakeNames(Get(GameList::Loadouts), Get(GameList::SolarArchetypes), getArchetype);

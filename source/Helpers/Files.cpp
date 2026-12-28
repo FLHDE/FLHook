@@ -1,4 +1,4 @@
-﻿#include "Global.hpp"
+#include "Global.hpp"
 
 // Names of characters can have letters that are not in the code page of the computer. In INI files they are written as four digits for each letter.
 
@@ -85,12 +85,12 @@ void IniDelSection(const std::string& file, const std::string& section)
 	WritePrivateProfileString(section.c_str(), nullptr, nullptr, file.c_str());
 }
 
-void ini_write_wstring(FILE* file, const std::string& name, const std::wstring& value)
+void IniWriteLineW(FILE* file, const std::string& name, const std::wstring& value)
 {
 	fprintf(file, "%s=%s\n", name.c_str(), EncodeText(value).c_str());
 }
 
-void ini_get_wstring(INI_Reader& ini, std::wstring& value)
+void IniReadValueW(INI_Reader& ini, std::wstring& value)
 {
 	value = DecodeText(ini.get_value_string());
 }

@@ -5,7 +5,7 @@
 /**
  * @brief The functions in this folder are called for what the game does inside of itself, for example when a ship is damaged. Those with __fastcall stand in
  * for a function that belongs to an object. The object is the first argument, and the second one has no meaning: it is only there because the game passes the
- * others on the stack. Where that isn't possible, because the game is in the middle of a function, there is one with Naked__ in the name. It takes the
+ * others on the stack. Where that isn't possible, because the game is in the middle of a function, there is one whose name starts with Naked. It takes the
  * arguments from where the game has them, and calls the function without it. Hooks/Install.cpp stores the functions of the game that were replaced in the
  * variables here.
  */
@@ -94,7 +94,7 @@ namespace IEngineHook
 	 * @brief Calls ShipDestroyed before the function of the game. The game gives this function only two arguments. The damage is what its caller has on the
 	 * stack behind them.
 	 */
-	void Naked__ShipDestroyed();
+	void NakedShipDestroyed();
 
 	/**
 	 * @brief Called when a base is destroyed.
@@ -107,7 +107,7 @@ namespace IEngineHook
 	extern FARPROC originalDisconnectPacketSent;
 
 	/** @brief Calls DisconnectPacketSent before the function of the game, and leaves that out if the player must not disappear yet. */
-	void Naked__DisconnectPacketSent();
+	void NakedDisconnectPacketSent();
 
 	// Docking.cpp
 
@@ -142,7 +142,7 @@ namespace IEngineHook
 	int __cdecl FreeReputationVibe(int const& vibe);
 
 	/** @brief Calls LoadReputationFromCharacterFile before the function of the game, and leaves that out if the reputation is not valid. */
-	void Naked__LoadReputationFromCharacterFile();
+	void NakedLoadReputationFromCharacterFile();
 
 	// SaveFolder.cpp
 
@@ -207,7 +207,7 @@ namespace IEngineHook
 	 * @param parameters What the ship is made of.
 	 * @return What the function of the game returns.
 	 */
-	int __fastcall CShip__Init(CShip* ship, void*, const void* parameters);
+	int __fastcall InitCShip(CShip* ship, void*, const void* parameters);
 
 	/**
 	 * @brief Replaces the function that removes a ship.
@@ -215,7 +215,7 @@ namespace IEngineHook
 	 * @param flags Whether its memory is freed too.
 	 * @return What the function of the game returns.
 	 */
-	void* __fastcall CShip__Destroy(CShip* ship, void*, uint flags);
+	void* __fastcall DestroyCShip(CShip* ship, void*, uint flags);
 
 	// Time.cpp
 

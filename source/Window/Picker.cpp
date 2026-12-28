@@ -28,7 +28,7 @@ namespace Window
 			std::vector<Row> rows;
 			for (const auto& item : GetSnapshot().GetList(type_))
 			{
-				const auto nickname = stows(item.nickname);
+				const auto nickname = ToWide(item.nickname);
 				const auto all = ToLower(nickname + L" " + item.name);
 				if (std::ranges::all_of(words, [&all](const auto& word) { return all.find(word) != std::wstring::npos; }))
 				{

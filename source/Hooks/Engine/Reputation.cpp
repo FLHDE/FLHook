@@ -52,7 +52,7 @@ namespace IEngineHook
 
 	FARPROC originalLoadReputationFromCharacterFile;
 
-	__declspec(naked) void Naked__LoadReputationFromCharacterFile()
+	__declspec(naked) void NakedLoadReputationFromCharacterFile()
 	{
 		__asm {
         push ecx // the object, which the call may change

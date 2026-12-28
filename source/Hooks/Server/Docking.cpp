@@ -23,7 +23,7 @@ namespace IServerImplHook
 	 * @param baseId The base.
 	 * @param client The player.
 	 */
-	static void BaseEnter__InnerAfter(uint baseId, ClientId client)
+	static void AfterBaseEnter(uint baseId, ClientId client)
 	{
 		TRY_HOOK
 		{
@@ -44,8 +44,9 @@ namespace IServerImplHook
 				const std::wstring characterName = activeName;
 				if (const auto value = Hk::Player::GetShipValue(characterName); value.has_value() && value.value() > 2100000000)
 				{
-					AddLog(
-					    LogType::Normal, LogLevel::Err, std::format("Possible corrupt ship charname={} asset_value={}", wstos(characterName), value.value()));
+					AddLog(LogType::Normal,
+					    LogLevel::Err,
+					    std::format("Possible corrupt ship charname={} asset_value={}", ToNarrow(characterName), value.value()));
 				}
 			}
 		}
@@ -59,7 +60,7 @@ namespace IServerImplHook
 		CHECK_FOR_DISCONNECT;
 		if (!skip)
 			CALL_SERVER(Server.BaseEnter(baseId, client));
-		BaseEnter__InnerAfter(baseId, client);
+		AfterBaseEnter(baseId, client);
 		CallPluginsAfter(HookedCall::IServerImpl__BaseEnter, baseId, client);
 	}
 
@@ -68,7 +69,7 @@ namespace IServerImplHook
 	 * @param baseId The base.
 	 * @param client The player.
 	 */
-	static void BaseExit__Inner(uint baseId, ClientId client)
+	static void BeforeBaseExit(uint baseId, ClientId client)
 	{
 		TRY_HOOK
 		{
@@ -83,7 +84,7 @@ namespace IServerImplHook
 	 * @param baseId The base.
 	 * @param client The player.
 	 */
-	static void BaseExit__InnerAfter(uint baseId, ClientId client)
+	static void AfterBaseExit(uint baseId, ClientId client)
 	{
 		TRY_HOOK
 		{
@@ -101,10 +102,10 @@ namespace IServerImplHook
 		LOG_CALL(baseId, client);
 		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__BaseExit, baseId, client);
 		CHECK_FOR_DISCONNECT;
-		BaseExit__Inner(baseId, client);
+		BeforeBaseExit(baseId, client);
 		if (!skip)
 			CALL_SERVER(Server.BaseExit(baseId, client));
-		BaseExit__InnerAfter(baseId, client);
+		AfterBaseExit(baseId, client);
 		CallPluginsAfter(HookedCall::IServerImpl__BaseExit, baseId, client);
 	}
 
@@ -113,7 +114,7 @@ namespace IServerImplHook
 	 * @param shipId The ship.
 	 * @param client The player.
 	 */
-	static void PlayerLaunch__Inner(uint shipId, ClientId client)
+	static void BeforePlayerLaunch(uint shipId, ClientId client)
 	{
 		TRY_HOOK
 		{
@@ -133,7 +134,7 @@ namespace IServerImplHook
 	 * @param shipId The ship.
 	 * @param client The player.
 	 */
-	static void PlayerLaunch__InnerAfter([[maybe_unused]] uint shipId, ClientId client)
+	static void AfterPlayerLaunch([[maybe_unused]] uint shipId, ClientId client)
 	{
 		TRY_HOOK
 		{
@@ -155,10 +156,10 @@ namespace IServerImplHook
 		LOG_CALL(shipId, client);
 		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__PlayerLaunch, shipId, client);
 		CHECK_FOR_DISCONNECT;
-		PlayerLaunch__Inner(shipId, client);
+		BeforePlayerLaunch(shipId, client);
 		if (!skip)
 			CALL_SERVER(Server.PlayerLaunch(shipId, client));
-		PlayerLaunch__InnerAfter(shipId, client);
+		AfterPlayerLaunch(shipId, client);
 		CallPluginsAfter(HookedCall::IServerImpl__PlayerLaunch, shipId, client);
 	}
 
@@ -166,7 +167,7 @@ namespace IServerImplHook
 	 * @brief Starts the time in which a player can't be damaged, and tells the admin socket who has launched.
 	 * @param shipId The ship.
 	 */
-	static void LaunchComplete__Inner(uint, uint shipId)
+	static void BeforeLaunchComplete(uint, uint shipId)
 	{
 		TRY_HOOK
 		{
@@ -176,7 +177,7 @@ namespace IServerImplHook
 
 			const ClientId client = found.value();
 			ClientInfo[client].spawnTime = Hk::Time::GetUnixMiliseconds(); // for the setting antiDockKill
-			ClientInfo[client].isSpawnProtected = FLHookConfig::i()->general.antiDockKill > 0;
+			ClientInfo[client].isSpawnProtected = FLHookConfig::Get()->general.antiDockKill > 0;
 
 			ProcessEvent(std::format(L"launch char={} id={} base={} system={}",
 			    ToWCharSafe(Players.GetActiveCharacterName(client)),
@@ -191,7 +192,7 @@ namespace IServerImplHook
 	{
 		LOG_CALL(baseId, shipId);
 		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__LaunchComplete, baseId, shipId);
-		LaunchComplete__Inner(baseId, shipId);
+		BeforeLaunchComplete(baseId, shipId);
 		if (!skip)
 			CALL_SERVER(Server.LaunchComplete(baseId, shipId));
 		CallPluginsAfter(HookedCall::IServerImpl__LaunchComplete, baseId, shipId);

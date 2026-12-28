@@ -1,4 +1,4 @@
-#include "Hangar.h"
+#include "Hangar.hpp"
 
 namespace Plugins::Hangar
 {
@@ -312,12 +312,12 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Hangar");
-	info->shortName("hangar");
-	info->description("Players can leave a ship with its equipment and cargo at a base, and come back for it later.");
-	info->settings<Config>();
-	info->commands(&commands);
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->emplaceHook(HookedCall::FLHook__MoveCharacter, &MoveCharacter, HookStep::After);
+	info->SetName("Hangar");
+	info->SetShortName("hangar");
+	info->SetDescription("Players can leave a ship with its equipment and cargo at a base, and come back for it later.");
+	info->SetSettings<Config>();
+	info->SetCommands(&commands);
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->AddHook(HookedCall::FLHook__MoveCharacter, &MoveCharacter, HookStep::After);
 }

@@ -42,7 +42,7 @@ namespace Window
 		}
 		if (!result.empty())
 			result.front() = static_cast<char>(std::toupper(result.front()));
-		return stows(result);
+		return ToWide(result);
 	}
 
 	/**
@@ -57,7 +57,7 @@ namespace Window
 
 	std::wstring GetName(const SettingInfo& info)
 	{
-		return info.title.empty() ? GetReadableName(info.name) : stows(info.title);
+		return info.title.empty() ? GetReadableName(info.name) : ToWide(info.title);
 	}
 
 	bool IsSimple(const SettingInfo& info)
@@ -113,7 +113,7 @@ namespace Window
 				// As a double, 0.1 would be 0.10000000149011612
 				std::array<char, 64> digits {};
 				const auto end = std::to_chars(digits.data(), digits.data() + digits.size(), value.get<float>(), std::chars_format::fixed).ptr;
-				return stows(std::string(digits.data(), end));
+				return ToWide(std::string(digits.data(), end));
 			}
 			case Kind::Choice:
 				return GetReadableName(value.get<std::string>());
@@ -229,7 +229,7 @@ namespace Window
 
 	std::wstring GetHelp(const SettingInfo& info, const json& value)
 	{
-		auto help = stows(info.help);
+		auto help = ToWide(info.help);
 		const auto addLine = [&help](const std::wstring& line) {
 			help += (help.empty() ? L"" : L"\n") + line;
 		};
@@ -245,7 +245,7 @@ namespace Window
 			for (const auto& part : info.parts)
 			{
 				if (!part.help.empty())
-					addLine(GetName(part) + L": " + stows(part.help));
+					addLine(GetName(part) + L": " + ToWide(part.help));
 				AddUnknown(part, value.at(part.name), unknown);
 			}
 		}
@@ -445,6 +445,6 @@ namespace Window
 		if (view.plugin.empty())
 			LoadSettings();
 		else
-			AdminConsole::admin.ExecuteCommandString(L"reloadplugin " + stows(view.plugin));
+			AdminConsole::admin.ExecuteCommandString(L"reloadplugin " + ToWide(view.plugin));
 	}
 } // namespace Window

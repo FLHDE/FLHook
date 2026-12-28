@@ -1,4 +1,4 @@
-﻿#include "Global.hpp"
+#include "Global.hpp"
 #include "Admin/AdminConsole.hpp"
 #include "Admin/AdminSocket.hpp"
 #include "Features/AddressBans.hpp"
@@ -22,7 +22,7 @@ BOOL WINAPI DllMain(HINSTANCE /*dll*/, DWORD /*reason*/, LPVOID /*reserved*/)
 	char path[MAX_PATH];
 	GetModuleFileName(nullptr, path, sizeof(path));
 
-	if (std::wstring fileName = ToLower(stows(path)); fileName.find(L"flserver.exe") != -1)
+	if (std::wstring fileName = ToLower(ToWide(path)); fileName.find(L"flserver.exe") != -1)
 	{
 		isLoaded = true;
 
@@ -41,14 +41,14 @@ static void LoadPlugins()
 	CheckCommands("FLHook", GetCorePlayerCommands(), &AdminConsole::admin);
 	CheckCommands("FLHook", GetCoreAdminCommands(), &AdminConsole::admin);
 
-	if (const auto& config = FLHookConfig::c()->plugins; config.loadAllPlugins)
+	if (const auto& config = FLHookConfig::GetConst()->plugins; config.loadAllPlugins)
 	{
-		PluginManager::i()->loadAll(true, &AdminConsole::admin);
+		PluginManager::Get()->LoadAll(true, &AdminConsole::admin);
 	}
 	else
 	{
 		for (const auto& name : config.plugins)
-			PluginManager::i()->load(stows(name), &AdminConsole::admin, true);
+			PluginManager::Get()->Load(ToWide(name), &AdminConsole::admin, true);
 	}
 }
 
@@ -77,11 +77,11 @@ static void OpenConsole()
 	AdminConsole::Open();
 }
 
-void FLHookInit_Pre()
+void InitFLHookBeforeStartup()
 {
 	char dataPath[MAX_PATH];
 	GetUserDataPath(dataPath);
-	CoreGlobals::i()->accountsPath = std::string(dataPath) + "\\Accts\\MultiPlayer\\";
+	CoreGlobals::Get()->accountsPath = std::string(dataPath) + "\\Accts\\MultiPlayer\\";
 
 	FindMemoryFunctions();
 	OpenConsole();
@@ -103,7 +103,7 @@ void FLHookInit_Pre()
 		CreateConfigFolder();
 
 		Console::ConInfo("Loading Freelancer INIs");
-		DataManager::i()->LoadLights();
+		DataManager::Get()->LoadLights();
 		Hk::Personalities::LoadPersonalities();
 
 		CallPluginsAfter(HookedCall::FLHook__LoadSettings);
@@ -124,7 +124,7 @@ void FLHookInit_Pre()
 	}
 }
 
-void FLHookInit()
+void InitFLHookBeforeFirstUpdate()
 {
 	try
 	{
@@ -142,7 +142,7 @@ void FLHookInit()
 			ClearClientInfo(client);
 		}
 
-		if (FLHookConfig::c()->socket.activated)
+		if (FLHookConfig::GetConst()->socket.activated)
 			AdminSocket::Open();
 	}
 	catch (const std::exception& error)
@@ -171,7 +171,7 @@ void FLHookShutdown()
 	AddressBans::Stop();
 
 	RemoveHooks();
-	PluginManager::i()->unloadAll();
+	PluginManager::Get()->UnloadAll();
 
 	AddLog(LogType::Normal, LogLevel::Info, "FLHook stops");
 

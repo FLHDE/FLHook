@@ -1,4 +1,4 @@
-﻿#include "StartupSolars.hpp"
+#include "StartupSolars.hpp"
 
 namespace Plugins::StartupSolars
 {
@@ -85,13 +85,14 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Startup Solars");
-	info->shortName("startup_solars");
-	info->description("Creates stations and other objects in space when the server starts. It can choose one of several places at random. Needs Solar Control "
-	                  "and NPC Control.");
-	info->settings<Config>();
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::IServerImpl__Startup, &Startup, HookStep::After);
-	info->emplaceHook(HookedCall::IServerImpl__Login, &Login);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->SetName("Startup Solars");
+	info->SetShortName("startup_solars");
+	info->SetDescription(
+	    "Creates stations and other objects in space when the server starts. It can choose one of several places at random. Needs Solar Control "
+	    "and NPC Control.");
+	info->SetSettings<Config>();
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::IServerImpl__Startup, &Startup, HookStep::After);
+	info->AddHook(HookedCall::IServerImpl__Login, &Login);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 }

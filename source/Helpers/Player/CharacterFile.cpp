@@ -13,7 +13,7 @@ namespace Hk::Player
 		if (file.has_error())
 			return cpp::fail(file.error());
 
-		std::string path = Hk::Client::GetAccountFolder(account.value()) + wstos(file.value()) + ".fl";
+		std::string path = Hk::Client::GetAccountFolder(account.value()) + ToNarrow(file.value()) + ".fl";
 		if (!std::filesystem::exists(path))
 			return cpp::fail(Error::CharacterDoesNotExist);
 
@@ -26,7 +26,7 @@ namespace Hk::Player
 			std::list<std::wstring> lines;
 			std::ifstream input(file);
 			for (std::string line; getline(input, line);)
-				lines.emplace_back(stows(line));
+				lines.emplace_back(ToWide(line));
 			return lines;
 		});
 	}
@@ -57,12 +57,12 @@ namespace Hk::Player
 		while ((end = data.find(L"\\n")) != -1)
 		{
 			std::wstring line = data.substr(0, end);
-			output << wstos(line) << '\n';
+			output << ToNarrow(line) << '\n';
 			data.erase(0, end + 2);
 		}
 
 		if (!data.empty())
-			output << wstos(data);
+			output << ToNarrow(data);
 
 		output.close();
 		if (encode)
@@ -114,5 +114,5 @@ std::string GetUserFilePath(const std::variant<uint, std::wstring>& player, cons
 	if (file.has_error())
 		return "";
 
-	return Hk::Client::GetAccountFolder(account.value()) + wstos(file.value()) + extension;
+	return Hk::Client::GetAccountFolder(account.value()) + ToNarrow(file.value()) + extension;
 }

@@ -134,7 +134,7 @@ namespace Window
 		 * @param document The file.
 		 * @return The name, with a star if there are changes that are not saved.
 		 */
-		static std::wstring GetTitle(const Document& document) { return stows(document.view->owner) + (document.saved == document.edited ? L"" : L" *"); }
+		static std::wstring GetTitle(const Document& document) { return ToWide(document.view->owner) + (document.saved == document.edited ? L"" : L" *"); }
 
 		/**
 		 * @brief Selects a place in the tree.
@@ -215,11 +215,11 @@ namespace Window
 			else
 			{
 				const auto& view = *current_->document->view;
-				std::wstring title = stows(view.owner);
+				std::wstring title = ToWide(view.owner);
 				for (auto path = current_->path; !path.empty(); path = path.parent_pointer())
 					title.insert(view.owner.size(), L" > " + GetPartName(path));
 				SetText(title_, title);
-				SetText(help_, isReadable ? stows(current_->info->help) : current_->document->problem);
+				SetText(help_, isReadable ? ToWide(current_->info->help) : current_->document->problem);
 			}
 
 			if (isReadable)
@@ -393,7 +393,7 @@ namespace Window
 			catch (const std::exception& ex)
 			{
 				document.saved = document.view->info.initial;
-				document.problem = std::format(L"{} can't be read: {}", stows(document.view->file), stows(ex.what()));
+				document.problem = std::format(L"{} can't be read: {}", ToWide(document.view->file), ToWide(ex.what()));
 			}
 			document.edited = document.saved;
 		}

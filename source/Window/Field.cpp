@@ -19,7 +19,7 @@ namespace Window
 	 */
 	static const GameListItem* FindItem(GameList list, const std::wstring& nickname)
 	{
-		const auto name = wstos(nickname);
+		const auto name = ToNarrow(nickname);
 		const auto& items = GetSnapshot().GetList(list);
 		const auto item = std::ranges::lower_bound(
 		    items, name, [](const auto& left, const auto& right) { return _stricmp(left.c_str(), right.c_str()) < 0; }, &GameListItem::nickname);
@@ -270,7 +270,7 @@ namespace Window
 			rows_.push_back({choice, {L"", choice}});
 		for (const auto& item : GetSnapshot().GetList(info_.list))
 		{
-			const auto nickname = stows(item.nickname);
+			const auto nickname = ToWide(item.nickname);
 			rows_.push_back({AddName(info_.list, nickname), {item.name, nickname}});
 		}
 		std::ranges::sort(rows_, [](const Row& left, const Row& right) {

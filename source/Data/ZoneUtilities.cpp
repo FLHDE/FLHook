@@ -1,4 +1,4 @@
-﻿#include "Global.hpp"
+#include "Global.hpp"
 
 /** @brief Reads the zones and jump points of all systems from the files of the game, so that plugins can find out where something is. */
 namespace Hk::ZoneUtilities

@@ -43,7 +43,7 @@ set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT Embedded)
 
 # 4251: a class for plugins has members that are not exported. That only matters if plugins are built with another compiler or other settings than FLHook.
 # 4714: the compiler decided not to inline a function of result.hpp.
-add_compile_options(/W4 /permissive- /MP /wd4251 /wd4714)
+add_compile_options(/W4 /permissive- /utf-8 /MP /wd4251 /wd4714)
 # /DEBUG would keep code that nobody uses, and with it functions of Windows that older versions of Wine do not have.
 add_link_options(/DEBUG /INCREMENTAL:NO /OPT:REF)
 
@@ -63,7 +63,7 @@ endfunction()
 # FLHook.dll
 
 file(GLOB_RECURSE public_headers CONFIGURE_DEPENDS include/FLHook.hpp include/FLHook/*.hpp)
-file(GLOB_RECURSE other_headers CONFIGURE_DEPENDS external/FLCore/*.h source/*.h source/*.hpp)
+file(GLOB_RECURSE other_headers CONFIGURE_DEPENDS external/FLCore/*.h source/*.hpp)
 add_library(FLHook SHARED
 	${other_headers}
 	source/Admin/AdminConsole.cpp
@@ -251,7 +251,7 @@ set(plugins
 # The template is only there to be copied. It is compiled too, so that it keeps working, but it does not end up in dist.
 # The files *Tests.cpp are not part of a plugin, but of the program that tests all of them.
 foreach(plugin IN LISTS plugins ITEMS _plugin_template)
-	file(GLOB sources CONFIGURE_DEPENDS plugins/${plugin}/*.cpp plugins/${plugin}/*.h plugins/${plugin}/*.hpp)
+	file(GLOB sources CONFIGURE_DEPENDS plugins/${plugin}/*.cpp plugins/${plugin}/*.hpp)
 	list(FILTER sources EXCLUDE REGEX "Tests\\.cpp$")
 	file(GLOB tests_of_plugin CONFIGURE_DEPENDS plugins/${plugin}/*Tests.cpp)
 	list(APPEND plugin_tests ${tests_of_plugin})

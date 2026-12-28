@@ -14,7 +14,7 @@ namespace Plugins::DailyTasks
 	 */
 	static std::string GetName(uint ids)
 	{
-		return wstos(Hk::Message::GetWStringFromIdS(ids));
+		return ToNarrow(Hk::Message::GetWStringFromIdS(ids));
 	}
 
 	/**
@@ -123,7 +123,7 @@ namespace Plugins::DailyTasks
 			}
 
 			task->setTime = Hk::Time::GetUnixSeconds();
-			AddLog(LogType::Normal, LogLevel::Debug, std::format("New daily task for {}: {}", wstos(account->wszAccId), task->taskDescription));
+			AddLog(LogType::Normal, LogLevel::Debug, std::format("New daily task for {}: {}", ToNarrow(account->wszAccId), task->taskDescription));
 			tasks.push_back(*task);
 		}
 		SaveTasks(account);

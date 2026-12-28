@@ -16,7 +16,7 @@ static void Log(Color color, const std::string& text, void* caller)
 	HMODULE dll = nullptr;
 	char path[MAX_PATH];
 	if (RtlPcToFileHeader(caller, reinterpret_cast<void**>(&dll)) && GetModuleFileName(dll, path, MAX_PATH))
-		source = std::format("({}{}) ", wstos(GetTimeString(FLHookConfig::i()->general.localTime)), std::filesystem::path(path).filename().string());
+		source = std::format("({}{}) ", ToNarrow(GetTimeString(FLHookConfig::Get()->general.localTime)), std::filesystem::path(path).filename().string());
 
 	AdminConsole::Write(color, source + text);
 }
@@ -43,6 +43,6 @@ void Console::ConInfo(const std::string& text)
 
 void Console::ConDebug(const std::string& text)
 {
-	if (FLHookConfig::i()->general.debugMode)
+	if (FLHookConfig::Get()->general.debugMode)
 		Log(Color::StrongGreen, "DEBUG: " + text, _ReturnAddress());
 }

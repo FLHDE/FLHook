@@ -30,7 +30,7 @@ namespace Hk::Message
 		if (!system.index())
 		{
 			std::wstring systemName = std::get<std::wstring>(system);
-			pub::GetSystemID(systemId, wstos(systemName).c_str());
+			pub::GetSystemID(systemId, ToNarrow(systemName).c_str());
 		}
 		else
 		{
@@ -45,13 +45,13 @@ namespace Hk::Message
 
 		const CHAT_ID from = {0};
 
-		CoreGlobals::i()->messageSystem = true;
+		CoreGlobals::Get()->messageSystem = true;
 		for (const ClientId player : Hk::Client::GetClientsInSystem(systemId))
 		{
 			const CHAT_ID to = {player};
 			IServerImplHook::SubmitChat(from, usedSize, buffer, to, -1);
 		}
-		CoreGlobals::i()->messageSystem = false;
+		CoreGlobals::Get()->messageSystem = false;
 
 		return {};
 	}
@@ -67,9 +67,9 @@ namespace Hk::Message
 		if (const auto err = FMsgEncodeXML(xml, buffer, sizeof(buffer), usedSize); err.has_error())
 			return cpp::fail(err.error());
 
-		CoreGlobals::i()->messageUniverse = true;
+		CoreGlobals::Get()->messageUniverse = true;
 		IServerImplHook::SubmitChat(from, usedSize, buffer, to, -1);
-		CoreGlobals::i()->messageUniverse = false;
+		CoreGlobals::Get()->messageUniverse = false;
 		return {};
 	}
 
@@ -120,7 +120,7 @@ namespace Hk::Message
 		if (!system.index())
 		{
 			std::wstring systemName = std::get<std::wstring>(system);
-			pub::GetSystemID(systemId, wstos(systemName).c_str());
+			pub::GetSystemID(systemId, ToNarrow(systemName).c_str());
 		}
 		else
 		{
@@ -314,7 +314,7 @@ void PrintUserCmdText(ClientId client, const std::wstring& text)
 	auto lineEnd = text.find(L'\n');
 	if (lineEnd == std::wstring::npos)
 	{
-		Hk::Message::FMsg(client, FLHookConfig::i()->messages.styles.userCommands.Apply(text));
+		Hk::Message::FMsg(client, FLHookConfig::Get()->messages.styles.userCommands.Apply(text));
 	}
 	else
 	{

@@ -107,7 +107,7 @@ TEST_CASE("Every command works")
 			plugins.push_back(std::make_unique<LoadedPlugin>(file.path().stem().string()));
 	}
 	CheckConsole(L"loading the plugins");
-	for (const auto& plugin : *PluginManager::i())
+	for (const auto& plugin : *PluginManager::Get())
 		CHECK_MESSAGE(!plugin->info->description_.empty(), plugin->name, " has no description");
 
 	const Player anna(L"Anna");

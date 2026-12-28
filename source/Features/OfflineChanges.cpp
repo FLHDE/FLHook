@@ -46,6 +46,6 @@ void OfflineChanges::EditCharFile(const std::string& path, const std::function<v
 	FlcDecodeFile(path.c_str(), path.c_str()); // This does nothing if the file is not encrypted
 	edit();
 
-	if (!FLHookConfig::i()->general.disableCharfileEncryption)
+	if (!FLHookConfig::Get()->general.disableCharfileEncryption)
 		FlcEncodeFile(path.c_str(), path.c_str());
 }

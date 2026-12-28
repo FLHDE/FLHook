@@ -1,4 +1,4 @@
-﻿#include "KillTracker.h"
+#include "KillTracker.hpp"
 
 IMPORT uint damagedClientId;
 
@@ -51,7 +51,7 @@ namespace Plugins::KillTracker
 	 * @param client The player.
 	 * @param player The player that it is about. Without one, it is the player who has typed it.
 	 */
-	void UserCmd_Kills(ClientId client, const std::optional<OnlinePlayer>& player)
+	void UserCmdKills(ClientId client, const std::optional<OnlinePlayer>& player)
 	{
 		ClientId clientId = player ? player->client : client;
 
@@ -114,7 +114,7 @@ namespace Plugins::KillTracker
 	 * @brief Forgets the damage that a player has taken.
 	 * @param victim The player.
 	 */
-	void clearDamageTaken(ClientId& victim)
+	void ClearDamageTaken(ClientId& victim)
 	{
 		for (auto& damageDealt : global->damageArray)
 			damageDealt[victim] = 0.0f;
@@ -124,7 +124,7 @@ namespace Plugins::KillTracker
 	 * @brief Forgets the damage that a player has done.
 	 * @param inflictor The player.
 	 */
-	void clearDamageDone(ClientId& inflictor)
+	void ClearDamageDone(ClientId& inflictor)
 	{
 		global->damageArray[inflictor].fill(0.0f);
 	}
@@ -176,7 +176,7 @@ namespace Plugins::KillTracker
 					greatestInflictorId = inflictorIndex;
 				}
 			}
-			clearDamageTaken(clientVictim);
+			ClearDamageTaken(clientVictim);
 			// They may have left since then
 			if (const auto inflictor = Hk::Client::GetCharacterNameByID(greatestInflictorId); inflictor.has_value() && victim.has_value())
 			{
@@ -209,8 +209,8 @@ namespace Plugins::KillTracker
 	{
 		if (global->config.showDamage)
 		{
-			clearDamageTaken(client);
-			clearDamageDone(client);
+			ClearDamageTaken(client);
+			ClearDamageDone(client);
 		}
 		global->killStreaks.erase(client);
 	}
@@ -224,8 +224,8 @@ namespace Plugins::KillTracker
 	{
 		if (global->config.showDamage)
 		{
-			clearDamageTaken(client);
-			clearDamageDone(client);
+			ClearDamageTaken(client);
+			ClearDamageDone(client);
 			if (const auto shipArchId = Hk::Player::GetShipID(client); shipArchId.has_value())
 				global->lastPlayerHealth[client] = Archetype::GetShip(shipArchId.value())->fHitPoints * Players[client].fRelativeHealth;
 		}
@@ -241,13 +241,13 @@ namespace Plugins::KillTracker
 		global->killStreaks.erase(client);
 		if (global->config.showDamage)
 		{
-			clearDamageTaken(client);
-			clearDamageDone(client);
+			ClearDamageTaken(client);
+			ClearDamageDone(client);
 		}
 	}
 
 	const std::vector commands = {
-	    PlayerCommand(L"/kills", L"[player]", UserCmd_Kills, L"Shows how many pvp kills you (or the player you named) have, and the title for them."),
+	    PlayerCommand(L"/kills", L"[player]", UserCmdKills, L"Shows how many pvp kills you (or the player you named) have, and the title for them."),
 	};
 
 	/** @brief Reads the settings. */
@@ -269,17 +269,18 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Kill Tracker");
-	info->shortName("kill_tracker");
-	info->description("Counts how many players each character has killed, gives them titles for it, and tells who did the most damage to a destroyed player.");
-	info->settings<Config>();
-	info->commands(&commands);
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->emplaceHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
-	info->emplaceHook(HookedCall::IEngine__AddDamageEntry, &AddDamageEntry, HookStep::After);
-	info->emplaceHook(HookedCall::IEngine__SendDeathMessage, &SendDeathMessage);
-	info->emplaceHook(HookedCall::IServerImpl__DisConnect, &Disconnect);
-	info->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
-	info->emplaceHook(HookedCall::IServerImpl__CharacterSelect, &CharacterSelect);
+	info->SetName("Kill Tracker");
+	info->SetShortName("kill_tracker");
+	info->SetDescription(
+	    "Counts how many players each character has killed, gives them titles for it, and tells who did the most damage to a destroyed player.");
+	info->SetSettings<Config>();
+	info->SetCommands(&commands);
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->AddHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
+	info->AddHook(HookedCall::IEngine__AddDamageEntry, &AddDamageEntry, HookStep::After);
+	info->AddHook(HookedCall::IEngine__SendDeathMessage, &SendDeathMessage);
+	info->AddHook(HookedCall::IServerImpl__DisConnect, &Disconnect);
+	info->AddHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
+	info->AddHook(HookedCall::IServerImpl__CharacterSelect, &CharacterSelect);
 }

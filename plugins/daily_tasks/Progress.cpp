@@ -66,7 +66,7 @@ namespace Plugins::DailyTasks
 	{
 		task.isCompleted = true;
 		SaveTasks(Hk::Client::GetAccountByClientID(client));
-		PrintUserCmdText(client, std::format(L"You have completed {}", stows(task.taskDescription)));
+		PrintUserCmdText(client, std::format(L"You have completed {}", ToWide(task.taskDescription)));
 		Hk::Client::PlaySoundEffect(client, CreateID("ui_gain_level"));
 		GenerateReward(client, remainingHoldSize);
 	}

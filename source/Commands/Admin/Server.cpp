@@ -11,8 +11,8 @@ static void ServerInfo(CCmds* admin)
 	const uint minutes = seconds / 60;
 	const uint hours = minutes / 60;
 	const uint days = hours / 24;
-	const auto load = CoreGlobals::c()->serverLoadInMs;
-	const bool hasNpcs = !CoreGlobals::c()->disableNpcs;
+	const auto load = CoreGlobals::GetConst()->serverLoadInMs;
+	const bool hasNpcs = !CoreGlobals::GetConst()->disableNpcs;
 
 	admin->Print(
 	    std::format("serverload={} npcspawn={} uptime={}:{}:{}:{}\nOK\n", load, hasNpcs ? "enabled" : "disabled", days, hours % 24, minutes % 60, seconds % 60),

@@ -1,6 +1,6 @@
-#include "../npc_control/NPCControl.h"
+#include "../npc_control/NPCControl.hpp"
 #include "Test.hpp"
-#include "WaveDefence.h"
+#include "WaveDefence.hpp"
 
 // The guards belong to the faction of new players, so they are only enemies because of the plugin.
 constexpr auto NPCS = R"({"npcs": {"guard": {"ship": "ge_fighter", "loadout": "MP_ge_fighter", "faction": "li_n_grp", "pilot": "pilot_pirate_ace",
@@ -275,13 +275,13 @@ TEST_CASE("Wave Defence: the NPCs of the example are in the settings")
 		{
 			for (const auto& [name, count] : counts)
 			{
-				INFO("NPC: ", wstos(name));
+				INFO("NPC: ", ToNarrow(name));
 				CHECK(npcControl.npcs.contains(name));
 			}
 		}
 
 		// Its leader is one of the enemies
-		INFO("leader: ", wstos(wave.startLine.npc));
+		INFO("leader: ", ToNarrow(wave.startLine.npc));
 		CHECK(wave.npcs.contains(wave.startLine.npc));
 		CHECK(wave.endLine.npc == wave.startLine.npc);
 	}

@@ -109,7 +109,7 @@ namespace Plugins::Rename
 	 * @param password The master password, which is needed to change the tag.
 	 * @param description What the tag is for.
 	 */
-	void UserCmd_MakeTag(ClientId client, const std::wstring& tag, const std::wstring& password, const Text& description);
+	void UserCmdMakeTag(ClientId client, const std::wstring& tag, const std::wstring& password, const Text& description);
 
 	/**
 	 * @brief The command /tag delete: gives a tag free again.
@@ -117,7 +117,7 @@ namespace Plugins::Rename
 	 * @param tag The tag.
 	 * @param password The master password.
 	 */
-	void UserCmd_DropTag(ClientId client, const std::wstring& tag, const std::wstring& password);
+	void UserCmdDropTag(ClientId client, const std::wstring& tag, const std::wstring& password);
 
 	/**
 	 * @brief The command /tag password: sets the password that players need for a name with the tag.
@@ -126,13 +126,13 @@ namespace Plugins::Rename
 	 * @param masterPassword The master password.
 	 * @param renamePassword The new password.
 	 */
-	void UserCmd_SetTagPass(ClientId client, const std::wstring& tag, const std::wstring& masterPassword, const std::wstring& renamePassword);
+	void UserCmdSetTagPass(ClientId client, const std::wstring& tag, const std::wstring& masterPassword, const std::wstring& renamePassword);
 
 	/**
 	 * @brief The admin command "showtags": lists all tags with their passwords.
 	 * @param admin Who has typed the command.
 	 */
-	void AdminCmd_ShowTags(CCmds* admin);
+	void AdminCmdShowTags(CCmds* admin);
 
 	/**
 	 * @brief The admin command "addtag": reserves a tag for a clan.
@@ -141,14 +141,14 @@ namespace Plugins::Rename
 	 * @param password The master password.
 	 * @param description What the tag is for.
 	 */
-	void AdminCmd_AddTag(CCmds* admin, const std::wstring& tag, const std::wstring& password, const Text& description);
+	void AdminCmdAddTag(CCmds* admin, const std::wstring& tag, const std::wstring& password, const Text& description);
 
 	/**
 	 * @brief The admin command "droptag": gives a reserved tag free again.
 	 * @param admin Who has typed the command.
 	 * @param tag The tag.
 	 */
-	void AdminCmd_DropTag(CCmds* admin, const std::wstring& tag);
+	void AdminCmdDropTag(CCmds* admin, const std::wstring& tag);
 
 	// MoveCharacters.cpp
 
@@ -157,7 +157,7 @@ namespace Plugins::Rename
 	 * @param client The player.
 	 * @param code The code, or "none" if nobody can do that.
 	 */
-	void UserCmd_SetMoveCharCode(ClientId client, const std::wstring& code);
+	void UserCmdSetMoveCharCode(ClientId client, const std::wstring& code);
 
 	/**
 	 * @brief The command /movechar: moves a character from another account to this one.
@@ -165,7 +165,7 @@ namespace Plugins::Rename
 	 * @param movingCharacterName The character.
 	 * @param code Its code.
 	 */
-	void UserCmd_MoveChar(ClientId client, const std::wstring& movingCharacterName, const std::wstring& code);
+	void UserCmdMoveChar(ClientId client, const std::wstring& movingCharacterName, const std::wstring& code);
 
 	/**
 	 * @brief The admin command "setaccmovecode": sets the code for all characters on an account.
@@ -173,5 +173,5 @@ namespace Plugins::Rename
 	 * @param characterName A character on the account.
 	 * @param code The code, or "none" if nobody can move them.
 	 */
-	void AdminCmd_SetAccMoveCode(CCmds* admin, const CharacterName& characterName, const std::wstring& code);
+	void AdminCmdSetAccMoveCode(CCmds* admin, const CharacterName& characterName, const std::wstring& code);
 } // namespace Plugins::Rename

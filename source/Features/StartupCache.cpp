@@ -22,11 +22,11 @@ namespace StartupCache
 	 * @param name Receives the name.
 	 * @return 1 if it worked.
 	 */
-	static int __stdcall Cb_ReadCharacterName(const char* filename, st6::wstring* name)
+	static int __stdcall ReadCachedCharacterName(const char* filename, st6::wstring* name)
 	{
 		Console::ConDebug("Read character - " + std::string(filename));
 
-		std::string characterPath(&filename[CoreGlobals::c()->accountsPath.length()]);
+		std::string characterPath(&filename[CoreGlobals::GetConst()->accountsPath.length()]);
 		if (auto i = cache.find(characterPath); i != cache.end())
 		{
 			*name = st6::wstring(ToUShort(i->second.c_str()));
@@ -48,7 +48,7 @@ namespace StartupCache
 	/** @brief Reads the cache from its file. */
 	static void LoadCache()
 	{
-		std::string path = CoreGlobals::c()->accountsPath + "namecache.bin";
+		std::string path = CoreGlobals::GetConst()->accountsPath + "namecache.bin";
 
 		Console::ConInfo("Loading character name cache");
 		FILE* file = nullptr;
@@ -70,7 +70,7 @@ namespace StartupCache
 	/** @brief Writes the cache to its file. */
 	static void SaveCache()
 	{
-		std::string path = CoreGlobals::c()->accountsPath + "namecache.bin";
+		std::string path = CoreGlobals::GetConst()->accountsPath + "namecache.bin";
 
 		FILE* file = nullptr;
 		fopen_s(&file, path.c_str(), "wb");
@@ -102,7 +102,7 @@ namespace StartupCache
 		patches.Write(SRV_ADDR(0x76B3E), {0x5F, 0x5E, 0x5D, 0x5B, 0x81, 0xC4, 0x08, 0x11, 0x00, 0x00, 0xC2, 0x04, 0x00});
 
 		// Read the names of characters from the cache
-		patches.ReplaceCall(SRV_ADDR(0x717BE), Cb_ReadCharacterName, &readCharacterName);
+		patches.ReplaceCall(SRV_ADDR(0x717BE), ReadCachedCharacterName, &readCharacterName);
 
 		LoadCache();
 	}

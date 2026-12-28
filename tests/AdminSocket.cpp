@@ -23,7 +23,7 @@ static sockaddr_in GetAddress(int port)
 /** @brief Opens the ports for the programs of this computer only, so that Windows does not ask whether its firewall should allow it. */
 class OpenSocket
 {
-	FLHookConfig::Socket settings_ = FLHookConfig::c()->socket;
+	FLHookConfig::Socket settings_ = FLHookConfig::GetConst()->socket;
 
   public:
 	/**
@@ -33,7 +33,7 @@ class OpenSocket
 	 */
 	explicit OpenSocket(const std::string& address = "127.0.0.1", const std::wstring& password = L"Secret")
 	{
-		auto& settings = FLHookConfig::i()->socket;
+		auto& settings = FLHookConfig::Get()->socket;
 		settings.bindAddress = address;
 		settings.port = PORT;
 		settings.wPort = UNICODE_PORT;
@@ -47,7 +47,7 @@ class OpenSocket
 	~OpenSocket()
 	{
 		AdminSocket::Close();
-		FLHookConfig::i()->socket = settings_;
+		FLHookConfig::Get()->socket = settings_;
 	}
 	OpenSocket(const OpenSocket&) = delete;
 	OpenSocket& operator=(const OpenSocket&) = delete;

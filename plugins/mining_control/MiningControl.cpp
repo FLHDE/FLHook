@@ -1,4 +1,4 @@
-#include "MiningControl.h"
+#include "MiningControl.hpp"
 
 #include <FLHook/Hooks/PatchList.hpp>
 
@@ -113,14 +113,14 @@ namespace Plugins::MiningControl
 	 * @brief The admin command "printminezones": shows all zones in which something can be mined.
 	 * @param admin Who has typed the command.
 	 */
-	void AdminCmd_PrintMineZones(CCmds* admin)
+	void AdminCmdPrintMineZones(CCmds* admin)
 	{
 		Hk::ZoneUtilities::PrintZones();
 		admin->Print("OK, see the console of the server", "The zones are in the console of the server.");
 	}
 
 	const std::vector adminCommands = {
-	    AdminCommand(RIGHT_SUPERADMIN, L"printminezones", L"", AdminCmd_PrintMineZones, L"Shows all zones in which something can be mined."),
+	    AdminCommand(RIGHT_SUPERADMIN, L"printminezones", L"", AdminCmdPrintMineZones, L"Shows all zones in which something can be mined."),
 	};
 
 	const std::vector<Timer> timers = {{UpdateStatsFile, 60}};
@@ -136,16 +136,16 @@ DefaultDllMainSettings(LoadSettingsAfterStartup);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Mining Control");
-	info->shortName("mining_control");
-	info->description("Changes how much players get from mining. It can depend on their ship, equipment and reputation, and fields can run out.");
-	info->settings<Config>();
-	info->timers(&timers);
-	info->adminCommands(&adminCommands);
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::IServerImpl__Startup, &LoadSettingsAfterStartup, HookStep::After);
-	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	info->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
-	info->emplaceHook(HookedCall::IServerImpl__MineAsteroid, &MineAsteroid);
-	info->emplaceHook(HookedCall::IServerImpl__SPMunitionCollision, &SPMunitionCollision);
+	info->SetName("Mining Control");
+	info->SetShortName("mining_control");
+	info->SetDescription("Changes how much players get from mining. It can depend on their ship, equipment and reputation, and fields can run out.");
+	info->SetSettings<Config>();
+	info->SetTimers(&timers);
+	info->SetAdminCommands(&adminCommands);
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::IServerImpl__Startup, &LoadSettingsAfterStartup, HookStep::After);
+	info->AddHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->AddHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
+	info->AddHook(HookedCall::IServerImpl__MineAsteroid, &MineAsteroid);
+	info->AddHook(HookedCall::IServerImpl__SPMunitionCollision, &SPMunitionCollision);
 }

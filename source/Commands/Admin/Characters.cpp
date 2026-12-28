@@ -8,7 +8,7 @@
 static std::string GetGoodName(uint goodId)
 {
 	const auto* good = GoodList::find_by_id(goodId);
-	return good ? wstos(Hk::Message::GetWStringFromIdS(good->iIdSName)) : std::to_string(goodId);
+	return good ? ToNarrow(Hk::Message::GetWStringFromIdS(good->iIdSName)) : std::to_string(goodId);
 }
 
 /**
@@ -19,7 +19,7 @@ static std::string GetGoodName(uint goodId)
 static void GetCash(CCmds* admin, const CharacterName& player)
 {
 	if (const auto cash = Hk::Player::GetCash(player); !admin->HasFailed(cash))
-		admin->Print(std::format("cash={}\nOK\n", cash.value()), std::format("{} has {} credits.", wstos(player), wstos(ToMoneyStr(cash.value()))));
+		admin->Print(std::format("cash={}\nOK\n", cash.value()), std::format("{} has {} credits.", ToNarrow(player), ToNarrow(ToMoneyStr(cash.value()))));
 }
 
 /**
@@ -50,7 +50,7 @@ static void AddCash(CCmds* admin, const CharacterName& player, Credits amount)
 		return;
 
 	if (!admin->IsProgram())
-		admin->Print(std::format("Gave {} credits to {}.", wstos(ToMoneyStr(amount.value)), wstos(player)));
+		admin->Print(std::format("Gave {} credits to {}.", ToNarrow(ToMoneyStr(amount.value)), ToNarrow(player)));
 	GetCash(admin, player);
 }
 
@@ -61,7 +61,7 @@ static void AddCash(CCmds* admin, const CharacterName& player, Credits amount)
  */
 static void ResetRep(CCmds* admin, const CharacterName& player)
 {
-	admin->Answer(Hk::Player::ResetRep(player), std::format("Set the reputation of {} back to that of a new character.", wstos(player)));
+	admin->Answer(Hk::Player::ResetRep(player), std::format("Set the reputation of {} back to that of a new character.", ToNarrow(player)));
 }
 
 /**
@@ -74,7 +74,7 @@ static void ResetRep(CCmds* admin, const CharacterName& player)
 static void SetRep(CCmds* admin, const CharacterName& player, const Nickname<GameList::Factions>& repGroup, float value)
 {
 	admin->Answer(Hk::Player::SetRep(player, repGroup, value),
-	    std::format("Set the reputation of {} with {} to {}.", wstos(player), wstos(Hk::Message::GetFactionName(repGroup)), value));
+	    std::format("Set the reputation of {} with {} to {}.", ToNarrow(player), ToNarrow(Hk::Message::GetFactionName(repGroup)), value));
 }
 
 /**
@@ -90,7 +90,7 @@ static void GetRep(CCmds* admin, const CharacterName& player, const Nickname<Gam
 		return;
 
 	admin->Print(std::format("feelings={}", reputation.value()),
-	    std::format("The reputation of {} with {} is {}.", wstos(player), wstos(Hk::Message::GetFactionName(repGroup)), reputation.value()));
+	    std::format("The reputation of {} with {} is {}.", ToNarrow(player), ToNarrow(Hk::Message::GetFactionName(repGroup)), reputation.value()));
 	admin->Ok();
 }
 
@@ -131,9 +131,9 @@ static void AddCargo(CCmds* admin, const CharacterName& player, const Nickname<G
 {
 	uint goodId = ToInt(good);
 	if (!goodId)
-		pub::GetGoodID(goodId, wstos(good).c_str());
+		pub::GetGoodID(goodId, ToNarrow(good).c_str());
 	admin->Answer(Hk::Player::AddCargo(player, goodId, static_cast<int>(count), mission.value_or(0) != 0),
-	    std::format("Added {} x {} to the cargo of {}.", count, GetGoodName(goodId), wstos(player)));
+	    std::format("Added {} x {} to the cargo of {}.", count, GetGoodName(goodId), ToNarrow(player)));
 }
 
 /**
@@ -156,14 +156,14 @@ static void RemoveCargo(CCmds* admin, const CharacterName& player, uint id, uint
 		if (admin->IsProgram())
 			admin->Ok(); // it is gone, which is what they want
 		else
-			admin->Fail(std::format("{} has no cargo with the ID {}. enumcargo shows the IDs.", wstos(player), id));
+			admin->Fail(std::format("{} has no cargo with the ID {}. enumcargo shows the IDs.", ToNarrow(player), id));
 		return;
 	}
 
 	const uint removed = std::min(count, static_cast<uint>(item->count)); // there are no more than that
 	const auto name = GetGoodName(item->archId);
 	admin->Answer(Hk::Player::RemoveCargo(player, static_cast<ushort>(id), static_cast<int>(removed)),
-	    std::format("Removed {} x {} from the cargo of {}.", removed, name, wstos(player)));
+	    std::format("Removed {} x {} from the cargo of {}.", removed, name, ToNarrow(player)));
 }
 
 /**
@@ -174,7 +174,7 @@ static void RemoveCargo(CCmds* admin, const CharacterName& player, uint id, uint
  */
 static void Rename(CCmds* admin, const CharacterName& player, const std::wstring& newName)
 {
-	admin->Answer(Hk::Player::Rename(player, newName, false), std::format("Renamed {} to {}.", wstos(player), wstos(newName)));
+	admin->Answer(Hk::Player::Rename(player, newName, false), std::format("Renamed {} to {}.", ToNarrow(player), ToNarrow(newName)));
 }
 
 /**
@@ -184,7 +184,7 @@ static void Rename(CCmds* admin, const CharacterName& player, const std::wstring
  */
 static void DeleteChar(CCmds* admin, const CharacterName& player)
 {
-	admin->Answer(Hk::Player::Rename(player, L"", true), std::format("Deleted {}.", wstos(player)));
+	admin->Answer(Hk::Player::Rename(player, L"", true), std::format("Deleted {}.", ToNarrow(player)));
 }
 
 /**
@@ -199,7 +199,7 @@ static void ReadCharFile(CCmds* admin, const CharacterName& player)
 		return;
 
 	for (const auto& line : lines.value())
-		admin->Print(wstos(line));
+		admin->Print(ToNarrow(line));
 
 	admin->Ok();
 }
@@ -212,7 +212,7 @@ static void ReadCharFile(CCmds* admin, const CharacterName& player)
  */
 static void WriteCharFile(CCmds* admin, const CharacterName& player, const Text& data)
 {
-	admin->Answer(Hk::Player::WriteCharFile(player, data), std::format("Replaced the file of {}.", wstos(player)));
+	admin->Answer(Hk::Player::WriteCharFile(player, data), std::format("Replaced the file of {}.", ToNarrow(player)));
 }
 
 /**
@@ -226,7 +226,7 @@ static void GetAccountDirName(CCmds* admin, const CharacterName& player)
 	if (admin->HasFailed(account))
 		return;
 
-	const auto folder = wstos(Hk::Client::GetAccountDirName(account.value()));
+	const auto folder = ToNarrow(Hk::Client::GetAccountDirName(account.value()));
 	admin->Print(std::format("dirname={}\nOK", folder), std::format("The folder of the account is {}.", folder));
 }
 
@@ -238,7 +238,8 @@ static void GetAccountDirName(CCmds* admin, const CharacterName& player)
 static void GetCharFileName(CCmds* admin, const CharacterName& player)
 {
 	if (const auto fileName = Hk::Client::GetCharFileName(player); !admin->HasFailed(fileName))
-		admin->Print(std::format("filename={}", wstos(fileName.value())), std::format("The file of {} is {}.fl.", wstos(player), wstos(fileName.value())));
+		admin->Print(
+		    std::format("filename={}", ToNarrow(fileName.value())), std::format("The file of {} is {}.fl.", ToNarrow(player), ToNarrow(fileName.value())));
 }
 
 /**
@@ -248,7 +249,7 @@ static void GetCharFileName(CCmds* admin, const CharacterName& player)
  */
 static void SaveChar(CCmds* admin, const CharacterName& player)
 {
-	admin->Answer(Hk::Player::SaveChar(player), std::format("Saved {}.", wstos(player)));
+	admin->Answer(Hk::Player::SaveChar(player), std::format("Saved {}.", ToNarrow(player)));
 }
 
 /**
@@ -263,7 +264,7 @@ static void GetReservedSlot(CCmds* admin, const CharacterName& player)
 		return;
 
 	admin->Print(std::format("reservedslot={}\nOK\n", reservedSlot.value() ? "yes" : "no"),
-	    std::format("{} {} a reserved slot.", wstos(player), reservedSlot.value() ? "has" : "does not have"));
+	    std::format("{} {} a reserved slot.", ToNarrow(player), reservedSlot.value() ? "has" : "does not have"));
 	admin->Ok();
 }
 
@@ -276,7 +277,7 @@ static void GetReservedSlot(CCmds* admin, const CharacterName& player)
 static void SetReservedSlot(CCmds* admin, const CharacterName& player, uint value)
 {
 	admin->Answer(Hk::Player::SetReservedSlot(player, value != 0),
-	    value ? std::format("Reserved a slot for {}.", wstos(player)) : std::format("{} no longer has a reserved slot.", wstos(player)));
+	    value ? std::format("Reserved a slot for {}.", ToNarrow(player)) : std::format("{} no longer has a reserved slot.", ToNarrow(player)));
 }
 
 std::vector<Command> AdminCommands::Characters()

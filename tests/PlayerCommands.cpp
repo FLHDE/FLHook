@@ -26,7 +26,7 @@ TEST_CASE("Commands can be switched off")
 	const Player anna(L"Anna");
 	CHECK(anna.Say(L"/help template") == Lines {L"/template <number>", L"Outputs a user provided non-zero number."});
 
-	auto& disabled = FLHookConfig::i()->general.disabledCommands;
+	auto& disabled = FLHookConfig::Get()->general.disabledCommands;
 	disabled = {L"Template", L"/set"};
 	const auto isUnknown = [&anna](const std::wstring& text) {
 		return anna.Say(text).front().starts_with(L"There is no command /");

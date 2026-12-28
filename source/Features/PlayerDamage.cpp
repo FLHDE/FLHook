@@ -8,7 +8,7 @@
 static bool IsSpawnProtected(ClientId client)
 {
 	auto& info = ClientInfo[client];
-	if (info.isSpawnProtected && (Hk::Time::GetUnixMiliseconds() - info.spawnTime) > FLHookConfig::c()->general.antiDockKill)
+	if (info.isSpawnProtected && (Hk::Time::GetUnixMiliseconds() - info.spawnTime) > FLHookConfig::GetConst()->general.antiDockKill)
 		info.isSpawnProtected = false;
 	return info.isSpawnProtected;
 }
@@ -22,7 +22,7 @@ static bool IsInNoPVPSystem(ClientId client)
 {
 	uint systemId = 0;
 	pub::Player::GetSystem(client, systemId);
-	const auto& systems = FLHookConfig::c()->general.noPVPSystemsHashed;
+	const auto& systems = FLHookConfig::GetConst()->general.noPVPSystemsHashed;
 	return std::ranges::find(systems, systemId) != systems.end();
 }
 

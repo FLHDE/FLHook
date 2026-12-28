@@ -9,7 +9,7 @@ namespace IServerImplHook
 	 * @param client The player.
 	 * @return False if the player can't connect.
 	 */
-	static bool OnConnect__Inner(ClientId client)
+	static bool BeforeOnConnect(ClientId client)
 	{
 		TRY_HOOK
 		{
@@ -37,7 +37,7 @@ namespace IServerImplHook
 	 * @brief Tells the admin socket who has connected.
 	 * @param client The player.
 	 */
-	static void OnConnect__InnerAfter(ClientId client)
+	static void AfterOnConnect(ClientId client)
 	{
 		TRY_HOOK
 		{
@@ -51,11 +51,11 @@ namespace IServerImplHook
 	{
 		LOG_CALL(client);
 		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__OnConnect, client);
-		if (!OnConnect__Inner(client))
+		if (!BeforeOnConnect(client))
 			return;
 		if (!skip)
 			CALL_SERVER(Server.OnConnect(client));
-		OnConnect__InnerAfter(client);
+		AfterOnConnect(client);
 		CallPluginsAfter(HookedCall::IServerImpl__OnConnect, client);
 	}
 
@@ -79,7 +79,7 @@ namespace IServerImplHook
 	 */
 	static bool MayUseSlot(ClientId client)
 	{
-		return Hk::Client::GetClients().size() <= (Players.GetMaxPlayerCount() - FLHookConfig::i()->general.reservedSlots) ||
+		return Hk::Client::GetClients().size() <= (Players.GetMaxPlayerCount() - FLHookConfig::Get()->general.reservedSlots) ||
 		    Hk::Player::GetReservedSlot(client).value_or(false);
 	}
 
@@ -87,7 +87,7 @@ namespace IServerImplHook
 	 * @brief Checks the address of a player, and loads what they have set with commands.
 	 * @param client The player.
 	 */
-	static void Login__InnerAfter(ClientId client)
+	static void AfterLogin(ClientId client)
 	{
 		TRY_HOOK
 		{
@@ -116,7 +116,7 @@ namespace IServerImplHook
 
 			LoadUserSettings(client);
 
-			AddConnectLog(client, wstos(ip));
+			AddConnectLog(client, ToNarrow(ip));
 		}
 		CATCH_HOOK({
 			CAccount* account = Players.FindAccountFromClientID(client);
@@ -133,8 +133,8 @@ namespace IServerImplHook
 			ReadBan(loginInfo);
 			CALL_SERVER(Server.Login(loginInfo, client));
 		}
-		Login__InnerAfter(client);
-		if (TempBanManager::i()->CheckIfTempBanned(client))
+		AfterLogin(client);
+		if (TempBanManager::Get()->CheckIfTempBanned(client))
 		{
 			Hk::Player::Kick(client);
 			return;
@@ -146,7 +146,7 @@ namespace IServerImplHook
 	 * @brief Forgets the player, and tells the admin socket who has left.
 	 * @param client The player.
 	 */
-	static void DisConnect__Inner(ClientId client, EFLConnection)
+	static void BeforeDisConnect(ClientId client, EFLConnection)
 	{
 		if (client <= MAX_CLIENT_ID && client > 0 && !ClientInfo[client].isDisconnected)
 		{
@@ -163,7 +163,7 @@ namespace IServerImplHook
 	{
 		LOG_CALL(client, connection);
 		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__DisConnect, client, connection);
-		DisConnect__Inner(client, connection);
+		BeforeDisConnect(client, connection);
 		if (!skip)
 			CALL_SERVER(Server.DisConnect(client, connection));
 		CallPluginsAfter(HookedCall::IServerImpl__DisConnect, client, connection);

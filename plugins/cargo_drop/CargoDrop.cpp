@@ -1,4 +1,4 @@
-#include "CargoDrop.h"
+#include "CargoDrop.hpp"
 
 namespace Plugins::CargoDrop
 {
@@ -62,7 +62,7 @@ namespace Plugins::CargoDrop
 	 */
 	static void ReportDisconnect(ClientId client, const std::wstring& characterName)
 	{
-		auto message = ReplaceStr(global->config.disconnecting.message, L"%time", GetTimeString(FLHookConfig::i()->general.localTime));
+		auto message = ReplaceStr(global->config.disconnecting.message, L"%time", GetTimeString(FLHookConfig::Get()->general.localTime));
 		message = ReplaceStr(message, L"%player", characterName);
 		PrintLocalUserCmdText(client, message, global->config.disconnecting.range);
 	}
@@ -201,16 +201,16 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Cargo Drop");
-	info->shortName("cargo_drop");
-	info->description(
+	info->SetName("Cargo Drop");
+	info->SetShortName("cargo_drop");
+	info->SetDescription(
 	    "Decides what happens to the cargo of players who disconnect in space or die. It can stay in space for others to collect. Destroyed ships "
 	    "can also leave parts behind.");
-	info->settings<Config>();
-	info->timers(&timers);
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->emplaceHook(HookedCall::IEngine__SendDeathMessage, &SendDeathMsg);
-	info->emplaceHook(HookedCall::IServerImpl__SPObjUpdate, &SPObjUpdate);
+	info->SetSettings<Config>();
+	info->SetTimers(&timers);
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->AddHook(HookedCall::IEngine__SendDeathMessage, &SendDeathMsg);
+	info->AddHook(HookedCall::IServerImpl__SPObjUpdate, &SPObjUpdate);
 }

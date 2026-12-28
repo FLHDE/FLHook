@@ -61,7 +61,7 @@ namespace Hk::Message
 	{
 		uint faction = 0;
 		uint name = 0;
-		pub::Reputation::GetReputationGroup(faction, wstos(nickname).c_str());
+		pub::Reputation::GetReputationGroup(faction, ToNarrow(nickname).c_str());
 		pub::Reputation::GetGroupName(faction, name);
 		const auto text = GetWStringFromIdS(name);
 		return text.empty() ? nickname : text;
@@ -70,7 +70,7 @@ namespace Hk::Message
 	std::wstring GetSystemName(const std::wstring& nickname)
 	{
 		uint systemId = 0;
-		pub::GetSystemID(systemId, wstos(nickname).c_str());
+		pub::GetSystemID(systemId, ToNarrow(nickname).c_str());
 		const auto* system = Universe::get_system(systemId);
 		const auto text = system ? GetWStringFromIdS(system->strid_name) : L"";
 		return text.empty() ? nickname : text;

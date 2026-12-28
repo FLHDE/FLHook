@@ -111,7 +111,7 @@ namespace Hk::Player
 	{
 		uint goodId = ToInt(good);
 		if (!goodId)
-			pub::GetGoodID(goodId, wstos(good).c_str());
+			pub::GetGoodID(goodId, ToNarrow(good).c_str());
 		if (!goodId)
 			return cpp::fail(Error::InvalidGood);
 
@@ -365,7 +365,7 @@ namespace Hk::Player
 		{
 			if (const auto [key, value] = SplitLine(line); (key == L"base" || key == L"last_base") && !value.empty())
 			{
-				baseId = CreateID(wstos(value).c_str());
+				baseId = CreateID(ToNarrow(value).c_str());
 				break;
 			}
 		}

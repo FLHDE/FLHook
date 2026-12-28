@@ -61,9 +61,9 @@ void InstallHooksBeforeFirstUpdate()
 	patches.ReplacePointer(FLSERVER_ADDR(0x1BAB0), ElapseTime);
 
 	// Ships
-	patches.ReplacePointer(COMMON_ADDR(0x13C138), CShip__Init, &originalInitCShip);
-	patches.ReplacePointer(COMMON_ADDR(0x13C064), CShip__Destroy, &originalDestroyCShip);
-	patches.ReplacePointer(SRV_ADDR(0x87274), Naked__ShipDestroyed, &originalShipDestroyed);
+	patches.ReplacePointer(COMMON_ADDR(0x13C138), InitCShip, &originalInitCShip);
+	patches.ReplacePointer(COMMON_ADDR(0x13C064), DestroyCShip, &originalDestroyCShip);
+	patches.ReplacePointer(SRV_ADDR(0x87274), NakedShipDestroyed, &originalShipDestroyed);
 
 	// Damage. Three kinds of objects each have a table with these functions.
 	patches.ReplacePointer(SRV_ADDR(0x841EC), AddDamageEntry);
@@ -85,7 +85,7 @@ void InstallHooksBeforeFirstUpdate()
 	// Messages and connections
 	patches.ReplacePointer(RC_ADDR(0x3BB80), SendChat, &RCSendChatMsg);
 	patches.Detour(sendCommDetour, SendComm);
-	patches.ReplacePointer(DALIB_ADDR(0x4BEC), Naked__DisconnectPacketSent, &originalDisconnectPacketSent);
+	patches.ReplacePointer(DALIB_ADDR(0x4BEC), NakedDisconnectPacketSent, &originalDisconnectPacketSent);
 
 	// Free the whole list of reputations, or the server loses memory
 	patches.ReplacePointer(SRV_ADDR(0x848E0), FreeReputationVibe);
@@ -93,7 +93,7 @@ void InstallHooksBeforeFirstUpdate()
 
 	// Skip factions in a character file that do not exist or are there twice. There is space for a jump in front of the function that adds one.
 	patches.Write(SRV_ADDR(0x679C6), {0x6F});
-	patches.Jump(SRV_ADDR(0x78B39), Naked__LoadReputationFromCharacterFile);
+	patches.Jump(SRV_ADDR(0x78B39), NakedLoadReputationFromCharacterFile);
 	originalLoadReputationFromCharacterFile = reinterpret_cast<FARPROC>(SRV_ADDR(0x78B40));
 
 	// Fix the refire bug
@@ -108,7 +108,7 @@ void InstallHooksBeforeFirstUpdate()
 	patches.Write(SRV_ADDR(0x173DA), {0xEB});
 
 	// Settings. They are also written if they are off, because some versions of Server.dll were changed for one of them.
-	const auto* config = FLHookConfig::c();
+	const auto* config = FLHookConfig::GetConst();
 
 	// "A player has died: ..." of the game, instead of the messages of FLHook
 	patches.Write(SRV_ADDR(0x39124), {config->messages.dieMsg ? byte(0xEB) : byte(0x74)});

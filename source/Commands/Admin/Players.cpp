@@ -8,7 +8,7 @@
 static void GetClientID(CCmds* admin, const CharacterName& player)
 {
 	if (const auto client = Hk::Client::GetClientIdFromCharName(player); !admin->HasFailed(client))
-		admin->Print(std::format("clientid={}\nOK\n", client.value()), std::format("{} has the ID {}.", wstos(player), client.value()));
+		admin->Print(std::format("clientid={}\nOK\n", client.value()), std::format("{} has the ID {}.", ToNarrow(player), client.value()));
 }
 
 /**
@@ -19,7 +19,7 @@ static void GetClientID(CCmds* admin, const CharacterName& player)
 static std::wstring DescribePlace(const PlayerInfo& player)
 {
 	const auto systemName = Hk::Message::GetSystemName(player.system);
-	const auto* base = Universe::get_base(CreateID(wstos(player.base).c_str()));
+	const auto* base = Universe::get_base(CreateID(ToNarrow(player.base).c_str()));
 	return base ? std::format(L"{}, {}", Hk::Message::GetWStringFromIdS(base->baseIdS), systemName) : systemName;
 }
 
@@ -31,7 +31,7 @@ static std::wstring DescribePlace(const PlayerInfo& player)
 static void PrintPlayer(CCmds* admin, const PlayerInfo& player)
 {
 	const auto ping = player.connectionInfo.dwRoundTripLatencyMS;
-	admin->Print(wstos(std::format(L"charname={} clientid={} ip={} host={} ping={} base={} system={}",
+	admin->Print(ToNarrow(std::format(L"charname={} clientid={} ip={} host={} ping={} base={} system={}",
 	                 player.character,
 	                 player.client,
 	                 player.ip,
@@ -39,7 +39,7 @@ static void PrintPlayer(CCmds* admin, const PlayerInfo& player)
 	                 ping,
 	                 player.base,
 	                 player.system)),
-	    wstos(std::format(L"{} = {} ({}), {} ms, {}", player.client, player.character, DescribePlace(player), ping, player.ip)));
+	    ToNarrow(std::format(L"{} = {} ({}), {} ms, {}", player.client, player.character, DescribePlace(player), ping, player.ip)));
 }
 
 /**
@@ -49,7 +49,7 @@ static void PrintPlayer(CCmds* admin, const PlayerInfo& player)
  */
 static void PrintPlayerInOldForm(CCmds* admin, const PlayerInfo& player)
 {
-	admin->Print(wstos(std::format(L"Name: {}, Id: {}, IP: {}, Host: {}, Ping: {}, Base: {}, System: {}\n",
+	admin->Print(ToNarrow(std::format(L"Name: {}, Id: {}, IP: {}, Host: {}, Ping: {}, Base: {}, System: {}\n",
 	    player.character,
 	    player.client,
 	    player.ip,
@@ -89,7 +89,7 @@ static void ShowPlayers(CCmds* admin, const std::optional<CharacterName>& name)
 static void GetPlayerIds(CCmds* admin)
 {
 	for (const auto& player : Hk::Admin::GetPlayers())
-		admin->Print(std::format("{} = {} | ", wstos(player.character), player.client));
+		admin->Print(std::format("{} = {} | ", ToNarrow(player.character), player.client));
 
 	admin->Ok();
 }
@@ -108,7 +108,7 @@ static void GetGroupMembers(CCmds* admin, const CharacterName& player)
 	admin->Print(std::format("groupsize={}", members.value().size()), std::format("The group has {} members.", members.value().size()));
 	for (const auto& member : members.value())
 	{
-		const auto name = wstos(member.character);
+		const auto name = ToNarrow(member.character);
 		admin->Print(std::format("id={} charname={}", member.client, name), std::format("{} = {}", member.client, name));
 	}
 	admin->Ok();
@@ -126,9 +126,9 @@ static void IsOnServer(CCmds* admin, const CharacterName& player)
 		return;
 
 	if (Hk::Client::GetClientIdFromAccount(account.value()).has_error())
-		admin->Print("onserver=no\nOK\n", std::format("{} is not online.", wstos(player)));
+		admin->Print("onserver=no\nOK\n", std::format("{} is not online.", ToNarrow(player)));
 	else
-		admin->Print("onserver=yes\nOK\n", std::format("{} is online.", wstos(player)));
+		admin->Print("onserver=yes\nOK\n", std::format("{} is online.", ToNarrow(player)));
 }
 
 /**
@@ -142,7 +142,7 @@ static void MoneyFixList(CCmds* admin)
 	{
 		if (ClientInfo[client].moneyFixes.empty())
 			continue;
-		admin->Print(std::format("id={}", client), std::format("{} = {}", client, wstos(Hk::Client::GetCharacterNameByID(client).value_or(L""))));
+		admin->Print(std::format("id={}", client), std::format("{} = {}", client, ToNarrow(Hk::Client::GetCharacterNameByID(client).value_or(L""))));
 		isEmpty = false;
 	}
 

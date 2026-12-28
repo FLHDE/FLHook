@@ -1,13 +1,13 @@
-﻿#include "Global.hpp"
+#include "Global.hpp"
 
 void CInGame::DoPrint(const std::string& text)
 {
 	// Each line is a message of its own
-	std::wistringstream lines(stows(text));
+	std::wistringstream lines(ToWide(text));
 	for (std::wstring line; std::getline(lines, line);)
 	{
 		if (!line.empty())
-			Hk::Message::FMsg(client, FLHookConfig::i()->messages.styles.adminCommands.Apply(line));
+			Hk::Message::FMsg(client, FLHookConfig::Get()->messages.styles.adminCommands.Apply(line));
 	}
 }
 

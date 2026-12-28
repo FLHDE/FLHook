@@ -1,4 +1,4 @@
-#include "Chat.h"
+#include "Chat.hpp"
 
 namespace Plugins::Chat
 {
@@ -13,13 +13,13 @@ namespace Plugins::Chat
 		const std::wstring name = ToWChar(Players.GetActiveCharacterName(client));
 		AddLog(LogType::Kick,
 		    LogLevel::Info,
-		    wstos(std::format(L"Swearing tempban on {} ({}) reason='{}'", name, Hk::Client::GetAccountIdByClientID(client), message)));
+		    ToNarrow(std::format(L"Swearing tempban on {} ({}) reason='{}'", name, Hk::Client::GetAccountIdByClientID(client), message)));
 
-		TempBanManager::i()->AddTempBan(client, settings.banDuration, std::format(L"Swearing tempban for {} minutes.", settings.banDuration));
+		TempBanManager::Get()->AddTempBan(client, settings.banDuration, std::format(L"Swearing tempban for {} minutes.", settings.banDuration));
 
 		if (settings.messageRange > 0.0f)
 		{
-			auto announcement = ReplaceStr(settings.message, L"%time", GetTimeString(FLHookConfig::i()->general.localTime));
+			auto announcement = ReplaceStr(settings.message, L"%time", GetTimeString(FLHookConfig::Get()->general.localTime));
 			announcement = ReplaceStr(announcement, L"%player", name);
 			PrintLocalUserCmdText(client, announcement, settings.messageRange);
 		}

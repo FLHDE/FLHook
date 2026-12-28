@@ -14,7 +14,7 @@ namespace IServerImplHook
 	 */
 	static void EchoCommand(ClientId client, const std::wstring& text)
 	{
-		const auto& messages = FLHookConfig::c()->messages;
+		const auto& messages = FLHookConfig::GetConst()->messages;
 		if (messages.echoCommands)
 			Hk::Message::FMsg(client, messages.styles.echo.Apply(text));
 	}
@@ -143,7 +143,8 @@ namespace IServerImplHook
 	static bool HasSuppressedPrefix(const std::wstring& text)
 	{
 		const std::wstring lowerText = ToLower(text);
-		return std::ranges::any_of(FLHookConfig::c()->general.chatSuppressList, [&](const std::wstring& prefix) { return lowerText.starts_with(prefix); });
+		return std::ranges::any_of(
+		    FLHookConfig::GetConst()->general.chatSuppressList, [&](const std::wstring& prefix) { return lowerText.starts_with(prefix); });
 	}
 
 	/**
@@ -154,11 +155,11 @@ namespace IServerImplHook
 	 * @param to Who gets it.
 	 * @return False if the message must not be sent.
 	 */
-	static bool SubmitChat__Inner(CHAT_ID from, ulong size, void const* rdlReader, CHAT_ID& to, int)
+	static bool BeforeSubmitChat(CHAT_ID from, ulong size, void const* rdlReader, CHAT_ID& to, int)
 	{
 		TRY_HOOK
 		{
-			const auto& messages = FLHookConfig::c()->messages;
+			const auto& messages = FLHookConfig::GetConst()->messages;
 
 			// This is no message. Somebody joins or leaves the group.
 			if (to.iId == SpecialChatIds::GROUP_EVENT)
@@ -188,7 +189,7 @@ namespace IServerImplHook
 			bool recipientChosen = false;
 			if (text[0] == '/')
 			{
-				if (UserCmd_Process(from.iId, text))
+				if (UserCmdProcess(from.iId, text))
 				{
 					EchoCommand(from.iId, text);
 					return false;
@@ -224,7 +225,7 @@ namespace IServerImplHook
 		LOG_CALL(from.iId, size, to.iId);
 		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__SubmitChat, from.iId, size, rdlReader, to.iId, unknown1);
 		// If a plugin stops a message, then it is not carried out as a command either
-		if (skip || !SubmitChat__Inner(from, size, rdlReader, to, unknown1))
+		if (skip || !BeforeSubmitChat(from, size, rdlReader, to, unknown1))
 			return;
 		chatData->inSubmitChat = true;
 		CALL_SERVER(Server.SubmitChat(from, size, rdlReader, to, unknown1));

@@ -15,7 +15,7 @@ struct doctest::StringMaker<std::wstring>
 	 * @param text The text.
 	 * @return The text in quotation marks.
 	 */
-	static String convert(const std::wstring& text) { return ('"' + wstos(text) + '"').c_str(); }
+	static String convert(const std::wstring& text) { return ('"' + ToNarrow(text) + '"').c_str(); }
 };
 
 using Lines = std::vector<std::wstring>;

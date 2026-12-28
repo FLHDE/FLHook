@@ -7,10 +7,10 @@
 // FLHook.cpp
 
 /** @brief Prepares FLHook before the server starts. */
-void FLHookInit_Pre();
+void InitFLHookBeforeStartup();
 
 /** @brief Finishes the preparation when the server is running. */
-void FLHookInit();
+void InitFLHookBeforeFirstUpdate();
 
 /** @brief Removes everything that FLHook has changed when the server stops. */
 void FLHookShutdown();

@@ -1,4 +1,4 @@
-﻿#include "NPCControl.h"
+#include "NPCControl.hpp"
 
 namespace Plugins::NPCControl
 {
@@ -54,7 +54,7 @@ namespace Plugins::NPCControl
 		if (found != global->config.npcs.end())
 			return &found->second;
 
-		Console::ConErr(std::format("There is no NPC with the name '{}' in the settings.", wstos(name)));
+		Console::ConErr(std::format("There is no NPC with the name '{}' in the settings.", ToNarrow(name)));
 		return nullptr;
 	}
 
@@ -89,7 +89,7 @@ namespace Plugins::NPCControl
 		const auto check = [&isValid, &name](bool isKnown, const char* what, const std::string& nickname) {
 			if (isKnown)
 				return;
-			Console::ConErr(std::format("The {} '{}' of the NPC '{}' does not exist, so it can't be created.", what, nickname, wstos(name)));
+			Console::ConErr(std::format("The {} '{}' of the NPC '{}' does not exist, so it can't be created.", what, nickname, ToNarrow(name)));
 			isValid = false;
 		};
 
@@ -156,7 +156,7 @@ namespace Plugins::NPCControl
 		if (!CheckNpc(name))
 			return 0;
 
-		Console::ConDebug(std::format("Spawning npc '{}'", wstos(name)));
+		Console::ConDebug(std::format("Spawning npc '{}'", ToNarrow(name)));
 		const Npc& archetype = global->config.npcs[name];
 
 		pub::SpaceObj::ShipInfo shipInfo;
@@ -180,7 +180,7 @@ namespace Plugins::NPCControl
 
 		global->spawnedNpcs[spaceId] = archetype;
 		if (global->log)
-			global->log->log(spdlog::level::info, "Created " + wstos(name));
+			global->log->log(spdlog::level::info, "Created " + ToNarrow(name));
 
 		return spaceId;
 	}
@@ -249,7 +249,7 @@ namespace Plugins::NPCControl
 	{
 		if (!global->config.npcs.contains(npc))
 		{
-			admin->Fail(std::format("There is no NPC {}. npclist shows them all.", wstos(npc)));
+			admin->Fail(std::format("There is no NPC {}. npclist shows them all.", ToNarrow(npc)));
 			return false;
 		}
 
@@ -273,7 +273,7 @@ namespace Plugins::NPCControl
 	void AdminCmdAIMake(CCmds* admin, uint amount, const std::wstring& npcType)
 	{
 		if (CreateNextToAdmin(admin, amount, npcType))
-			admin->Print(std::format("Created {} x {}.", std::max(amount, 1u), wstos(npcType)));
+			admin->Print(std::format("Created {} x {}.", std::max(amount, 1u), ToNarrow(npcType)));
 	}
 
 	/**
@@ -383,7 +383,7 @@ namespace Plugins::NPCControl
 		for (const auto& npc : npcs)
 			AiFollow(ship.value(), npc);
 
-		AnswerForNpcs(admin, npcs.size(), "Ordered", std::format(" to follow {}.", wstos(characterName)));
+		AnswerForNpcs(admin, npcs.size(), "Ordered", std::format(" to follow {}.", ToNarrow(characterName)));
 	}
 
 	/**
@@ -411,7 +411,7 @@ namespace Plugins::NPCControl
 		admin->Print(std::format("Available NPCs: {}", global->config.npcs.size()));
 
 		for (auto const& [name, npc] : global->config.npcs)
-			admin->Print(std::format("|{}", wstos(name)));
+			admin->Print(std::format("|{}", ToNarrow(name)));
 	}
 
 	/**
@@ -423,7 +423,7 @@ namespace Plugins::NPCControl
 		admin->Print(std::format("Available fleets: {}", global->config.fleets.size()));
 
 		for (auto const& [name, npc] : global->config.fleets)
-			admin->Print(std::format("|{}", wstos(name)));
+			admin->Print(std::format("|{}", ToNarrow(name)));
 	}
 
 	/**
@@ -436,7 +436,7 @@ namespace Plugins::NPCControl
 		const auto fleet = global->config.fleets.find(fleetName);
 		if (fleet == global->config.fleets.end())
 		{
-			admin->Fail(std::format("There is no fleet {}. fleetlist shows them all.", wstos(fleetName)));
+			admin->Fail(std::format("There is no fleet {}. fleetlist shows them all.", ToNarrow(fleetName)));
 			return;
 		}
 
@@ -445,7 +445,7 @@ namespace Plugins::NPCControl
 			if (!CreateNextToAdmin(admin, static_cast<uint>(std::max(amount, 1)), name))
 				return;
 		}
-		admin->Print(std::format("Created the fleet {}.", wstos(fleetName)));
+		admin->Print(std::format("Created the fleet {}.", ToNarrow(fleetName)));
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -620,17 +620,17 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name(NpcCommunicator::pluginName);
-	info->shortName("npc_control");
-	info->description("Admins can create ships of NPCs and tell them what to do, for example for events.");
-	info->settings<Config>();
-	info->adminCommands(&adminCommands);
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->emplaceHook(HookedCall::IServerImpl__Startup, &AfterStartup, HookStep::After);
-	info->emplaceHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
-	info->emplaceHook(HookedCall::IServerImpl__Hail, &Hail);
-	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->SetName(NpcCommunicator::pluginName);
+	info->SetShortName("npc_control");
+	info->SetDescription("Admins can create ships of NPCs and tell them what to do, for example for events.");
+	info->SetSettings<Config>();
+	info->SetAdminCommands(&adminCommands);
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->AddHook(HookedCall::IServerImpl__Startup, &AfterStartup, HookStep::After);
+	info->AddHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
+	info->AddHook(HookedCall::IServerImpl__Hail, &Hail);
+	info->AddHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
 
 	global->communicator = new NpcCommunicator(NpcCommunicator::pluginName);
 	PluginCommunicator::ExportPluginCommunicator(global->communicator);

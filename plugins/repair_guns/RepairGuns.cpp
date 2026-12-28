@@ -1,4 +1,4 @@
-#include "RepairGuns.h"
+#include "RepairGuns.hpp"
 
 namespace Plugins::RepairGuns
 {
@@ -55,11 +55,11 @@ DefaultDllMainSettings(LoadSettingsAfterStartup);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Repair Guns");
-	info->shortName("repair_guns");
-	info->description("Lets some guns repair the ships and stations that they hit, instead of damaging them.");
-	info->settings<Config>();
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::IServerImpl__Startup, &LoadSettingsAfterStartup, HookStep::After);
-	info->emplaceHook(HookedCall::IServerImpl__SPMunitionCollision, &SPMunitionCollision);
+	info->SetName("Repair Guns");
+	info->SetShortName("repair_guns");
+	info->SetDescription("Lets some guns repair the ships and stations that they hit, instead of damaging them.");
+	info->SetSettings<Config>();
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::IServerImpl__Startup, &LoadSettingsAfterStartup, HookStep::After);
+	info->AddHook(HookedCall::IServerImpl__SPMunitionCollision, &SPMunitionCollision);
 }

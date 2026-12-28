@@ -356,7 +356,7 @@ inline std::string ViewToString(const std::string_view& stringView)
  * @param text The text.
  * @return The converted text.
  */
-inline std::wstring stows(const std::string& text)
+inline std::wstring ToWide(const std::string& text)
 {
 	int size = MultiByteToWideChar(CP_ACP, 0, text.c_str(), -1, nullptr, 0);
 	auto wideText = new wchar_t[size];
@@ -371,7 +371,7 @@ inline std::wstring stows(const std::string& text)
  * @param text The text.
  * @return The converted text.
  */
-inline std::string wstos(const std::wstring& text)
+inline std::string ToNarrow(const std::wstring& text)
 {
 	const int size = static_cast<int>(text.length()) + 1;
 	auto buffer = new char[size];
@@ -381,7 +381,7 @@ inline std::string wstos(const std::wstring& text)
 	return result;
 }
 
-// stows and wstos use the code page of the computer. These two are for text that is always UTF-8, such as JSON files.
+// ToWide and ToNarrow use the code page of the computer. These two are for text that is always UTF-8, such as JSON files.
 
 /**
  * @brief Converts a text from UTF-8.
@@ -415,16 +415,16 @@ inline std::string WStringToUtf8(const std::wstring& text)
  * @return The converted text.
  */
 template<typename TStr>
-auto strswa(TStr text)
+auto ToOtherString(TStr text)
     requires StringRestriction<TStr>
 {
 	if constexpr (std::is_same_v<TStr, std::string>)
 	{
-		return stows(text);
+		return ToWide(text);
 	}
 	else
 	{
-		return wstos(text);
+		return ToNarrow(text);
 	}
 }
 
@@ -487,7 +487,7 @@ inline const wchar_t* ToWCharSafe(const ushort* text)
  * @return The text.
  */
 template<typename... Ts>
-std::string cat(Ts&&... args)
+std::string Concatenate(Ts&&... args)
 {
 	std::ostringstream stream;
 	(stream << ... << std::forward<Ts>(args));

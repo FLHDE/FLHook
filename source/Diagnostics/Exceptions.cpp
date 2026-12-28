@@ -1,5 +1,5 @@
-﻿#include "Diagnostics/Exceptions.hpp"
-#include "ExceptionInfo.h"
+#include "Diagnostics/Exceptions.hpp"
+#include "ExceptionInfo.hpp"
 #include <span>
 
 #ifndef DISABLE_EXTENDED_EXCEPTION_LOGGING

@@ -23,7 +23,7 @@ namespace Window
 			for (const auto& command : catalog->commands)
 			{
 				if (text.empty() || ToLower(command.name + L" " + command.description).find(text) != std::wstring::npos)
-					rows.push_back({command.name, {command.name, command.description, stows(command.owner)}});
+					rows.push_back({command.name, {command.name, command.description, ToWide(command.owner)}});
 			}
 			list_.SetRows(std::move(rows));
 		}

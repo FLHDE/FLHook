@@ -31,7 +31,7 @@ TEST_CASE("Arena: players can try to return again if it does not work")
 	anna.Launch();
 	anna.Land("li03_01_base");
 
-	auto& forbidden = FLHookConfig::i()->general.noBeamBasesHashed;
+	auto& forbidden = FLHookConfig::Get()->general.noBeamBasesHashed;
 	forbidden.push_back(CreateID("li01_01_base"));
 	anna.Say(L"/return");
 	anna.Launch();

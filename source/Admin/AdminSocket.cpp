@@ -5,7 +5,7 @@
 
 void CSocket::DoPrint(const std::string& text)
 {
-	std::wstring wideText = stows(text);
+	std::wstring wideText = ToWide(text);
 	if (!wideText.ends_with(L'\n'))
 		wideText += L'\n';
 	wideText = ReplaceStr(wideText, L"\n", L"\r\n");
@@ -13,7 +13,7 @@ void CSocket::DoPrint(const std::string& text)
 	const int bufferSize = 300000;
 	setsockopt(this->socket, SOL_SOCKET, SO_SNDBUF, reinterpret_cast<const char*>(&bufferSize), sizeof(bufferSize));
 
-	std::string data = isUnicode ? std::string(reinterpret_cast<const char*>(wideText.data()), wideText.size() * sizeof(wchar_t)) : wstos(wideText);
+	std::string data = isUnicode ? std::string(reinterpret_cast<const char*>(wideText.data()), wideText.size() * sizeof(wchar_t)) : ToNarrow(wideText);
 	if (isEncrypted)
 	{
 		// Only blocks of 8 bytes can be encrypted, so the last one is filled up with zeros.
@@ -28,7 +28,7 @@ void CSocket::DoPrint(const std::string& text)
 
 std::wstring CSocket::GetAdminName()
 {
-	return std::format(L"Socket connection ({}:{})", stows(ip), port);
+	return std::format(L"Socket connection ({}:{})", ToWide(ip), port);
 }
 
 namespace AdminSocket
@@ -64,13 +64,14 @@ namespace AdminSocket
 		WSADATA winsockData;
 		WSAStartup(MAKEWORD(2, 0), &winsockData);
 
-		const auto& config = FLHookConfig::c()->socket;
+		const auto& config = FLHookConfig::GetConst()->socket;
 		for (const auto& [password, rights] : FLHookConfig::Socket {}.passRightsMap)
 		{
 			if (!config.passRightsMap.contains(password))
 				continue;
 
-			Console::ConErr(std::format("socket: change the password {} in the settings first, because everybody knows it. No port is open", wstos(password)));
+			Console::ConErr(
+			    std::format("socket: change the password {} in the settings first, because everybody knows it. No port is open", ToNarrow(password)));
 			return;
 		}
 
@@ -148,7 +149,7 @@ namespace AdminSocket
 			socket.port = ntohs(address.sin_port);
 			socket.isUnicode = listener.unicode;
 			socket.isEncrypted = listener.encrypted;
-			socket.blowfish = FLHookConfig::c()->socket.blowfish;
+			socket.blowfish = FLHookConfig::GetConst()->socket.blowfish;
 			Console::ConInfo(std::format("socket({}): new socket connection from {}:{}", listener.name, socket.ip, socket.port));
 			socket.Print("Welcome to FLHack, please authenticate");
 		}
@@ -178,7 +179,7 @@ namespace AdminSocket
 				return true;
 			}
 
-			const auto& passwords = FLHookConfig::c()->socket.passRightsMap;
+			const auto& passwords = FLHookConfig::GetConst()->socket.passRightsMap;
 			const auto rights = passwords.find(Trim(text.substr(passwordPosition + 5)));
 			if (text.length() >= 256 || rights == passwords.end())
 			{
@@ -225,7 +226,7 @@ namespace AdminSocket
 		std::string data(size, '\0');
 		if (const int received = recv(socket.socket, data.data(), size, 0); received <= 0)
 		{
-			if (FLHookConfig::c()->general.debugMode)
+			if (FLHookConfig::GetConst()->general.debugMode)
 				Console::ConWarn(std::format("Socket Error - recv: {} - WSAGetLastError: {}", received, WSAGetLastError()));
 			Console::ConWarn("socket: socket connection closed");
 			return false;
@@ -247,7 +248,7 @@ namespace AdminSocket
 		else
 		{
 			std::erase(data, '\0');
-			pending += stows(data);
+			pending += ToWide(data);
 		}
 
 		// Those who are not logged in have no reason to send much.
@@ -299,6 +300,6 @@ void ProcessEvent(const std::wstring& text)
 	for (auto& [socket, pending] : AdminSocket::connections)
 	{
 		if (socket.isEventMode)
-			socket.Print(wstos(text));
+			socket.Print(ToNarrow(text));
 	}
 }

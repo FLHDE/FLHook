@@ -13,7 +13,7 @@ int IEngineHook::SendComm(uint fromShipId, uint toShipId, uint voiceId, const Co
 			const auto client = ship->GetOwnerPlayer();
 
 			const auto& info = ClientInfo[client];
-			const auto* config = FLHookConfig::c();
+			const auto* config = FLHookConfig::GetConst();
 
 			const HMODULE content = GetModuleHandle("content.dll");
 			constexpr DWORD factionOffset = 0x6fb632c + 18 - 0x6ea0000;
@@ -49,7 +49,7 @@ int IEngineHook::SendComm(uint fromShipId, uint toShipId, uint voiceId, const Co
 				if (const auto affiliation = Hk::Player::GetAffiliation(client);
 				    affiliation.has_value() && affiliation.value().ends_with(L"_grp") && affiliation.value().size() <= 10)
 				{
-					faction = wstos(affiliation.value().substr(0, affiliation.value().size() - 4));
+					faction = ToNarrow(affiliation.value().substr(0, affiliation.value().size() - 4));
 				}
 
 				writeText(playerFactionAddress, faction);

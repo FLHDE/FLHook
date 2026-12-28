@@ -1,4 +1,4 @@
-#include "SolarControl.h"
+#include "SolarControl.hpp"
 
 namespace Plugins::SolarControl
 {
@@ -64,7 +64,7 @@ namespace Plugins::SolarControl
 		global->redirected.insert(client); // before Beam, because the player can arrive in there
 		if (const auto beamResult = Hk::Player::Beam(client, redirectBase); beamResult.has_error())
 		{
-			AddLog(LogType::Normal, LogLevel::Err, std::format("Error when beaming player: {}", wstos(Hk::Err::ErrGetText(beamResult.error()))));
+			AddLog(LogType::Normal, LogLevel::Err, std::format("Error when beaming player: {}", ToNarrow(Hk::Err::ErrGetText(beamResult.error()))));
 			global->redirected.erase(client);
 		}
 		else

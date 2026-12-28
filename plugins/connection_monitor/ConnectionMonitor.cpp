@@ -1,4 +1,4 @@
-﻿#include "ConnectionMonitor.h"
+#include "ConnectionMonitor.hpp"
 
 namespace Plugins::ConnectionMonitor
 {
@@ -37,14 +37,14 @@ namespace Plugins::ConnectionMonitor
 
 		ClearConData(client); // otherwise they are banned again and again until they have left
 		AddKickLog(client, reason);
-		TempBanManager::i()->AddTempBan(client, 60, stows(reason));
+		TempBanManager::Get()->AddTempBan(client, 60, ToWide(reason));
 	}
 
 	/** @brief Kicks players with a bad connection, but only if the server is busy. Is called regularly. */
 	void TimerCheckKick()
 	{
 		// Nobody is kicked without a ban, because they would come back at once
-		if (FLHookConfig::i()->general.tempBansEnabled && CoreGlobals::c()->serverLoadInMs >= global->config.minimumServerLoad)
+		if (FLHookConfig::Get()->general.tempBansEnabled && CoreGlobals::GetConst()->serverLoadInMs >= global->config.minimumServerLoad)
 		{
 			for (const ClientId client : Hk::Client::GetClients())
 			{
@@ -184,7 +184,7 @@ namespace Plugins::ConnectionMonitor
 			const auto timeDifference = static_cast<uint>(timeNow - connection.lastObjectUpdate);
 			const auto timestampDifference = static_cast<uint>(timestamp - connection.lastObjectTimestamp);
 			const int difference =
-			    std::max(std::abs(static_cast<int>(timeDifference - timestampDifference)) - static_cast<int>(CoreGlobals::c()->serverLoadInMs), 0);
+			    std::max(std::abs(static_cast<int>(timeDifference - timestampDifference)) - static_cast<int>(CoreGlobals::GetConst()->serverLoadInMs), 0);
 			const uint percentage =
 			    timestampDifference ? static_cast<uint>(static_cast<float>(difference) / static_cast<float>(timestampDifference) * 100.0f) : 0;
 
@@ -280,7 +280,7 @@ namespace Plugins::ConnectionMonitor
 
 			auto saturation = static_cast<int>(directPlayClient->GetLinkSaturation() * 100);
 			int sendQueue = directPlayClient->GetSendQSize();
-			const auto name = wstos(Hk::Client::GetCharacterNameByID(client).value());
+			const auto name = ToNarrow(Hk::Client::GetCharacterNameByID(client).value());
 			admin->Print(std::format("charname={} clientid={} loss={} lag={} pingfluct={} saturation={} txqueue={}\n",
 			                 name,
 			                 client,
@@ -313,12 +313,12 @@ namespace Plugins::ConnectionMonitor
 		const auto account = Hk::Client::GetAccountByCharName(player);
 		if (account.has_error() || reason)
 		{
-			admin->Answer(Hk::Player::KickReason(player, reason.value_or(Text {})), std::format("Kicked {}.", wstos(player)));
+			admin->Answer(Hk::Player::KickReason(player, reason.value_or(Text {})), std::format("Kicked {}.", ToNarrow(player)));
 			return;
 		}
 
 		account.value()->ForceLogout();
-		admin->Print("OK", std::format("Kicked {}.", wstos(player)));
+		admin->Print("OK", std::format("Kicked {}.", ToNarrow(player)));
 
 		if (const auto client = Hk::Client::GetClientIdFromAccount(account.value()); client.has_value())
 		{
@@ -363,19 +363,19 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name(ConnectionMonitorCommunicator::pluginName);
-	info->shortName("connection_monitor");
-	info->description("Measures the ping, the lost packets and the lag of all players. Can kick those with a bad connection.");
-	info->settings<Config>();
-	info->commands(&commands);
-	info->adminCommands(&adminCommands);
-	info->timers(&timers);
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->emplaceHook(HookedCall::FLHook__TimerCheckKick, &TimerCheckKick);
-	info->emplaceHook(HookedCall::IServerImpl__SPObjUpdate, &SPObjUpdate);
-	info->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
+	info->SetName(ConnectionMonitorCommunicator::pluginName);
+	info->SetShortName("connection_monitor");
+	info->SetDescription("Measures the ping, the lost packets and the lag of all players. Can kick those with a bad connection.");
+	info->SetSettings<Config>();
+	info->SetCommands(&commands);
+	info->SetAdminCommands(&adminCommands);
+	info->SetTimers(&timers);
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->AddHook(HookedCall::FLHook__TimerCheckKick, &TimerCheckKick);
+	info->AddHook(HookedCall::IServerImpl__SPObjUpdate, &SPObjUpdate);
+	info->AddHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
 
 	global->communicator = new ConnectionMonitorCommunicator(ConnectionMonitorCommunicator::pluginName);
 	PluginCommunicator::ExportPluginCommunicator(global->communicator);

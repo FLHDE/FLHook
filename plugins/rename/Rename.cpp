@@ -1,4 +1,4 @@
-#include "Rename.h"
+#include "Rename.hpp"
 
 namespace Plugins::Rename
 {
@@ -46,7 +46,7 @@ namespace Plugins::Rename
 	{
 		const std::string folder = Hk::Client::GetAccountFolder(Hk::Client::GetAccountByClientID(client));
 		if (std::filesystem::exists(folder + "rename.ini"))
-			IniDelete(folder + "rename.ini", "General", wstos(IniGetWS(folder + characterFileName, "Player", "Name", L"")));
+			IniDelete(folder + "rename.ini", "General", ToNarrow(IniGetWS(folder + characterFileName, "Player", "Name", L"")));
 	}
 
 	/**
@@ -54,7 +54,7 @@ namespace Plugins::Rename
 	 * @param characterFileName The character file.
 	 * @param client The player.
 	 */
-	void CharacterSelect_AFTER([[maybe_unused]] const std::string& characterFileName, ClientId& client)
+	void AfterCharacterSelect([[maybe_unused]] const std::string& characterFileName, ClientId& client)
 	{
 		const auto characterName = Hk::Client::GetCharacterNameByID(client);
 		if (const auto& tag = global->tagList.FindTagOfCharacter(characterName.value()); tag != global->tagList.tags.end() && !tag->renamePassword.empty())
@@ -66,7 +66,7 @@ namespace Plugins::Rename
 	void ThrowIfFailed(const cpp::result<void, Error>& result)
 	{
 		if (result.has_error())
-			throw std::runtime_error(wstos(Hk::Err::ErrGetText(result.error())));
+			throw std::runtime_error(ToNarrow(Hk::Err::ErrGetText(result.error())));
 	}
 
 	/**
@@ -78,7 +78,7 @@ namespace Plugins::Rename
 	{
 		ThrowIfFailed(Hk::Player::Rename(characterName, newCharacterName, false));
 
-		MailManager::i()->UpdateCharacterName(wstos(characterName), wstos(newCharacterName));
+		MailManager::Get()->UpdateCharacterName(ToNarrow(characterName), ToNarrow(newCharacterName));
 	}
 
 	/**
@@ -118,7 +118,7 @@ namespace Plugins::Rename
 	 * @param newCharacterName The new name.
 	 * @param password The password for the tag, if there is one in the name.
 	 */
-	void UserCmd_Rename(ClientId client, const std::wstring& newCharacterName, const std::optional<std::wstring>& password)
+	void UserCmdRename(ClientId client, const std::wstring& newCharacterName, const std::optional<std::wstring>& password)
 	{
 		if (auto base = Hk::Player::GetCurrentBase(client); base.has_error())
 		{
@@ -145,7 +145,7 @@ namespace Plugins::Rename
 		const std::string renameFile = Hk::Client::GetAccountFolder(Hk::Client::GetAccountByClientID(client)) + "rename.ini";
 
 		// In the first five minutes, the player can still change the name again
-		if (uint lastRenameTime = IniGetI(renameFile, "General", wstos(characterName), 0);
+		if (uint lastRenameTime = IniGetI(renameFile, "General", ToNarrow(characterName), 0);
 		    (lastRenameTime + 300) < Hk::Time::GetUnixSeconds() && (lastRenameTime + global->config.renameWaitTime) > Hk::Time::GetUnixSeconds())
 		{
 			PrintUserCmdText(client, L"You have renamed this character too recently.");
@@ -154,9 +154,9 @@ namespace Plugins::Rename
 
 		Hk::Player::RemoveCash(characterName, global->config.renameCost);
 
-		IniWrite(renameFile, "General", wstos(newCharacterName), std::to_string(Hk::Time::GetUnixSeconds()));
+		IniWrite(renameFile, "General", ToNarrow(newCharacterName), std::to_string(Hk::Time::GetUnixSeconds()));
 		global->offlineChanges.Add(
-		    wstos(std::format(L"User rename {} to {} ({})", characterName, newCharacterName, Hk::Client::GetAccountIdByClientID(client))),
+		    ToNarrow(std::format(L"User rename {} to {} ({})", characterName, newCharacterName, Hk::Client::GetAccountIdByClientID(client))),
 		    {characterName},
 		    L"Updating character, please wait 10 seconds before reconnecting",
 		    [characterName, newCharacterName] { RenameCharacter(characterName, newCharacterName); });
@@ -165,24 +165,24 @@ namespace Plugins::Rename
 	const std::vector<Timer> timers = {{[] { global->offlineChanges.Process(); }, 5}};
 
 	const std::vector commands = {
-	    PlayerCommand(L"/tag create", L"<tag> <master password> <description>", UserCmd_MakeTag,
+	    PlayerCommand(L"/tag create", L"<tag> <master password> <description>", UserCmdMakeTag,
 	        L"Makes a tag yours, for example [LN], so that others can't start their names with it. You need the master password to change it later."),
-	    PlayerCommand(L"/tag password", L"<tag> <master password> <new password>", UserCmd_SetTagPass,
+	    PlayerCommand(L"/tag password", L"<tag> <master password> <new password>", UserCmdSetTagPass,
 	        L"Sets the password for the members. They type it after the new name in /rename to use the tag."),
-	    PlayerCommand(L"/tag delete", L"<tag> <master password>", UserCmd_DropTag, L"Gives a tag free again."),
+	    PlayerCommand(L"/tag delete", L"<tag> <master password>", UserCmdDropTag, L"Gives a tag free again."),
 	    PlayerCommand(
-	        L"/rename", L"<new name> [password]", UserCmd_Rename, L"Renames your character. A name with a protected tag needs the password of the tag."),
-	    PlayerCommand(L"/movechar", L"<name> <code>", UserCmd_MoveChar, L"Moves a character from another account to this one."),
-	    PlayerCommand(L"/movecode", L"<code>", UserCmd_SetMoveCharCode,
+	        L"/rename", L"<new name> [password]", UserCmdRename, L"Renames your character. A name with a protected tag needs the password of the tag."),
+	    PlayerCommand(L"/movechar", L"<name> <code>", UserCmdMoveChar, L"Moves a character from another account to this one."),
+	    PlayerCommand(L"/movecode", L"<code>", UserCmdSetMoveCharCode,
 	        L"Sets the code that is needed to move this character to another account. The code \"none\" stops anyone from moving it."),
 	};
 
 	const std::vector adminCommands = {
-	    AdminCommand(RIGHT_SUPERADMIN, L"setaccmovecode", L"<player> <code>", AdminCmd_SetAccMoveCode,
+	    AdminCommand(RIGHT_SUPERADMIN, L"setaccmovecode", L"<player> <code>", AdminCmdSetAccMoveCode,
 	        L"Sets the code with which a character can be moved to another account."),
-	    AdminCommand(RIGHT_SUPERADMIN, L"showtags", L"", AdminCmd_ShowTags, L"Lists the tags that are reserved for clans."),
-	    AdminCommand(RIGHT_SUPERADMIN, L"addtag", L"<tag> <master password> <description>", AdminCmd_AddTag, L"Reserves a tag for a clan."),
-	    CannotBeUndone(AdminCommand(RIGHT_SUPERADMIN, L"droptag", L"<tag>", AdminCmd_DropTag, L"Gives a reserved tag free again.")),
+	    AdminCommand(RIGHT_SUPERADMIN, L"showtags", L"", AdminCmdShowTags, L"Lists the tags that are reserved for clans."),
+	    AdminCommand(RIGHT_SUPERADMIN, L"addtag", L"<tag> <master password> <description>", AdminCmdAddTag, L"Reserves a tag for a clan."),
+	    CannotBeUndone(AdminCommand(RIGHT_SUPERADMIN, L"droptag", L"<tag>", AdminCmdDropTag, L"Gives a reserved tag free again.")),
 	};
 } // namespace Plugins::Rename
 
@@ -196,16 +196,16 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Rename");
-	info->shortName("rename");
-	info->description("Players can rename their characters, move them to another account, and protect the tag of their clan with a password.");
-	info->settings<Config>();
-	info->commands(&commands);
-	info->adminCommands(&adminCommands);
-	info->timers(&timers);
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::IServerImpl__CharacterSelect, &CharacterSelect_AFTER, HookStep::After);
-	info->emplaceHook(HookedCall::IServerImpl__CreateNewCharacter, &CreateNewCharacter);
-	info->emplaceHook(HookedCall::IServerImpl__DestroyCharacter, &DeleteCharacter);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->SetName("Rename");
+	info->SetShortName("rename");
+	info->SetDescription("Players can rename their characters, move them to another account, and protect the tag of their clan with a password.");
+	info->SetSettings<Config>();
+	info->SetCommands(&commands);
+	info->SetAdminCommands(&adminCommands);
+	info->SetTimers(&timers);
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::IServerImpl__CharacterSelect, &AfterCharacterSelect, HookStep::After);
+	info->AddHook(HookedCall::IServerImpl__CreateNewCharacter, &CreateNewCharacter);
+	info->AddHook(HookedCall::IServerImpl__DestroyCharacter, &DeleteCharacter);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 }

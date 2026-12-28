@@ -9,9 +9,9 @@
 namespace IServerImplHook
 {
 	/** @brief Prepares FLHook before the server starts. */
-	static void Startup__Inner()
+	static void BeforeStartup()
 	{
-		FLHookInit_Pre();
+		InitFLHookBeforeStartup();
 
 		StartupCache::Init();
 	}
@@ -20,29 +20,29 @@ namespace IServerImplHook
 	 * @brief Prepares what needs a running server.
 	 * @param startupInfo The settings of the server.
 	 */
-	static void Startup__InnerAfter(const SStartupInfo& startupInfo)
+	static void AfterStartup(const SStartupInfo& startupInfo)
 	{
 		// How many players can join. FLHook has made room for more than that.
 		WriteProcMem(SRV_ADDR(0xB0264), &startupInfo.iMaxPlayers, sizeof(startupInfo.iMaxPlayers));
 
 		LoadBaseMarket();
 
-		MailManager::i()->CleanUpOldMail();
+		MailManager::Get()->CleanUpOldMail();
 
 		StartupCache::Done();
 
 		Console::ConInfo("FLHook Ready");
 
-		CoreGlobals::i()->flhookReady = true;
+		CoreGlobals::Get()->flhookReady = true;
 	}
 
 	bool __stdcall Startup(SStartupInfo const& startupInfo)
 	{
-		Startup__Inner();
+		BeforeStartup();
 		auto [result, skip] = CallPluginsBefore<bool>(HookedCall::IServerImpl__Startup, startupInfo);
 		if (!skip)
 			CALL_SERVER(result = Server.Startup(startupInfo));
-		Startup__InnerAfter(startupInfo);
+		AfterStartup(startupInfo);
 		CallPluginsAfter(HookedCall::IServerImpl__Startup, startupInfo);
 		return result;
 	}
@@ -58,12 +58,12 @@ namespace IServerImplHook
 	};
 
 	/** @brief Calls the timers of FLHook and the plugins, and runs what waits in the console and on the admin socket. */
-	static void Update__Inner()
+	static void BeforeUpdate()
 	{
 		static bool firstTime = true;
 		if (firstTime)
 		{
-			FLHookInit();
+			InitFLHookBeforeFirstUpdate();
 			firstTime = false;
 		}
 
@@ -78,7 +78,7 @@ namespace IServerImplHook
 			}
 		}
 
-		for (const auto& plugin : PluginManager::ir())
+		for (const auto& plugin : PluginManager::GetRef())
 		{
 			if (!plugin->timers)
 				continue;
@@ -97,7 +97,7 @@ namespace IServerImplHook
 			}
 		}
 
-		auto globals = CoreGlobals::i();
+		auto globals = CoreGlobals::Get();
 		char* data = nullptr;
 		memcpy(&data, flServerData + 0x40, 4);
 		memcpy(&globals->serverLoadInMs, data + 0x204, 4);
@@ -107,7 +107,7 @@ namespace IServerImplHook
 	int __stdcall Update()
 	{
 		auto [result, skip] = CallPluginsBefore<int>(HookedCall::IServerImpl__Update);
-		Update__Inner();
+		BeforeUpdate();
 		if (!skip)
 			CALL_SERVER(result = Server.Update());
 		CallPluginsAfter(HookedCall::IServerImpl__Update);
@@ -115,7 +115,7 @@ namespace IServerImplHook
 	}
 
 	/** @brief Removes FLHook after the server has stopped. */
-	static void Shutdown__InnerAfter()
+	static void AfterShutdown()
 	{
 		FLHookShutdown();
 	}
@@ -125,6 +125,6 @@ namespace IServerImplHook
 		AddLog(LogType::Normal, LogLevel::Debug, "Shutdown()");
 		if (!CallPluginsBefore<void>(HookedCall::IServerImpl__Shutdown))
 			CALL_SERVER(Server.Shutdown());
-		Shutdown__InnerAfter();
+		AfterShutdown();
 	}
 } // namespace IServerImplHook

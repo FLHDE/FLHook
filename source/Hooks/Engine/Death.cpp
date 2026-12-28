@@ -1,10 +1,10 @@
-﻿#include "Hooks/Engine/Engine.hpp"
+#include "Hooks/Engine/Engine.hpp"
 #include "Features/DeathMessages.hpp"
 
 namespace IEngineHook
 {
 	/**
-	 * @brief Called by Naked__ShipDestroyed before a ship disappears.
+	 * @brief Called by NakedShipDestroyed before a ship disappears.
 	 * @param damageList The damage.
 	 * @param inspect The ship.
 	 * @param kill 1 if it was destroyed, and 0 if it disappears for another reason.
@@ -43,7 +43,7 @@ namespace IEngineHook
 
 	FARPROC originalShipDestroyed;
 
-	__declspec(naked) void Naked__ShipDestroyed()
+	__declspec(naked) void NakedShipDestroyed()
 	{
 		__asm {
         mov eax, [esp+0Ch]

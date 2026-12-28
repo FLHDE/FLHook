@@ -64,14 +64,14 @@ namespace Hk::Admin
 		{
 			char baseName[1024] = "";
 			pub::GetBaseNickname(baseName, sizeof(baseName), baseId);
-			info.base = stows(baseName);
+			info.base = ToWide(baseName);
 		}
 
 		if (systemId)
 		{
 			char systemName[1024] = "";
 			pub::GetSystemNickname(systemName, sizeof(systemName), systemId);
-			info.system = stows(systemName);
+			info.system = ToWide(systemName);
 			info.systemId = systemId;
 		}
 
@@ -122,7 +122,7 @@ namespace Hk::Admin
 		}
 
 		const std::string adminFile = Hk::Client::GetAccountFolder(account.value()) + "flhookadmin.ini";
-		IniWrite(adminFile, "admin", "rights", wstos(rights));
+		IniWrite(adminFile, "admin", "rights", ToNarrow(rights));
 		return {};
 	}
 
@@ -144,7 +144,7 @@ namespace Hk::Admin
 		}
 
 		FindClose(search);
-		return stows(IniGetS(adminFile, "admin", "rights", ""));
+		return ToWide(IniGetS(adminFile, "admin", "rights", ""));
 	}
 
 	cpp::result<void, Error> DelAdmin(const std::variant<uint, std::wstring>& player)
@@ -164,7 +164,7 @@ namespace Hk::Admin
 	{
 		static PatchList patches;
 
-		bool& isDisabled = CoreGlobals::i()->disableNpcs;
+		bool& isDisabled = CoreGlobals::Get()->disableNpcs;
 		if (isDisabled == disable)
 			return {};
 
@@ -183,7 +183,7 @@ namespace Hk::Admin
 	cpp::result<BaseHealth, Error> GetBaseStatus(const std::wstring& baseName)
 	{
 		uint baseId = 0;
-		pub::GetBaseID(baseId, wstos(baseName).c_str());
+		pub::GetBaseID(baseId, ToNarrow(baseName).c_str());
 		if (!baseId)
 		{
 			return cpp::fail(Error::InvalidBaseName);

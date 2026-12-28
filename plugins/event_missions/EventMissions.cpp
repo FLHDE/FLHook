@@ -1,4 +1,4 @@
-﻿#include "EventMissions.h"
+#include "EventMissions.hpp"
 
 namespace Plugins::EventMissions
 {
@@ -47,7 +47,7 @@ namespace Plugins::EventMissions
 		uint affiliation = 0;
 		pub::Reputation::GetAffiliation(reputation, affiliation);
 
-		const auto sector = wstos(Hk::Math::VectorToSectorCoord(ship->iSystem, ship->get_position()));
+		const auto sector = ToNarrow(Hk::Math::VectorToSectorCoord(ship->iSystem, ship->get_position()));
 
 		for (const auto& [name, mission] : global->config.npcMissions)
 		{
@@ -120,13 +120,13 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Event Missions");
-	info->shortName("event_missions");
-	info->description("Missions for all players together, for example to sell an amount of goods to a base, or to destroy a number of ships of a faction.");
-	info->settings<Config>();
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::IServerImpl__Startup, &LoadSettings, HookStep::After);
-	info->emplaceHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
-	info->emplaceHook(HookedCall::IServerImpl__GFGoodBuy, &GFGoodBuy);
-	info->emplaceHook(HookedCall::IServerImpl__GFGoodSell, &GFGoodSell, HookStep::After);
+	info->SetName("Event Missions");
+	info->SetShortName("event_missions");
+	info->SetDescription("Missions for all players together, for example to sell an amount of goods to a base, or to destroy a number of ships of a faction.");
+	info->SetSettings<Config>();
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::IServerImpl__Startup, &LoadSettings, HookStep::After);
+	info->AddHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
+	info->AddHook(HookedCall::IServerImpl__GFGoodBuy, &GFGoodBuy);
+	info->AddHook(HookedCall::IServerImpl__GFGoodSell, &GFGoodSell, HookStep::After);
 }

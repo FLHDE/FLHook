@@ -1,4 +1,4 @@
-#include "Rename.h"
+#include "Rename.hpp"
 
 namespace Plugins::Rename
 {
@@ -15,14 +15,14 @@ namespace Plugins::Rename
 
 		// The time of the last rename belongs to the character
 		const std::string oldRenameIni = Hk::Client::GetAccountFolder(oldAccount) + "rename.ini";
-		if (const std::wstring lastRename = IniGetWS(oldRenameIni, "General", wstos(movingCharacterName), L""); !lastRename.empty())
+		if (const std::wstring lastRename = IniGetWS(oldRenameIni, "General", ToNarrow(movingCharacterName), L""); !lastRename.empty())
 		{
-			IniWriteW(Hk::Client::GetAccountFolder(account) + "rename.ini", "General", wstos(movingCharacterName), lastRename);
-			IniDelete(oldRenameIni, "General", wstos(movingCharacterName));
+			IniWriteW(Hk::Client::GetAccountFolder(account) + "rename.ini", "General", ToNarrow(movingCharacterName), lastRename);
+			IniDelete(oldRenameIni, "General", ToNarrow(movingCharacterName));
 		}
 	}
 
-	void UserCmd_SetMoveCharCode(ClientId client, const std::wstring& code)
+	void UserCmdSetMoveCharCode(ClientId client, const std::wstring& code)
 	{
 		std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
 		std::string file = GetUserFilePath(characterName, "-movechar.ini");
@@ -55,7 +55,7 @@ namespace Plugins::Rename
 		return std::filesystem::exists(Hk::Client::GetAccountFolder(Hk::Client::GetAccountByCharName(characterName).value()) + "banned", error);
 	}
 
-	void UserCmd_MoveChar(ClientId client, const std::wstring& movingCharacterName, const std::wstring& code)
+	void UserCmdMoveChar(ClientId client, const std::wstring& movingCharacterName, const std::wstring& code)
 	{
 		if (auto base = Hk::Player::GetCurrentBase(client); base.has_error())
 		{
@@ -106,7 +106,7 @@ namespace Plugins::Rename
 
 		::DeleteFileA(file.c_str());
 
-		global->offlineChanges.Add(wstos(std::format(L"Move of character {} from {} to {}",
+		global->offlineChanges.Add(ToNarrow(std::format(L"Move of character {} from {} to {}",
 		                               movingCharacterName,
 		                               Hk::Client::GetAccountID(sourceAccount.value()).value(),
 		                               Hk::Client::GetAccountIdByClientID(client))),
@@ -115,7 +115,7 @@ namespace Plugins::Rename
 		    [characterName, movingCharacterName] { MoveCharacter(characterName, movingCharacterName); });
 	}
 
-	void AdminCmd_SetAccMoveCode(CCmds* admin, const CharacterName& characterName, const std::wstring& code)
+	void AdminCmdSetAccMoveCode(CCmds* admin, const CharacterName& characterName, const std::wstring& code)
 	{
 		const auto account = Hk::Client::GetAccountByCharName(characterName);
 		if (admin->HasFailed(account))
@@ -137,8 +137,8 @@ namespace Plugins::Rename
 			else
 			{
 				IniWriteW(moveCodeFile, "Settings", "Code", code);
-				admin->Print(std::format("OK Movechar code set to {} on {} \n", wstos(code), characterFile),
-				    std::format("{} can be moved with the code {}.", characterFile, wstos(code)));
+				admin->Print(std::format("OK Movechar code set to {} on {} \n", ToNarrow(code), characterFile),
+				    std::format("{} can be moved with the code {}.", characterFile, ToNarrow(code)));
 			}
 		}
 		admin->Ok();

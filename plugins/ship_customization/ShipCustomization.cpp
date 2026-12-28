@@ -1,4 +1,4 @@
-#include "ShipCustomization.h"
+#include "ShipCustomization.hpp"
 
 namespace Plugins::ShipCustomization
 {
@@ -103,12 +103,12 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Ship Customization");
-	info->shortName("ship_customization");
-	info->description("Players can change the lights and the engine of their ship at a base.");
-	info->settings<Config>();
-	info->commands(&commands);
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->SetName("Ship Customization");
+	info->SetShortName("ship_customization");
+	info->SetDescription("Players can change the lights and the engine of their ship at a base.");
+	info->SetSettings<Config>();
+	info->SetCommands(&commands);
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 }

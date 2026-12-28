@@ -17,7 +17,7 @@ namespace Hk::Ini
 	{
 		std::string text = "\n[flhook]\n";
 		for (const auto& [key, value] : clients[client].lines)
-			text += wstos(std::format(L"{} = {}\n", key, value));
+			text += ToNarrow(std::format(L"{} = {}\n", key, value));
 		return text;
 	}
 
@@ -57,7 +57,7 @@ namespace Hk::Ini
 		while (std::getline(lines, line) && !line.starts_with('['))
 		{
 			if (const auto equals = line.find('='); equals != std::string::npos)
-				clients[client].lines[stows(Trim(line.substr(0, equals)))] = stows(Trim(line.substr(equals + 1)));
+				clients[client].lines[ToWide(Trim(line.substr(0, equals)))] = ToWide(Trim(line.substr(equals + 1)));
 		}
 	}
 
@@ -72,20 +72,20 @@ namespace Hk::Ini
 			return cpp::fail(file.error());
 		}
 
-		if (std::string characterFile = Hk::Client::GetAccountFolder(account) + wstos(file.value()) + ".fl"; Hk::Client::IsEncoded(characterFile))
+		if (std::string characterFile = Hk::Client::GetAccountFolder(account) + ToNarrow(file.value()) + ".fl"; Hk::Client::IsEncoded(characterFile))
 		{
 			std::string decodedFile = characterFile + ".ini";
 			if (!FlcDecodeFile(characterFile.c_str(), decodedFile.c_str()))
 				return cpp::fail(Error::CouldNotDecodeCharFile);
 
-			IniWrite(decodedFile, "Player", wstos(key), wstos(value));
+			IniWrite(decodedFile, "Player", ToNarrow(key), ToNarrow(value));
 
 			DeleteFile(characterFile.c_str());
 			MoveFile(decodedFile.c_str(), characterFile.c_str());
 		}
 		else
 		{
-			IniWrite(characterFile, "Player", wstos(key), wstos(value));
+			IniWrite(characterFile, "Player", ToNarrow(key), ToNarrow(value));
 		}
 
 		return {};

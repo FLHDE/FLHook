@@ -13,7 +13,7 @@ namespace IEngineHook
 		int result = 0;
 		TRY_HOOK
 		{
-			if (FLHookConfig::c()->messages.dockingMessages && response == PROCEED_DOCK)
+			if (FLHookConfig::GetConst()->messages.dockingMessages && response == PROCEED_DOCK)
 			{
 				const auto client = Hk::Client::GetClientIdByShip(shipId);
 				if (client.has_value())

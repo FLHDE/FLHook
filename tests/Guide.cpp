@@ -68,8 +68,8 @@ namespace
 	 */
 	std::shared_ptr<PluginData> FindPlugin(const std::string& shortName)
 	{
-		const auto plugin = std::ranges::find(*PluginManager::i(), shortName, &PluginData::shortName);
-		if (plugin == PluginManager::i()->end())
+		const auto plugin = std::ranges::find(*PluginManager::Get(), shortName, &PluginData::shortName);
+		if (plugin == PluginManager::Get()->end())
 			throw std::runtime_error("The guide has something about a plugin that does not exist: " + shortName);
 		return *plugin;
 	}
@@ -436,7 +436,7 @@ namespace
 	{
 		std::string text = "## FLHook\n\n" + create(ofFLHook);
 		std::map<std::string, std::shared_ptr<PluginData>> plugins;
-		for (const auto& plugin : *PluginManager::i())
+		for (const auto& plugin : *PluginManager::Get())
 			plugins[plugin->name] = plugin;
 		for (const auto& [name, plugin] : plugins)
 		{
@@ -538,7 +538,7 @@ TEST_CASE("Guide: every plugin has a page")
 {
 	const AllPlugins plugins;
 	const auto overview = Read(docs / "plugins" / "README.md");
-	for (const auto& plugin : *PluginManager::i())
+	for (const auto& plugin : *PluginManager::Get())
 	{
 		const auto& name = plugin->shortName;
 		if (name == "template")

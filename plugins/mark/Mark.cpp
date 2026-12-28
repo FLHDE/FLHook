@@ -1,4 +1,4 @@
-﻿#include "Mark.h"
+#include "Mark.hpp"
 
 namespace Plugins::Mark
 {
@@ -259,14 +259,14 @@ DefaultDllMain();
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Mark");
-	info->shortName("mark");
-	info->description("Players can mark objects in space for themselves or for their group, so that they stand out on the screen.");
-	info->mayUnload(false);
-	info->commands(&commands);
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::IServerImpl__JumpInComplete, &JumpInComplete);
-	info->emplaceHook(HookedCall::IServerImpl__LaunchComplete, &LaunchComplete);
-	info->emplaceHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
-	info->emplaceHook(HookedCall::FLHook__LoadCharacterSettings, &LoadUserCharSettings, HookStep::After);
+	info->SetName("Mark");
+	info->SetShortName("mark");
+	info->SetDescription("Players can mark objects in space for themselves or for their group, so that they stand out on the screen.");
+	info->SetMayUnload(false);
+	info->SetCommands(&commands);
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::IServerImpl__JumpInComplete, &JumpInComplete);
+	info->AddHook(HookedCall::IServerImpl__LaunchComplete, &LaunchComplete);
+	info->AddHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
+	info->AddHook(HookedCall::FLHook__LoadCharacterSettings, &LoadUserCharSettings, HookStep::After);
 }

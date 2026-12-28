@@ -1,4 +1,4 @@
-#include "Crafting.h"
+#include "Crafting.hpp"
 
 namespace Plugins::Crafting
 {
@@ -184,11 +184,11 @@ DefaultDllMainSettings(LoadSettingsAfterStartup);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Crafting");
-	info->shortName("crafting");
-	info->description("Players can turn cargo into equipment, ammo or other cargo. You write the recipes.");
-	info->settings<Config>();
-	info->commands(&commands);
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::IServerImpl__Startup, &LoadSettingsAfterStartup, HookStep::After);
+	info->SetName("Crafting");
+	info->SetShortName("crafting");
+	info->SetDescription("Players can turn cargo into equipment, ammo or other cargo. You write the recipes.");
+	info->SetSettings<Config>();
+	info->SetCommands(&commands);
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::IServerImpl__Startup, &LoadSettingsAfterStartup, HookStep::After);
 }

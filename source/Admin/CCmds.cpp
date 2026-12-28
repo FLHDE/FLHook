@@ -1,4 +1,4 @@
-﻿#include "Global.hpp"
+#include "Global.hpp"
 #include "Commands/Commands.hpp"
 
 void CCmds::ExecuteCommandString(const std::wstring& text)
@@ -12,9 +12,9 @@ void CCmds::ExecuteCommandString(const std::wstring& text)
 	hasAnswered_ = false;
 	try
 	{
-		log(std::format("{}: {}", wstos(GetAdminName()), wstos(text)));
+		log(std::format("{}: {}", ToNarrow(GetAdminName()), ToNarrow(text)));
 		if (const bool plugins = CallPluginsBefore(HookedCall::FLHook__AdminCommand__Process, this, text); !plugins)
-			AdminCmd_Process(this, text);
+			AdminCmdProcess(this, text);
 		log("finished");
 	}
 	catch (...)
@@ -90,7 +90,7 @@ void CCmds::Fail(const std::string& reason)
 
 void CCmds::PrintError(Error err)
 {
-	const auto reason = wstos(Hk::Err::ErrGetText(err));
+	const auto reason = ToNarrow(Hk::Err::ErrGetText(err));
 	if (IsProgram())
 		Print("ERR: " + reason);
 	else

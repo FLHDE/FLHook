@@ -1,4 +1,4 @@
-#include "JumpDrive.h"
+#include "JumpDrive.hpp"
 
 namespace Plugins::JumpDrive
 {
@@ -297,16 +297,16 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Jump Drive");
-	info->shortName("jump_drive");
-	info->description(
+	info->SetName("Jump Drive");
+	info->SetShortName("jump_drive");
+	info->SetDescription(
 	    "Ships with a jump drive can jump to another place in the system, or through a jump gate or a jump hole that is far away. The drive is an "
 	    "item that you choose. It needs time to charge, and fuel.");
-	info->settings<Config>();
-	info->commands(&commands);
-	info->timers(&timers);
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	info->emplaceHook(HookedCall::IEngine__GuidedHit, &GuidedHit);
+	info->SetSettings<Config>();
+	info->SetCommands(&commands);
+	info->SetTimers(&timers);
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->AddHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->AddHook(HookedCall::IEngine__GuidedHit, &GuidedHit);
 }

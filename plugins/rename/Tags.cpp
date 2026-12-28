@@ -1,4 +1,4 @@
-#include "Rename.h"
+#include "Rename.hpp"
 
 namespace Plugins::Rename
 {
@@ -30,7 +30,7 @@ namespace Plugins::Rename
 		SaveTags();
 	}
 
-	void UserCmd_MakeTag(ClientId client, const std::wstring& tag, const std::wstring& password, const Text& description)
+	void UserCmdMakeTag(ClientId client, const std::wstring& tag, const std::wstring& password, const Text& description)
 	{
 		if (auto base = Hk::Player::GetCurrentBase(client); base.has_error())
 		{
@@ -65,10 +65,10 @@ namespace Plugins::Rename
 		PrintUserCmdText(client, std::format(L"The tag {0} is yours now. Type /tag password {0} {1} and a password for the members.", tag, password));
 		AddLog(LogType::Normal,
 		    LogLevel::Info,
-		    wstos(std::format(L"Tag {} created by {} ({})", tag, characterName.value(), Hk::Client::GetAccountIdByClientID(client))));
+		    ToNarrow(std::format(L"Tag {} created by {} ({})", tag, characterName.value(), Hk::Client::GetAccountIdByClientID(client))));
 	}
 
-	void UserCmd_DropTag(ClientId client, const std::wstring& tag, const std::wstring& password)
+	void UserCmdDropTag(ClientId client, const std::wstring& tag, const std::wstring& password)
 	{
 		std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
 
@@ -79,14 +79,14 @@ namespace Plugins::Rename
 			PrintUserCmdText(client, std::format(L"The tag {} is free again.", tag));
 			AddLog(LogType::Normal,
 			    LogLevel::Info,
-			    wstos(std::format(L"Tag {} dropped by {} ({})", tag, characterName, Hk::Client::GetAccountIdByClientID(client))));
+			    ToNarrow(std::format(L"Tag {} dropped by {} ({})", tag, characterName, Hk::Client::GetAccountIdByClientID(client))));
 			return;
 		}
 
 		PrintUserCmdText(client, L"The tag or the master password is wrong.");
 	}
 
-	void UserCmd_SetTagPass(ClientId client, const std::wstring& tag, const std::wstring& masterPassword, const std::wstring& renamePassword)
+	void UserCmdSetTagPass(ClientId client, const std::wstring& tag, const std::wstring& masterPassword, const std::wstring& renamePassword)
 	{
 		if (const auto& data = global->tagList.FindTag(tag); data != global->tagList.tags.end() && masterPassword == data->masterPassword)
 		{
@@ -98,19 +98,19 @@ namespace Plugins::Rename
 		PrintUserCmdText(client, L"The tag or the master password is wrong.");
 	}
 
-	void AdminCmd_ShowTags(CCmds* admin)
+	void AdminCmdShowTags(CCmds* admin)
 	{
 		const auto now = Hk::Time::GetUnixSeconds();
 		for (const auto& tag : global->tagList.tags)
 		{
 			const int days = static_cast<int>(now - tag.lastAccess) / (24 * 3600);
-			admin->Print(wstos(std::format(L"tag={} master_password={} rename_password={} last_access={} days description={}\n",
+			admin->Print(ToNarrow(std::format(L"tag={} master_password={} rename_password={} last_access={} days description={}\n",
 			                 tag.tag,
 			                 tag.masterPassword,
 			                 tag.renamePassword,
 			                 days,
 			                 tag.description)),
-			    wstos(std::format(L"{} - {}. Master password: {}, password for the name: {}. Last used {} days ago.",
+			    ToNarrow(std::format(L"{} - {}. Master password: {}, password for the name: {}. Last used {} days ago.",
 			        tag.tag,
 			        tag.description,
 			        tag.masterPassword,
@@ -123,7 +123,7 @@ namespace Plugins::Rename
 			admin->Ok();
 	}
 
-	void AdminCmd_AddTag(CCmds* admin, const std::wstring& tag, const std::wstring& password, const Text& description)
+	void AdminCmdAddTag(CCmds* admin, const std::wstring& tag, const std::wstring& password, const Text& description)
 	{
 		if (tag.size() < MINIMUM_NAME_LENGTH)
 		{
@@ -138,17 +138,17 @@ namespace Plugins::Rename
 		}
 
 		CreateTag(tag, password, description);
-		admin->Print(wstos(std::format(L"Created faction tag {} with master password {}", tag, password)),
-		    wstos(std::format(L"Reserved the tag {} with the master password {}.", tag, password)));
+		admin->Print(ToNarrow(std::format(L"Created faction tag {} with master password {}", tag, password)),
+		    ToNarrow(std::format(L"Reserved the tag {} with the master password {}.", tag, password)));
 	}
 
-	void AdminCmd_DropTag(CCmds* admin, const std::wstring& tag)
+	void AdminCmdDropTag(CCmds* admin, const std::wstring& tag)
 	{
 		if (const auto data = global->tagList.FindTag(tag); data != global->tagList.tags.end())
 		{
 			global->tagList.tags.erase(data);
 			SaveTags();
-			admin->Print("OK Tag dropped", std::format("The tag {} is free again.", wstos(tag)));
+			admin->Print("OK Tag dropped", std::format("The tag {} is free again.", ToNarrow(tag)));
 			return;
 		}
 

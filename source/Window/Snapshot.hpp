@@ -24,7 +24,7 @@ namespace Window
 		std::string shortName;
 		std::string description;
 		bool isLoaded = false;
-		bool isLoadedOnStart = false;
+		bool IsLoadedOnStart = false;
 		bool mayUnload = true;
 	};
 

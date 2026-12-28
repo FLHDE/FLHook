@@ -1,4 +1,4 @@
-#include "PurchaseRestrictions.h"
+#include "PurchaseRestrictions.hpp"
 
 namespace Plugins::PurchaseRestrictions
 {
@@ -16,7 +16,7 @@ namespace Plugins::PurchaseRestrictions
 		if (iter != global->loggedItems.end())
 		{
 			const auto characterName = Hk::Client::GetCharacterNameByID(client);
-			AddLog(LogType::Normal, LogLevel::Info, std::format("Item '{}' found in cargo of {} - {}", iter->second, wstos(characterName.value()), details));
+			AddLog(LogType::Normal, LogLevel::Info, std::format("Item '{}' found in cargo of {} - {}", iter->second, ToNarrow(characterName.value()), details));
 		}
 	}
 
@@ -117,7 +117,7 @@ namespace Plugins::PurchaseRestrictions
 			return;
 
 		const auto characterName = Hk::Client::GetCharacterNameByID(client);
-		AddLog(LogType::Normal, LogLevel::Info, std::format("{} attempting to buy {} without correct Id", wstos(characterName.value()), id));
+		AddLog(LogType::Normal, LogLevel::Info, std::format("{} attempting to buy {} without correct Id", ToNarrow(characterName.value()), id));
 		if (global->config.enforceRequirements)
 			DenyPurchase(client, isShip ? global->config.shipMessage : global->config.itemMessage);
 	}
@@ -304,23 +304,23 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Purchase Restrictions");
-	info->shortName("purchase_restrictions");
-	info->description(
+	info->SetName("Purchase Restrictions");
+	info->SetShortName("purchase_restrictions");
+	info->SetDescription(
 	    "Players need an item in their ship to buy some equipment, goods or ships. Items can also be bound to a player, so that they can not be given away.");
-	info->settings<Config>();
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::IServerImpl__AddTradeEquip, &AddTradeEquip);
-	info->emplaceHook(HookedCall::IServerImpl__JettisonCargo, &JettisonCargo);
-	info->emplaceHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter);
-	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	info->emplaceHook(HookedCall::IServerImpl__GFGoodBuy, &GFGoodBuy);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
-	info->emplaceHook(HookedCall::IServerImpl__ReqAddItem, &ReqAddItem);
-	info->emplaceHook(HookedCall::IServerImpl__ReqChangeCash, &ReqChangeCash);
-	info->emplaceHook(HookedCall::IServerImpl__ReqEquipment, &ReqEquipment);
-	info->emplaceHook(HookedCall::IServerImpl__ReqHullStatus, &ReqHullStatus);
-	info->emplaceHook(HookedCall::IServerImpl__ReqSetCash, &ReqSetCash);
-	info->emplaceHook(HookedCall::IServerImpl__ReqShipArch, &ReqShipArch);
+	info->SetSettings<Config>();
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::IServerImpl__AddTradeEquip, &AddTradeEquip);
+	info->AddHook(HookedCall::IServerImpl__JettisonCargo, &JettisonCargo);
+	info->AddHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter);
+	info->AddHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->AddHook(HookedCall::IServerImpl__GFGoodBuy, &GFGoodBuy);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->AddHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
+	info->AddHook(HookedCall::IServerImpl__ReqAddItem, &ReqAddItem);
+	info->AddHook(HookedCall::IServerImpl__ReqChangeCash, &ReqChangeCash);
+	info->AddHook(HookedCall::IServerImpl__ReqEquipment, &ReqEquipment);
+	info->AddHook(HookedCall::IServerImpl__ReqHullStatus, &ReqHullStatus);
+	info->AddHook(HookedCall::IServerImpl__ReqSetCash, &ReqSetCash);
+	info->AddHook(HookedCall::IServerImpl__ReqShipArch, &ReqShipArch);
 }

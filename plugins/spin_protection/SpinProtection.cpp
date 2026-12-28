@@ -1,4 +1,4 @@
-#include "SpinProtection.h"
+#include "SpinProtection.hpp"
 
 namespace Plugins::SpinProtection
 {
@@ -38,7 +38,7 @@ namespace Plugins::SpinProtection
 		auto motion = Hk::Solar::GetMotion(collisionInfo.iColliderObjectId);
 		if (motion.has_error())
 		{
-			Console::ConWarn(wstos(Hk::Err::ErrGetText(motion.error())));
+			Console::ConWarn(ToNarrow(Hk::Err::ErrGetText(motion.error())));
 			return;
 		}
 		auto [V1, V2] = motion.value();
@@ -67,11 +67,11 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Spin Protection");
-	info->shortName("spin_protection");
-	info->description("Stops large ships from spinning wildly after a much smaller ship has hit them.");
-	info->settings<Config>();
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->emplaceHook(HookedCall::IServerImpl__SPObjCollision, &SPObjCollision);
+	info->SetName("Spin Protection");
+	info->SetShortName("spin_protection");
+	info->SetDescription("Stops large ships from spinning wildly after a much smaller ship has hit them.");
+	info->SetSettings<Config>();
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->AddHook(HookedCall::IServerImpl__SPObjCollision, &SPObjCollision);
 }

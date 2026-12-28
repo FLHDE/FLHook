@@ -1,4 +1,4 @@
-#include "Bank.h"
+#include "Bank.hpp"
 
 namespace Plugins::Bank
 {
@@ -71,7 +71,7 @@ namespace Plugins::Bank
 			return std::nullopt;
 		}
 
-		return wstos(Players.FindAccountFromClientID(client)->wszAccId);
+		return ToNarrow(Players.FindAccountFromClientID(client)->wszAccId);
 	}
 
 	/**
@@ -247,11 +247,11 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Bank");
-	info->shortName("bank");
-	info->description("Gives every account a bank, in which all of its characters can store credits.");
-	info->settings<Config>();
-	info->commands(&commands);
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->SetName("Bank");
+	info->SetShortName("bank");
+	info->SetDescription("Gives every account a bank, in which all of its characters can store credits.");
+	info->SetSettings<Config>();
+	info->SetCommands(&commands);
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 }

@@ -28,7 +28,7 @@ static void SendDeathMessage(const std::wstring& message, uint systemId, ClientI
 {
 	CallPluginsBefore(HookedCall::IEngine__SendDeathMessage, message, systemId, clientVictim, clientKiller);
 
-	const auto& styles = FLHookConfig::i()->messages.styles;
+	const auto& styles = FLHookConfig::Get()->messages.styles;
 	const auto normal = EncodeDeathMessage(styles.deaths, message);
 	const auto normalSmall = EncodeDeathMessage({styles.deaths.color, MessageFormat::Small}, message);
 	const auto sameSystem = EncodeDeathMessage(styles.deathsInSystem, message); // for players in the system where it happened
@@ -93,7 +93,7 @@ void AnnounceDeath(ClientId client, DamageList damage)
 	const DamageCause cause = damage.get_cause();
 	const auto clientKiller = Hk::Client::GetClientIdByShip(damage.get_inflictor_id());
 	const std::wstring victimName = ToWChar(Players.GetActiveCharacterName(client));
-	const auto& texts = FLHookConfig::i()->messages.deaths;
+	const auto& texts = FLHookConfig::Get()->messages.deaths;
 
 	std::wstring text;
 	std::wstring eventType;
@@ -133,7 +133,7 @@ void AnnounceDeath(ClientId client, DamageList damage)
 		text = ReplaceStr(texts.other, L"%victim", victimName);
 	}
 
-	if (FLHookConfig::i()->messages.dieMsg && !text.empty())
+	if (FLHookConfig::Get()->messages.dieMsg && !text.empty())
 	{
 		uint systemId = 0;
 		pub::Player::GetSystem(client, systemId);

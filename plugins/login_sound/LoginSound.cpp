@@ -1,4 +1,4 @@
-#include "LoginSound.h"
+#include "LoginSound.hpp"
 
 namespace Plugins::LoginSound
 {
@@ -33,11 +33,11 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Login Sound");
-	info->shortName("login_sound");
-	info->description("Plays a sound when a player logs in. It is a random one from your list.");
-	info->settings<Config>();
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->emplaceHook(HookedCall::IServerImpl__Login, &Login, HookStep::After);
+	info->SetName("Login Sound");
+	info->SetShortName("login_sound");
+	info->SetDescription("Plays a sound when a player logs in. It is a random one from your list.");
+	info->SetSettings<Config>();
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->AddHook(HookedCall::IServerImpl__Login, &Login, HookStep::After);
 }

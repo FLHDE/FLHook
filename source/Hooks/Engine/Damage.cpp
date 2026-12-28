@@ -1,4 +1,4 @@
-﻿#include "Hooks/Engine/Engine.hpp"
+#include "Hooks/Engine/Engine.hpp"
 #include "Features/PlayerDamage.hpp"
 
 EXPORT uint damagedClientId = 0;
@@ -47,7 +47,7 @@ namespace IEngineHook
 				if (!AllowPlayerDamage(clientInflictor.value(), client))
 					return 1;
 
-				if (FLHookConfig::i()->general.changeCruiseDisruptorBehaviour &&
+				if (FLHookConfig::Get()->general.changeCruiseDisruptorBehaviour &&
 				    ((damageList->get_cause() == DamageCause::CruiseDisrupter || damageList->get_cause() == DamageCause::UnkDisrupter) &&
 				        !ClientInfo[client].isCruiseActive))
 				{
@@ -89,7 +89,7 @@ namespace IEngineHook
 		if (nonGunHitsBase && (damageList->get_cause() == DamageCause::CruiseDisrupter))
 		{
 			const float damage = lastHitPoints - hitPoints;
-			hitPoints = lastHitPoints - damage * FLHookConfig::i()->general.torpMissileBaseDamageMultiplier;
+			hitPoints = lastHitPoints - damage * FLHookConfig::Get()->general.torpMissileBaseDamageMultiplier;
 			hitPoints = std::max<float>(hitPoints, 0);
 		}
 

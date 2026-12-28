@@ -29,7 +29,7 @@ namespace Window
 		 * @param plugin The plugin.
 		 * @return True if that is the case.
 		 */
-		static bool IsOn(const PluginView& plugin) { return plugin.isLoaded && !plugin.mayUnload ? plugin.isLoadedOnStart : plugin.isLoaded; }
+		static bool IsOn(const PluginView& plugin) { return plugin.isLoaded && !plugin.mayUnload ? plugin.IsLoadedOnStart : plugin.isLoaded; }
 
 		/** @brief Switches the selected plugin on or off. */
 		void Switch() const
@@ -42,7 +42,7 @@ namespace Window
 		void Reload() const
 		{
 			if (const auto* plugin = GetSelected())
-				AdminConsole::Execute(L"reloadplugin " + stows(plugin->shortName));
+				AdminConsole::Execute(L"reloadplugin " + ToWide(plugin->shortName));
 		}
 
 		/** @brief Shows what can be done with the selected plugin. */
@@ -57,7 +57,7 @@ namespace Window
 			if (!plugin)
 				SetText(description_, L"");
 			else
-				SetText(description_, plugin->isLoaded ? stows(plugin->description) : L"Switch this plugin on to see what it does.");
+				SetText(description_, plugin->isLoaded ? ToWide(plugin->description) : L"Switch this plugin on to see what it does.");
 			if (!plugin)
 				SetText(note_, L"Choose a plugin. What you switch on or off stays like that when the server starts again.");
 			else if (plugin->isLoaded && !plugin->mayUnload)
@@ -101,10 +101,10 @@ namespace Window
 			for (const auto& plugin : GetSnapshot().plugins)
 			{
 				rows.push_back({plugin.file,
-				    {plugin.isLoaded ? stows(plugin.name) : plugin.file,
+				    {plugin.isLoaded ? ToWide(plugin.name) : plugin.file,
 				        plugin.file,
 				        plugin.isLoaded ? L"On" : L"Off",
-				        plugin.isLoadedOnStart ? L"On" : L"Off"}});
+				        plugin.IsLoadedOnStart ? L"On" : L"Off"}});
 			}
 			list_.SetRows(std::move(rows));
 			ShowButtons();

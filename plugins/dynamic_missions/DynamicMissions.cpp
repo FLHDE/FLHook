@@ -1,4 +1,4 @@
-#include "DynamicMissions.h"
+#include "DynamicMissions.hpp"
 
 namespace Plugins::DynamicMissions
 {
@@ -15,7 +15,7 @@ namespace Plugins::DynamicMissions
 	void ShowTrigger(const std::string& text)
 	{
 		Console::ConInfo(text);
-		PrintUserCmdText(global->client, stows(text));
+		PrintUserCmdText(global->client, ToWide(text));
 	}
 
 	DWORD activateTriggerRest;
@@ -103,7 +103,7 @@ namespace Plugins::DynamicMissions
 	{
 		if (controllerId == global->controllerId)
 		{
-			Console::ConInfo(std::format("{} of {} has ended", magic_enum::enum_name(global->mission), wstos(global->characterName)));
+			Console::ConInfo(std::format("{} of {} has ended", magic_enum::enum_name(global->mission), ToNarrow(global->characterName)));
 			global->controllerId = 0;
 		}
 
@@ -183,7 +183,7 @@ namespace Plugins::DynamicMissions
 		if (global->controllerId)
 		{
 			admin->Fail(
-			    std::format("{} is running for {}. End it with endmission first.", magic_enum::enum_name(global->mission), wstos(global->characterName)));
+			    std::format("{} is running for {}. End it with endmission first.", magic_enum::enum_name(global->mission), ToNarrow(global->characterName)));
 			return;
 		}
 
@@ -214,7 +214,7 @@ namespace Plugins::DynamicMissions
 
 		// This activates the first triggers of the mission.
 		pub::Controller::_SendMessage(global->controllerId, 0x1000, nullptr);
-		admin->Print("OK", std::format("Started {} for {}.", magic_enum::enum_name(mission), wstos(player)));
+		admin->Print("OK", std::format("Started {} for {}.", magic_enum::enum_name(mission), ToNarrow(player)));
 	}
 
 	/**
@@ -229,7 +229,7 @@ namespace Plugins::DynamicMissions
 			return;
 		}
 
-		const auto ended = std::format("Ended {} for {}.", magic_enum::enum_name(global->mission), wstos(global->characterName));
+		const auto ended = std::format("Ended {} for {}.", magic_enum::enum_name(global->mission), ToNarrow(global->characterName));
 		DestroyController(global->controllerId);
 		admin->Print("OK", ended);
 	}
@@ -257,12 +257,12 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Dynamic Missions");
-	info->shortName("dynamic_missions");
-	info->description("Admins can start a mission of the single player story for a player.");
-	info->settings<Config>();
-	info->adminCommands(&adminCommands);
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->SetName("Dynamic Missions");
+	info->SetShortName("dynamic_missions");
+	info->SetDescription("Admins can start a mission of the single player story for a player.");
+	info->SetSettings<Config>();
+	info->SetAdminCommands(&adminCommands);
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->AddHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
 }

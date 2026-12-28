@@ -1,11 +1,11 @@
-﻿#include "Features/Timers.hpp"
+#include "Features/Timers.hpp"
 
 void TimerTempBanCheck()
 {
-	const auto* config = FLHookConfig::c();
+	const auto* config = FLHookConfig::GetConst();
 	if (config->general.tempBansEnabled)
 	{
-		TempBanManager::i()->ClearFinishedTempBans();
+		TempBanManager::Get()->ClearFinishedTempBans();
 	}
 }
 
@@ -33,7 +33,7 @@ static bool IsBeingKicked(ClientId client)
  */
 static void KickIfIdleInBase(ClientId client)
 {
-	const uint limit = FLHookConfig::c()->general.antiBaseIdle;
+	const uint limit = FLHookConfig::GetConst()->general.antiBaseIdle;
 	if (!limit)
 		return;
 
@@ -53,7 +53,7 @@ static void KickIfIdleInBase(ClientId client)
  */
 static void KickIfIdleInCharMenu(ClientId client)
 {
-	const uint limit = FLHookConfig::c()->general.antiCharMenuIdle;
+	const uint limit = FLHookConfig::GetConst()->general.antiCharMenuIdle;
 	if (!limit)
 		return;
 
@@ -116,8 +116,8 @@ void TimerNPCAndF1Check()
 			}
 		}
 
-		const auto* config = FLHookConfig::c();
-		if (config->general.disableNPCSpawns && (CoreGlobals::c()->serverLoadInMs >= config->general.disableNPCSpawns))
+		const auto* config = FLHookConfig::GetConst();
+		if (config->general.disableNPCSpawns && (CoreGlobals::GetConst()->serverLoadInMs >= config->general.disableNPCSpawns))
 			Hk::Admin::ChangeNPCSpawn(true); // the load is too high
 		else
 			Hk::Admin::ChangeNPCSpawn(false);

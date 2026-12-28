@@ -1,4 +1,4 @@
-#include "Tax.h"
+#include "Tax.hpp"
 
 namespace Plugins::Tax
 {
@@ -22,7 +22,7 @@ namespace Plugins::Tax
 	 */
 	void UserCmdTax(ClientId client, Credits amount)
 	{
-		const auto& noPvpSystems = FLHookConfig::c()->general.noPVPSystemsHashed;
+		const auto& noPvpSystems = FLHookConfig::GetConst()->general.noPVPSystemsHashed;
 		if (SystemId system = Hk::Player::GetSystem(client).value(); std::ranges::find(noPvpSystems, system) != noPvpSystems.end())
 		{
 			PrintUserCmdText(client, L"You can't demand a tax in this system, because players can't fight here.");
@@ -183,13 +183,13 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Tax");
-	info->shortName("tax");
-	info->description("Players can demand credits from others, who can pay or refuse.");
-	info->settings<Config>();
-	info->commands(&commands);
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->emplaceHook(HookedCall::FLHook__TimerNPCAndF1Check, &F1Check);
-	info->emplaceHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
+	info->SetName("Tax");
+	info->SetShortName("tax");
+	info->SetDescription("Players can demand credits from others, who can pay or refuse.");
+	info->SetSettings<Config>();
+	info->SetCommands(&commands);
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->AddHook(HookedCall::FLHook__TimerNPCAndF1Check, &F1Check);
+	info->AddHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
 }

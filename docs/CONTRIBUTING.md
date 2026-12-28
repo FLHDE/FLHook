@@ -64,7 +64,7 @@ cmake --build build --config Release --target FLHook_verify_interface_header_set
 
 - Variables, arguments and members are whole words and start with a small letter, for example `characterName`. They have no letters in front for their type, as in `iCount` or `wscName`. Short forms that everyone knows, such as `id`, `ip` and `max`, are fine.
 - If something is true or false, the name says so: `isDestroyed`, `hasLights`.
-- Types and functions start with a large letter, for example `CargoInfo` and `GetShip`. Constants are written like `NUMBER_OF_SLOTS`.
+- Types and functions start with a large letter and have no underscores, for example `CargoInfo` and `GetShip`. In plugins, the function of a command is called `UserCmd` or `AdminCmd` and what it does, for example `UserCmdMakeTag`. Constants are written like `NUMBER_OF_SLOTS`.
 - The name of a setting is also its name in the file. If you change it, servers lose what they have set.
 - The headers of the game in `external\FLCore` have names of their own, such as `iArchId`. They stay as they are.
 

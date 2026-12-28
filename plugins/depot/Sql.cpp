@@ -1,4 +1,4 @@
-#include "Depot.h"
+#include "Depot.hpp"
 
 namespace Plugins::Depot
 {
@@ -40,7 +40,7 @@ namespace Plugins::Depot
 
 	int64 GetOrAddPlayer(int64 baseId, const CAccount* account)
 	{
-		const std::string accountName = wstos(account->wszAccId);
+		const std::string accountName = ToNarrow(account->wszAccId);
 		SQLite::Statement playerId(global->sql, "SELECT id FROM players WHERE baseId = ? AND accountId = ?;");
 		playerId.bind(1, baseId);
 		playerId.bind(2, accountName);
@@ -149,7 +149,7 @@ namespace Plugins::Depot
 		SQLite::Statement query(global->sql,
 		    "SELECT bases.baseId, bases.id, players.id FROM bases INNER JOIN "
 		    "players ON players.baseId = bases.id WHERE players.accountId = ?;");
-		query.bind(1, wstos(account->wszAccId));
+		query.bind(1, ToNarrow(account->wszAccId));
 
 		while (query.executeStep())
 		{

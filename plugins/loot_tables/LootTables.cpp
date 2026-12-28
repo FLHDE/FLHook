@@ -1,4 +1,4 @@
-﻿#include "LootTables.hpp"
+#include "LootTables.hpp"
 
 namespace Plugins::LootTables
 {
@@ -81,11 +81,11 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Loot Tables");
-	info->shortName("loot_tables");
-	info->description("Decides what destroyed ships leave behind, and how likely each item is.");
-	info->settings<Config>();
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->emplaceHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
+	info->SetName("Loot Tables");
+	info->SetShortName("loot_tables");
+	info->SetDescription("Decides what destroyed ships leave behind, and how likely each item is.");
+	info->SetSettings<Config>();
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->AddHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
 }

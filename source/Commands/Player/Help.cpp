@@ -7,7 +7,7 @@
  * @param client The player.
  * @param pageOrCommand The number of the page, or the name of the command.
  */
-static void UserCmd_Help(ClientId client, const std::optional<Text>& pageOrCommand)
+static void UserCmdHelp(ClientId client, const std::optional<Text>& pageOrCommand)
 {
 	constexpr uint commandsPerPage = 10;
 
@@ -63,6 +63,6 @@ std::vector<Command> PlayerCommands::Help()
 {
 	return {
 	    PlayerCommand(
-	        {L"/help", L"/h", L"/?"}, L"[page/command]", UserCmd_Help, L"Lists the available commands one page at a time, or shows what a command does."),
+	        {L"/help", L"/h", L"/?"}, L"[page/command]", UserCmdHelp, L"Lists the available commands one page at a time, or shows what a command does."),
 	};
 }

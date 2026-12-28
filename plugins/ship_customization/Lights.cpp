@@ -1,4 +1,4 @@
-#include "ShipCustomization.h"
+#include "ShipCustomization.hpp"
 
 #include <set>
 
@@ -25,14 +25,14 @@ namespace Plugins::ShipCustomization
 	{
 		if (lights.options.empty())
 		{
-			for (const auto& [id, light] : DataManager::c()->GetLights())
-				lights.options.emplace_back(stows(light.nickname));
+			for (const auto& [id, light] : DataManager::GetConst()->GetLights())
+				lights.options.emplace_back(ToWide(light.nickname));
 		}
 		std::ranges::sort(lights.options);
 
 		global->lights.clear();
 		for (const auto& light : lights.options)
-			global->lights.push_back(CreateID(wstos(light).c_str()));
+			global->lights.push_back(CreateID(ToNarrow(light).c_str()));
 	}
 
 	/**
@@ -115,7 +115,7 @@ namespace Plugins::ShipCustomization
 			return;
 		}
 
-		const auto lightId = CreateID(wstos(ReplaceStr<std::wstring>(light, L" ", L"")).c_str());
+		const auto lightId = CreateID(ToNarrow(ReplaceStr<std::wstring>(light, L" ", L"")).c_str());
 		if (std::ranges::find(global->lights, lightId) == global->lights.end())
 		{
 			PrintUserCmdText(client, std::format(L"There is no light {}. Type /lights options to see them all.", light));

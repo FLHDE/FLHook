@@ -6,7 +6,7 @@
  */
 static void ListPlugins(CCmds* admin)
 {
-	for (const auto& data : PluginManager::ir())
+	for (const auto& data : PluginManager::GetRef())
 		admin->Print(std::format("{} ({}) - {}", data->name, data->shortName, !data->paused ? "running" : "paused"));
 
 	admin->Ok();
@@ -18,7 +18,7 @@ static void ListPlugins(CCmds* admin)
  */
 static void LoadPlugins(CCmds* admin)
 {
-	PluginManager::i()->loadAll(false, admin);
+	PluginManager::Get()->LoadAll(false, admin);
 	admin->Ok();
 }
 
@@ -29,7 +29,7 @@ static void LoadPlugins(CCmds* admin)
  */
 static void LoadPlugin(CCmds* admin, const Text& fileName)
 {
-	PluginManager::i()->load(fileName, admin, false);
+	PluginManager::Get()->Load(fileName, admin, false);
 	admin->Ok();
 }
 
@@ -40,7 +40,7 @@ static void LoadPlugin(CCmds* admin, const Text& fileName)
  */
 static void ReloadPlugin(CCmds* admin, const Text& shortName)
 {
-	if (!admin->HasFailed(PluginManager::i()->reload(wstos(shortName), admin)))
+	if (!admin->HasFailed(PluginManager::Get()->Reload(ToNarrow(shortName), admin)))
 		admin->Ok();
 }
 
@@ -51,8 +51,8 @@ static void ReloadPlugin(CCmds* admin, const Text& shortName)
  */
 static void UnloadPlugin(CCmds* admin, const Text& shortName)
 {
-	if (const auto file = PluginManager::i()->unload(wstos(shortName)); !admin->HasFailed(file))
-		admin->Print("OK", std::format("Unloaded {} ({}) until the server starts again.", wstos(shortName), wstos(file.value())));
+	if (const auto file = PluginManager::Get()->Unload(ToNarrow(shortName)); !admin->HasFailed(file))
+		admin->Print("OK", std::format("Unloaded {} ({}) until the server starts again.", ToNarrow(shortName), ToNarrow(file.value())));
 }
 
 /**
@@ -62,10 +62,10 @@ static void UnloadPlugin(CCmds* admin, const Text& shortName)
  */
 static void EnablePlugin(CCmds* admin, const Text& fileName)
 {
-	PluginManager::setLoadedOnStart(fileName, true);
-	if (!PluginManager::i()->find(fileName))
-		PluginManager::i()->load(fileName, admin, false);
-	if (const auto plugin = PluginManager::i()->find(fileName))
+	PluginManager::SetLoadedOnStart(fileName, true);
+	if (!PluginManager::Get()->Find(fileName))
+		PluginManager::Get()->Load(fileName, admin, false);
+	if (const auto plugin = PluginManager::Get()->Find(fileName))
 		admin->Print("OK", std::format("Switched on {}. It is also loaded each time the server starts.", plugin->name));
 }
 
@@ -76,9 +76,9 @@ static void EnablePlugin(CCmds* admin, const Text& fileName)
  */
 static void DisablePlugin(CCmds* admin, const Text& fileName)
 {
-	PluginManager::setLoadedOnStart(fileName, false);
-	const auto plugin = PluginManager::i()->find(fileName);
-	const auto name = plugin ? plugin->name : wstos(fileName);
+	PluginManager::SetLoadedOnStart(fileName, false);
+	const auto plugin = PluginManager::Get()->Find(fileName);
+	const auto name = plugin ? plugin->name : ToNarrow(fileName);
 	if (plugin && !plugin->mayUnload)
 	{
 		admin->Print("This plugin stays loaded until the server starts again.",
@@ -86,7 +86,7 @@ static void DisablePlugin(CCmds* admin, const Text& fileName)
 		admin->Ok();
 		return;
 	}
-	if (plugin && admin->HasFailed(PluginManager::i()->unload(plugin->shortName)))
+	if (plugin && admin->HasFailed(PluginManager::Get()->Unload(plugin->shortName)))
 		return;
 	admin->Print("OK", std::format("Switched off {}. It is no longer loaded when the server starts.", name));
 }

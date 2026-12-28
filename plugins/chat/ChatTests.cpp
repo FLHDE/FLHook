@@ -90,7 +90,7 @@ TEST_CASE("Chat: the short form of a saved message is switched off together with
 	const Player anna(L"Anna");
 	CHECK_FALSE(anna.Say(L"/5").front().starts_with(L"There is no command /5"));
 
-	auto& disabled = FLHookConfig::i()->general.disabledCommands;
+	auto& disabled = FLHookConfig::Get()->general.disabledCommands;
 	disabled = {L"/setmsg"};
 	CHECK(anna.Say(L"/5").front().starts_with(L"There is no command /5"));
 	disabled.clear();

@@ -8,7 +8,7 @@
  */
 static void Kick(CCmds* admin, const CharacterName& player, const std::optional<Text>& reason)
 {
-	admin->Answer(Hk::Player::KickReason(player, reason.value_or(Text {})), std::format("Kicked {}.", wstos(player)));
+	admin->Answer(Hk::Player::KickReason(player, reason.value_or(Text {})), std::format("Kicked {}.", ToNarrow(player)));
 }
 
 /**
@@ -22,7 +22,7 @@ static void Ban(CCmds* admin, const CharacterName& player)
 		return;
 
 	(void)Hk::Player::KickReason(player, L"Player banned"); // this fails if the player is offline
-	admin->Print("OK", std::format("Banned {}.", wstos(player)));
+	admin->Print("OK", std::format("Banned {}.", ToNarrow(player)));
 }
 
 /**
@@ -33,7 +33,7 @@ static void Ban(CCmds* admin, const CharacterName& player)
  */
 static void TempBan(CCmds* admin, const CharacterName& player, uint minutes)
 {
-	if (!FLHookConfig::i()->general.tempBansEnabled)
+	if (!FLHookConfig::Get()->general.tempBansEnabled)
 	{
 		admin->Print("TempBan disabled", "Bans for some minutes are switched off in the settings.");
 		return;
@@ -43,7 +43,7 @@ static void TempBan(CCmds* admin, const CharacterName& player, uint minutes)
 		return;
 
 	(void)Hk::Player::KickReason(player, L"Player tempbanned"); // this fails if the player is offline
-	admin->Print("OK", std::format("Banned {} for {} minutes.", wstos(player), minutes));
+	admin->Print("OK", std::format("Banned {} for {} minutes.", ToNarrow(player), minutes));
 }
 
 /**
@@ -53,7 +53,7 @@ static void TempBan(CCmds* admin, const CharacterName& player, uint minutes)
  */
 static void Unban(CCmds* admin, const CharacterName& player)
 {
-	admin->Answer(Hk::Player::Ban(player, false), std::format("Lifted the ban of {}.", wstos(player)));
+	admin->Answer(Hk::Player::Ban(player, false), std::format("Lifted the ban of {}.", ToNarrow(player)));
 }
 
 /**
@@ -63,7 +63,7 @@ static void Unban(CCmds* admin, const CharacterName& player)
  */
 static void Kill(CCmds* admin, const CharacterName& player)
 {
-	admin->Answer(Hk::Player::Kill(player), std::format("Destroyed the ship of {}.", wstos(player)));
+	admin->Answer(Hk::Player::Kill(player), std::format("Destroyed the ship of {}.", ToNarrow(player)));
 }
 
 /**
@@ -74,7 +74,8 @@ static void Kill(CCmds* admin, const CharacterName& player)
 static void GetAdmin(CCmds* admin, const CharacterName& player)
 {
 	if (const auto rights = Hk::Admin::GetAdmin(player); !admin->HasFailed(rights))
-		admin->Print(std::format("rights={}\nOK\n", wstos(rights.value())), std::format("{} has the rights {}.", wstos(player), wstos(rights.value())));
+		admin->Print(
+		    std::format("rights={}\nOK\n", ToNarrow(rights.value())), std::format("{} has the rights {}.", ToNarrow(player), ToNarrow(rights.value())));
 }
 
 /**
@@ -85,7 +86,7 @@ static void GetAdmin(CCmds* admin, const CharacterName& player)
  */
 static void SetAdmin(CCmds* admin, const CharacterName& player, const Text& rights)
 {
-	admin->Answer(Hk::Admin::SetAdmin(player, rights), std::format("Made {} an admin with the rights {}.", wstos(player), wstos(rights)));
+	admin->Answer(Hk::Admin::SetAdmin(player, rights), std::format("Made {} an admin with the rights {}.", ToNarrow(player), ToNarrow(rights)));
 }
 
 /**
@@ -95,7 +96,7 @@ static void SetAdmin(CCmds* admin, const CharacterName& player, const Text& righ
  */
 static void DelAdmin(CCmds* admin, const CharacterName& player)
 {
-	admin->Answer(Hk::Admin::DelAdmin(player), std::format("Took all rights from {}.", wstos(player)));
+	admin->Answer(Hk::Admin::DelAdmin(player), std::format("Took all rights from {}.", ToNarrow(player)));
 }
 
 std::vector<Command> AdminCommands::Moderation()

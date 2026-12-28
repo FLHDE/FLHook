@@ -9,7 +9,7 @@ namespace IServerImplHook
 	 * @param client The player.
 	 * @return False if the player has to wait.
 	 */
-	static bool CharacterInfoReq__Inner(ClientId client, bool)
+	static bool BeforeCharacterInfoReq(ClientId client, bool)
 	{
 		TRY_HOOK
 		{
@@ -21,7 +21,7 @@ namespace IServerImplHook
 				pub::Player::GetShip(client, shipId);
 				if (shipId)
 				{
-					ClientInfo[client].f1Time = Hk::Time::GetUnixMiliseconds() + FLHookConfig::i()->general.antiF1;
+					ClientInfo[client].f1Time = Hk::Time::GetUnixMiliseconds() + FLHookConfig::Get()->general.antiF1;
 					return false;
 				}
 			}
@@ -35,7 +35,7 @@ namespace IServerImplHook
 	 * @brief Kicks a player whose character the server can't read.
 	 * @param client The player.
 	 */
-	static void CharacterInfoReq__Catch(ClientId client)
+	static void HandleFailedCharacterInfoReq(ClientId client)
 	{
 		AddKickLog(client, "Corrupt charfile?");
 		Hk::Player::Kick(client);
@@ -51,13 +51,13 @@ namespace IServerImplHook
 		bool failed = false;
 		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__CharacterInfoReq, client, unknown1);
 		CHECK_FOR_DISCONNECT;
-		if (!CharacterInfoReq__Inner(client, unknown1))
+		if (!BeforeCharacterInfoReq(client, unknown1))
 			return;
 		if (!skip)
 			CALL_SERVER_OR(failed = true, Server.CharacterInfoReq(client, unknown1));
 		if (failed)
 		{
-			CharacterInfoReq__Catch(client);
+			HandleFailedCharacterInfoReq(client);
 			return;
 		}
 		CallPluginsAfter(HookedCall::IServerImpl__CharacterInfoReq, client, unknown1);
@@ -71,7 +71,7 @@ namespace IServerImplHook
 	 * @param client The player.
 	 * @return False if the character can't be used.
 	 */
-	static bool CharacterSelect__Inner(const CHARACTER_ID& characterId, ClientId client)
+	static bool BeforeCharacterSelect(const CHARACTER_ID& characterId, ClientId client)
 	{
 		try
 		{
@@ -127,7 +127,7 @@ namespace IServerImplHook
 		auto& info = ClientInfo[client];
 		info.formationNumber1 = Hk::Math::RandomInt(1, 20);
 		info.formationNumber2 = Hk::Math::RandomInt(1, 20);
-		if (const auto& formations = FLHookConfig::c()->callsign.allowedFormations; !formations.empty())
+		if (const auto& formations = FLHookConfig::GetConst()->callsign.allowedFormations; !formations.empty())
 			info.formationTag = formations[Hk::Math::RandomInt(0, formations.size() - 1)];
 	}
 
@@ -135,7 +135,7 @@ namespace IServerImplHook
 	 * @brief Prepares everything for a character that has just been selected.
 	 * @param client The player.
 	 */
-	static void CharacterSelect__InnerAfter(ClientId client)
+	static void AfterCharacterSelect(ClientId client)
 	{
 		TRY_HOOK
 		{
@@ -152,14 +152,14 @@ namespace IServerImplHook
 				return;
 
 			// The server has just taken the player out of the group. This fails if there was no group or nobody is left in it.
-			if (FLHookConfig::i()->general.persistGroup)
+			if (FLHookConfig::Get()->general.persistGroup)
 				Hk::Player::AddToGroup(client, ClientInfo[client].groupId);
 
 			const std::wstring dir = Hk::Client::GetAccountDirName(Players.FindAccountFromClientID(client));
 			auto info = Hk::Admin::GetPlayerInfo(client, false);
 			ProcessEvent(std::format(L"login char={} accountdirname={} id={} ip={}", characterName, dir, client, info.value().ip));
 
-			MailManager::i()->SendMailNotification(client);
+			MailManager::Get()->SendMailNotification(client);
 
 			ChooseFormation(client);
 		}
@@ -172,11 +172,11 @@ namespace IServerImplHook
 		std::string characterName = characterId.szCharFilename;
 		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__CharacterSelect, characterName, client);
 		CHECK_FOR_DISCONNECT;
-		if (!CharacterSelect__Inner(characterId, client))
+		if (!BeforeCharacterSelect(characterId, client))
 			return;
 		if (!skip)
 			CALL_SERVER(Server.CharacterSelect(characterId, client));
-		CharacterSelect__InnerAfter(client);
+		AfterCharacterSelect(client);
 		CallPluginsAfter(HookedCall::IServerImpl__CharacterSelect, characterName, client);
 	}
 } // namespace IServerImplHook

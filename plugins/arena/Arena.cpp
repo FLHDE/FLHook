@@ -1,4 +1,4 @@
-﻿#include "Arena.h"
+#include "Arena.hpp"
 
 namespace Plugins::Arena
 {
@@ -14,12 +14,12 @@ namespace Plugins::Arena
 	}
 
 	// These are explained below
-	void UserCmd_Conn(ClientId client);
-	void UserCmd_Return(ClientId client);
+	void UserCmdConn(ClientId client);
+	void UserCmdReturn(ClientId client);
 
 	std::vector commands = {
-	    PlayerCommand(L"/arena", L"", UserCmd_Conn, L"Takes you to the arena when you undock."),
-	    PlayerCommand(L"/return", L"", UserCmd_Return, L"Takes you back to the base you came from when you undock. Only works in the arena."),
+	    PlayerCommand(L"/arena", L"", UserCmdConn, L"Takes you to the arena when you undock."),
+	    PlayerCommand(L"/return", L"", UserCmdReturn, L"Takes you back to the base you came from when you undock. Only works in the arena."),
 	};
 
 	/** @brief Reads the settings. */
@@ -30,7 +30,7 @@ namespace Plugins::Arena
 		global->blockedSystems = CreateIDs(global->config.blockedSystems);
 
 		// The server owner can choose the name of the first command.
-		commands[0].names = {L"/" + ToLower(stows(global->config.command))};
+		commands[0].names = {L"/" + ToLower(ToWide(global->config.command))};
 	}
 
 	/**
@@ -142,7 +142,7 @@ namespace Plugins::Arena
 	 * @param ship The ship.
 	 * @param client The player.
 	 */
-	void PlayerLaunch_AFTER([[maybe_unused]] const uint& ship, ClientId& client)
+	void AfterPlayerLaunch([[maybe_unused]] const uint& ship, ClientId& client)
 	{
 		if (global->transferFlags[client] == ClientState::Transfer)
 		{
@@ -181,7 +181,7 @@ namespace Plugins::Arena
 	 * @brief The command that brings the player to the arena when they undock. Its name is in the settings.
 	 * @param client The player.
 	 */
-	void UserCmd_Conn(ClientId client)
+	void UserCmdConn(ClientId client)
 	{
 		const auto* arena = Universe::get_base(global->base);
 		if (!arena)
@@ -220,7 +220,7 @@ namespace Plugins::Arena
 	 * @brief The command /return: brings the player back when they undock.
 	 * @param client The player.
 	 */
-	void UserCmd_Return(ClientId client)
+	void UserCmdReturn(ClientId client)
 	{
 		if (!ReadReturnPointForClient(client))
 		{
@@ -261,14 +261,14 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Arena");
-	info->shortName("arena");
-	info->description("Players on a base can go to an arena system to fight each other, and come back to the base afterwards.");
-	info->settings<Config>();
-	info->commands(&commands);
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->emplaceHook(HookedCall::IServerImpl__CharacterSelect, &CharacterSelect);
-	info->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch_AFTER, HookStep::After);
-	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->SetName("Arena");
+	info->SetShortName("arena");
+	info->SetDescription("Players on a base can go to an arena system to fight each other, and come back to the base afterwards.");
+	info->SetSettings<Config>();
+	info->SetCommands(&commands);
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->AddHook(HookedCall::IServerImpl__CharacterSelect, &CharacterSelect);
+	info->AddHook(HookedCall::IServerImpl__PlayerLaunch, &AfterPlayerLaunch, HookStep::After);
+	info->AddHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
 }

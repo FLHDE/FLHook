@@ -1,4 +1,4 @@
-﻿#include "Admin/AdminConsole.hpp"
+#include "Admin/AdminConsole.hpp"
 #include "Window/Window.hpp"
 
 #include <mutex>
@@ -44,7 +44,7 @@ namespace AdminConsole
 			if (ReadConsole(GetStdHandle(STD_INPUT_HANDLE), command.data(), command.size(), &length, nullptr))
 			{
 				command.resize(length);
-				Execute(Trim(stows(command)));
+				Execute(Trim(ToWide(command)));
 			}
 			else
 				Sleep(1000); // there is no console, for example because the server runs in the background in Wine
@@ -123,7 +123,7 @@ namespace AdminConsole
 	{
 		if (state == State::Window)
 		{
-			Window::Print(ToRgb(color), stows(text));
+			Window::Print(ToRgb(color), ToWide(text));
 			return;
 		}
 
@@ -156,7 +156,7 @@ namespace AdminConsole
 |_|    |______|_|  |_|\___/ \___/|_|\_\    |_|  |_|_____/|______|  |_|(_)\___/
 )";
 
-		const bool hasWindow = FLHookConfig::c()->general.openWindow && Window::Open();
+		const bool hasWindow = FLHookConfig::GetConst()->general.openWindow && Window::Open();
 		if (!hasWindow)
 			OpenTextConsole();
 

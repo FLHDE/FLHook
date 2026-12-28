@@ -1,4 +1,4 @@
-﻿#include "ServerStatus.h"
+#include "ServerStatus.hpp"
 
 namespace Plugins::ServerStatus
 {
@@ -25,7 +25,7 @@ namespace Plugins::ServerStatus
 			if (error)
 			{
 				Console::ConWarn(std::format(
-				    "Server Status: unable to create the directory {} ({}). Stats will not be exported.", wstos(folder.wstring()), error.message()));
+				    "Server Status: unable to create the directory {} ({}). Stats will not be exported.", ToNarrow(folder.wstring()), error.message()));
 			}
 		}
 	}
@@ -56,11 +56,11 @@ namespace Plugins::ServerStatus
 			if (!warned)
 			{
 				warned = true;
-				Console::ConWarn(std::format("Server Status: unable to open {} for writing. Stats will not be exported.", wstos(GetFile().wstring())));
+				Console::ConWarn(std::format("Server Status: unable to open {} for writing. Stats will not be exported.", ToNarrow(GetFile().wstring())));
 			}
 			return;
 		}
-		file << nlohmann::json {{"serverload", CoreGlobals::c()->serverLoadInMs}, {"players", players}};
+		file << nlohmann::json {{"serverload", CoreGlobals::GetConst()->serverLoadInMs}, {"players", players}};
 	}
 
 	/**
@@ -68,7 +68,7 @@ namespace Plugins::ServerStatus
 	 * @param client The player.
 	 * @param state How the connection has ended.
 	 */
-	void DisConnect_AFTER([[maybe_unused]] ClientId& client, [[maybe_unused]] const enum EFLConnection& state)
+	void AfterDisConnect([[maybe_unused]] ClientId& client, [[maybe_unused]] const enum EFLConnection& state)
 	{
 		ExportJSON();
 	}
@@ -78,7 +78,7 @@ namespace Plugins::ServerStatus
 	 * @param ship The ship.
 	 * @param client The player.
 	 */
-	void PlayerLaunch_AFTER([[maybe_unused]] const uint& ship, [[maybe_unused]] ClientId& client)
+	void AfterPlayerLaunch([[maybe_unused]] const uint& ship, [[maybe_unused]] ClientId& client)
 	{
 		ExportJSON();
 	}
@@ -88,7 +88,7 @@ namespace Plugins::ServerStatus
 	 * @param characterFileName The character file.
 	 * @param client The player.
 	 */
-	void CharacterSelect_AFTER([[maybe_unused]] const std::string& characterFileName, [[maybe_unused]] ClientId& client)
+	void AfterCharacterSelect([[maybe_unused]] const std::string& characterFileName, [[maybe_unused]] ClientId& client)
 	{
 		ExportJSON();
 	}
@@ -104,13 +104,13 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Server Status");
-	info->shortName("server_status");
-	info->description("Writes who is online and how the server is doing into a JSON file, for example for a website.");
-	info->settings<Config>();
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch_AFTER, HookStep::After);
-	info->emplaceHook(HookedCall::IServerImpl__DisConnect, &DisConnect_AFTER, HookStep::After);
-	info->emplaceHook(HookedCall::IServerImpl__CharacterSelect, &CharacterSelect_AFTER, HookStep::After);
+	info->SetName("Server Status");
+	info->SetShortName("server_status");
+	info->SetDescription("Writes who is online and how the server is doing into a JSON file, for example for a website.");
+	info->SetSettings<Config>();
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->AddHook(HookedCall::IServerImpl__PlayerLaunch, &AfterPlayerLaunch, HookStep::After);
+	info->AddHook(HookedCall::IServerImpl__DisConnect, &AfterDisConnect, HookStep::After);
+	info->AddHook(HookedCall::IServerImpl__CharacterSelect, &AfterCharacterSelect, HookStep::After);
 }

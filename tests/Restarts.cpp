@@ -4,7 +4,7 @@
 /** @brief The limits for memory and load. At the end of the test, they are what they were before. */
 struct ChangedLimits
 {
-	FLHookConfig::Restarts& settings = FLHookConfig::i()->restarts;
+	FLHookConfig::Restarts& settings = FLHookConfig::Get()->restarts;
 	const FLHookConfig::Restarts before = settings;
 	uint* load = nullptr; // where FLHook finds the load of the server
 

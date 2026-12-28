@@ -1,4 +1,4 @@
-#include "IPBan.h"
+#include "IPBan.hpp"
 #include <Wildcard.hpp>
 
 namespace Plugins::IPBan
@@ -51,7 +51,7 @@ namespace Plugins::IPBan
 			if (!login)
 				continue;
 
-			if (FLHookConfig::i()->general.debugMode)
+			if (FLHookConfig::Get()->general.debugMode)
 				Console::ConInfo(std::format("Checking for ban on IP {} Login Id1 {} Id2 {} Client {}", login->ip, login->id, login->secondId, client));
 
 			const auto isThisLogin = [&login](const std::string& ban) {
@@ -73,7 +73,7 @@ namespace Plugins::IPBan
 	 */
 	static bool IsBanned(ClientId client)
 	{
-		const auto ip = wstos(Hk::Admin::GetPlayerIP(client));
+		const auto ip = ToNarrow(Hk::Admin::GetPlayerIP(client));
 		return std::ranges::any_of(global->config.bannedIps, [&ip](const std::string& ban) { return Wildcard::Fit(ban.c_str(), ip.c_str()); }) ||
 		    IsLoginIdBanned(client, ip);
 	}
@@ -157,7 +157,7 @@ namespace Plugins::IPBan
 	 * @brief The admin command "reloadbans": reads the lists of banned addresses and login IDs again.
 	 * @param admin Who has typed the command.
 	 */
-	void AdminCmd_ReloadBans(CCmds* admin)
+	void AdminCmdReloadBans(CCmds* admin)
 	{
 		LoadSettings();
 		admin->Print("OK",
@@ -170,7 +170,7 @@ namespace Plugins::IPBan
 	 * @param admin Who has typed the command.
 	 * @param characterName A character on the account.
 	 */
-	void AdminCmd_AuthenticateChar(CCmds* admin, const CharacterName& characterName)
+	void AdminCmdAuthenticateChar(CCmds* admin, const CharacterName& characterName)
 	{
 		const auto account = Hk::Client::GetAccountByCharName(characterName);
 		if (admin->HasFailed(account))
@@ -182,13 +182,13 @@ namespace Plugins::IPBan
 			accounts.push_back(directory);
 			Serializer::SaveToJson(global->config);
 		}
-		admin->Print("OK", std::format("The account of {} can always connect now.", wstos(characterName)));
+		admin->Print("OK", std::format("The account of {} can always connect now.", ToNarrow(characterName)));
 	}
 
 	const std::vector adminCommands = {
-	    AdminCommand(RIGHT_SUPERADMIN, L"authchar", L"<player>", AdminCmd_AuthenticateChar,
+	    AdminCommand(RIGHT_SUPERADMIN, L"authchar", L"<player>", AdminCmdAuthenticateChar,
 	        L"Lets the account of a character join even if its IP address or login ID is banned."),
-	    AdminCommand(RIGHT_SUPERADMIN, L"reloadbans", L"", AdminCmd_ReloadBans, L"Reads the lists of banned IP addresses and login IDs again."),
+	    AdminCommand(RIGHT_SUPERADMIN, L"reloadbans", L"", AdminCmdReloadBans, L"Reads the lists of banned IP addresses and login IDs again."),
 	};
 } // namespace Plugins::IPBan
 
@@ -202,14 +202,14 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("IP Ban");
-	info->shortName("ip_ban");
-	info->description("Bans players by their IP address, or by the login ID that Freelancer keeps in the registry of their computer.");
-	info->settings<Config>();
-	info->adminCommands(&adminCommands);
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->emplaceHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter);
-	info->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
-	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->SetName("IP Ban");
+	info->SetShortName("ip_ban");
+	info->SetDescription("Bans players by their IP address, or by the login ID that Freelancer keeps in the registry of their computer.");
+	info->SetSettings<Config>();
+	info->SetAdminCommands(&adminCommands);
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->AddHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter);
+	info->AddHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
+	info->AddHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
 }

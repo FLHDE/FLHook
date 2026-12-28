@@ -93,7 +93,7 @@ namespace Plugins::DailyTasks
 		PrintUserCmdText(client, L"Your daily tasks:");
 		for (const auto& task : GetTasks(Hk::Client::GetAccountByClientID(client)))
 		{
-			const auto description = stows(task.taskDescription);
+			const auto description = ToWide(task.taskDescription);
 			if (task.isCompleted)
 			{
 				PrintUserCmdText(client, description + L" | Completed");
@@ -200,18 +200,19 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Daily Tasks");
-	info->shortName("daily_tasks");
-	info->description("Gives every player some random tasks each day, for example to deliver goods or to destroy ships of a faction, and a reward for each.");
-	info->settings<Config>();
-	info->commands(&commands);
-	info->timers(&timers);
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->emplaceHook(HookedCall::IServerImpl__Login, &OnLogin, HookStep::After);
-	info->emplaceHook(HookedCall::IServerImpl__GFGoodBuy, &ItemPurchased, HookStep::After);
-	info->emplaceHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
-	info->emplaceHook(HookedCall::IServerImpl__GFGoodSell, &ItemSold, HookStep::After);
-	info->emplaceHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter, HookStep::After);
-	info->emplaceHook(HookedCall::IServerImpl__CharacterSelect, &DisplayTasksOnLaunch);
+	info->SetName("Daily Tasks");
+	info->SetShortName("daily_tasks");
+	info->SetDescription(
+	    "Gives every player some random tasks each day, for example to deliver goods or to destroy ships of a faction, and a reward for each.");
+	info->SetSettings<Config>();
+	info->SetCommands(&commands);
+	info->SetTimers(&timers);
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->AddHook(HookedCall::IServerImpl__Login, &OnLogin, HookStep::After);
+	info->AddHook(HookedCall::IServerImpl__GFGoodBuy, &ItemPurchased, HookStep::After);
+	info->AddHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
+	info->AddHook(HookedCall::IServerImpl__GFGoodSell, &ItemSold, HookStep::After);
+	info->AddHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter, HookStep::After);
+	info->AddHook(HookedCall::IServerImpl__CharacterSelect, &DisplayTasksOnLaunch);
 }

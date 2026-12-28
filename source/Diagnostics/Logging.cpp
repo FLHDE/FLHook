@@ -1,4 +1,4 @@
-﻿#include "Global.hpp"
+#include "Global.hpp"
 #include "Helpers/Helpers.hpp"
 #include "spdlog/async.h"
 #include "spdlog/sinks/basic_file_sink.h"
@@ -100,7 +100,7 @@ bool InitLogs()
 		Console::ConWarn(std::format("Unable to configure log flushing: {}", ex.what()));
 	}
 
-	if (FLHookConfig::c()->general.debugMode)
+	if (FLHookConfig::GetConst()->general.debugMode)
 	{
 		char date[64];
 		time_t now = time(nullptr);
@@ -130,7 +130,7 @@ bool InitLogs()
 
 bool IsDebugLogUsed()
 {
-	return FLHookConfig::i()->general.debugMode || flhookDebugLog || IsDebuggerPresent();
+	return FLHookConfig::Get()->general.debugMode || flhookDebugLog || IsDebuggerPresent();
 }
 
 /**
@@ -250,7 +250,7 @@ bool AddCheaterLog(const std::variant<uint, std::wstring>& player, const std::st
 
 	AddLog(LogType::Cheater,
 	    LogLevel::Info,
-	    wstos(std::format(L"Possible cheating detected ({}) by {}({})({}) [{} {}]", stows(reason), characterName, accountFolder, accountId, hostName, ip)));
+	    ToNarrow(std::format(L"Possible cheating detected ({}) by {}({})({}) [{} {}]", ToWide(reason), characterName, accountFolder, accountId, hostName, ip)));
 	return true;
 }
 
@@ -265,7 +265,7 @@ bool AddKickLog(ClientId client, const std::string& reason)
 
 	AddLog(LogType::Kick,
 	    LogLevel::Info,
-	    wstos(std::format(L"Kick ({}): {}({})({})\n", stows(reason), characterName, accountFolder, Hk::Client::GetAccountID(account).value_or(L"???"))));
+	    ToNarrow(std::format(L"Kick ({}): {}({})({})\n", ToWide(reason), characterName, accountFolder, Hk::Client::GetAccountID(account).value_or(L"???"))));
 	return true;
 }
 
@@ -280,6 +280,6 @@ bool AddConnectLog(ClientId client, const std::string& reason)
 
 	AddLog(LogType::Connects,
 	    LogLevel::Info,
-	    wstos(std::format(L"Connect ({}): {}({})({})\n", stows(reason), characterName, accountFolder, Hk::Client::GetAccountID(account).value_or(L"???"))));
+	    ToNarrow(std::format(L"Connect ({}): {}({})({})\n", ToWide(reason), characterName, accountFolder, Hk::Client::GetAccountID(account).value_or(L"???"))));
 	return true;
 }

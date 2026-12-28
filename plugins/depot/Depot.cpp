@@ -1,4 +1,4 @@
-﻿#include "Depot.h"
+#include "Depot.hpp"
 
 namespace Plugins::Depot
 {
@@ -329,11 +329,11 @@ BOOL WINAPI DllMain([[maybe_unused]] const HINSTANCE& dll, [[maybe_unused]] cons
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Depot");
-	info->shortName("depot");
-	info->description("Players can store goods and equipment on bases, and take them out again later.");
-	info->settings<Config>();
-	info->returnCode(&global->returnCode);
-	info->commands(&commands);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->SetName("Depot");
+	info->SetShortName("depot");
+	info->SetDescription("Players can store goods and equipment on bases, and take them out again later.");
+	info->SetSettings<Config>();
+	info->SetReturnCode(&global->returnCode);
+	info->SetCommands(&commands);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 }

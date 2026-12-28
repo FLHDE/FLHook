@@ -27,7 +27,7 @@ TEST_CASE("Cargo Drop: destroyed ships leave their cargo and some parts behind")
 TEST_CASE("Cargo Drop: players who go to the list of characters in a fight lose their cargo and their ship")
 {
 	const LoadedPlugin plugin("cargo_drop", R"({"disconnecting": {"report": true, "dropCargo": true, "kill": true}})");
-	auto& delay = FLHookConfig::i()->general.antiF1;
+	auto& delay = FLHookConfig::Get()->general.antiF1;
 	const auto before = delay;
 	delay = 5000;
 	const Player anna(L"Anna");

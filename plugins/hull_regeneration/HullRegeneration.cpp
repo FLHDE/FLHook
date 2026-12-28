@@ -1,4 +1,4 @@
-#include "HullRegeneration.h"
+#include "HullRegeneration.hpp"
 
 IMPORT uint damagedClientId;
 IMPORT uint damagedSpaceId;
@@ -153,14 +153,14 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Hull Regeneration");
-	info->shortName("hull_regeneration");
-	info->description("Slowly repairs the hull of ships that have some equipment, and of the NPCs and stations that you choose.");
-	info->settings<Config>();
-	info->timers(&timers);
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	info->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch, HookStep::After);
-	info->emplaceHook(HookedCall::IEngine__AddDamageEntry, &AddDamageEntry, HookStep::After);
+	info->SetName("Hull Regeneration");
+	info->SetShortName("hull_regeneration");
+	info->SetDescription("Slowly repairs the hull of ships that have some equipment, and of the NPCs and stations that you choose.");
+	info->SetSettings<Config>();
+	info->SetTimers(&timers);
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->AddHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->AddHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch, HookStep::After);
+	info->AddHook(HookedCall::IEngine__AddDamageEntry, &AddDamageEntry, HookStep::After);
 }

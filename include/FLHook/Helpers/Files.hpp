@@ -110,11 +110,11 @@ DLL float IniGetF(const std::string& file, const std::string& section, const std
  * @param name The name of the value.
  * @param value The value.
  */
-DLL void ini_write_wstring(FILE* file, const std::string& name, const std::wstring& value);
+DLL void IniWriteLineW(FILE* file, const std::string& name, const std::wstring& value);
 
 /**
- * @brief Reads a text that ini_write_wstring has written.
+ * @brief Reads a text that IniWriteLineW has written.
  * @param ini The open INI file.
  * @param value Receives the value.
  */
-DLL void ini_get_wstring(INI_Reader& ini, std::wstring& value);
+DLL void IniReadValueW(INI_Reader& ini, std::wstring& value);

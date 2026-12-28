@@ -479,7 +479,7 @@ namespace Window
 		if (!window)
 			return;
 
-		message.time = GetTimeString(FLHookConfig::c()->general.localTime).substr(11, 5); // only the hour and the minute
+		message.time = GetTimeString(FLHookConfig::GetConst()->general.localTime).substr(11, 5); // only the hour and the minute
 		Leave(newMessages, std::move(message), SHOW_CHAT);
 	}
 

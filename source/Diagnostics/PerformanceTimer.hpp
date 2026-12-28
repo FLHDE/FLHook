@@ -13,13 +13,13 @@ class PerformanceTimer
 	PerformanceTimer(const std::string& function, uint warnAfter);
 
 	/** @brief Starts to measure. */
-	void start();
+	void Start();
 
 	/**
 	 * @brief Stops to measure, and writes to the log if it took long.
 	 * @return The time in milliseconds.
 	 */
-	uint stop();
+	uint Stop();
 
   private:
 	mstime startTime = 0;

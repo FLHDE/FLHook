@@ -1,4 +1,4 @@
-#include "DeathPenalty.h"
+#include "DeathPenalty.hpp"
 
 namespace Plugins::DeathPenalty
 {
@@ -72,14 +72,14 @@ namespace Plugins::DeathPenalty
 				auto shipValue = Hk::Player::GetShipValue(client);
 				if (shipValue.has_error())
 				{
-					Console::ConWarn(std::format("Unable to get ship value of undocking player: {}", wstos(Hk::Err::ErrGetText(shipValue.error()))));
+					Console::ConWarn(std::format("Unable to get ship value of undocking player: {}", ToNarrow(Hk::Err::ErrGetText(shipValue.error()))));
 					return;
 				}
 
 				const auto cash = Hk::Player::GetCash(client);
 				if (cash.has_error())
 				{
-					Console::ConWarn(std::format("Unable to get cash of undocking player: {}", wstos(Hk::Err::ErrGetText(cash.error()))));
+					Console::ConWarn(std::format("Unable to get cash of undocking player: {}", ToNarrow(Hk::Err::ErrGetText(cash.error()))));
 					return;
 				}
 
@@ -171,7 +171,7 @@ namespace Plugins::DeathPenalty
 	 * @param client The player.
 	 * @param showNotices Whether they want to be told each time they undock.
 	 */
-	void UserCmd_DP(ClientId client, std::optional<bool> showNotices)
+	void UserCmdDP(ClientId client, std::optional<bool> showNotices)
 	{
 		if (!HasPenalty())
 		{
@@ -209,7 +209,7 @@ namespace Plugins::DeathPenalty
 	}
 
 	const std::vector commands = {
-	    PlayerCommand(L"/dp", L"[on/off]", UserCmd_DP, L"Shows the credits you would be charged if you died, or turns the notices about them on or off."),
+	    PlayerCommand(L"/dp", L"[on/off]", UserCmdDP, L"Shows the credits you would be charged if you died, or turns the notices about them on or off."),
 	};
 } // namespace Plugins::DeathPenalty
 
@@ -223,15 +223,15 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Death Penalty");
-	info->shortName("death_penalty");
-	info->description("Players lose credits when they die, depending on what their ship is worth. Their killer can get a part of it.");
-	info->settings<Config>();
-	info->commands(&commands);
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->emplaceHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
-	info->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
-	info->emplaceHook(HookedCall::FLHook__LoadCharacterSettings, &LoadUserCharSettings, HookStep::After);
-	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->SetName("Death Penalty");
+	info->SetShortName("death_penalty");
+	info->SetDescription("Players lose credits when they die, depending on what their ship is worth. Their killer can get a part of it.");
+	info->SetSettings<Config>();
+	info->SetCommands(&commands);
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->AddHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
+	info->AddHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
+	info->AddHook(HookedCall::FLHook__LoadCharacterSettings, &LoadUserCharSettings, HookStep::After);
+	info->AddHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
 }

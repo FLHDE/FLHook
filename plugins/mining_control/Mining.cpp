@@ -1,4 +1,4 @@
-#include "MiningControl.h"
+#include "MiningControl.hpp"
 
 namespace Plugins::MiningControl
 {
@@ -167,7 +167,7 @@ namespace Plugins::MiningControl
 			AddLog(LogType::Normal,
 			    LogLevel::Info,
 			    std::format("High mining rate charname={} rate={:.1f}/sec location={:.1f},{:.1f},{:.1f} system={} zone={}",
-			        wstos(characterName),
+			        ToNarrow(characterName),
 			        average,
 			        position.x,
 			        position.y,

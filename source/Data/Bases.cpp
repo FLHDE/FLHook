@@ -1,8 +1,8 @@
-﻿#include "Data/Bases.hpp"
+#include "Data/Bases.hpp"
 
 void LoadBases()
 {
-	CoreGlobals::i()->allBases.clear();
+	CoreGlobals::Get()->allBases.clear();
 	Universe::IBase* base = Universe::GetFirstBase();
 	while (base)
 	{
@@ -11,7 +11,7 @@ void LoadBases()
 		info.objectId = base->lSpaceObjId;
 		info.baseName = CallVirtual<const char*>(4, base);
 		info.baseId = CreateID(info.baseName.c_str());
-		CoreGlobals::i()->allBases.push_back(info);
+		CoreGlobals::Get()->allBases.push_back(info);
 		pub::System::LoadSystem(base->systemId);
 
 		base = Universe::GetNextBase();
@@ -36,7 +36,7 @@ bool LoadBaseMarket()
 
 		const char* baseName = ini.get_value_string();
 		BaseInfo* foundBase = nullptr;
-		for (auto& base : CoreGlobals::i()->allBases)
+		for (auto& base : CoreGlobals::Get()->allBases)
 		{
 			if (!ToLower(base.baseName).compare(ToLower(baseName)))
 			{

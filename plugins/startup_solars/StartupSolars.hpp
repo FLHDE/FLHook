@@ -1,9 +1,9 @@
-﻿#pragma once
+#pragma once
 
 #include <FLHook.hpp>
 #include <ranges>
-#include "../npc_control/NPCControl.h"
-#include "../solar_control/SolarControl.h"
+#include "../npc_control/NPCControl.hpp"
+#include "../solar_control/SolarControl.hpp"
 
 namespace Plugins::StartupSolars
 {

@@ -24,7 +24,7 @@ static CommandList GetCommands(const std::vector<Command>* PluginData::* table, 
 			commands.push_back(&command);
 	};
 
-	for (const auto& plugin : PluginManager::ir())
+	for (const auto& plugin : PluginManager::GetRef())
 	{
 		if (const auto* more = (*plugin).*table)
 			add(*more);
@@ -41,7 +41,7 @@ static CommandList GetCommands(const std::vector<Command>* PluginData::* table, 
 static bool IsDisabled(const Command& command)
 {
 	const auto& name = command.partOf.empty() ? command.names.front() : command.partOf;
-	return std::ranges::any_of(FLHookConfig::c()->general.disabledCommands, [&](const std::wstring& entry) {
+	return std::ranges::any_of(FLHookConfig::GetConst()->general.disabledCommands, [&](const std::wstring& entry) {
 		const auto disabled = ToLower(entry.starts_with(L'/') ? entry : L"/" + entry);
 		return name == disabled || name.starts_with(disabled + L" ") || std::ranges::find(command.names, disabled) != command.names.end();
 	});
@@ -114,10 +114,10 @@ void CheckCommands(const std::string& owner, const std::vector<Command>& command
 		const auto syntax = command.Syntax();
 		if (static_cast<size_t>(std::ranges::count(syntax, L'<')) != command.required ||
 		    static_cast<size_t>(std::ranges::count(syntax, L'[')) != command.maximum - command.required)
-			admin->Fail(std::format("{}: The usage of '{}' does not match the arguments of its function.", owner, wstos(syntax)));
+			admin->Fail(std::format("{}: The usage of '{}' does not match the arguments of its function.", owner, ToNarrow(syntax)));
 
 		if (std::ranges::any_of(command.names, [](const std::wstring& name) { return name != ToLower(name); }))
-			admin->Fail(std::format("{}: The name of '{}' has to be in lower case.", owner, wstos(syntax)));
+			admin->Fail(std::format("{}: The name of '{}' has to be in lower case.", owner, ToNarrow(syntax)));
 	}
 }
 
@@ -162,7 +162,7 @@ std::wstring RunCommand(const Command& command, const std::wstring& arguments, u
 		catch (const cpp::bad_result_access<Error>& missing)
 		{
 			// The command needs something that is not there, for example the ship of a player who is on a base
-			AddLog(LogType::Normal, LogLevel::Info, std::format("{}: {}", wstos(command.names.front()), wstos(Hk::Err::ErrGetText(missing.error()))));
+			AddLog(LogType::Normal, LogLevel::Info, std::format("{}: {}", ToNarrow(command.names.front()), ToNarrow(Hk::Err::ErrGetText(missing.error()))));
 			return Hk::Err::ErrGetText(missing.error());
 		}
 	}

@@ -1,6 +1,6 @@
-#include "WaveDefence.h"
-#include "../npc_control/NPCControl.h"
-#include "../solar_control/SolarControl.h"
+#include "WaveDefence.hpp"
+#include "../npc_control/NPCControl.hpp"
+#include "../solar_control/SolarControl.hpp"
 
 namespace Plugins::WaveDefence
 {
@@ -413,13 +413,13 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Wave Defence");
-	info->shortName("wave_defence");
-	info->description("Players and their group can fight against waves of enemies, and get credits for each wave. Needs NPC Control and Solar Control.");
-	info->settings<Config>();
-	info->commands(&commands);
-	info->timers(&timers);
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->emplaceHook(HookedCall::IServerImpl__Shutdown, &Shutdown);
+	info->SetName("Wave Defence");
+	info->SetShortName("wave_defence");
+	info->SetDescription("Players and their group can fight against waves of enemies, and get credits for each wave. Needs NPC Control and Solar Control.");
+	info->SetSettings<Config>();
+	info->SetCommands(&commands);
+	info->SetTimers(&timers);
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->AddHook(HookedCall::IServerImpl__Shutdown, &Shutdown);
 }

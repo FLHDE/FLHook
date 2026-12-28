@@ -1,4 +1,4 @@
-﻿#include "Global.hpp"
+#include "Global.hpp"
 #include "Commands/Commands.hpp"
 
 using ExportPluginInfoT = void (*)(PluginInfo*);
@@ -36,7 +36,7 @@ PluginCommunicator* PluginCommunicator::ImportPluginCommunicator(const std::stri
 	return el->second;
 }
 
-void PluginManager::clearData(bool free)
+void PluginManager::ClearData(bool free)
 {
 	if (free)
 	{
@@ -95,15 +95,15 @@ static bool HasStep(HookedCall call, HookStep step)
 
 PluginManager::PluginManager()
 {
-	clearData(false);
+	ClearData(false);
 }
 
 PluginManager::~PluginManager()
 {
-	clearData(false);
+	ClearData(false);
 }
 
-cpp::result<std::wstring, Error> PluginManager::unload(const std::string& name)
+cpp::result<std::wstring, Error> PluginManager::Unload(const std::string& name)
 {
 	const auto pluginIterator = std::ranges::find_if(plugins_, [&name](const std::shared_ptr<PluginData>& data) { return name == data->shortName; });
 
@@ -119,7 +119,7 @@ cpp::result<std::wstring, Error> PluginManager::unload(const std::string& name)
 	HMODULE dll = plugin->dll;
 
 	std::wstring dllName = plugin->dllName;
-	Console::ConPrint(std::format("Unloading {} ({})", plugin->name, wstos(plugin->dllName)));
+	Console::ConPrint(std::format("Unloading {} ({})", plugin->name, ToNarrow(plugin->dllName)));
 
 	for (const auto& hook : plugin->info->hooks_)
 	{
@@ -136,7 +136,7 @@ cpp::result<std::wstring, Error> PluginManager::unload(const std::string& name)
 	return dllName;
 }
 
-cpp::result<void, Error> PluginManager::reload(const std::string& name, CCmds* adminInterface)
+cpp::result<void, Error> PluginManager::Reload(const std::string& name, CCmds* adminInterface)
 {
 	const auto plugin = std::ranges::find_if(plugins_, [&name](const auto& data) { return name == data->shortName; });
 	if (plugin == end())
@@ -150,17 +150,17 @@ cpp::result<void, Error> PluginManager::reload(const std::string& name, CCmds* a
 		return {};
 	}
 
-	const auto dllName = unload(name);
+	const auto dllName = Unload(name);
 	if (dllName.has_error())
 		return cpp::fail(dllName.error());
 
-	load(dllName.value(), adminInterface, false);
+	Load(dllName.value(), adminInterface, false);
 	return {};
 }
 
-void PluginManager::unloadAll()
+void PluginManager::UnloadAll()
 {
-	clearData(true);
+	ClearData(true);
 }
 
 /**
@@ -210,18 +210,18 @@ static std::string GetProblemWithPlugin(const PluginInfo& info, const std::strin
 	return "";
 }
 
-void PluginManager::addHooks(const std::shared_ptr<PluginData>& plugin, CCmds* adminInterface)
+void PluginManager::AddHooks(const std::shared_ptr<PluginData>& plugin, CCmds* adminInterface)
 {
 	for (const auto& hook : plugin->info->hooks_)
 	{
 		if (!hook.hookFunction_)
 		{
-			adminInterface->Fail(std::format("{} has a hook without a function: {}", wstos(plugin->dllName), magic_enum::enum_name(hook.targetFunction_)));
+			adminInterface->Fail(std::format("{} has a hook without a function: {}", ToNarrow(plugin->dllName), magic_enum::enum_name(hook.targetFunction_)));
 		}
 		else if (!HasStep(hook.targetFunction_, hook.step_))
 		{
 			adminInterface->Fail(std::format("{} has a hook for a step that does not exist: {} of {}",
-			    wstos(plugin->dllName),
+			    ToNarrow(plugin->dllName),
 			    magic_enum::enum_name(hook.step_),
 			    magic_enum::enum_name(hook.targetFunction_)));
 		}
@@ -233,7 +233,7 @@ void PluginManager::addHooks(const std::shared_ptr<PluginData>& plugin, CCmds* a
 	}
 }
 
-void PluginManager::load(const std::wstring& fileName, CCmds* adminInterface, bool startup)
+void PluginManager::Load(const std::wstring& fileName, CCmds* adminInterface, bool startup)
 {
 	std::wstring dllName = fileName;
 	if (dllName.find(L".dll") == std::string::npos)
@@ -241,33 +241,33 @@ void PluginManager::load(const std::wstring& fileName, CCmds* adminInterface, bo
 
 	if (std::ranges::any_of(plugins_, [&dllName](const auto& plugin) { return plugin->dllName == dllName; }))
 	{
-		adminInterface->Print(std::format("{} is already loaded.", wstos(dllName)));
+		adminInterface->Print(std::format("{} is already loaded.", ToNarrow(dllName)));
 		return;
 	}
 
 	const std::wstring path = L"./plugins/" + dllName;
 	if (GetFileAttributesW(path.c_str()) == INVALID_FILE_ATTRIBUTES)
 	{
-		adminInterface->Fail(std::format("There is no plugin {}.", wstos(dllName)));
+		adminInterface->Fail(std::format("There is no plugin {}.", ToNarrow(dllName)));
 		return;
 	}
 
 	const HMODULE dll = LoadLibraryW(path.c_str());
 	if (!dll)
 	{
-		adminInterface->Fail(std::format("{} can't be loaded.", wstos(dllName)));
+		adminInterface->Fail(std::format("{} can't be loaded.", ToNarrow(dllName)));
 		return;
 	}
 
 	const auto getPluginInfo = reinterpret_cast<ExportPluginInfoT>(GetProcAddress(dll, "ExportPluginInfo"));
 	if (!getPluginInfo)
 	{
-		adminInterface->Fail(std::format("{} is not a plugin. It does not export ExportPluginInfo.", wstos(dllName)));
+		adminInterface->Fail(std::format("{} is not a plugin. It does not export ExportPluginInfo.", ToNarrow(dllName)));
 		FreeLibrary(dll);
 		return;
 	}
 
-	if (const auto problem = GetProblemWithVersion(dll, wstos(dllName)); !problem.empty())
+	if (const auto problem = GetProblemWithVersion(dll, ToNarrow(dllName)); !problem.empty())
 	{
 		adminInterface->Fail(problem);
 		FreeLibrary(dll);
@@ -277,7 +277,7 @@ void PluginManager::load(const std::wstring& fileName, CCmds* adminInterface, bo
 	auto info = std::make_shared<PluginInfo>();
 	getPluginInfo(info.get());
 
-	if (const std::string problem = GetProblemWithPlugin(*info, wstos(dllName), startup); !problem.empty())
+	if (const std::string problem = GetProblemWithPlugin(*info, ToNarrow(dllName), startup); !problem.empty())
 	{
 		adminInterface->Fail(problem);
 		info.reset(); // it can have functions of the DLL
@@ -298,7 +298,7 @@ void PluginManager::load(const std::wstring& fileName, CCmds* adminInterface, bo
 	plugin->adminCommands = info->adminCommands_;
 	plugin->info = std::move(info);
 
-	addHooks(plugin, adminInterface);
+	AddHooks(plugin, adminInterface);
 
 	for (const auto* commands : {plugin->commands, plugin->adminCommands})
 	{
@@ -311,7 +311,7 @@ void PluginManager::load(const std::wstring& fileName, CCmds* adminInterface, bo
 
 	std::ranges::sort(plugins_, [](const std::shared_ptr<PluginData>& a, const std::shared_ptr<PluginData>& b) { return a->name < b->name; });
 
-	adminInterface->Print(std::format("Plugin {} loaded ({})", plugin->shortName, wstos(plugin->dllName)));
+	adminInterface->Print(std::format("Plugin {} loaded ({})", plugin->shortName, ToNarrow(plugin->dllName)));
 }
 
 /**
@@ -331,35 +331,35 @@ static std::wstring ToPluginName(const std::filesystem::path& file)
  */
 static bool IsInSettings(const std::wstring& fileName)
 {
-	return std::ranges::any_of(FLHookConfig::c()->plugins.plugins, [&](const auto& plugin) { return ToPluginName(plugin) == ToPluginName(fileName); });
+	return std::ranges::any_of(FLHookConfig::GetConst()->plugins.plugins, [&](const auto& plugin) { return ToPluginName(plugin) == ToPluginName(fileName); });
 }
 
-bool PluginManager::isLoadedOnStart(const std::wstring& fileName)
+bool PluginManager::IsLoadedOnStart(const std::wstring& fileName)
 {
 	// If all plugins are loaded, those in the settings are the exceptions
-	return IsInSettings(fileName) != FLHookConfig::c()->plugins.loadAllPlugins;
+	return IsInSettings(fileName) != FLHookConfig::GetConst()->plugins.loadAllPlugins;
 }
 
-void PluginManager::setLoadedOnStart(const std::wstring& fileName, bool isLoaded)
+void PluginManager::SetLoadedOnStart(const std::wstring& fileName, bool isLoaded)
 {
-	if (isLoadedOnStart(fileName) == isLoaded)
+	if (IsLoadedOnStart(fileName) == isLoaded)
 		return;
 
-	auto& plugins = FLHookConfig::i()->plugins.plugins;
+	auto& plugins = FLHookConfig::Get()->plugins.plugins;
 	if (IsInSettings(fileName))
 		std::erase_if(plugins, [&](const auto& plugin) { return ToPluginName(plugin) == ToPluginName(fileName); });
 	else
-		plugins.push_back(wstos(ToPluginName(fileName)));
+		plugins.push_back(ToNarrow(ToPluginName(fileName)));
 	SaveSettings();
 }
 
-std::shared_ptr<const PluginData> PluginManager::find(const std::wstring& fileName) const
+std::shared_ptr<const PluginData> PluginManager::Find(const std::wstring& fileName) const
 {
 	const auto plugin = std::ranges::find_if(plugins_, [&](const auto& data) { return ToPluginName(data->dllName) == ToPluginName(fileName); });
 	return plugin == plugins_.end() ? nullptr : *plugin;
 }
 
-void PluginManager::loadAll(bool startup, CCmds* adminInterface)
+void PluginManager::LoadAll(bool startup, CCmds* adminInterface)
 {
 	WIN32_FIND_DATAW findData;
 	HANDLE findPluginsHandle = FindFirstFileW(L"./plugins/*.dll", &findData);
@@ -369,65 +369,65 @@ void PluginManager::loadAll(bool startup, CCmds* adminInterface)
 		if (findPluginsHandle == INVALID_HANDLE_VALUE)
 			break;
 
-		if (startup && !isLoadedOnStart(findData.cFileName))
+		if (startup && !IsLoadedOnStart(findData.cFileName))
 			continue;
 
-		load(findData.cFileName, adminInterface, startup);
+		Load(findData.cFileName, adminInterface, startup);
 
 	} while (FindNextFileW(findPluginsHandle, &findData));
 }
 
-void PluginInfo::name(const char* name)
+void PluginInfo::SetName(const char* name)
 {
 	name_ = name;
 }
 
-void PluginInfo::shortName(const char* shortName)
+void PluginInfo::SetShortName(const char* shortName)
 {
 	shortName_ = shortName;
 }
 
-void PluginInfo::description(const char* description)
+void PluginInfo::SetDescription(const char* description)
 {
 	description_ = description;
 }
 
-void PluginInfo::mayUnload(bool unload)
+void PluginInfo::SetMayUnload(bool unload)
 {
 	mayUnload_ = unload;
 }
 
-void PluginInfo::autoResetCode(bool reset)
+void PluginInfo::SetAutoResetCode(bool reset)
 {
 	resetCode_ = reset;
 }
 
-void PluginInfo::returnCode(ReturnCode* returnCode)
+void PluginInfo::SetReturnCode(ReturnCode* returnCode)
 {
 	returnCode_ = returnCode;
 }
 
-void PluginInfo::addHook(const PluginHook& hook)
+void PluginInfo::AddHook(const PluginHook& hook)
 {
 	hooks_.push_back(hook);
 }
 
-void PluginInfo::commands(const std::vector<Command>* newCommands)
+void PluginInfo::SetCommands(const std::vector<Command>* newCommands)
 {
 	commands_ = newCommands;
 }
 
-void PluginInfo::adminCommands(const std::vector<Command>* newCommands)
+void PluginInfo::SetAdminCommands(const std::vector<Command>* newCommands)
 {
 	adminCommands_ = newCommands;
 }
 
-void PluginInfo::timers(const std::vector<Timer>* timers)
+void PluginInfo::SetTimers(const std::vector<Timer>* timers)
 {
 	timers_ = const_cast<std::vector<Timer>*>(timers);
 }
 
-void PluginInfo::settings(const std::string& file, SettingInfo info)
+void PluginInfo::SetSettings(const std::string& file, SettingInfo info)
 {
 	settingsFile_ = file;
 	settings_ = std::move(info);

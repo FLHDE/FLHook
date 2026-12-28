@@ -1,4 +1,4 @@
-#include "ReputationRules.h"
+#include "ReputationRules.hpp"
 
 namespace Plugins::ReputationRules
 {
@@ -39,7 +39,7 @@ namespace Plugins::ReputationRules
 	{
 		for (const auto& rule : rules)
 		{
-			const auto faction = stows(rule.faction);
+			const auto faction = ToWide(rule.faction);
 			const auto reputation = Hk::Player::GetRep(client, faction);
 			if (reputation.has_error() || Fits(rule, reputation.value()))
 				continue;
@@ -49,7 +49,7 @@ namespace Plugins::ReputationRules
 			{
 				AddLog(LogType::Normal,
 				    LogLevel::Info,
-				    std::format("Changed the reputation of {} with {} from {:.2f} to {:.2f}", wstos(name), rule.faction, reputation.value(), rule.value));
+				    std::format("Changed the reputation of {} with {} from {:.2f} to {:.2f}", ToNarrow(name), rule.faction, reputation.value(), rule.value));
 			}
 		}
 	}
@@ -109,12 +109,12 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->name("Reputation Rules");
-	info->shortName("reputation_rules");
-	info->description("Sets or limits what factions think of players who have a tag in their name, or an item mounted.");
-	info->settings<Config>();
-	info->returnCode(&global->returnCode);
-	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch, HookStep::After);
-	info->emplaceHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter, HookStep::After);
+	info->SetName("Reputation Rules");
+	info->SetShortName("reputation_rules");
+	info->SetDescription("Sets or limits what factions think of players who have a tag in their name, or an item mounted.");
+	info->SetSettings<Config>();
+	info->SetReturnCode(&global->returnCode);
+	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->AddHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch, HookStep::After);
+	info->AddHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter, HookStep::After);
 }

@@ -1,4 +1,4 @@
-#include "SolarControl.h"
+#include "SolarControl.hpp"
 
 namespace Plugins::SolarControl
 {
@@ -57,7 +57,7 @@ namespace Plugins::SolarControl
 		const auto found = global->config.solars.find(name);
 		if (found == global->config.solars.end())
 		{
-			Console::ConErr(std::format("There is no solar with the name '{}' in the settings.", wstos(name)));
+			Console::ConErr(std::format("There is no solar with the name '{}' in the settings.", ToNarrow(name)));
 			return false;
 		}
 
@@ -66,7 +66,7 @@ namespace Plugins::SolarControl
 		const auto check = [&isValid, &name](bool isKnown, const char* what, const std::string& nickname) {
 			if (isKnown)
 				return;
-			Console::ConErr(std::format("The {} '{}' of the solar '{}' does not exist, so it can't be created.", what, nickname, wstos(name)));
+			Console::ConErr(std::format("The {} '{}' of the solar '{}' does not exist, so it can't be created.", what, nickname, ToNarrow(name)));
 			isValid = false;
 		};
 
@@ -110,7 +110,7 @@ namespace Plugins::SolarControl
 		if (!CheckSolar(name))
 			return 0;
 
-		Console::ConDebug(std::format("Spawning solar '{}'", wstos(name)));
+		Console::ConDebug(std::format("Spawning solar '{}'", ToNarrow(name)));
 		const Solar& archetype = global->config.solars[name];
 
 		pub::SpaceObj::SolarInfo solarInfo {};
@@ -127,7 +127,7 @@ namespace Plugins::SolarControl
 		solarInfo.iVoiceId = CreateID("atc_leg_m01");
 		// No other solar may ever have had this name, because destroyed ones still exist
 		const auto number = std::to_string(++global->createdSolars);
-		strcpy_s(solarInfo.cNickName, (wstos(name).substr(0, sizeof(solarInfo.cNickName) - 1 - number.size()) + number).c_str());
+		strcpy_s(solarInfo.cNickName, (ToNarrow(name).substr(0, sizeof(solarInfo.cNickName) - 1 - number.size()) + number).c_str());
 
 		solarInfo.vPos = varyPosition ? Hk::Math::RandomPlaceNear(position) : position;
 
@@ -162,7 +162,7 @@ namespace Plugins::SolarControl
 		const auto parts = global->config.formations.find(formation);
 		if (parts == global->config.formations.end())
 		{
-			Console::ConErr(std::format("There is no formation with the name '{}' in the settings.", wstos(formation)));
+			Console::ConErr(std::format("There is no formation with the name '{}' in the settings.", ToNarrow(formation)));
 			return {};
 		}
 

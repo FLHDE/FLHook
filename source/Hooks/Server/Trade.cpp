@@ -8,7 +8,7 @@ namespace IServerImplHook
 	 * @param client The player.
 	 * @return False if it must not be sold.
 	 */
-	static bool GFGoodSell__Inner(const SGFGoodSellInfo& sellInfo, ClientId client)
+	static bool BeforeGFGoodSell(const SGFGoodSellInfo& sellInfo, ClientId client)
 	{
 		TRY_HOOK
 		{
@@ -46,7 +46,7 @@ namespace IServerImplHook
 		CATCH_HOOK({
 			AddLog(LogType::Normal,
 			    LogLevel::Err,
-			    std::format("Exception in {} (client={} ({}))", __FUNCTION__, client, wstos(Hk::Client::GetCharacterNameByID(client).value_or(L""))));
+			    std::format("Exception in {} (client={} ({}))", __FUNCTION__, client, ToNarrow(Hk::Client::GetCharacterNameByID(client).value_or(L""))));
 		})
 
 		return true;
@@ -57,7 +57,7 @@ namespace IServerImplHook
 		LOG_CALL(sellInfo, client);
 		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__GFGoodSell, sellInfo, client);
 		CHECK_FOR_DISCONNECT;
-		if (!GFGoodSell__Inner(sellInfo, client))
+		if (!BeforeGFGoodSell(sellInfo, client))
 			return;
 		if (!skip)
 			CALL_SERVER(Server.GFGoodSell(sellInfo, client));
@@ -69,7 +69,7 @@ namespace IServerImplHook
 	 * @param client1 The first player.
 	 * @param client2 The second player.
 	 */
-	static void InitiateTrade__Inner(ClientId client1, ClientId client2)
+	static void BeforeInitiateTrade(ClientId client1, ClientId client2)
 	{
 		if (client1 <= MAX_CLIENT_ID && client2 <= MAX_CLIENT_ID)
 		{
@@ -82,7 +82,7 @@ namespace IServerImplHook
 	{
 		LOG_CALL(client1, client2);
 		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__InitiateTrade, client1, client2);
-		InitiateTrade__Inner(client1, client2);
+		BeforeInitiateTrade(client1, client2);
 		if (!skip)
 			CALL_SERVER(Server.InitiateTrade(client1, client2));
 		CallPluginsAfter(HookedCall::IServerImpl__InitiateTrade, client1, client2);
@@ -93,7 +93,7 @@ namespace IServerImplHook
 	 * @param client The player.
 	 * @param accepted Whether both have agreed.
 	 */
-	static void TerminateTrade__InnerAfter(ClientId client, int accepted)
+	static void AfterTerminateTrade(ClientId client, int accepted)
 	{
 		TRY_HOOK
 		{
@@ -118,7 +118,7 @@ namespace IServerImplHook
 		CHECK_FOR_DISCONNECT;
 		if (!skip)
 			CALL_SERVER(Server.TerminateTrade(client, accepted));
-		TerminateTrade__InnerAfter(client, accepted);
+		AfterTerminateTrade(client, accepted);
 		CallPluginsAfter(HookedCall::IServerImpl__TerminateTrade, client, accepted);
 	}
 } // namespace IServerImplHook

@@ -149,78 +149,81 @@ struct PluginInfo
 	 * @brief Sets the name of the plugin.
 	 * @param name The name, e.g. "Bank".
 	 */
-	DLL void name(const char* name);
+	DLL void SetName(const char* name);
 
 	/**
 	 * @brief Sets the short name of the plugin.
 	 * @param shortName The name for commands like .loadplugin, e.g. "bank".
 	 */
-	DLL void shortName(const char* shortName);
+	DLL void SetShortName(const char* shortName);
 
 	/**
 	 * @brief Describes what the plugin does, for the admins of the server. The window shows this, and the guide in docs is made from it.
 	 * @param description One or two sentences.
 	 */
-	DLL void description(const char* description);
+	DLL void SetDescription(const char* description);
 
 	/**
 	 * @brief Decides whether the plugin can be loaded and unloaded while the server is running.
 	 * @param unload With false, it can only be loaded when the server starts, and stays until it stops.
 	 */
-	DLL void mayUnload(bool unload);
+	DLL void SetMayUnload(bool unload);
 
 	/**
 	 * @brief Decides whether FLHook sets the return code to its default before each call.
 	 * @param reset Whether it does.
 	 */
-	DLL void autoResetCode(bool reset);
+	DLL void SetAutoResetCode(bool reset);
 
 	/**
 	 * @brief Tells FLHook where the plugin has its return code.
 	 * @param returnCode The variable.
 	 */
-	DLL void returnCode(ReturnCode* returnCode);
+	DLL void SetReturnCode(ReturnCode* returnCode);
 
 	/**
 	 * @brief Lets FLHook call a function of the plugin.
 	 * @param hook The function, and when it is called.
 	 */
-	DLL void addHook(const PluginHook& hook);
+	DLL void AddHook(const PluginHook& hook);
+
+	/**
+	 * @brief Lets FLHook call a function of the plugin.
+	 * @param targetFunction The function of the game or of FLHook that it is about.
+	 * @param hookFunction The function of the plugin.
+	 * @param step Whether it is called before or after the other function.
+	 * @param priority Plugins with a higher number are called first.
+	 */
+	template<typename Func>
+	void AddHook(HookedCall targetFunction, Func* hookFunction, HookStep step = HookStep::Before, int priority = 0)
+	{
+		AddHook(PluginHook(targetFunction, hookFunction, step, priority));
+	}
 
 	/** @brief Adds commands for players. */
-	DLL void commands(const std::vector<Command>*);
+	DLL void SetCommands(const std::vector<Command>*);
 
 	/** @brief Adds commands for admins. */
-	DLL void adminCommands(const std::vector<Command>*);
+	DLL void SetAdminCommands(const std::vector<Command>*);
 
 	/** @brief Adds functions that are called again and again. */
-	DLL void timers(const std::vector<Timer>*);
+	DLL void SetTimers(const std::vector<Timer>*);
 
 	/**
 	 * @brief Lets the admins of the server change the settings in the window.
 	 * @param file The file with the settings.
 	 * @param info The description of the settings.
 	 */
-	DLL void settings(const std::string& file, SettingInfo info);
+	DLL void SetSettings(const std::string& file, SettingInfo info);
 
 	/** @brief Lets the admins of the server change the settings in the window. T is the class that is read from the file. */
 	template<typename T>
-	void settings()
+	void SetSettings()
 	{
-		settings(T().File(), Serializer::Describe<T>());
+		SetSettings(T().File(), Serializer::Describe<T>());
 	}
 
 #ifdef FLHOOK
-	/**
-	 * @brief Lets FLHook call one of its own functions, as if it were from a plugin.
-	 * @param args The same as for PluginHook.
-	 */
-	template<typename... Args>
-	void addHook(Args&&... args)
-	{
-		addHook(PluginHook(std::forward<Args>(args)...));
-	}
-
 	std::string name_, shortName_, description_;
 	bool mayUnload_ = true, resetCode_ = true;
 	ReturnCode* returnCode_ = nullptr;
@@ -230,17 +233,6 @@ struct PluginInfo
 	std::vector<Timer>* timers_ = nullptr;
 	std::string settingsFile_;
 	SettingInfo settings_;
-#else
-	/**
-	 * @brief Lets FLHook call a function of the plugin.
-	 * @param args The same as for PluginHook.
-	 */
-	template<typename... Args>
-	void emplaceHook(Args&&... args)
-	{
-		PluginHook hook(std::forward<Args>(args)...);
-		addHook(hook);
-	}
 #endif
 };
 
@@ -251,7 +243,7 @@ struct PluginInfo
 #define DefaultDllMain(...)                                                                                              \
 	BOOL WINAPI DllMain([[maybe_unused]] HINSTANCE dll, [[maybe_unused]] DWORD reason, [[maybe_unused]] LPVOID reserved) \
 	{                                                                                                                    \
-		if (CoreGlobals::c()->flhookReady && reason == DLL_PROCESS_ATTACH)                                               \
+		if (CoreGlobals::GetConst()->flhookReady && reason == DLL_PROCESS_ATTACH)                                        \
 		{                                                                                                                \
 			__VA_ARGS__;                                                                                                 \
 		}                                                                                                                \
