@@ -243,6 +243,29 @@ class NewLoot
 	std::map<uint, uint> Count() const;
 };
 
+/** @brief Finds the ships and solars that appear from now on. What other tests have left in space does not count. */
+class NewObjects
+{
+	std::set<uint> old_;
+
+  public:
+	NewObjects();
+
+	/**
+	 * @brief Finds the new ones that still exist.
+	 * @return Their IDs.
+	 */
+	std::vector<uint> Get() const;
+};
+
+/**
+ * @brief Counts what the server has sent to a player about some things since the last time.
+ * @param player The player.
+ * @param nicknames The nicknames of the things, for example a sound. Only packets with all of them count.
+ * @return The number of packets.
+ */
+int CountPackets(const Player& player, const std::vector<std::string>& nicknames);
+
 /**
  * @brief Counts the ships or the solars in all systems. Those that were destroyed exist for a while longer, but don't count.
  * @param kind What is counted.

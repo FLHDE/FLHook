@@ -332,6 +332,45 @@ std::map<uint, uint> NewLoot::Count() const
 	return count;
 }
 
+/**
+ * @brief Finds all ships and solars.
+ * @return Their IDs.
+ */
+static std::set<uint> FindShipsAndSolars()
+{
+	std::set<uint> ids;
+	for (const auto kind : {CObject::CSHIP_OBJECT, CObject::CSOLAR_OBJECT})
+	{
+		for (const auto* object = CObject::FindFirst(kind); object; object = CObject::FindNext())
+		{
+			if (const uint id = static_cast<const CSimple*>(object)->get_id(); pub::SpaceObj::ExistsAndAlive(id) == 0)
+				ids.insert(id);
+		}
+	}
+	return ids;
+}
+
+NewObjects::NewObjects() : old_(FindShipsAndSolars())
+{
+}
+
+std::vector<uint> NewObjects::Get() const
+{
+	std::vector<uint> ids;
+	std::ranges::set_difference(FindShipsAndSolars(), old_, std::back_inserter(ids));
+	return ids;
+}
+
+int CountPackets(const Player& player, const std::vector<std::string>& nicknames)
+{
+	return static_cast<int>(std::ranges::count_if(FakeNetwork::TakePackets(player.client), [&nicknames](const auto& packet) {
+		return std::ranges::all_of(nicknames, [&packet](const auto& nickname) {
+			const uint id = CreateID(nickname.c_str());
+			return !std::ranges::search(packet, std::as_bytes(std::span(&id, 1))).empty();
+		});
+	}));
+}
+
 int CountObjects(CObject::Class kind)
 {
 	// A destroyed object remains for a while, and a new one can already have its ID

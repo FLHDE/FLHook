@@ -11,42 +11,6 @@ constexpr auto WAVES = R"({"pause": 5, "battlefields": [{"system": "li01", "posi
 		"endLine": {"npc": "guard", "line": "goodbye"}},
 	{"npcs": {}, "npcsPerPlayer": {}, "solars": {"station": 1}, "reward": 700}]}]})";
 
-/** @brief Finds the ships and solars that appear from now on. What other tests have left in space does not count. */
-class NewObjects
-{
-	std::set<uint> old_ = FindAll();
-
-	/**
-	 * @brief Finds all ships and solars.
-	 * @return Their IDs.
-	 */
-	static std::set<uint> FindAll()
-	{
-		std::set<uint> ids;
-		for (const auto kind : {CObject::CSHIP_OBJECT, CObject::CSOLAR_OBJECT})
-		{
-			for (const auto* object = CObject::FindFirst(kind); object; object = CObject::FindNext())
-			{
-				if (const uint id = static_cast<const CSimple*>(object)->get_id(); pub::SpaceObj::ExistsAndAlive(id) == 0)
-					ids.insert(id);
-			}
-		}
-		return ids;
-	}
-
-  public:
-	/**
-	 * @brief Finds the new ones that still exist.
-	 * @return Their IDs.
-	 */
-	std::vector<uint> Get() const
-	{
-		std::vector<uint> ids;
-		std::ranges::set_difference(FindAll(), old_, std::back_inserter(ids));
-		return ids;
-	}
-};
-
 /**
  * @brief Finds how far a player is from the battlefield.
  * @param player The player.
@@ -55,22 +19,6 @@ class NewObjects
 static float GetDistance(const Player& player)
 {
 	return Hk::Math::Distance3D(Hk::Solar::GetLocation(GetShip(player), IdType::Ship).value().first, {0, 0, 60000});
-}
-
-/**
- * @brief Counts what the server has sent to a player about some things since the last time.
- * @param player The player.
- * @param nicknames The nicknames of the things, for example a sound. Only packets with all of them count.
- * @return The number of packets.
- */
-static int CountPackets(const Player& player, const std::vector<std::string>& nicknames)
-{
-	return static_cast<int>(std::ranges::count_if(FakeNetwork::TakePackets(player.client), [&nicknames](const auto& packet) {
-		return std::ranges::all_of(nicknames, [&packet](const auto& nickname) {
-			const uint id = CreateID(nickname.c_str());
-			return !std::ranges::search(packet, std::as_bytes(std::span(&id, 1))).empty();
-		});
-	}));
 }
 
 TEST_CASE("Wave Defence: a group fights against several waves")
