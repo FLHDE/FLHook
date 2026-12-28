@@ -5,18 +5,19 @@
 #include <FLHook/FLCore.hpp>
 #include <FLHook/Helpers/Math.hpp>
 #include <FLHook/Helpers/Message.hpp>
-#include <FLHook/Serialization/Attributes.hpp>
-
-#include <refl.hpp>
+#include <FLHook/Serialization/Setting.hpp>
 
 #include <algorithm>
 #include <string>
+#include <tuple>
 
 /** @brief A number is picked between these two. */
 struct Range
 {
 	int minimum = 0;
+	SETTING(minimum);
 	int maximum = 0;
+	SETTING(maximum);
 
 	/**
 	 * @brief Chooses a random number between these two.
@@ -29,7 +30,9 @@ struct Range
 struct TextStyle
 {
 	MessageColor color = MessageColor::White;
+	SETTING(color);
 	MessageFormat format = MessageFormat::Normal;
+	SETTING(format);
 
 	/**
 	 * @brief Gives a text this format.
@@ -43,8 +46,11 @@ struct TextStyle
 struct MessageLine
 {
 	std::wstring text;
+	SETTING(text);
 	MessageColor color = MessageColor::White;
+	SETTING(color);
 	MessageFormat format = MessageFormat::Normal;
+	SETTING(format);
 
 	/**
 	 * @brief Sends the text to a player.
@@ -53,7 +59,13 @@ struct MessageLine
 	void Send(ClientId client) const { Hk::Message::FMsg(client, Hk::Message::FormatMsg(color, format, text)); }
 };
 
-REFL_AUTO(type(Range), field(minimum), field(maximum));
-REFL_AUTO(type(TextStyle), field(color), field(format));
-REFL_AUTO(type(MessageLine), field(text), field(color), field(format));
-REFL_AUTO(type(Vector), field(x), field(y), field(z));
+/** @brief The coordinates of a position or a rotation. */
+template<>
+struct SettingsOfGameClass<Vector>
+{
+	/**
+	 * @brief Finds the settings.
+	 * @return The settings.
+	 */
+	static constexpr auto Get() { return std::tuple(DescribeSetting("x", &Vector::x), DescribeSetting("y", &Vector::y), DescribeSetting("z", &Vector::z)); }
+};

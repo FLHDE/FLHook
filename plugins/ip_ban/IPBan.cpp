@@ -193,12 +193,6 @@ namespace Plugins::IPBan
 } // namespace Plugins::IPBan
 
 using namespace Plugins::IPBan;
-REFL_AUTO(type(Config), field(banMessage, AttrHelp("What banned players see before they are kicked.")),
-    field(bannedIps, AttrHelp("Players with one of these IP addresses are kicked. * stands for anything, for example 10.0.*, and ? for one character.")),
-    field(bannedLoginIds, AttrHelp("Players with one of these login IDs are kicked. The login IDs are in the login_ files in the folders of the accounts.")),
-    field(allowedAccounts,
-        AttrHelp("These accounts can join in any case. This is the name of the folder of the account, for example 12-3456abcd. The command .authchar adds the "
-                 "account of a character.")));
 
 DefaultDllMainSettings(LoadSettings);
 

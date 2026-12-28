@@ -510,9 +510,6 @@ namespace Plugins::Autobuy
 
 using namespace Plugins::Autobuy;
 
-REFL_AUTO(type(Config), field(nanobot, AttrPick(GameList::Goods), AttrHelp("What is bought as nanobots.")),
-    field(shieldBattery, AttrPick(GameList::Goods), AttrHelp("What is bought as shield batteries.")));
-
 DefaultDllMainSettings(LoadSettings);
 
 /**

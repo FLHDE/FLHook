@@ -215,14 +215,6 @@ namespace Plugins::DeathPenalty
 
 using namespace Plugins::DeathPenalty;
 
-REFL_AUTO(type(Config),
-    field(penalty, AttrMin {0.0f}, AttrMax {100.0f},
-        AttrHelp("How much of what they are worth players lose when they die, in percent. For example 5. They never lose more credits than they have.")),
-    field(killerShare, AttrMin {0.0f}, AttrMax {100.0f}, AttrHelp("How much of what the victim loses the killer gets, in percent.")),
-    field(excludedSystems, AttrPick(GameList::Systems), AttrHelp("Dying costs nothing in these systems.")),
-    field(shipPenalties, AttrPick(GameList::Ships), AttrColumns("Ship", "Penalty"),
-        AttrHelp("Ships that cost more or less to lose. They have this penalty in place of the normal one, in percent.")));
-
 DefaultDllMainSettings(LoadSettings);
 
 /**

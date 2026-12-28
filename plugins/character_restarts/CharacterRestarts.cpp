@@ -154,12 +154,6 @@ namespace Plugins::CharacterRestarts
 
 using namespace Plugins::CharacterRestarts;
 
-REFL_AUTO(type(Config), field(maximumCash, AttrHelp("Characters with more credits than this can't be restarted. 0 switches it off.")),
-    field(maximumRank, AttrHelp("Characters with a higher rank than this can't be restarted. 0 switches it off.")),
-    field(restarts, AttrColumns("Restart", "Cost"),
-        AttrHelp("The restarts that players can choose with /restart, and what each costs. Each needs a character file with its name in the folder "
-                 "config\\restarts, for example example.fl.")));
-
 DefaultDllMainSettings(LoadSettings);
 
 /**

@@ -144,17 +144,6 @@ namespace Plugins::HullRegeneration
 
 using namespace Plugins::HullRegeneration;
 
-REFL_AUTO(type(RepairSpeed), field(lightFighters, AttrHelp("How much of the hull is repaired each second, in percent. 0 switches it off.")),
-    field(heavyFighters, AttrHelp("The same for heavy fighters.")), field(veryHeavyFighters, AttrHelp("The same for very heavy fighters.")),
-    field(freighters, AttrHelp("The same for freighters.")), field(otherShips, AttrHelp("The same for ships of all other classes, for example from mods.")));
-REFL_AUTO(type(Config),
-    field(equipment, AttrPick(GameList::Equipment), AttrColumns("Equipment"),
-        AttrHelp("Ships of players repair themselves if this is mounted. If there are several, the fastest one counts.")),
-    field(npcShips, AttrPick(GameList::Ships), AttrColumns("Ship", "Repair"),
-        AttrHelp("NPCs with these ships repair themselves. The number is how much of the hull is repaired each second, in percent.")),
-    field(stations, AttrPick(GameList::SolarArchetypes), AttrColumns("Station", "Repair"),
-        AttrHelp("The same for stations and other objects in space that can be damaged, for example weapon platforms.")));
-
 DefaultDllMainSettings(LoadSettings);
 
 /**

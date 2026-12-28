@@ -101,15 +101,6 @@ namespace Plugins::ReputationRules
 
 using namespace Plugins::ReputationRules;
 
-REFL_AUTO(type(Rule), field(faction, AttrPick(GameList::Factions), AttrHelp("Whose opinion of the player this is about.")),
-    field(limit, AttrHelp("Exactly always sets this value. The others only change it if it is lower or higher than allowed.")),
-    field(value, AttrMin {-1.0f}, AttrMax {1.0f}, AttrHelp("From -1, which is hostile, to 1, which is friendly.")));
-REFL_AUTO(type(Config),
-    field(tags, AttrColumns("Tag", "Reputations"),
-        AttrHelp("For players with this in their name, for example [LN]. Small and large letters matter. It is checked whenever they dock or undock.")),
-    field(items, AttrPick(GameList::Equipment), AttrColumns("Item", "Reputations"), AttrHelp("The same for players who have this item mounted.")),
-    field(logChanges, AttrHelp("Writes to the log when a reputation is changed.")));
-
 DefaultDllMainSettings(LoadSettings);
 
 /**

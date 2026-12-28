@@ -73,15 +73,6 @@ namespace Plugins::LootTables
 
 using namespace Plugins::LootTables;
 
-REFL_AUTO(type(Drop), field(item, AttrPick(GameList::Goods), AttrHelp("What is dropped. If this is empty, nothing is.")),
-    field(count, AttrHelp("How many of it are dropped.")),
-    field(weight, AttrHelp("How likely this is, compared to the others in the table. With 2, it is twice as likely as with 1.")));
-REFL_AUTO(type(LootTable), field(triggerItem, AttrPick(GameList::Goods), AttrHelp("Only ships with this on board drop something. If this is empty, all do.")),
-    field(fromPlayers, AttrHelp("Whether players drop this.")), field(fromNpcs, AttrHelp("Whether NPCs drop this.")),
-    field(rolls, AttrHelp("How often something is picked from the table.")), field(drops, AttrHelp("What can be dropped, and how likely it is.")));
-REFL_AUTO(type(Config), field(container, AttrPick(GameList::Equipment), AttrHelp("The container that floats in space with the loot.")),
-    field(tables, AttrHelp("What destroyed ships drop in addition to the loot of the game.")));
-
 DefaultDllMainSettings(LoadSettings);
 
 /**

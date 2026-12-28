@@ -95,9 +95,6 @@ namespace Plugins::ServerStatus
 } // namespace Plugins::ServerStatus
 
 using namespace Plugins::ServerStatus;
-REFL_AUTO(type(Config),
-    field(file, AttrFile {}, AttrNotEmptyNotWhiteSpace<std::string> {},
-        AttrHelp("Where the list of players who are online is saved, for example for a website. The folder is created if needed.")));
 
 DefaultDllMainSettings(LoadSettings);
 

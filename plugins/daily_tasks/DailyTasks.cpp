@@ -192,23 +192,6 @@ namespace Plugins::DailyTasks
 
 using namespace Plugins::DailyTasks;
 
-REFL_AUTO(type(Config), field(tasksPerDay, AttrHelp("How many tasks a player gets each day.")),
-    field(hoursToComplete, AttrHelp("How many hours a player has to complete the tasks.")),
-    field(resetHour, AttrMin {0}, AttrMax {23}, AttrHelp("The hour of the day at which players can use /tasks reset again, from 0 to 23 in UTC.")),
-    field(showOnLogin, AttrHelp("Shows players their tasks when they log in.")),
-    field(creditsReward, AttrHelp("What a completed task brings, in credits. The amount is chosen between these two.")),
-    field(itemRewards, AttrPick(GameList::Goods), AttrHelp("A completed task also brings one of these. The amount is chosen between the two numbers.")),
-    field(goodsToBuy, AttrPick(GameList::Goods), AttrHelp("For tasks to buy something, on any base. Without anything here there are no such tasks.")),
-    field(goodsToSell, AttrPick(GameList::Goods), AttrHelp("For tasks to sell something on a certain base. Without anything here there are no such tasks.")),
-    field(basesToSellAt, AttrPick(GameList::Bases), AttrHelp("The bases for these tasks.")),
-    field(npcsToKill, AttrPick(GameList::Factions), AttrHelp("For tasks to destroy NPCs of a faction. Without anything here there are no such tasks.")),
-    field(playersToKill, AttrHelp("How many players have to be killed for the tasks to kill players. With 0, there are no such tasks.")));
-
-REFL_AUTO(type(Tasks), field(tasks));
-
-REFL_AUTO(type(Task), field(taskType), field(quantity), field(itemTarget), field(baseTarget), field(npcFactionTarget), field(taskDescription),
-    field(isCompleted), field(setTime), field(quantityCompleted));
-
 DefaultDllMainSettings(LoadSettings);
 
 /**

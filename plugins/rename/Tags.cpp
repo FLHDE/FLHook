@@ -171,5 +171,3 @@ namespace Plugins::Rename
 } // namespace Plugins::Rename
 
 using namespace Plugins::Rename;
-REFL_AUTO(type(TagData), field(tag), field(masterPassword), field(renamePassword), field(lastAccess), field(description));
-REFL_AUTO(type(TagList), field(tags));

@@ -5,12 +5,12 @@
 #include <FLHook/Helpers/Error.hpp>
 #include <FLHook/Helpers/MessageStyle.hpp>
 #include <FLHook/Helpers/Text.hpp>
+#include <FLHook/Serialization/Setting.hpp>
 #include <FLHook/Serialization/SettingInfo.hpp>
 #include <FLHook/Windows.hpp>
 
 #include <magic_enum/magic_enum.hpp>
 #include <nlohmann/json.hpp>
-#include <refl.hpp>
 
 #include <algorithm>
 #include <charconv>
@@ -27,7 +27,7 @@
 #include <vector>
 
 /**
- * @brief Something that Serializer can read from a file and write to one. Its fields have to be listed with REFL_AUTO, outside of all namespaces. A class
+ * @brief Something that Serializer can read from a file and write to one. Each member that is in the file needs a SETTING below it, see Setting.hpp. A class
  * can not contain itself.
  */
 struct DLL Reflectable
@@ -39,7 +39,7 @@ struct DLL Reflectable
 template<typename T>
 constexpr auto IsWString = std::is_same_v<T, std::wstring>;
 template<typename T>
-constexpr auto IsReflectable = std::is_base_of_v<Reflectable, T> || (std::is_aggregate_v<T> && refl::is_reflectable<T>());
+constexpr auto IsReflectable = std::is_base_of_v<Reflectable, T> || HasSettings<T>;
 template<typename T>
 constexpr auto IsNumberOrText = std::is_arithmetic_v<T> || std::is_enum_v<T> || std::is_same_v<T, std::string>;
 
@@ -180,31 +180,27 @@ class Serializer
 	template<typename T>
 	static void ReadObject(const nlohmann::json::object_t& json, T& object, std::vector<std::string>& mistakes)
 	{
-		refl::util::for_each(refl::reflect<T>().members, [&](auto member) {
-			if constexpr (!member.is_static && member.is_writable)
-			{
-				const auto field = json.find(member.name.c_str());
-				if (field == json.end())
-					return;
+		ForEachSetting(object, [&](const auto& setting) {
+			const auto field = json.find(setting.name);
+			if (field == json.end())
+				return;
 
-				std::string problem;
-				try
-				{
-					auto value = member(object);
-					ReadValue(field->second, value, mistakes);
-					std::apply(
-					    [&](const auto&... attributes) { (problem.append(GetProblem(attributes, value)), ...); }, refl::descriptor::get_attributes(member));
-					if (problem.empty())
-						member(object) = std::move(value);
-				}
-				catch (const InvalidText& ex)
-				{
-					problem = ex.what();
-				}
-				if (!problem.empty())
-					mistakes.push_back(
-					    std::format("{} can't be {} ({}), so it is {}", member.name.c_str(), field->second.dump(), problem, WriteValue(member(object)).dump()));
+			auto& member = object.*setting.member;
+			std::string problem;
+			try
+			{
+				auto value = member;
+				ReadValue(field->second, value, mistakes);
+				std::apply([&](const auto&... attributes) { (problem.append(GetProblem(attributes, value)), ...); }, setting.attributes);
+				if (problem.empty())
+					member = std::move(value);
 			}
+			catch (const InvalidText& ex)
+			{
+				problem = ex.what();
+			}
+			if (!problem.empty())
+				mistakes.push_back(std::format("{} can't be {} ({}), so it is {}", setting.name, field->second.dump(), problem, WriteValue(member).dump()));
 		});
 	}
 
@@ -233,10 +229,7 @@ class Serializer
 		else if constexpr (IsReflectable<T>)
 		{
 			auto json = nlohmann::json::object();
-			refl::util::for_each(refl::reflect<T>().members, [&json, &value](auto member) {
-				if constexpr (!member.is_static && member.is_writable)
-					json[member.name.c_str()] = WriteValue(member(value));
-			});
+			ForEachSetting(value, [&](const auto& setting) { json[setting.name] = WriteValue(value.*setting.member); });
 			return json;
 		}
 		else if constexpr (IsVector<T>)
@@ -284,14 +277,12 @@ class Serializer
 		if constexpr (IsReflectable<T>)
 		{
 			info.kind = SettingInfo::Kind::Group;
-			refl::util::for_each(refl::reflect<T>().members, [&info, &value](auto member) {
-				if constexpr (!member.is_static && member.is_writable)
-				{
-					auto setting = DescribeValue(member(value));
-					setting.name = member.name.c_str();
-					std::apply([&setting](const auto&... attributes) { (AddAttribute(attributes, setting), ...); }, refl::descriptor::get_attributes(member));
-					info.parts.push_back(std::move(setting));
-				}
+			ForEachSetting(value, [&](const auto& setting) {
+				auto part = DescribeValue(value.*setting.member);
+				part.name = setting.name;
+				part.help = setting.help;
+				std::apply([&part](const auto&... attributes) { (AddAttribute(attributes, part), ...); }, setting.attributes);
+				info.parts.push_back(std::move(part));
 			});
 		}
 		else if constexpr (IsVector<T>)

@@ -12,25 +12,33 @@ enum class Size
 struct Freighter final : Reflectable
 {
 	std::string name = "Rhino";
+	SETTING(name);
 	int guns = 2;
+	SETTING(guns, "How many guns the ship has.", Min(1));
 	int turrets = 0;
+	SETTING(turrets);
 };
 
 /** @brief Settings with each kind of value. */
 struct Example final : Reflectable
 {
 	std::string File() override { return "tests.json"; }
-	uint hour = 4;
-	float speed = 1.5f;
-	Size size = Size::Small;
-	MessageColor color = MessageColor::Red;
-	TextStyle style = {MessageColor::Orange, MessageFormat::Big};
-	std::vector<std::wstring> tags = {L"[LN]"};
-	std::map<std::string, Freighter> ships = {{"li_freighter", {}}};
-};
 
-REFL_AUTO(type(Freighter), field(name), field(guns, AttrMin {1}), field(turrets))
-REFL_AUTO(type(Example), field(hour, AttrMax {23u}), field(speed), field(size), field(color), field(style), field(tags), field(ships))
+	uint hour = 4;
+	SETTING(hour, "From 0 to 23.", Max(23));
+	float speed = 1.5f;
+	SETTING(speed);
+	Size size = Size::Small;
+	SETTING(size);
+	MessageColor color = MessageColor::Red;
+	SETTING(color);
+	TextStyle style = {MessageColor::Orange, MessageFormat::Big};
+	SETTING(style);
+	std::vector<std::wstring> tags = {L"[LN]"};
+	SETTING(tags);
+	std::map<std::string, Freighter> ships = {{"li_freighter", {}}};
+	SETTING(ships);
+};
 
 /**
  * @brief Reads settings as if they were in a file.

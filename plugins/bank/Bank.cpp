@@ -1,5 +1,4 @@
 #include "Bank.h"
-#include "refl.hpp"
 
 namespace Plugins::Bank
 {
@@ -239,15 +238,6 @@ namespace Plugins::Bank
 } // namespace Plugins::Bank
 
 using namespace Plugins::Bank;
-
-REFL_AUTO(type(Config),
-    field(maximumCharacterValue,
-        AttrHelp("Withdrawals are refused if they would bring the total value of a character (credits, ship and cargo) above this. Characters are corrupted at "
-                 "around 2 billion, so that limit applies even if this is higher or 0.")),
-    field(blockedSystems, AttrPick(GameList::Systems), AttrHelp("Credits can't be deposited or withdrawn in these systems.")),
-    field(minimumPlayTime,
-        AttrHelp("How many minutes a character must have been played before it can use the bank, for example 60. This stops players from making new characters "
-                 "just to bank their starting credits. 0 switches it off.")));
 
 DefaultDllMainSettings(LoadSettings);
 

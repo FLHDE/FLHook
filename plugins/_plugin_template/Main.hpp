@@ -8,7 +8,9 @@ namespace Plugins::Template
 	struct Config : Reflectable
 	{
 		std::string File() override { return "config/template.json"; }
+
 		bool overrideUserNumber = false;
+		SETTING(overrideUserNumber, "Changes what the example command of the template shows.");
 	};
 
 	/** @brief What the plugin keeps while it runs. */

@@ -251,10 +251,6 @@ namespace Plugins::Arena
 
 using namespace Plugins::Arena;
 
-REFL_AUTO(type(Config), field(command, AttrHelp("The command that brings players to the arena, without the slash.")),
-    field(base, AttrPick(GameList::Bases), AttrHelp("Where the command brings players to: a base in the system for the fights.")),
-    field(blockedSystems, AttrPick(GameList::Systems), AttrHelp("The command can't be used in these systems.")));
-
 DefaultDllMainSettings(LoadSettings);
 
 /**

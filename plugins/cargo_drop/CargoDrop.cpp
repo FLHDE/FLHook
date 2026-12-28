@@ -192,18 +192,6 @@ namespace Plugins::CargoDrop
 } // namespace Plugins::CargoDrop
 
 using namespace Plugins::CargoDrop;
-REFL_AUTO(type(Disconnecting), field(report, AttrHelp("Tells everyone nearby.")),
-    field(message, AttrHelp("What they are told. %player is replaced with the name, and %time with the time.")),
-    field(dropCargo, AttrHelp("Drops the cargo of the player if another player is nearby.")),
-    field(kill, AttrHelp("Kills the player if another player is nearby.")), field(range, AttrHelp("What counts as nearby, in metres.")));
-REFL_AUTO(type(Death), field(dropCargo, AttrHelp("Drops the cargo, and all equipment that isn't mounted.")),
-    field(maximumCount, AttrHelp("The most that is dropped of each kind of cargo.")), field(dropShipParts, AttrHelp("Drops parts of the ship.")),
-    field(partsPerMass, AttrHelp("How many parts there are for the mass of the ship. With 0.1, a ship with a mass of 100 leaves 10 of each.")),
-    field(shipParts, AttrPick(GameList::Goods), AttrHelp("What the parts of a ship are.")));
-REFL_AUTO(type(Config), field(disconnecting, AttrHelp("What happens to players who disconnect while they are in space.")),
-    field(death, AttrHelp("What the destroyed ship of a player leaves behind.")),
-    field(container, AttrPick(GameList::Equipment), AttrHelp("The container that floats in space with the dropped cargo.")),
-    field(neverDropped, AttrPick(GameList::Goods), AttrHelp("These items are never dropped, but lost.")));
 
 DefaultDllMainSettings(LoadSettings);
 

@@ -7,11 +7,22 @@ namespace Plugins::MiningControl
 	struct PlayerBonus : Reflectable
 	{
 		std::string loot = "commodity_gold";
+		SETTING(loot, "The ore that this bonus is for.", Pick(GameList::Goods));
+
 		float multiplier = 0.5f;
+		SETTING(multiplier, "What the amount of ore is multiplied by. Players without a bonus have 0.5.");
+
 		std::string faction = "li_n_grp";
+		SETTING(faction, "Only players of this faction get the bonus. If this is empty, everyone can get it.", Pick(GameList::Factions));
+
 		std::vector<std::string> ships = {"ge_fighter"};
+		SETTING(ships, "Only these ships get the bonus. If this is empty, all do.", Pick(GameList::Ships));
+
 		std::vector<std::string> equipment = {"ge_s_scanner_01"};
+		SETTING(equipment, "The ship must have all of these mounted. This can be empty.", Pick(GameList::Equipment));
+
 		std::vector<std::string> guns = {"li_gun01_mark01"};
+		SETTING(guns, "The bonus is only for ore that is mined with one of these guns.", Pick(GameList::Equipment));
 
 		// These are not in the file
 		uint lootId = 0;
@@ -25,10 +36,19 @@ namespace Plugins::MiningControl
 	struct ZoneBonus : Reflectable
 	{
 		std::string zone = "Zone_Li01_Pittsburgh_debris_001";
+		SETTING(zone, "The asteroid field. The command .printminezones shows what each has.", Pick(GameList::AsteroidFields));
+
 		float multiplier = 0.25f;
+		SETTING(multiplier, "What the amount of ore is multiplied by. Zones that are not in the list have 0.25.");
+
 		std::string replacementLoot;
+		SETTING(replacementLoot, "Players get this instead of what the zone usually has. This can be empty.", Pick(GameList::Goods));
+
 		float maximumReserve = 100000;
+		SETTING(maximumReserve, "The most ore that can be in the zone. The less is left, the less players get.");
+
 		float rechargeRate = 50;
+		SETTING(rechargeRate, "How much ore is added to the zone each minute.");
 
 		// These are not in the file
 		uint replacementLootId = 0;
@@ -57,8 +77,11 @@ namespace Plugins::MiningControl
 	struct ZoneStats : Reflectable
 	{
 		std::string Zone;
+		SETTING(Zone);
 		float CurrentReserve = 0.0f;
+		SETTING(CurrentReserve);
 		float Mined = 0.0f;
+		SETTING(Mined);
 	};
 
 	/** @brief How much is left in all zones, as it is in the file. */
@@ -72,6 +95,7 @@ namespace Plugins::MiningControl
 		}
 
 		std::vector<ZoneStats> Stats;
+		SETTING(Stats);
 	};
 
 	/** @brief The settings of the plugin. */
@@ -80,9 +104,16 @@ namespace Plugins::MiningControl
 		std::string File() override { return "config/mining_control.json"; }
 
 		float multiplier = 1.0f;
+		SETTING(multiplier, "The amount of ore is multiplied by this everywhere.");
+
 		std::vector<PlayerBonus> playerBonuses = {PlayerBonus()};
+		SETTING(playerBonuses, "How much some factions, ships or guns get.");
+
 		std::vector<ZoneBonus> zoneBonuses = {ZoneBonus()};
+		SETTING(zoneBonuses, "How much there is in some zones.");
+
 		int debugLevel = 0;
+		SETTING(debugLevel, "Shows admins how the amount of ore is worked out. 0 switches it off, and 2 shows more than 1.", Min(0), Max(2));
 	};
 
 	/** @brief What the plugin keeps while it runs. */

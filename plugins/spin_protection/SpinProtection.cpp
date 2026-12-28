@@ -61,10 +61,6 @@ using namespace Plugins::SpinProtection;
 
 DefaultDllMainSettings(LoadSettings);
 
-REFL_AUTO(type(Config),
-    field(minimumMass, AttrHelp("Only ships with at least this mass are protected. They also need twice the mass of the ship that hits them.")),
-    field(strength, AttrHelp("How much of the push is taken back. 1 is all of it, and 0.5 is half of it.")));
-
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
  * @param pi What FLHook gets to know about the plugin.

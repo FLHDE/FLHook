@@ -112,16 +112,6 @@ namespace Plugins::EventMissions
 
 using namespace Plugins::EventMissions;
 
-REFL_AUTO(type(Config::CargoMission), field(base, AttrPick(GameList::Bases), AttrHelp("Where the cargo has to be brought.")),
-    field(item, AttrPick(GameList::Goods), AttrHelp("What has to be brought.")), field(amount, AttrHelp("How much of it all players together have to bring.")));
-REFL_AUTO(type(Config::NpcMission), field(system, AttrPick(GameList::Systems), AttrHelp("Where the ships have to be destroyed.")),
-    field(sector, AttrHelp("The sector in the system, for example D-6. If this is empty, the whole system counts.")),
-    field(faction, AttrPick(GameList::Factions), AttrHelp("The faction of the ships.")),
-    field(amount, AttrHelp("How many of them all players together have to destroy.")));
-REFL_AUTO(type(Config), field(cargoMissions, AttrColumns("Mission"), AttrHelp("Missions to bring cargo to a base. One with the name Example is ignored.")),
-    field(npcMissions, AttrColumns("Mission"), AttrHelp("Missions to destroy ships of a faction. One with the name Example is ignored.")));
-REFL_AUTO(type(Progress), field(cargoMissions), field(npcMissions))
-
 DefaultDllMainSettings(LoadSettings);
 
 /**

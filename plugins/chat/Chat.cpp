@@ -231,16 +231,6 @@ namespace Plugins::Chat
 } // namespace Plugins::Chat
 
 using namespace Plugins::Chat;
-REFL_AUTO(type(Swearing), field(words, AttrHelp("Messages with one of these words are not sent, except in groups. Small and large letters don't matter.")),
-    field(banDuration, AttrHelp("How long players are banned the third time, in minutes.")),
-    field(message, AttrHelp("What players nearby are told about it. %player is replaced with the name, and %time with the time.")),
-    field(messageRange, AttrHelp("How far away this message is seen, in metres. 0 switches it off.")));
-REFL_AUTO(type(Config), field(greeting, AttrHelp("What players see when they log in.")),
-    field(tips, AttrHelp("One of these is shown to everyone from time to time, one after the other.")),
-    field(tipInterval, AttrHelp("After how many seconds the next tip is shown. 0 switches it off.")),
-    field(announcement, AttrHelp("All of these lines are shown to everyone from time to time, for example for an event or for the rules.")),
-    field(announcementInterval, AttrHelp("After how many seconds the announcement is shown again. 0 switches it off.")),
-    field(swearing, AttrHelp("What happens to players who swear.")));
 
 DefaultDllMainSettings(LoadSettings);
 

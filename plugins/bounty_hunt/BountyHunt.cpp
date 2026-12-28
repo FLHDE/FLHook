@@ -196,10 +196,6 @@ namespace Plugins::BountyHunt
 
 using namespace Plugins::BountyHunt;
 
-REFL_AUTO(type(Config), field(minimumLevel, AttrHelp("Players below this level can't be hunted. 0 switches it off.")),
-    field(huntTime, AttrHelp("The shortest and the longest time that players can choose for a hunt, in minutes.")),
-    field(defaultHuntTime, AttrHelp("How long a hunt takes if the player doesn't choose it, in minutes.")));
-
 DefaultDllMainSettings(LoadSettings);
 
 /**

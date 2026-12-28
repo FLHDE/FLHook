@@ -61,10 +61,6 @@ namespace Plugins::CrashCatcher
 
 using namespace Plugins::CrashCatcher;
 
-REFL_AUTO(type(Config), field(npcVisibilityDistance, AttrHelp("From how far away NPCs can be seen, in metres. 0 leaves it as it is in the game.")),
-    field(npcPersistDistance, AttrHelp("How far away NPCs disappear, in metres. 0 leaves it as it is in the game.")),
-    field(npcSpawnDistance, AttrHelp("How far away NPCs appear, in metres. 0 leaves it as it is in the game.")));
-
 DefaultDllMainSettings(LoadSettings);
 
 /**

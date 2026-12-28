@@ -144,27 +144,6 @@ using namespace Plugins::SolarControl;
 
 DefaultDllMainSettings(LoadSettings);
 
-REFL_AUTO(type(Solar), field(archetype, AttrPick(GameList::SolarArchetypes), AttrHelp("What it looks like.")),
-    field(loadout, AttrPick(GameList::Loadouts), AttrHelp("What is mounted on it, for example lights and weapons. This can be empty.")),
-    field(faction, AttrPick(GameList::Factions), AttrHelp("Who it belongs to. This can be empty.")),
-    field(nameId, AttrPick(GameList::Texts), AttrHelp("Its name. The button searches in all texts of the game.")),
-    field(base, AttrPick(GameList::Bases), AttrHelp("The base that players get to if they dock at it. This can be empty.")),
-    field(pilot, AttrPick(GameList::Pilots), AttrHelp("How well it fights, if it has weapons. This can be empty.")));
-REFL_AUTO(type(StartupSolar), field(solar, AttrPickFrom("solars"), AttrHelp("One of the solars from the settings.")),
-    field(system, AttrPick(GameList::Systems), AttrHelp("The system where it appears.")),
-    field(position, AttrHelp("Where it appears in the system, in metres from the middle. y is the height.")),
-    field(rotation, AttrHelp("How it is turned around x, y and z, in degrees.")),
-    field(chance, AttrMin {0.0f}, AttrMax {100.0f}, AttrHelp("How likely it is to appear, in percent. With 0 it never does, and with 100 always.")));
-REFL_AUTO(type(FormationPart), field(solar, AttrPickFrom("solars"), AttrHelp("One of the solars from the settings.")),
-    field(position, AttrHelp("Where it is compared to the middle of the formation, in metres. y is the height.")),
-    field(rotation, AttrHelp("How it is turned around x, y and z, in degrees.")));
-REFL_AUTO(type(Config), field(solars, AttrColumns("Solar"), AttrHelp("The solars that admins can create with .solarcreate, and that other plugins use.")),
-    field(startupSolars, AttrHelp("The solars that appear when the first player logs in after the start of the server.")),
-    field(formations, AttrColumns("Formation", "Solars"), AttrHelp("Groups of solars that admins can create with .solarformationcreate.")),
-    field(baseRedirects, AttrPick(GameList::Bases, GameList::Bases), AttrColumns("From", "To"),
-        AttrHelp("Players who have docked at the first base get to the second one when they leave.")),
-    field(airlockDockRange, AttrHelp("How close players must be to an airlock to dock at it, in metres.")));
-
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
  * @param pluginInfo What FLHook gets to know about the plugin.

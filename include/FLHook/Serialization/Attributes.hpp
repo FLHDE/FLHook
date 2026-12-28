@@ -1,288 +1,250 @@
 #pragma once
 
-// Limits for the settings of plugins, which are checked when the file is loaded, and what the window of the server shows about them
+// What SETTING can say about a setting apart from its explanation: limits, which are checked when the file is loaded, and what helps to choose a value in the
+// window of the server. An attribute has a function Validate, Describe, or both.
 
-#include <FLHook/Helpers/Concepts.hpp>
 #include <FLHook/Helpers/Error.hpp>
 #include <FLHook/Serialization/SettingInfo.hpp>
-#include <FLHook/Types.hpp>
-
-#include <refl.hpp>
 
 #include <algorithm>
 #include <format>
 #include <sstream>
 #include <string>
+#include <type_traits>
 
-/** @brief The lowest value that a setting can have. */
-template<typename T>
-    requires IsNumeric<T>
-struct AttrMin : refl::attr::usage::field
+/** @brief SETTING looks in here by itself. Other code needs the name of the namespace. */
+namespace SettingAttributes
 {
-	const T val;
-	explicit constexpr AttrMin(T v) noexcept : val(v) {}
-
-	/**
-	 * @brief Checks a value.
-	 * @param comp The value.
-	 * @return An error if it is too low.
-	 */
-	cpp::result<void, std::string> Validate(const T& comp) const
+	/** @brief The lowest value that a number can have. */
+	struct Min
 	{
-		if (comp >= val)
+		double minimum;
+		explicit constexpr Min(double minimum) : minimum(minimum) {}
+
+		/**
+		 * @brief Checks a value.
+		 * @param value The value.
+		 * @return An error if it is too low.
+		 */
+		template<typename T>
+		cpp::result<void, std::string> Validate(const T& value) const
 		{
+			static_assert(std::is_arithmetic_v<T>, "Only a number can have a Min.");
+			if (value >= static_cast<T>(minimum))
+				return {};
+			return cpp::fail(std::string("it is too low"));
+		}
+
+		/** @brief Adds this to the description of the setting. */
+		void Describe(SettingInfo& info) const { info.minimum = minimum; }
+	};
+
+	/** @brief The highest value that a number can have. */
+	struct Max
+	{
+		double maximum;
+		explicit constexpr Max(double maximum) : maximum(maximum) {}
+
+		/**
+		 * @brief Checks a value.
+		 * @param value The value.
+		 * @return An error if it is too high.
+		 */
+		template<typename T>
+		cpp::result<void, std::string> Validate(const T& value) const
+		{
+			static_assert(std::is_arithmetic_v<T>, "Only a number can have a Max.");
+			if (value <= static_cast<T>(maximum))
+				return {};
+			return cpp::fail(std::string("it is too high"));
+		}
+
+		/** @brief Adds this to the description of the setting. */
+		void Describe(SettingInfo& info) const { info.maximum = maximum; }
+	};
+
+	/** @brief The text, the list or the map can't be empty. */
+	struct NotEmpty
+	{
+		/**
+		 * @brief Checks a value.
+		 * @param value The value.
+		 * @return An error if it is empty.
+		 */
+		template<typename T>
+		cpp::result<void, std::string> Validate(const T& value) const
+		{
+			if (value.empty())
+				return cpp::fail(std::string("it is empty"));
 			return {};
 		}
-		return cpp::fail(std::string("it is too low"));
-	}
+	};
 
-	/**
-	 * @brief Tells the window the lowest value.
-	 * @param info The description of the setting.
-	 */
-	void Describe(SettingInfo& info) const { info.minimum = static_cast<double>(val); }
-};
-
-/** @brief The highest value that a setting can have. */
-template<typename T>
-    requires IsNumeric<T>
-struct AttrMax : refl::attr::usage::field
-{
-	const T val;
-
-	explicit constexpr AttrMax(T v) noexcept : val(v) {}
-
-	/**
-	 * @brief Checks a value.
-	 * @param comp The value.
-	 * @return An error if it is too high.
-	 */
-	cpp::result<void, std::string> Validate(const T& comp) const
+	/** @brief The text can't be empty or only have spaces. */
+	struct NotBlank
 	{
-		if (comp <= val)
+		/**
+		 * @brief Checks a value.
+		 * @param value The value.
+		 * @return An error if there is nothing but spaces.
+		 */
+		template<typename T>
+		cpp::result<void, std::string> Validate(const T& value) const
 		{
+			if (std::ranges::all_of(value, [](const auto& c) { return c == ' ' || c == '\n' || c == '\r' || c == '\t'; }))
+				return cpp::fail(std::string("it is empty"));
 			return {};
 		}
-		return cpp::fail(std::string("it is too high"));
-	}
+	};
 
-	/**
-	 * @brief Tells the window the highest value.
-	 * @param info The description of the setting.
-	 */
-	void Describe(SettingInfo& info) const { info.maximum = static_cast<double>(val); }
-};
-
-/** @brief The text can't be empty or only have spaces. */
-template<typename T>
-    requires StringRestriction<T>
-struct AttrNotEmptyNotWhiteSpace : refl::attr::usage::field
-{
-	explicit constexpr AttrNotEmptyNotWhiteSpace() noexcept {}
-
-	/**
-	 * @brief Checks a value.
-	 * @param comp The value.
-	 * @return An error if there is nothing but spaces.
-	 */
-	cpp::result<void, std::string> Validate(const T& comp) const
+	/** @brief How many characters a text needs. */
+	struct MinLength
 	{
-		if (comp.empty() || std::ranges::all_of(comp, [](const auto& c) { return c == ' ' || c == '\n' || c == '\r' || c == '\t'; }))
+		size_t minimum;
+		explicit constexpr MinLength(size_t minimum) : minimum(minimum) {}
+
+		/**
+		 * @brief Checks a value.
+		 * @param value The value.
+		 * @return An error if it is too short.
+		 */
+		template<typename T>
+		cpp::result<void, std::string> Validate(const T& value) const
 		{
-			return cpp::fail(std::string("it is empty"));
+			if (value.length() < minimum)
+				return cpp::fail(std::format("it is shorter than {} characters", minimum));
+			return {};
 		}
-		return {};
-	}
-};
+	};
 
-/** @brief How many characters a text can have. */
-template<typename T>
-    requires StringRestriction<T>
-struct AttrMaxLength : refl::attr::usage::field
-{
-	const uint val;
-	explicit constexpr AttrMaxLength(uint v) noexcept : val(v) {}
-
-	/**
-	 * @brief Checks a value.
-	 * @param comp The value.
-	 * @return An error if it is too long.
-	 */
-	cpp::result<void, std::string> Validate(const T& comp) const
+	/** @brief How many characters a text can have. */
+	struct MaxLength
 	{
-		if (comp.length() > val)
+		size_t maximum;
+		explicit constexpr MaxLength(size_t maximum) : maximum(maximum) {}
+
+		/**
+		 * @brief Checks a value.
+		 * @param value The value.
+		 * @return An error if it is too long.
+		 */
+		template<typename T>
+		cpp::result<void, std::string> Validate(const T& value) const
 		{
-			return cpp::fail(std::format("it is longer than {} characters", val));
+			if (value.length() > maximum)
+				return cpp::fail(std::format("it is longer than {} characters", maximum));
+			return {};
 		}
-		return {};
-	}
-};
+	};
 
-/** @brief How many characters a text needs. */
-template<typename T>
-    requires StringRestriction<T>
-struct AttrMinLength : refl::attr::usage::field
-{
-	const uint val;
-	explicit constexpr AttrMinLength(uint v) noexcept : val(v) {}
-
-	/**
-	 * @brief Checks a value.
-	 * @param comp The value.
-	 * @return An error if it is too short.
-	 */
-	cpp::result<void, std::string> Validate(const T& comp) const
+	/** @brief Checks a setting with a function of the plugin. It gets the value, and returns a cpp::result<void, std::string> with what is wrong with it. */
+	template<typename Function>
+	struct Check
 	{
-		if (comp.length() < val)
+		Function function;
+		explicit constexpr Check(const Function& function) : function(function) {}
+
+		/**
+		 * @brief Checks a value.
+		 * @param value The value.
+		 * @return What is wrong with it if it is not allowed.
+		 */
+		template<typename T>
+		cpp::result<void, std::string> Validate(const T& value) const
 		{
-			return cpp::fail(std::format("it is shorter than {} characters", val));
+			return function(value);
 		}
-		return {};
-	}
-};
+	};
 
-template<typename T>
-using AttrLambda = cpp::result<void, std::string> (*)(T);
-
-template<typename T, typename TT>
-concept LambdaConstraint = std::is_same_v<T, AttrLambda<TT>>;
-
-/** @brief Checks a setting with a function of the plugin. */
-template<typename T, typename Lambda>
-struct AttrCustom : refl::attr::usage::field
-{
-	Lambda func;
-	explicit constexpr AttrCustom(const Lambda& l) noexcept : func(l) {}
-
-	/**
-	 * @brief Checks a value.
-	 * @param comp The value.
-	 * @return What is wrong with it if it is not allowed, or an error.
-	 */
-	cpp::result<void, std::string> Validate(const T& comp) const { return func(comp); }
-};
-
-/** @brief The text or the list can't be empty. */
-template<typename T>
-struct AttrNotEmpty : refl::attr::usage::field
-{
-	explicit constexpr AttrNotEmpty() noexcept {}
-
-	/**
-	 * @brief Checks a value.
-	 * @param comp The value.
-	 * @return An error if it is empty.
-	 */
-	cpp::result<void, std::string> Validate(const T& comp) const
+	/** @brief What the window calls the setting, if its name in the file is not clear enough. */
+	struct Title
 	{
-		if (comp.empty())
+		const char* title;
+		explicit constexpr Title(const char* title) : title(title) {}
+
+		/** @brief Adds this to the description of the setting. */
+		void Describe(SettingInfo& info) const { info.title = title; }
+	};
+
+	/** @brief Tells what a text, or each text in a list, is the nickname of, so that it can be chosen. For a map, the first one is for its keys. */
+	struct Pick
+	{
+		GameList list;
+		GameList mapValues;
+		explicit constexpr Pick(GameList list, GameList mapValues = GameList::None) : list(list), mapValues(mapValues) {}
+
+		/** @brief Adds this to the description of the setting. */
+		void Describe(SettingInfo& info) const
 		{
-			return cpp::fail(std::string("it is empty"));
-		}
-		return {};
-	}
-};
+			if (info.kind != SettingInfo::Kind::Map)
+				return SetList(info, list);
 
-/** @brief What the window calls the setting, if its name in the file is not clear enough. */
-struct AttrName : refl::attr::usage::field
-{
-	const char* name;
-	explicit constexpr AttrName(const char* name) noexcept : name(name) {}
-
-	/** @brief Adds the name to the description of the setting. */
-	void Describe(SettingInfo& info) const { info.title = name; }
-};
-
-/** @brief Explains the setting to the admins of the server. */
-struct AttrHelp : refl::attr::usage::field
-{
-	const char* text;
-	explicit constexpr AttrHelp(const char* text) noexcept : text(text) {}
-
-	/** @brief Adds the help text to the description of the setting. */
-	void Describe(SettingInfo& info) const { info.help = text; }
-};
-
-/** @brief Tells what a text, or each text in a list, is the nickname of, so that it can be chosen. For a map, the first one is for its keys. */
-struct AttrPick : refl::attr::usage::field
-{
-	GameList list;
-	GameList mapValues;
-	explicit constexpr AttrPick(GameList list, GameList mapValues = GameList::None) noexcept : list(list), mapValues(mapValues) {}
-
-	/** @brief Adds the list to the description of the setting. */
-	void Describe(SettingInfo& info) const
-	{
-		if (info.kind != SettingInfo::Kind::Map)
-			return SetList(info, list);
-
-		info.list = list;
-		SetList(info.parts.front(), mapValues);
-	}
-
-  private:
-	/**
-	 * @brief Sets the list to pick from. For a setting with several values, each of them is picked from it.
-	 * @param info The description of the setting.
-	 * @param list The list.
-	 */
-	static void SetList(SettingInfo& info, GameList list)
-	{
-		if (info.kind == SettingInfo::Kind::List)
-			SetList(info.parts.front(), list);
-		else
 			info.list = list;
-	}
-};
+			SetList(info.parts.front(), mapValues);
+		}
 
-/** @brief Names the columns of a map, for example "Restart" and "Cost". The first one is not needed if AttrPick tells what the keys are. */
-struct AttrColumns : refl::attr::usage::field
-{
-	const char* key;
-	const char* value;
-	explicit constexpr AttrColumns(const char* key, const char* value = "") noexcept : key(key), value(value) {}
+	  private:
+		/**
+		 * @brief Sets the list to pick from. For a setting with several values, each of them is picked from it.
+		 * @param info The description of the setting.
+		 * @param list The list.
+		 */
+		static void SetList(SettingInfo& info, GameList list)
+		{
+			if (info.kind == SettingInfo::Kind::List)
+				SetList(info.parts.front(), list);
+			else
+				info.list = list;
+		}
+	};
 
-	/** @brief Adds the titles of the columns to the description of the setting. */
-	void Describe(SettingInfo& info) const
+	/**
+	 * @brief Suggests the names in a map of the settings, for example "npcs". For another plugin, it is "config/npc_control.json#npcs". For a map, this is
+	 * about its keys.
+	 */
+	struct PickFrom
 	{
-		info.keyName = key;
-		info.parts.front().name = value;
-	}
-};
+		const char* source;
+		explicit constexpr PickFrom(const char* source) : source(source) {}
 
-/** @brief The text is the path of a file that is written, so the window lets admins browse for it. A path without a drive starts in the folder EXE. */
-struct AttrFile : refl::attr::usage::field
-{
-	explicit constexpr AttrFile() noexcept {}
+		/** @brief Adds this to the description of the setting. */
+		void Describe(SettingInfo& info) const { info.source = source; }
+	};
 
-	/** @brief Adds this to the description of the setting. */
-	void Describe(SettingInfo& info) const { info.isFile = true; }
-};
-
-/** @brief Suggestions for a text, with a space between them. */
-struct AttrOptions : refl::attr::usage::field
-{
-	const char* options;
-	explicit constexpr AttrOptions(const char* options) noexcept : options(options) {}
-
-	/** @brief Adds the possible values to the description of the setting. */
-	void Describe(SettingInfo& info) const
+	/** @brief Suggestions for a text, with a space between them. */
+	struct Suggestions
 	{
-		std::istringstream stream(options);
-		for (std::string option; stream >> option;)
-			info.options.push_back(option);
-	}
-};
+		const char* suggestions;
+		explicit constexpr Suggestions(const char* suggestions) : suggestions(suggestions) {}
 
-/**
- * @brief Suggests the names in a map of the settings, for example "npcs". For another plugin, it is "config/npc_control.json#npcs". For a map, this is about
- * its keys.
- */
-struct AttrPickFrom : refl::attr::usage::field
-{
-	const char* source;
-	explicit constexpr AttrPickFrom(const char* source) noexcept : source(source) {}
+		/** @brief Adds this to the description of the setting. */
+		void Describe(SettingInfo& info) const
+		{
+			std::istringstream stream(suggestions);
+			for (std::string suggestion; stream >> suggestion;)
+				info.options.push_back(suggestion);
+		}
+	};
 
-	/** @brief Adds where the values come from to the description of the setting. */
-	void Describe(SettingInfo& info) const { info.source = source; }
-};
+	/** @brief Names the columns of a map, for example "Restart" and "Cost". The first one is not needed if Pick tells what the keys are. */
+	struct Columns
+	{
+		const char* key;
+		const char* value;
+		explicit constexpr Columns(const char* key, const char* value = "") : key(key), value(value) {}
+
+		/** @brief Adds this to the description of the setting. */
+		void Describe(SettingInfo& info) const
+		{
+			info.keyName = key;
+			info.parts.front().name = value;
+		}
+	};
+
+	/** @brief The text is the path of a file that is written, so the window lets admins browse for it. A path without a drive starts in the folder EXE. */
+	struct FilePath
+	{
+		/** @brief Adds this to the description of the setting. */
+		void Describe(SettingInfo& info) const { info.isFile = true; }
+	};
+} // namespace SettingAttributes

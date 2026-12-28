@@ -19,9 +19,15 @@ namespace Plugins::Arena
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/arena.json"; }
+
 		std::string command = "arena";
+		SETTING(command, "The command that brings players to the arena, without the slash.");
+
 		std::string base = "li02_01_base";
+		SETTING(base, "Where the command brings players to: a base in the system for the fights.", Pick(GameList::Bases));
+
 		std::vector<std::string> blockedSystems = {"fp7_system"};
+		SETTING(blockedSystems, "The command can't be used in these systems.", Pick(GameList::Systems));
 	};
 
 	/** @brief What the plugin keeps while it runs. */

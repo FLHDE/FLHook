@@ -613,34 +613,6 @@ using namespace Plugins::NPCControl;
 
 DefaultDllMainSettings(LoadSettings);
 
-REFL_AUTO(type(Npc), field(ship, AttrPick(GameList::Ships), AttrHelp("What it flies.")),
-    field(loadout, AttrPick(GameList::Loadouts), AttrHelp("What is mounted on the ship. The name shows which ship the loadout is for.")),
-    field(faction, AttrPick(GameList::Factions), AttrHelp("Who it belongs to.")),
-    field(nameId, AttrPick(GameList::Texts),
-        AttrHelp("The first part of its name. The button searches in all texts of the game. With 0, it gets a random name.")),
-    field(secondNameId, AttrPick(GameList::Texts), AttrHelp("The second part of its name. With 0, there is none.")),
-    field(pilot, AttrPick(GameList::Pilots), AttrHelp("How well it flies and fights.")),
-    field(behaviour, AttrOptions("FIGHTER TRANSPORT GUNBOAT CRUISER NOTHING"), AttrHelp("How it moves. This should fit to the ship.")),
-    field(voice,
-        AttrHelp("The nickname of the voice of its pilot. The page \"Voice Lines\" of the guide lists all of them. If this is empty, it never says anything.")),
-    field(head, AttrPick(GameList::BodyParts), AttrHelp("The head of its pilot.")),
-    field(body, AttrPick(GameList::BodyParts), AttrHelp("The body of its pilot.")),
-    field(accessory, AttrPick(GameList::BodyParts), AttrHelp("What its pilot wears, for example a headset. If this is empty, it is nothing.")),
-    field(hailLines,
-        AttrHelp("What its pilot answers when a player hails it: the nicknames of lines that this voice has. One of them is chosen each time. If there are "
-                 "none, voices that start with pilot_ answer like the NPCs of the game, and all others stay silent.")));
-REFL_AUTO(type(Fleet),
-    field(npcs, AttrPickFrom("npcs"), AttrColumns("NPC", "Count"), AttrHelp("Which of the NPCs from the settings are in the fleet, and how many of each.")));
-REFL_AUTO(type(StartupNpc), field(npc, AttrPickFrom("npcs"), AttrHelp("One of the NPCs from the settings.")),
-    field(system, AttrPick(GameList::Systems), AttrHelp("The system where it appears.")),
-    field(position, AttrHelp("Where it appears in the system, in metres from the middle. y is the height.")),
-    field(rotation, AttrHelp("How it is turned around x, y and z, in degrees.")),
-    field(chance, AttrMin {0.0f}, AttrMax {100.0f}, AttrHelp("How likely it is to appear, in percent. With 0 it never does, and with 100 always.")));
-REFL_AUTO(type(Config), field(npcs, AttrColumns("NPC"), AttrHelp("The NPCs that admins can create with .aicreate, and that fleets and other plugins use.")),
-    field(fleets, AttrColumns("Fleet"), AttrHelp("Groups of NPCs that admins can create with .aifleet.")),
-    field(startupNpcs, AttrHelp("The NPCs that appear when the server starts.")),
-    field(randomNameIds, AttrPick(GameList::Texts), AttrHelp("The names for NPCs that have none. Two of these are chosen for each.")));
-
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
  * @param pi What FLHook gets to know about the plugin.

@@ -42,15 +42,33 @@ namespace Plugins::ConnectionMonitor
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/connection_monitor.json"; }
+
 		uint maximumPing = 0;
+		SETTING(maximumPing, "Players with a higher average ping are kicked, for example 400. In milliseconds, 0 switches it off.");
+
 		uint pingTime = 120;
+		SETTING(pingTime, "Over how many seconds the ping is measured.", Min(1));
+
 		uint maximumFluctuation = 0;
+		SETTING(maximumFluctuation, "Players whose ping goes up and down by more than this are kicked, for example 300. In milliseconds, 0 switches it off.");
+
 		uint maximumLoss = 0;
+		SETTING(maximumLoss, "Players who lose more than this percentage of their data are kicked, for example 10. 0 switches it off.");
+
 		uint lossTime = 120;
+		SETTING(lossTime, "Over how many seconds the lost data is measured.", Min(LossInterval));
+
 		uint maximumLag = 0;
+		SETTING(maximumLag, "Players are kicked if more than this percentage of their updates come late, for example 50. 0 switches it off.");
+
 		uint lagUpdates = 50;
+		SETTING(lagUpdates, "Over how many updates the lag is measured.");
+
 		uint lagThreshold = 50;
+		SETTING(lagThreshold, "How late an update has to be to count as lag, in milliseconds.");
+
 		uint minimumServerLoad = 0;
+		SETTING(minimumServerLoad, "Players are only kicked if the load of the server is at least this, in milliseconds.");
 	};
 
 	/** @brief What the plugin keeps while it runs. */
@@ -65,15 +83,3 @@ namespace Plugins::ConnectionMonitor
 		ConnectionMonitorCommunicator* communicator = nullptr;
 	};
 }; // namespace Plugins::ConnectionMonitor
-
-REFL_AUTO(type(Plugins::ConnectionMonitor::Config),
-    field(maximumPing, AttrHelp("Players with a higher average ping are kicked, for example 400. In milliseconds, 0 switches it off.")),
-    field(pingTime, AttrMin {1u}, AttrHelp("Over how many seconds the ping is measured.")),
-    field(
-        maximumFluctuation, AttrHelp("Players whose ping goes up and down by more than this are kicked, for example 300. In milliseconds, 0 switches it off.")),
-    field(maximumLoss, AttrHelp("Players who lose more than this percentage of their data are kicked, for example 10. 0 switches it off.")),
-    field(lossTime, AttrMin {static_cast<uint>(LossInterval)}, AttrHelp("Over how many seconds the lost data is measured.")),
-    field(maximumLag, AttrHelp("Players are kicked if more than this percentage of their updates come late, for example 50. 0 switches it off.")),
-    field(lagUpdates, AttrHelp("Over how many updates the lag is measured.")),
-    field(lagThreshold, AttrHelp("How late an update has to be to count as lag, in milliseconds.")),
-    field(minimumServerLoad, AttrHelp("Players are only kicked if the load of the server is at least this, in milliseconds.")));

@@ -176,10 +176,6 @@ namespace Plugins::Crafting
 
 using namespace Plugins::Crafting;
 
-REFL_AUTO(type(Recipe), field(parts, AttrPick(GameList::Goods), AttrColumns("Part", "Amount"), AttrHelp("What is taken from the cargo hold of the player.")),
-    field(amount, AttrMin {1}, AttrHelp("How many of the item the player gets for these parts.")));
-REFL_AUTO(type(Config), field(recipes, AttrPick(GameList::Goods), AttrColumns("Item"), AttrHelp("What players can make with /craft, and from what.")));
-
 DefaultDllMainSettings(LoadSettingsAfterStartup);
 
 /**

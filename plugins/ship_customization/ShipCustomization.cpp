@@ -1,5 +1,4 @@
 #include "ShipCustomization.h"
-#include "refl.hpp"
 
 namespace Plugins::ShipCustomization
 {
@@ -95,20 +94,6 @@ namespace Plugins::ShipCustomization
 } // namespace Plugins::ShipCustomization
 
 using namespace Plugins::ShipCustomization;
-
-REFL_AUTO(type(Lights),
-    field(options, AttrPick(GameList::Equipment), AttrHelp("The lights that players can choose. If this is empty, all lights of the game are added.")),
-    field(cost, AttrHelp("What it costs to change a light, in credits.")),
-    field(perPage, AttrMin {1u}, AttrHelp("How many lights /lights options shows at a time.")));
-REFL_AUTO(type(Engines),
-    field(groups, AttrColumns("Group", "Engines"), AttrPick(GameList::Equipment),
-        AttrHelp("An engine can only be changed to another one of the same group. The names of the groups are only for you.")),
-    field(cost, AttrHelp("What it costs to change the engine, in credits.")));
-REFL_AUTO(type(Config),
-    field(bases, AttrPick(GameList::Bases), AttrHelp("The bases where ships can be changed. If this is empty, it is possible on all of them.")),
-    field(lights, AttrHelp("The lights that players can change, and what it costs.")),
-    field(engines, AttrHelp("The engines that players can change, and what it costs.")),
-    field(showIntro, AttrHelp("Tells players about it when they dock at such a base.")), field(introLines, AttrHelp("What they are told.")));
 
 DefaultDllMainSettings(LoadSettings);
 

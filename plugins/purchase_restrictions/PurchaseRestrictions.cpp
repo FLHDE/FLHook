@@ -295,17 +295,6 @@ namespace Plugins::PurchaseRestrictions
 } // namespace Plugins::PurchaseRestrictions
 
 using namespace Plugins::PurchaseRestrictions;
-REFL_AUTO(type(Config), field(unbuyableItems, AttrPick(GameList::Goods), AttrHelp("Nobody can buy these items.")),
-    field(itemRequirements, AttrPick(GameList::Goods, GameList::Equipment), AttrColumns("Item", "Needs"),
-        AttrHelp("These items are only for players who have at least one of the needed items mounted.")),
-    field(shipRequirements, AttrPick(GameList::Ships, GameList::Equipment), AttrColumns("Ship", "Needs"),
-        AttrHelp("These ships are only for players who have at least one of the needed items mounted.")),
-    field(enforceRequirements, AttrHelp("Stops players who don't have what they need. Without this, it is only written to the log.")),
-    field(itemMessage, AttrHelp("What players are told if they can't buy an item.")),
-    field(shipMessage, AttrHelp("What players are told if they can't buy a ship.")),
-    field(boundItems, AttrPick(GameList::Goods), AttrHelp("Players can't trade or jettison these items, for example if other items need them.")),
-    field(boundMessage, AttrHelp("What players are told if they try.")),
-    field(loggedItems, AttrPick(GameList::Goods), AttrHelp("It is written to the log when players get these items, for example to find cheaters.")));
 
 DefaultDllMainSettings(LoadSettings);
 

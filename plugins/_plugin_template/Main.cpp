@@ -58,8 +58,6 @@ namespace Plugins::Template
 
 using namespace Plugins::Template;
 
-REFL_AUTO(type(Config), field(overrideUserNumber, AttrHelp("Changes what the example command of the template shows.")));
-
 DefaultDllMainSettings(LoadSettings);
 
 /**

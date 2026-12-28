@@ -30,9 +30,16 @@ namespace Plugins::Chat
 	struct Swearing final : Reflectable
 	{
 		std::vector<std::wstring> words = {L"exampleswearword"};
+		SETTING(words, "Messages with one of these words are not sent, except in groups. Small and large letters don't matter.");
+
 		uint banDuration = 10;
+		SETTING(banDuration, "How long players are banned the third time, in minutes.");
+
 		std::wstring message = L"%player has been kicked for swearing";
+		SETTING(message, "What players nearby are told about it. %player is replaced with the name, and %time with the time.");
+
 		float messageRange = 5000.0f;
+		SETTING(messageRange, "How far away this message is seen, in metres. 0 switches it off.");
 	};
 
 	/** @brief The settings of the plugin. */
@@ -42,13 +49,23 @@ namespace Plugins::Chat
 
 		std::vector<MessageLine> greeting = {{L"Welcome to the server!", MessageColor::Orchid, MessageFormat::Big},
 		    {L"Type /help to see the commands that you can use.", MessageColor::LimeGreen}};
+		SETTING(greeting, "What players see when they log in.");
+
 		std::vector<MessageLine> tips = {{L"Tip: type /pm and a name to write to someone, even if they are offline.", MessageColor::LimeGreen},
 		    {L"Tip: type /time to see the time of the server.", MessageColor::LimeGreen}};
+		SETTING(tips, "One of these is shown to everyone from time to time, one after the other.");
+
 		uint tipInterval = 600;
+		SETTING(tipInterval, "After how many seconds the next tip is shown. 0 switches it off.");
+
 		std::vector<MessageLine> announcement;
+		SETTING(announcement, "All of these lines are shown to everyone from time to time, for example for an event or for the rules.");
+
 		uint announcementInterval = 3600;
+		SETTING(announcementInterval, "After how many seconds the announcement is shown again. 0 switches it off.");
 
 		Swearing swearing;
+		SETTING(swearing, "What happens to players who swear.");
 	};
 
 	/** @brief What the plugin keeps while it runs. */

@@ -405,29 +405,6 @@ namespace Plugins::WaveDefence
 
 using namespace Plugins::WaveDefence;
 
-REFL_AUTO(type(VoiceLine),
-    field(npc, AttrPickFrom("config/npc_control.json#npcs"),
-        AttrHelp(
-            "Who says it: one of the NPCs from the settings of NPC Control. Players see its name and its face. It doesn't have to be an enemy of the wave.")),
-    field(line, AttrHelp("The nickname of what is said. The voice of the NPC needs a line with this name. If this is empty, nothing is said.")));
-REFL_AUTO(type(Wave),
-    field(npcs, AttrPickFrom("config/npc_control.json#npcs"), AttrColumns("NPC", "Count"),
-        AttrHelp("Which of the NPCs from the settings of NPC Control attack, and how many of each.")),
-    field(npcsPerPlayer, AttrPickFrom("config/npc_control.json#npcs"), AttrColumns("NPC", "Count"),
-        AttrHelp("These attack too, but this many for each player. So the wave gets harder for larger groups.")),
-    field(solars, AttrPickFrom("config/solar_control.json#solars"), AttrColumns("Solar", "Count"),
-        AttrHelp("Which of the solars from the settings of Solar Control have to be destroyed, for example weapon platforms, and how many of each.")),
-    field(reward, AttrHelp("How many credits each player gets when all enemies of the wave are destroyed.")),
-    field(startLine, AttrHelp("What is said on the radio when the wave starts.")), field(endLine, AttrHelp("What is said on the radio when it is over.")));
-REFL_AUTO(type(Battlefield), field(system, AttrPick(GameList::Systems), AttrHelp("The system. There can only be one battlefield in each.")),
-    field(position,
-        AttrHelp("Where the players and the enemies appear in the system, in metres from the middle. y is the height. They are up to 2 km away from it.")),
-    field(waves, AttrNotEmpty<std::vector<Wave>> {}, AttrHelp("The enemies, one wave after the other.")));
-REFL_AUTO(type(Config), field(battlefields, AttrHelp("The places where players can start a battle with /wave.")),
-    field(pause, AttrHelp("How long it takes until the battle starts, and until the next wave comes, in seconds.")),
-    field(victoryMusic, AttrPick(GameList::Sounds), AttrHelp("The music for players who have defeated all waves.")),
-    field(failureMusic, AttrPick(GameList::Sounds), AttrHelp("The music for players who have died or left.")));
-
 DefaultDllMainSettings(LoadSettings);
 
 /**

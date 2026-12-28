@@ -319,12 +319,6 @@ namespace Plugins::MiscCommands
 
 using namespace Plugins::MiscCommands;
 
-REFL_AUTO(type(Config), field(dropRepCost, AttrHelp("What this costs, in credits.")),
-    field(stuckMessage, AttrHelp("What players nearby are told when someone uses /stuck. %player is replaced with the name.")),
-    field(diceMessage, AttrHelp("What players nearby are told when someone uses /dice. %player, %number and %max are replaced.")),
-    field(coinMessage, AttrHelp("What players nearby are told when someone uses /coin. %player and %result are replaced.")),
-    field(smiteMusic, AttrPick(GameList::Sounds), AttrHelp("The music that is played when an admin uses .smiteall.")));
-
 DefaultDllMainSettings(LoadSettings);
 
 /**

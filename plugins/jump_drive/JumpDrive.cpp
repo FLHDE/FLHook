@@ -289,18 +289,6 @@ namespace Plugins::JumpDrive
 
 using namespace Plugins::JumpDrive;
 
-REFL_AUTO(type(Drive), field(fuel, AttrPick(GameList::Goods), AttrHelp("What is needed for each jump. If this is empty, the drive needs no fuel.")),
-    field(fuelAmount, AttrMin {0}, AttrHelp("How much fuel each jump needs.")),
-    field(chargeTime, AttrHelp("How long the drive needs before the ship jumps, in seconds.")),
-    field(cooldown, AttrHelp("How long it takes after a jump until the next one is possible, in seconds.")),
-    field(range, AttrMin {0.0f}, AttrHelp("How far a ship can jump, in metres. 0 is for any distance.")),
-    field(usesGates, AttrName("Can use gates"), AttrHelp("Lets ships go through jump gates and jump holes from far away, if these are in range.")));
-REFL_AUTO(type(Config), field(drives, AttrPick(GameList::Equipment), AttrColumns("Item"), AttrHelp("Ships can jump if one of these items is mounted on them.")),
-    field(blockedSystems, AttrPick(GameList::Systems), AttrHelp("Jump drives don't work in these systems.")),
-    field(minimumHull, AttrMin {0.0f}, AttrMax {100.0f}, AttrHelp("How much of the hull must be left to jump, in percent.")),
-    field(disruptorsStopCharging, AttrHelp("A cruise disruptor that hits the ship stops the drive while it is charging.")),
-    field(chargingMessage, AttrHelp("What players within 15K are told. %player is replaced. If this is empty, they are told nothing.")));
-
 DefaultDllMainSettings(LoadSettings);
 
 /**

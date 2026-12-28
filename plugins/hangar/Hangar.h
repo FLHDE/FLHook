@@ -15,12 +15,28 @@ namespace Plugins::Hangar
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/hangar.json"; }
+
 		Owner owner = Owner::Account;
+		SETTING(owner,
+		    "Whether all characters of an account share their ships, or only the character who has stored a ship can take it. Ships are not lost if you change "
+		    "this.");
+
 		uint maximumShips = 5;
+		SETTING(maximumShips, "How many ships a player can have in the hangars of all bases together.", Min(1));
+
 		uint cost = 10'000;
+		SETTING(cost, "What it costs to store a ship, in credits. This should not be less than the ship below is worth, because players can sell that one.");
+
 		std::vector<std::string> blockedBases = {"intro1_base"};
+		SETTING(blockedBases, "There is no hangar at these bases.", Pick(GameList::Bases));
+
 		std::string replacementShip = "ge_fighter";
+		SETTING(replacementShip,
+		    "Nobody can be without a ship, so players get this one when they store theirs. They lose it when they take a ship from the hangar.",
+		    Pick(GameList::Ships));
+
 		std::string replacementLoadout = "MP_ge_fighter";
+		SETTING(replacementLoadout, "The equipment of that ship.", Pick(GameList::Loadouts));
 	};
 
 	/** @brief A ship that is in a hangar, or that a player gets instead of it. */

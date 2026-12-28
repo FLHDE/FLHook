@@ -18,33 +18,69 @@ namespace Plugins::NPCControl
 		}
 
 		std::string ship = "ge_fighter";
+		SETTING(ship, "What it flies.", Pick(GameList::Ships));
+
 		std::string loadout = "MP_ge_fighter";
+		SETTING(loadout, "What is mounted on the ship. The name shows which ship the loadout is for.", Pick(GameList::Loadouts));
+
 		std::string faction = "li_n_grp";
+		SETTING(faction, "Who it belongs to.", Pick(GameList::Factions));
+
 		uint nameId = 197808;
+		SETTING(nameId, "The first part of its name. The button searches in all texts of the game. With 0, it gets a random name.", Pick(GameList::Texts));
+
 		uint secondNameId = 197809;
+		SETTING(secondNameId, "The second part of its name. With 0, there is none.", Pick(GameList::Texts));
+
 		std::string pilot = "pilot_pirate_ace";
+		SETTING(pilot, "How well it flies and fights.", Pick(GameList::Pilots));
+
 		std::string behaviour = "FIGHTER";
+		SETTING(behaviour, "How it moves. This should fit to the ship.", Suggestions("FIGHTER TRANSPORT GUNBOAT CRUISER NOTHING"));
+
 		std::string voice = "pilot_f_leg_f01a";
+		SETTING(voice,
+		    "The nickname of the voice of its pilot. The page \"Voice Lines\" of the guide lists all of them. If this is empty, it never says anything.");
+
 		std::string head = "li_newscaster_head_gen_hat";
+		SETTING(head, "The head of its pilot.", Pick(GameList::BodyParts));
+
 		std::string body = "pl_female1_journeyman_body";
+		SETTING(body, "The body of its pilot.", Pick(GameList::BodyParts));
+
 		std::string accessory = "comm_br_darcy_female";
+		SETTING(accessory, "What its pilot wears, for example a headset. If this is empty, it is nothing.", Pick(GameList::BodyParts));
+
 		std::vector<std::string> hailLines;
+		SETTING(hailLines,
+		    "What its pilot answers when a player hails it: the nicknames of lines that this voice has. One of them is chosen each time. If there are none, "
+		    "voices that start with pilot_ answer like the NPCs of the game, and all others stay silent.");
 	};
 
 	/** @brief NPCs that are created together. */
 	struct Fleet final : Reflectable
 	{
 		std::map<std::wstring, int> npcs = {{L"example", 5}};
+		SETTING(npcs, "Which of the NPCs from the settings are in the fleet, and how many of each.", PickFrom("npcs"), Columns("NPC", "Count"));
 	};
 
 	/** @brief An NPC that is created when the server starts. */
 	struct StartupNpc final : Reflectable
 	{
 		std::wstring npc = L"example";
+		SETTING(npc, "One of the NPCs from the settings.", PickFrom("npcs"));
+
 		std::string system = "li01";
+		SETTING(system, "The system where it appears.", Pick(GameList::Systems));
+
 		Vector position = {-33367, 120, -28810};
+		SETTING(position, "Where it appears in the system, in metres from the middle. y is the height.");
+
 		Vector rotation = {0, 0, 0};
+		SETTING(rotation, "How it is turned around x, y and z, in degrees.");
+
 		float chance = 0;
+		SETTING(chance, "How likely it is to appear, in percent. With 0 it never does, and with 100 always.", Min(0), Max(100));
 	};
 
 	/** @brief The settings of the plugin. */
@@ -77,10 +113,17 @@ namespace Plugins::NPCControl
 		    {L"gunboat", {"rh_gunboat", "rh_n_rh_gunboat_loadout01", "rh_n_grp", 216613, "gunboat_default", "GUNBOAT",
 		        "rheinlander", "rh_bartender_head", "rh_male_elite_body", "prop_neuralnet_D", {"DX_M06_0331_RHEINLANDER"}}},
 		};
+		SETTING(npcs, "The NPCs that admins can create with .aicreate, and that fleets and other plugins use.", Columns("NPC"));
+
 		// clang-format on
 		std::map<std::wstring, Fleet> fleets = {{L"example", Fleet()}};
+		SETTING(fleets, "Groups of NPCs that admins can create with .aifleet.", Columns("Fleet"));
+
 		std::vector<StartupNpc> startupNpcs = {StartupNpc()};
+		SETTING(startupNpcs, "The NPCs that appear when the server starts.");
+
 		std::vector<uint> randomNameIds = {197808};
+		SETTING(randomNameIds, "The names for NPCs that have none. Two of these are chosen for each.", Pick(GameList::Texts));
 	};
 
 	/** @brief Lets other plugins create NPCs. */

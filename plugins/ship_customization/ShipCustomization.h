@@ -8,8 +8,13 @@ namespace Plugins::ShipCustomization
 	struct Lights final : Reflectable
 	{
 		std::vector<std::wstring> options;
+		SETTING(options, "The lights that players can choose. If this is empty, all lights of the game are added.", Pick(GameList::Equipment));
+
 		uint cost = 0;
+		SETTING(cost, "What it costs to change a light, in credits.");
+
 		uint perPage = 24;
+		SETTING(perPage, "How many lights /lights options shows at a time.", Min(1));
 	};
 
 	/** @brief The engines that players can choose. The defaults all fly the same, they only look and sound different. */
@@ -46,7 +51,11 @@ namespace Plugins::ShipCustomization
 		            "ge_oe_engine_01"}},
 		    {"Freighters", {"ge_bwfr_engine_01", "ge_lfr_engine_01", "ge_bfr_engine_01", "ge_kfr_engine_01", "ge_rfr_engine_01", "ge_pfr_engine_01"}},
 		};
+		SETTING(groups, "An engine can only be changed to another one of the same group. The names of the groups are only for you.", Pick(GameList::Equipment),
+		    Columns("Group", "Engines"));
+
 		uint cost = 0;
+		SETTING(cost, "What it costs to change the engine, in credits.");
 	};
 
 	/** @brief The settings of the plugin. */
@@ -55,11 +64,20 @@ namespace Plugins::ShipCustomization
 		std::string File() override { return "config/ship_customization.json"; }
 
 		std::vector<std::string> bases;
+		SETTING(bases, "The bases where ships can be changed. If this is empty, it is possible on all of them.", Pick(GameList::Bases));
+
 		Lights lights;
+		SETTING(lights, "The lights that players can change, and what it costs.");
+
 		Engines engines;
+		SETTING(engines, "The engines that players can change, and what it costs.");
+
 		bool showIntro = false;
+		SETTING(showIntro, "Tells players about it when they dock at such a base.");
+
 		std::vector<std::wstring> introLines = {
 		    L"You can change the lights and the engine of your ship here.", L"Type /lights options or /engine in the chat to see what you can choose."};
+		SETTING(introLines, "What they are told.");
 	};
 
 	/** @brief What the plugin keeps while it runs. */

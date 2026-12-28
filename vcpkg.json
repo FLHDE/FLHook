@@ -10,7 +10,6 @@
         "doctest",
         "magic-enum",
         "nlohmann-json",
-        "refl-cpp",
         { "name": "spdlog", "default-features": false, "features": [ "tz-offset" ] },
         "sqlitecpp"
     ]

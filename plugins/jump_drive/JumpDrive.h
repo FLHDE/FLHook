@@ -8,22 +8,43 @@ namespace Plugins::JumpDrive
 	struct Drive final : Reflectable
 	{
 		std::string fuel = "commodity_h_fuel";
+		SETTING(fuel, "What is needed for each jump. If this is empty, the drive needs no fuel.", Pick(GameList::Goods));
+
 		int fuelAmount = 10;
+		SETTING(fuelAmount, "How much fuel each jump needs.", Min(0));
+
 		uint chargeTime = 10;
+		SETTING(chargeTime, "How long the drive needs before the ship jumps, in seconds.");
+
 		uint cooldown = 60;
+		SETTING(cooldown, "How long it takes after a jump until the next one is possible, in seconds.");
+
 		float range = 100000;
+		SETTING(range, "How far a ship can jump, in metres. 0 is for any distance.", Min(0));
+
 		bool usesGates = true;
+		SETTING(usesGates, "Lets ships go through jump gates and jump holes from far away, if these are in range.", Title("Can use gates"));
 	};
 
 	/** @brief The settings of the plugin. */
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/jump_drive.json"; }
+
 		std::map<std::string, Drive> drives = {{"cloak_fighter", Drive()}};
+		SETTING(drives, "Ships can jump if one of these items is mounted on them.", Pick(GameList::Equipment), Columns("Item"));
+
 		std::vector<std::string> blockedSystems = {"li01"};
+		SETTING(blockedSystems, "Jump drives don't work in these systems.", Pick(GameList::Systems));
+
 		float minimumHull = 50;
+		SETTING(minimumHull, "How much of the hull must be left to jump, in percent.", Min(0), Max(100));
+
 		bool disruptorsStopCharging = true;
+		SETTING(disruptorsStopCharging, "A cruise disruptor that hits the ship stops the drive while it is charging.");
+
 		std::wstring chargingMessage = L"%player is charging a jump drive.";
+		SETTING(chargingMessage, "What players within 15K are told. %player is replaced. If this is empty, they are told nothing.");
 	};
 
 	/** @brief A jump that a player has started. */

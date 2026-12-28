@@ -276,11 +276,6 @@ namespace Plugins::SystemSensor
 
 using namespace Plugins::SystemSensor;
 
-REFL_AUTO(type(SensorSetting), field(system, AttrPick(GameList::Systems), AttrHelp("The system that it works in.")),
-    field(equipment, AttrPick(GameList::Equipment), AttrHelp("What players need to have mounted to use it.")),
-    field(network, AttrHelp("Sensors with the same number work together: players in one of the systems also see what happens in the others.")));
-REFL_AUTO(type(Config), field(sensors, AttrHelp("The sensors that show players who uses jump gates and trade lanes.")));
-
 DefaultDllMainSettings(LoadSettings);
 
 /**

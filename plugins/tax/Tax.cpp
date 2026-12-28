@@ -175,15 +175,6 @@ namespace Plugins::Tax
 
 using namespace Plugins::Tax;
 
-REFL_AUTO(type(Config), field(maximumTax, AttrHelp("The most that a player can demand, in credits.")),
-    field(minimumPlayTime, AttrHelp("Characters that were played for less than this can't be taxed, in minutes. For example 60, to protect new players.")),
-    field(demandMessage, AttrNotEmpty<std::wstring> {}, AttrHelp("What the victim is told about the demand. %player and %amount are replaced.")),
-    field(huntingMessage, AttrNotEmpty<std::wstring> {}, AttrHelp("What the victim is told if the attacker demands nothing. %player is replaced.")),
-    field(huntingConfirmation, AttrNotEmpty<std::wstring> {}, AttrHelp("What the attacker is told in this case. %player is replaced.")),
-    field(cannotPayMessage, AttrNotEmpty<std::wstring> {}, AttrHelp("What the victim is told after /pay in this case.")),
-    field(messageStyle, AttrHelp("What the messages to the victim look like.")),
-    field(killDisconnectingPlayers, AttrHelp("Kills players who disconnect in space instead of paying.")));
-
 DefaultDllMainSettings(LoadSettings);
 
 /**

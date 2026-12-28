@@ -24,7 +24,6 @@ namespace Plugins::LoginSound
 } // namespace Plugins::LoginSound
 
 using namespace Plugins::LoginSound;
-REFL_AUTO(type(Config), field(sounds, AttrPick(GameList::Sounds), AttrHelp("One of these is played when a player logs in.")));
 
 DefaultDllMainSettings(LoadSettings);
 

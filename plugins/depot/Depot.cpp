@@ -311,11 +311,6 @@ namespace Plugins::Depot
 
 using namespace Plugins::Depot;
 
-REFL_AUTO(type(Config), field(blockedBases, AttrPick(GameList::Bases), AttrHelp("The depot can't be used on these bases.")),
-    field(blockedItems, AttrPick(GameList::Goods), AttrHelp("These items can't be put into the depot.")),
-    field(depositCost, AttrMin {0u}, AttrMax {100000u}, AttrHelp("What it costs to put one kind of item into the depot, in credits.")),
-    field(withdrawCost, AttrMin {0u}, AttrMax {100000u}, AttrHelp("What it costs to take one kind of item out of the depot, in credits.")));
-
 /**
  * @brief Called by Windows when the plugin is loaded.
  * @return True, so that it is loaded.

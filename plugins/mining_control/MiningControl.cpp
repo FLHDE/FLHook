@@ -128,23 +128,6 @@ namespace Plugins::MiningControl
 
 using namespace Plugins::MiningControl;
 
-REFL_AUTO(type(PlayerBonus), field(loot, AttrPick(GameList::Goods), AttrHelp("The ore that this bonus is for.")),
-    field(multiplier, AttrHelp("What the amount of ore is multiplied by. Players without a bonus have 0.5.")),
-    field(faction, AttrPick(GameList::Factions), AttrHelp("Only players of this faction get the bonus. If this is empty, everyone can get it.")),
-    field(ships, AttrPick(GameList::Ships), AttrHelp("Only these ships get the bonus. If this is empty, all do.")),
-    field(equipment, AttrPick(GameList::Equipment), AttrHelp("The ship must have all of these mounted. This can be empty.")),
-    field(guns, AttrPick(GameList::Equipment), AttrHelp("The bonus is only for ore that is mined with one of these guns.")));
-REFL_AUTO(type(ZoneBonus), field(zone, AttrPick(GameList::AsteroidFields), AttrHelp("The asteroid field. The command .printminezones shows what each has.")),
-    field(multiplier, AttrHelp("What the amount of ore is multiplied by. Zones that are not in the list have 0.25.")),
-    field(replacementLoot, AttrPick(GameList::Goods), AttrHelp("Players get this instead of what the zone usually has. This can be empty.")),
-    field(maximumReserve, AttrHelp("The most ore that can be in the zone. The less is left, the less players get.")),
-    field(rechargeRate, AttrHelp("How much ore is added to the zone each minute.")));
-REFL_AUTO(type(ZoneStats), field(Zone), field(CurrentReserve), field(Mined))
-REFL_AUTO(type(MiningStats), field(Stats))
-REFL_AUTO(type(Config), field(multiplier, AttrHelp("The amount of ore is multiplied by this everywhere.")),
-    field(playerBonuses, AttrHelp("How much some factions, ships or guns get.")), field(zoneBonuses, AttrHelp("How much there is in some zones.")),
-    field(debugLevel, AttrMin {0}, AttrMax {2}, AttrHelp("Shows admins how the amount of ore is worked out. 0 switches it off, and 2 shows more than 1.")));
-
 DefaultDllMainSettings(LoadSettingsAfterStartup);
 
 /**

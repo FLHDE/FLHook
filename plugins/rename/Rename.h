@@ -8,10 +8,15 @@ namespace Plugins::Rename
 	struct TagData : Reflectable
 	{
 		std::wstring tag;
+		SETTING(tag);
 		std::wstring masterPassword;
+		SETTING(masterPassword);
 		std::wstring renamePassword;
+		SETTING(renamePassword);
 		long long lastAccess = 0;
+		SETTING(lastAccess);
 		std::wstring description;
+		SETTING(description);
 	};
 
 	/** @brief All tags, as they are in the file. */
@@ -25,6 +30,7 @@ namespace Plugins::Rename
 		}
 
 		std::vector<TagData> tags;
+		SETTING(tags);
 
 		/**
 		 * @brief Finds a tag.
@@ -52,11 +58,21 @@ namespace Plugins::Rename
 	struct Config : Reflectable
 	{
 		std::string File() override { return "config/rename.json"; }
+
 		uint renameCost = 0;
+		SETTING(renameCost, "What it costs to rename a character, in credits.");
+
 		int renameWaitTime = 0;
+		SETTING(renameWaitTime, "How long players have to wait until they can rename a character again, in seconds. For example 86400 for a day.");
+
 		uint moveCost = 0;
+		SETTING(moveCost, "What it costs to move a character, in credits.");
+
 		uint tagCost = 2'500'000;
+		SETTING(tagCost, "What it costs to protect the tag of a clan with /tag create, in credits. Only players who know its password can use it then.");
+
 		bool asciiNamesOnly = false;
+		SETTING(asciiNamesOnly, "Only allows letters without accents, digits and the usual signs in names.");
 	};
 
 	constexpr int MinCharacterNameLength = 3;

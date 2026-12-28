@@ -43,8 +43,13 @@ namespace Plugins::SystemSensor
 	struct SensorSetting final : Reflectable
 	{
 		std::string system = "fp7_system";
+		SETTING(system, "The system that it works in.", Pick(GameList::Systems));
+
 		std::string equipment = "ge_s_scanner_01";
+		SETTING(equipment, "What players need to have mounted to use it.", Pick(GameList::Equipment));
+
 		uint network = 1;
+		SETTING(network, "Sensors with the same number work together: players in one of the systems also see what happens in the others.");
 	};
 
 	/** @brief The settings of the plugin. */
@@ -53,6 +58,7 @@ namespace Plugins::SystemSensor
 		std::string File() override { return "config/system_sensor.json"; }
 
 		std::vector<SensorSetting> sensors = {SensorSetting()};
+		SETTING(sensors, "The sensors that show players who uses jump gates and trade lanes.");
 	};
 
 	/** @brief What the plugin keeps while it runs. */

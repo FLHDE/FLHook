@@ -186,11 +186,6 @@ namespace Plugins::Rename
 } // namespace Plugins::Rename
 
 using namespace Plugins::Rename;
-REFL_AUTO(type(Config), field(renameCost, AttrHelp("What it costs to rename a character, in credits.")),
-    field(renameWaitTime, AttrHelp("How long players have to wait until they can rename a character again, in seconds. For example 86400 for a day.")),
-    field(moveCost, AttrHelp("What it costs to move a character, in credits.")),
-    field(tagCost, AttrHelp("What it costs to protect the tag of a clan with /tag create, in credits. Only players who know its password can use it then.")),
-    field(asciiNamesOnly, AttrHelp("Only allows letters without accents, digits and the usual signs in names.")));
 
 DefaultDllMainSettings(LoadSettings);
 

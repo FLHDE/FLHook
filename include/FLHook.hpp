@@ -45,6 +45,7 @@
 #include <FLHook/Plugin.hpp>
 #include <FLHook/Serialization/Attributes.hpp>
 #include <FLHook/Serialization/Serializer.hpp>
+#include <FLHook/Serialization/Setting.hpp>
 #include <FLHook/Serialization/SettingInfo.hpp>
 #include <FLHook/Serialization/SettingTypes.hpp>
 #include <FLHook/Singleton.hpp>

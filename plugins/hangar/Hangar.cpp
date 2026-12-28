@@ -304,18 +304,6 @@ namespace Plugins::Hangar
 
 using namespace Plugins::Hangar;
 
-REFL_AUTO(type(Config),
-    field(owner,
-        AttrHelp("Whether all characters of an account share their ships, or only the character who has stored a ship can take it. Ships are not lost if you "
-                 "change this.")),
-    field(maximumShips, AttrMin {1u}, AttrHelp("How many ships a player can have in the hangars of all bases together.")),
-    field(
-        cost, AttrHelp("What it costs to store a ship, in credits. This should not be less than the ship below is worth, because players can sell that one.")),
-    field(blockedBases, AttrPick(GameList::Bases), AttrHelp("There is no hangar at these bases.")),
-    field(replacementShip, AttrPick(GameList::Ships),
-        AttrHelp("Nobody can be without a ship, so players get this one when they store theirs. They lose it when they take a ship from the hangar.")),
-    field(replacementLoadout, AttrPick(GameList::Loadouts), AttrHelp("The equipment of that ship.")));
-
 DefaultDllMainSettings(LoadSettings);
 
 /**

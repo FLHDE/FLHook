@@ -7,29 +7,54 @@ namespace Plugins::SolarControl
 	struct Solar final : Reflectable
 	{
 		std::string archetype = "largestation1";
+		SETTING(archetype, "What it looks like.", Pick(GameList::SolarArchetypes));
+
 		std::string loadout;
+		SETTING(loadout, "What is mounted on it, for example lights and weapons. This can be empty.", Pick(GameList::Loadouts));
+
 		std::string faction;
+		SETTING(faction, "Who it belongs to. This can be empty.", Pick(GameList::Factions));
+
 		uint nameId = 197808;
+		SETTING(nameId, "Its name. The button searches in all texts of the game.", Pick(GameList::Texts));
+
 		std::string base;
+		SETTING(base, "The base that players get to if they dock at it. This can be empty.", Pick(GameList::Bases));
+
 		std::string pilot;
+		SETTING(pilot, "How well it fights, if it has weapons. This can be empty.", Pick(GameList::Pilots));
 	};
 
 	/** @brief A solar that is created when the server starts. */
 	struct StartupSolar final : Reflectable
 	{
 		std::wstring solar = L"example";
+		SETTING(solar, "One of the solars from the settings.", PickFrom("solars"));
+
 		std::string system = "li01";
+		SETTING(system, "The system where it appears.", Pick(GameList::Systems));
+
 		Vector position = {-30367, 120, -25810};
+		SETTING(position, "Where it appears in the system, in metres from the middle. y is the height.");
+
 		Vector rotation = {0, 0, 0};
+		SETTING(rotation, "How it is turned around x, y and z, in degrees.");
+
 		float chance = 0;
+		SETTING(chance, "How likely it is to appear, in percent. With 0 it never does, and with 100 always.", Min(0), Max(100));
 	};
 
 	/** @brief One of the solars in a formation. */
 	struct FormationPart final : Reflectable
 	{
 		std::wstring solar = L"example";
+		SETTING(solar, "One of the solars from the settings.", PickFrom("solars"));
+
 		Vector position = {0, 0, 0};
+		SETTING(position, "Where it is compared to the middle of the formation, in metres. y is the height.");
+
 		Vector rotation = {0, 0, 0};
+		SETTING(rotation, "How it is turned around x, y and z, in degrees.");
 	};
 
 	/**
@@ -50,10 +75,20 @@ namespace Plugins::SolarControl
 		std::string File() override { return "config/solar_control.json"; }
 
 		std::map<std::wstring, Solar> solars = {{L"example", Solar()}};
+		SETTING(solars, "The solars that admins can create with .solarcreate, and that other plugins use.", Columns("Solar"));
+
 		std::vector<StartupSolar> startupSolars = {StartupSolar()};
+		SETTING(startupSolars, "The solars that appear when the first player logs in after the start of the server.");
+
 		std::map<std::wstring, std::vector<FormationPart>> formations = {{L"example", {CreateFormationPart({0, 0, 0}), CreateFormationPart({0, 0, 5000})}}};
+		SETTING(formations, "Groups of solars that admins can create with .solarformationcreate.", Columns("Formation", "Solars"));
+
 		std::map<std::string, std::string> baseRedirects = {{"intro1_base", "intro2_base"}};
+		SETTING(baseRedirects, "Players who have docked at the first base get to the second one when they leave.", Pick(GameList::Bases, GameList::Bases),
+		    Columns("From", "To"));
+
 		float airlockDockRange = 1000.0f;
+		SETTING(airlockDockRange, "How close players must be to an airlock to dock at it, in metres.");
 	};
 
 	/** @brief Lets other plugins create solars. */

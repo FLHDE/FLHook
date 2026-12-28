@@ -17,14 +17,30 @@ namespace Plugins::Tax
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/tax.json"; }
+
 		uint maximumTax = 300;
+		SETTING(maximumTax, "The most that a player can demand, in credits.");
+
 		uint minimumPlayTime = 0;
+		SETTING(minimumPlayTime, "Characters that were played for less than this can't be taxed, in minutes. For example 60, to protect new players.");
+
 		std::wstring demandMessage = L"You have received a tax request: Pay %amount credits to %player! Type \"/pay\" to pay the tax.";
+		SETTING(demandMessage, "What the victim is told about the demand. %player and %amount are replaced.", NotEmpty());
+
 		std::wstring huntingMessage = L"You are being hunted by %player. Run for cover, they want to kill you!";
+		SETTING(huntingMessage, "What the victim is told if the attacker demands nothing. %player is replaced.", NotEmpty());
+
 		std::wstring huntingConfirmation = L"Good luck hunting %player !";
+		SETTING(huntingConfirmation, "What the attacker is told in this case. %player is replaced.", NotEmpty());
+
 		std::wstring cannotPayMessage = L"This rogue isn't interested in money. Run for cover, they want to kill you!";
+		SETTING(cannotPayMessage, "What the victim is told after /pay in this case.", NotEmpty());
+
 		TextStyle messageStyle = {MessageColor::LightGreen, MessageFormat::Small};
+		SETTING(messageStyle, "What the messages to the victim look like.");
+
 		bool killDisconnectingPlayers = true;
+		SETTING(killDisconnectingPlayers, "Kills players who disconnect in space instead of paying.");
 	};
 
 	/** @brief What the plugin keeps while it runs. */

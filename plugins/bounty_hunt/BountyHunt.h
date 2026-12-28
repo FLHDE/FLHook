@@ -18,9 +18,15 @@ namespace Plugins::BountyHunt
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/bounty_hunt.json"; }
+
 		int minimumLevel = 0;
+		SETTING(minimumLevel, "Players below this level can't be hunted. 0 switches it off.");
+
 		Range huntTime = {1, 240};
+		SETTING(huntTime, "The shortest and the longest time that players can choose for a hunt, in minutes.");
+
 		int defaultHuntTime = 30;
+		SETTING(defaultHuntTime, "How long a hunt takes if the player doesn't choose it, in minutes.");
 	};
 
 	/** @brief What the plugin keeps while it runs. */

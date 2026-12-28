@@ -47,11 +47,6 @@ namespace Plugins::RepairGuns
 
 using namespace Plugins::RepairGuns;
 
-REFL_AUTO(type(Config),
-    field(guns, AttrPick(GameList::Equipment), AttrColumns("Gun", "Repair"),
-        AttrHelp("How many hull points these guns repair with each hit. They do no damage anymore. The guns have to exist in the game, and "
-                 "missiles don't work.")));
-
 DefaultDllMainSettings(LoadSettingsAfterStartup);
 
 /**

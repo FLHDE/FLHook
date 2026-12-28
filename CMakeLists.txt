@@ -29,7 +29,6 @@ find_package(magic_enum CONFIG REQUIRED)
 find_package(nlohmann_json CONFIG REQUIRED)
 find_package(spdlog CONFIG REQUIRED)
 find_package(SQLiteCpp CONFIG REQUIRED)
-find_path(REFL_CPP_INCLUDE_DIRS refl.hpp REQUIRED)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -183,7 +182,7 @@ target_sources(FLHook PUBLIC FILE_SET HEADERS BASE_DIRS include FILES ${public_h
 set_target_properties(FLHook PROPERTIES VERIFY_INTERFACE_HEADER_SETS ON)
 
 # SYSTEM turns off warnings about headers that are not ours, which includes those of the game.
-target_include_directories(FLHook SYSTEM PUBLIC external external/FLCore "${REFL_CPP_INCLUDE_DIRS}")
+target_include_directories(FLHook SYSTEM PUBLIC external external/FLCore)
 target_include_directories(FLHook PUBLIC include PRIVATE source)
 target_compile_definitions(FLHook PUBLIC SERVER NOMINMAX _CRT_SECURE_NO_WARNINGS _WINSOCK_DEPRECATED_NO_WARNINGS PRIVATE FLHOOK)
 target_precompile_headers(FLHook PRIVATE source/Global.hpp)

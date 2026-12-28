@@ -8,10 +8,18 @@ namespace Plugins::Depot
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/depot.json"; }
+
 		std::vector<std::string> blockedBases = {"intro1_base"};
+		SETTING(blockedBases, "The depot can't be used on these bases.", Pick(GameList::Bases));
+
 		std::vector<std::string> blockedItems = {"commodity_vips", "commodity_prisoners"};
+		SETTING(blockedItems, "These items can't be put into the depot.", Pick(GameList::Goods));
+
 		uint depositCost = 0;
+		SETTING(depositCost, "What it costs to put one kind of item into the depot, in credits.", Min(0), Max(100000));
+
 		uint withdrawCost = 0;
+		SETTING(withdrawCost, "What it costs to take one kind of item out of the depot, in credits.", Min(0), Max(100000));
 	};
 
 	/** @brief Something that is in the depot. */

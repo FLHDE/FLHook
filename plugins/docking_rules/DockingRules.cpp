@@ -207,15 +207,6 @@ namespace Plugins::DockingRules
 
 using namespace Plugins::DockingRules;
 
-REFL_AUTO(type(Rule), field(bases, AttrPick(GameList::Bases), AttrHelp("The rule is for all ways to dock at these bases.")),
-    field(gatesAndHoles, AttrPick(GameList::Jumps), AttrHelp("The rule is for these jump gates and jump holes.")),
-    field(tags, AttrHelp("Players with one of these in their name can always dock, for example [LN]. Small and large letters matter.")),
-    field(item, AttrPick(GameList::Goods), AttrHelp("Players without a tag need this item. If it is empty, only players with a tag can dock.")),
-    field(itemUse, AttrName("Players have to"), AttrHelp("What players have to do with the item. If they pay it, it is gone after docking.")),
-    field(amount, AttrMin {1}, AttrHelp("How many of the item players have to carry or pay.")),
-    field(message, AttrHelp("What the others are told. %amount and %item are replaced.")));
-REFL_AUTO(type(Config), field(rules, AttrHelp("Who can use which bases, gates and holes. Everything that is in no rule is open to everyone.")));
-
 DefaultDllMainSettings(LoadSettings);
 
 /**

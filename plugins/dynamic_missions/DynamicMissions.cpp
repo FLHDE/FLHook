@@ -248,8 +248,6 @@ namespace Plugins::DynamicMissions
 
 using namespace Plugins::DynamicMissions;
 
-REFL_AUTO(type(Config), field(showTriggers, AttrHelp("Shows in the console and to the player which triggers of the mission are activated.")));
-
 DefaultDllMainSettings(LoadSettings);
 
 /**

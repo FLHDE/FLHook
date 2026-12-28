@@ -32,8 +32,12 @@ namespace Plugins::Autobuy
 	struct Config final : Reflectable
 	{
 		std::string File() override { return "config/autobuy.json"; }
+
 		std::string nanobot = "ge_s_repair_01";
+		SETTING(nanobot, "What is bought as nanobots.", Pick(GameList::Goods));
+
 		std::string shieldBattery = "ge_s_battery_01";
+		SETTING(shieldBattery, "What is bought as shield batteries.", Pick(GameList::Goods));
 	};
 
 	/** @brief What the plugin keeps while it runs. */

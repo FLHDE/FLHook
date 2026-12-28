@@ -260,17 +260,6 @@ namespace Plugins::KillTracker
 
 using namespace Plugins::KillTracker;
 
-REFL_AUTO(type(KillMessage), field(kills, AttrHelp("The message is shown when the player has reached this number of kills.")),
-    field(message, AttrHelp("%killer, %victim and %kills are replaced.")));
-REFL_AUTO(type(KillTitle), field(kills, AttrHelp("Players get the title when they have reached this number of kills.")),
-    field(title, AttrHelp("What /kills shows.")));
-REFL_AUTO(type(Config), field(showNpcKills, AttrHelp("With /kills, players also see how many NPCs of each ship they have killed.")),
-    field(showDamage, AttrHelp("Tells everyone in the system who did the most damage when a player is killed.")),
-    field(damageMessage, AttrHelp("What they are told. %victim, %player, who did the most damage, and %percent are replaced.")),
-    field(killStreakMessages, AttrHelp("Messages for kills without dying.")), field(milestoneMessages, AttrHelp("Messages for all kills of a player.")),
-    field(titles, AttrHelp("Titles for all kills of a player. /kills shows the highest one that the player has reached.")),
-    field(messageStyle, AttrHelp("What all these messages look like.")));
-
 DefaultDllMainSettings(LoadSettings);
 
 /**
