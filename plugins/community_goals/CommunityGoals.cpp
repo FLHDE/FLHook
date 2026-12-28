@@ -107,6 +107,51 @@ namespace Plugins::CommunityGoals
 	{
 		UpdateCargoGoals(client, sellInfo.iArchId, sellInfo.iCount);
 	}
+
+	/**
+	 * @brief Describes a goal.
+	 * @param name The name of the goal.
+	 * @param amount How far the players are.
+	 * @param wanted How far they have to come.
+	 * @param task What they have to do.
+	 * @return The line for the player.
+	 */
+	static std::wstring DescribeGoal(const std::string& name, int amount, int wanted, const std::wstring& task)
+	{
+		if (amount >= wanted)
+			return std::format(L"{}: reached", Utf8ToWString(name));
+		return std::format(L"{}: {} of {}. {}", Utf8ToWString(name), ToMoneyStr(amount), ToMoneyStr(wanted), task);
+	}
+
+	/**
+	 * @brief The command /goals: shows how far the goals are.
+	 * @param client The player.
+	 */
+	static void UserCmdGoals(ClientId client)
+	{
+		const auto& cargoGoals = global->config.cargoGoals;
+		const auto& npcGoals = global->config.npcGoals;
+		if (cargoGoals.empty() && npcGoals.empty())
+			PrintUserCmdText(client, L"There are no community goals at the moment.");
+
+		for (const auto& [name, goal] : cargoGoals)
+		{
+			const auto* base = Universe::get_base(goal.baseId);
+			const auto task =
+			    std::format(L"Sell {} at {}.", Hk::Message::GetItemName(goal.itemId), base ? Hk::Message::GetWStringFromIdS(base->baseIdS) : ToWide(goal.base));
+			PrintUserCmdText(client, DescribeGoal(name, global->progress.cargoGoals[name], goal.amount, task));
+		}
+		for (const auto& [name, goal] : npcGoals)
+		{
+			const auto where = Hk::Message::GetSystemName(ToWide(goal.system)) + (goal.sector.empty() ? L"" : L", sector " + ToWide(goal.sector));
+			const auto task = std::format(L"Destroy ships belonging to {} in {}.", Hk::Message::GetFactionName(ToWide(goal.faction)), where);
+			PrintUserCmdText(client, DescribeGoal(name, global->progress.npcGoals[name], goal.amount, task));
+		}
+	}
+
+	const std::vector commands = {{
+	    PlayerCommand(L"/goals", L"", UserCmdGoals, L"Shows how far the goals of the community are."),
+	}};
 } // namespace Plugins::CommunityGoals
 
 using namespace Plugins::CommunityGoals;
@@ -124,6 +169,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->SetDescription("Goals for all players together, for example to sell an amount of goods to a base, or to destroy a number of ships of a faction.");
 	info->SetSettings<Config>();
 	info->SetReturnCode(&global->returnCode);
+	info->SetCommands(&commands);
 
 	using enum HookedCall;
 	using enum HookStep;

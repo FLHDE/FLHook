@@ -8,11 +8,21 @@ Use this for an event that the whole server works on, for example "Bring 5000 un
 
 1. Add a goal under *Settings* > *Community Goals*, and give it a name of your own. The one called *Example* is ignored.
 2. Tell your players about it, for example with the [announcement](chat.md).
-3. Look at the file `CommunityGoals.json` to see how far they are. It is next to the folder `Accts` with the characters, and has the amounts of all goals.
+3. Everyone can type `/goals` to see how far they are. The amounts are in the file `CommunityGoals.json`, which is next to the folder `Accts` with the characters.
 
-There is no command for this, and no reward. So this is something for an admin who follows the event and thinks of what happens next. To start a goal again, give it another name.
+There is no reward. So this is something for an admin who follows the event and thinks of what happens next. To start a goal again, give it another name.
 
 For tasks that each player gets on their own, see [Daily Tasks](daily_tasks.md). For missions with a story, see [Missions](missions.md).
+
+## Commands
+
+<!-- commands of community_goals -->
+### For players
+
+| Command | What it does |
+| --- | --- |
+| `/goals` | Shows how far the goals of the community are. |
+<!-- end -->
 
 ## Settings
 

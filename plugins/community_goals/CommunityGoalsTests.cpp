@@ -35,6 +35,34 @@ TEST_CASE("Community Goals: only ships that players destroy count")
 	CHECK(GetProgress("npcGoals", "Rogues in New York") == 1);
 }
 
+TEST_CASE("Community Goals: /goals shows how far they are")
+{
+	const LoadedPlugin plugin("community_goals", R"({
+		"cargoGoals": {
+			"Even more gold": {"base": "li01_01_base", "item": "commodity_gold", "amount": 4000},
+			"K\u00F6ln": {"base": "li01_01_base", "item": "commodity_gold", "amount": 3},
+			"Example": {}
+		},
+		"npcGoals": {
+			"Rogues": {"system": "li01", "sector": "", "faction": "fc_x_grp", "amount": 2},
+			"Sector": {"system": "li01", "sector": "D-6", "faction": "fc_x_grp", "amount": 2}
+		}
+	})");
+	const Player anna(L"Anna");
+	RunAsAdmin(L"addcargo Anna commodity_gold 20");
+	anna.Sell("commodity_gold", 7);
+	CHECK(anna.Say(L"/goals") ==
+	    Lines {
+	        L"Even more gold: 7 of " + ToMoneyStr(4000) + L". Sell Gold at Planet Manhattan.",
+	        L"K\u00F6ln: reached",
+	        L"Rogues: 0 of 2. Destroy ships belonging to Xenos in New York.",
+	        L"Sector: 0 of 2. Destroy ships belonging to Xenos in New York, sector D-6.",
+	    });
+
+	plugin.ChangeSettings("{}");
+	CHECK(anna.Say(L"/goals") == Lines {L"There are no community goals at the moment."});
+}
+
 TEST_CASE("Community Goals: what players sell counts until the goal is reached")
 {
 	const LoadedPlugin plugin("community_goals", SETTINGS);

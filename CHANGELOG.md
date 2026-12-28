@@ -47,6 +47,7 @@ New plugins, ported from the [server plugin of Freelancer: Sirius Revival](https
 - Missions: players fly missions that you write in text files, with NPCs, stations, dialogs and rewards. They can also be on the mission boards of bases.
 
 New in the other plugins:
+- Community Goals (was Event): `/goals` shows players how far the goals are.
 - Depot (was Warehouse) is part of the build again.
 - IP Ban: `connectionsPerIp` limits how many players can be online from the same IP address. The idea comes from Freelancer: Sirius Revival.
 - Kill Tracker: titles for the number of kills.

@@ -118,6 +118,12 @@ If you don't want one of them on your server, add it to **Switched-off commands*
 | --- | --- |
 | `/cloak` | Makes your ship invisible, or visible again. It needs a cloaking device for that. |
 
+## [Community Goals](../plugins/community_goals.md)
+
+| Command | What it does |
+| --- | --- |
+| `/goals` | Shows how far the goals of the community are. |
+
 ## [Connection Monitor](../plugins/connection_monitor.md)
 
 | Command | What it does |
