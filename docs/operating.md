@@ -82,6 +82,7 @@ Everything that players own is in the folder `My Games\Freelancer`, in the docum
 | Hangars | `hangar.sqlite` next to `Accts` |
 | Mails that wait for players | `mail.sqlite` next to `Accts` |
 | Progress of event missions | `EventMissions.json` next to `Accts` |
+| Who is on board of a [carrier](plugins/carrier.md) | `Passengers.json` next to `Accts` |
 | Settings of FLHook | `EXE\FLHook.json` |
 | Settings of the plugins, and character files for restarts | `EXE\config` |
 

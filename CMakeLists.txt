@@ -213,6 +213,7 @@ set(plugins
 	betting
 	bounty_hunt
 	cargo_drop
+	carrier
 	character_restarts
 	chat
 	cloak

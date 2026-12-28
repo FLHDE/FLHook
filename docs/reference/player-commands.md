@@ -77,6 +77,12 @@ If you don't want one of them on your server, add it to **Switched-off commands*
 | `/bounty` | Lists the bounties that you can earn. |
 | `/bounty place <player> <credits> [minutes]` | Places a bounty on a player. Whoever kills them in this time gets the credits. |
 
+## [Carrier](../plugins/carrier.md)
+
+| Command | What it does |
+| --- | --- |
+| `/dock` | Docks at the ship of another player that is large enough. Select it, and fly close to it first. |
+
 ## [Character Restarts](../plugins/character_restarts.md)
 
 | Command | What it does |

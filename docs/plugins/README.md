@@ -82,11 +82,12 @@ See [Installation](../installation.md#which-plugins-to-start-with) for which one
 
 ## Equipment with New Abilities
 
-<!-- plugins: jump_drive cloak repair_guns hull_regeneration system_sensor -->
+<!-- plugins: jump_drive cloak carrier repair_guns hull_regeneration system_sensor -->
 | Plugin | What it does |
 | --- | --- |
 | [Jump Drive](jump_drive.md) | Ships with a jump drive can jump to another place in the system, or through a jump gate or a jump hole that is far away. The drive is an item that you choose. It needs time to charge, and fuel. |
 | [Cloak](cloak.md) | Players can make their ship invisible, if they have an item that you choose. They become visible near jump gates, when they dock or use a trade lane, and when a cruise disruptor hits them. The cloaking device can need fuel or energy. |
+| [Carrier](carrier.md) | Players can dock at the large ships of others. While they are on board, they are on a base that you choose. When they undock, they are where the ship is then, and they come back to it when they die. |
 | [Repair Guns](repair_guns.md) | Lets some guns repair the ships and stations that they hit, instead of damaging them. |
 | [Hull Regeneration](hull_regeneration.md) | Slowly repairs the hull of ships that have some equipment, and of the NPCs and stations that you choose. |
 | [System Sensor](system_sensor.md) | Players with some equipment see who uses the trade lanes and jump gates of the system, and can look up what ship and cargo they had. |
