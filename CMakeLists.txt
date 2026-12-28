@@ -120,6 +120,7 @@ add_library(FLHook SHARED
 	source/Helpers/Flcodec.cpp
 	source/Helpers/FLPacket.cpp
 	source/Helpers/Game.cpp
+	source/Helpers/Http.cpp
 	source/Helpers/Ini.cpp
 	source/Helpers/Math.cpp
 	source/Helpers/Message.cpp
@@ -191,7 +192,7 @@ target_link_libraries(FLHook
 	PUBLIC
 		FLCoreCommon FLCoreDACom FLCoreDALib FLCoreFLServerEXE FLCoreRemoteClient FLCoreServer
 		magic_enum::magic_enum nlohmann_json::nlohmann_json spdlog::spdlog SQLiteCpp
-	PRIVATE ws2_32 user32 gdi32)
+	PRIVATE ws2_32 user32 gdi32 winhttp)
 
 # /EHa lets catch (...) also catch access violations, which FLHook relies on to survive crashes in FLServer.
 target_compile_options(FLHook PRIVATE /EHa /Oi $<$<CONFIG:Release>:/GL>)
@@ -307,7 +308,7 @@ target_compile_definitions(tests PRIVATE FLHOOK DOCS_FOLDER="${PROJECT_SOURCE_DI
 target_compile_options(tests PRIVATE /EHa)
 target_link_directories(tests PUBLIC external/FLCore)
 target_link_libraries(tests PUBLIC FLCoreCommon FLCoreDACom FLCoreDALib FLCoreFLServerEXE FLCoreRemoteClient FLCoreServer spdlog::spdlog SQLiteCpp
-	PRIVATE $<COMPILE_ONLY:FLHook> doctest::doctest ws2_32 user32 gdi32 delayimp)
+	PRIVATE $<COMPILE_ONLY:FLHook> doctest::doctest ws2_32 user32 gdi32 winhttp delayimp)
 # The DLLs of the game and FLServer.exe can only be loaded at their own addresses, so this program has to be somewhere else.
 target_link_options(tests PRIVATE /DELAYLOAD:flserver.exe /BASE:0x20000000 /FIXED /DYNAMICBASE:NO /NXCOMPAT:NO)
 set_target_properties(tests PROPERTIES FOLDER Tests ENABLE_EXPORTS ON RUNTIME_OUTPUT_DIRECTORY "${tests_folder}/EXE")

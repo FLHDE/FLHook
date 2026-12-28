@@ -29,6 +29,7 @@
 #include <FLHook/Helpers/Flcodec.hpp>
 #include <FLHook/Helpers/FLPacket.hpp>
 #include <FLHook/Helpers/Game.hpp>
+#include <FLHook/Helpers/Http.hpp>
 #include <FLHook/Helpers/Ini.hpp>
 #include <FLHook/Helpers/Math.hpp>
 #include <FLHook/Helpers/Memory.hpp>
