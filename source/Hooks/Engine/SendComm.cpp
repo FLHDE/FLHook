@@ -3,8 +3,8 @@
 FunctionDetour<decltype(&pub::SpaceObj::SendComm)> IEngineHook::sendCommDetour(pub::SpaceObj::SendComm);
 PatchList IEngineHook::callsignPatches;
 
-int IEngineHook::SendComm(
-    uint fromShipId, uint toShipId, uint voiceId, const Costume* costume, uint infocardId, uint* a5, int a6, uint infocardId2, float a8, bool a9)
+int IEngineHook::SendComm(uint fromShipId, uint toShipId, uint voiceId, const Costume* costume, uint infocardId, uint* unknown1, int unknown2, uint infocardId2,
+    float unknown3, bool unknown4)
 {
 	if (auto* ship = static_cast<CShip*>(CObject::Find(toShipId, CObject::Class::CSHIP_OBJECT)); ship)
 	{
@@ -12,8 +12,8 @@ int IEngineHook::SendComm(
 		{
 			const auto client = ship->GetOwnerPlayer();
 
-			const auto& ci = ClientInfo[client];
-			const auto* conf = FLHookConfig::c();
+			const auto& info = ClientInfo[client];
+			const auto* config = FLHookConfig::c();
 
 			const HMODULE content = GetModuleHandle("content.dll");
 			constexpr DWORD factionOffset = 0x6fb632c + 18 - 0x6ea0000;
@@ -21,7 +21,7 @@ int IEngineHook::SendComm(
 			constexpr DWORD numberOffset2 = 0x6eeb523 + 1 - 0x6ea0000;
 			constexpr DWORD formationOffset = 0x6fb7524 + 25 - 0x6ea0000;
 
-			const auto playerFactionAddr = ModuleAddress(content, factionOffset);
+			const auto playerFactionAddress = ModuleAddress(content, factionOffset);
 			const auto playerNumber1 = ModuleAddress(content, numberOffset1);
 			const auto playerNumber2 = ModuleAddress(content, numberOffset2);
 			const auto playerFormation = ModuleAddress(content, formationOffset);
@@ -32,17 +32,17 @@ int IEngineHook::SendComm(
 			};
 
 			callsignPatches.Undo(); // the callsign of the player before
-			if (!conf->callsign.disableRandomisedFormations)
+			if (!config->callsign.disableRandomisedFormations)
 			{
 				// mov edx, (the number)
 				callsignPatches.Write(playerNumber1, {0xBA});
-				callsignPatches.WriteValue(playerNumber1 + 1, ci.formationNumber1);
+				callsignPatches.WriteValue(playerNumber1 + 1, info.formationNumber1);
 				callsignPatches.Write(playerNumber1 + 5, {0x90, 0x90, 0x90});
-				callsignPatches.WriteValue(playerNumber2, static_cast<byte>(ci.formationNumber2));
-				writeText(playerFormation, std::format("{:02}", ci.formationTag));
+				callsignPatches.WriteValue(playerNumber2, static_cast<byte>(info.formationNumber2));
+				writeText(playerFormation, std::format("{:02}", info.formationTag));
 			}
 
-			if (!conf->callsign.disableUsingAffiliationForCallsign)
+			if (!config->callsign.disableUsingAffiliationForCallsign)
 			{
 				// Without its _grp the faction has to fit into the space of "player".
 				std::string faction = "player";
@@ -52,7 +52,7 @@ int IEngineHook::SendComm(
 					faction = wstos(affiliation.value().substr(0, affiliation.value().size() - 4));
 				}
 
-				writeText(playerFactionAddr, faction);
+				writeText(playerFactionAddress, faction);
 			}
 		}
 
@@ -60,7 +60,8 @@ int IEngineHook::SendComm(
 	}
 
 	sendCommDetour.UnDetour();
-	const int res = sendCommDetour.GetOriginalFunc()(fromShipId, toShipId, voiceId, costume, infocardId, a5, a6, infocardId2, a8, a9);
+	const int result =
+	    sendCommDetour.GetOriginalFunc()(fromShipId, toShipId, voiceId, costume, infocardId, unknown1, unknown2, infocardId2, unknown3, unknown4);
 	sendCommDetour.Detour(SendComm);
-	return res;
+	return result;
 }

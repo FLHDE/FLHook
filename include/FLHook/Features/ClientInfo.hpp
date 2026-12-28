@@ -37,62 +37,62 @@ enum CHATSTYLE
 struct MONEY_FIX
 {
 	std::wstring character;
-	uint uAmount;
+	uint amount;
 
 	/**
 	 * @brief Checks whether both are about the same character.
-	 * @param mf1 The other one.
+	 * @param other The other one.
 	 * @return True if that is the case.
 	 */
-	bool operator==(const MONEY_FIX& mf1) const { return character.compare(mf1.character) == 0; };
+	bool operator==(const MONEY_FIX& other) const { return character.compare(other.character) == 0; };
 };
 
 /** @brief Somebody whose messages a player does not want to see. */
 struct IGNORE_INFO
 {
 	std::wstring character;
-	std::wstring wscFlags;
+	std::wstring flags;
 };
 
 /** @brief What FLHook keeps about a player. */
 struct CLIENT_INFO
 {
-	uint ship = 0;          // 0 on a base
-	mstime tmSpawnTime = 0; // when they have left the base
-	DamageList dmgLast;     // who has damaged them last, for the death message
+	uint ship = 0;         // 0 on a base
+	mstime spawnTime = 0;  // when they have left the base
+	DamageList lastDamage; // who has damaged them last, for the death message
 
-	std::list<MONEY_FIX> lstMoneyFix;
-	uint iTradePartner = 0;
+	std::list<MONEY_FIX> moneyFixes;
+	uint tradePartner = 0;
 
-	bool bCruiseActivated = false;
-	bool bThrusterActivated = false;
-	bool bEngineKilled = false;
-	bool bTradelane = false;
+	bool isCruiseActive = false;
+	bool isThrusterActive = false;
+	bool isEngineKilled = false;
+	bool isInTradelane = false;
 
-	uint iBaseEnterTime = 0; // these two are for kicking players who do nothing
-	uint iCharMenuEnterTime = 0;
-	mstime tmKickTime = 0; // when they get kicked, or 0
+	uint baseEnterTime = 0; // these two are for kicking players who do nothing
+	uint characterMenuEnterTime = 0;
+	mstime kickTime = 0; // when they get kicked, or 0
 
-	uint iLastExitedBaseId = 0;
-	bool bDisconnected = false;
+	uint lastExitedBaseId = 0;
+	bool isDisconnected = false;
 
-	bool bCharSelected = false;    // whether they have been in the character menu
-	mstime tmF1Time = 0;           // when somebody who has pressed F1 gets there, or 0
-	mstime tmF1TimeDisconnect = 0; // when the ship of somebody who has left disappears, or 0
+	bool wasInCharacterMenu = false; // whether they have been in the character menu
+	mstime f1Time = 0;               // when somebody who has pressed F1 gets there, or 0
+	mstime f1DisconnectTime = 0;     // when the ship of somebody who has left disappears, or 0
 
-	std::list<IGNORE_INFO> lstIgnore;
+	std::list<IGNORE_INFO> ignoreList;
 
-	DIEMSGTYPE dieMsg = DIEMSG_ALL;
-	CHATSIZE dieMsgSize = CS_DEFAULT;
+	DIEMSGTYPE deathMessages = DIEMSG_ALL;
+	CHATSIZE deathMessageSize = CS_DEFAULT;
 	CHATSIZE chatSize = CS_DEFAULT;
 	CHATSTYLE chatStyle = CST_DEFAULT;
 
-	uint iConnects = 0; // goes up with each player who gets this ID
-	uint iGroupId = 0;  // their group before they went to the character menu
+	uint connects = 0; // goes up with each player who gets this ID
+	uint groupId = 0;  // their group before they went to the character menu
 
-	std::wstring wscHostname;
+	std::wstring hostName;
 
-	bool bSpawnProtected = false; // right after they have left a base
+	bool isSpawnProtected = false; // right after they have left a base
 
 	// What others call the player on the radio, for example Lambda 1-6
 	uint formationNumber1 = 0;
@@ -101,4 +101,4 @@ struct CLIENT_INFO
 };
 
 // What FLHook keeps about each player
-extern DLL std::array<CLIENT_INFO, MaxClientId + 1> ClientInfo;
+extern DLL std::array<CLIENT_INFO, MAX_CLIENT_ID + 1> ClientInfo;

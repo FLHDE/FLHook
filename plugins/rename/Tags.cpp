@@ -30,7 +30,7 @@ namespace Plugins::Rename
 		SaveTags();
 	}
 
-	void UserCmd_MakeTag(ClientId client, const std::wstring& tag, const std::wstring& pass, const Text& description)
+	void UserCmd_MakeTag(ClientId client, const std::wstring& tag, const std::wstring& password, const Text& description)
 	{
 		if (auto base = Hk::Player::GetCurrentBase(client); base.has_error())
 		{
@@ -38,9 +38,9 @@ namespace Plugins::Rename
 			return;
 		}
 
-		if (tag.size() < MinCharacterNameLength)
+		if (tag.size() < MINIMUM_NAME_LENGTH)
 		{
-			PrintUserCmdText(client, std::format(L"The tag has to have at least {} characters.", MinCharacterNameLength));
+			PrintUserCmdText(client, std::format(L"The tag has to have at least {} characters.", MINIMUM_NAME_LENGTH));
 			return;
 		}
 
@@ -51,9 +51,9 @@ namespace Plugins::Rename
 		}
 
 		// If the server finds something wrong with a player when it saves the character, it kicks them
-		const auto charName = Hk::Client::GetCharacterNameByID(client);
-		Hk::Player::SaveChar(charName.value());
-		if (Hk::Client::GetClientIdFromCharName(charName.value()) == UINT_MAX)
+		const auto characterName = Hk::Client::GetCharacterNameByID(client);
+		Hk::Player::SaveChar(characterName.value());
+		if (Hk::Client::GetClientIdFromCharName(characterName.value()) == UINT_MAX)
 			return;
 
 		if (!Hk::Player::CanPay(client, global->config.tagCost))
@@ -61,24 +61,25 @@ namespace Plugins::Rename
 
 		Hk::Player::RemoveCash(client, global->config.tagCost);
 
-		CreateTag(tag, pass, description);
-		PrintUserCmdText(client, std::format(L"The tag {0} is yours now. Type /tag password {0} {1} and a password for the members.", tag, pass));
+		CreateTag(tag, password, description);
+		PrintUserCmdText(client, std::format(L"The tag {0} is yours now. Type /tag password {0} {1} and a password for the members.", tag, password));
 		AddLog(LogType::Normal,
 		    LogLevel::Info,
-		    wstos(std::format(L"Tag {} created by {} ({})", tag, charName.value(), Hk::Client::GetAccountIdByClientID(client))));
+		    wstos(std::format(L"Tag {} created by {} ({})", tag, characterName.value(), Hk::Client::GetAccountIdByClientID(client))));
 	}
 
-	void UserCmd_DropTag(ClientId client, const std::wstring& tag, const std::wstring& pass)
+	void UserCmd_DropTag(ClientId client, const std::wstring& tag, const std::wstring& password)
 	{
-		std::wstring charname = ToWChar(Players.GetActiveCharacterName(client));
+		std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
 
-		if (const auto data = global->tagList.FindTag(tag); data != global->tagList.tags.end() && pass == data->masterPassword)
+		if (const auto data = global->tagList.FindTag(tag); data != global->tagList.tags.end() && password == data->masterPassword)
 		{
 			global->tagList.tags.erase(data);
 			SaveTags();
 			PrintUserCmdText(client, std::format(L"The tag {} is free again.", tag));
-			AddLog(
-			    LogType::Normal, LogLevel::Info, wstos(std::format(L"Tag {} dropped by {} ({})", tag, charname, Hk::Client::GetAccountIdByClientID(client))));
+			AddLog(LogType::Normal,
+			    LogLevel::Info,
+			    wstos(std::format(L"Tag {} dropped by {} ({})", tag, characterName, Hk::Client::GetAccountIdByClientID(client))));
 			return;
 		}
 
@@ -97,18 +98,18 @@ namespace Plugins::Rename
 		PrintUserCmdText(client, L"The tag or the master password is wrong.");
 	}
 
-	void AdminCmd_ShowTags(CCmds* cmds)
+	void AdminCmd_ShowTags(CCmds* admin)
 	{
-		const auto curr_time = Hk::Time::GetUnixSeconds();
+		const auto now = Hk::Time::GetUnixSeconds();
 		for (const auto& tag : global->tagList.tags)
 		{
-			const int days = static_cast<int>(curr_time - tag.lastAccess) / (24 * 3600);
-			cmds->Print(wstos(std::format(L"tag={} master_password={} rename_password={} last_access={} days description={}\n",
-			                tag.tag,
-			                tag.masterPassword,
-			                tag.renamePassword,
-			                days,
-			                tag.description)),
+			const int days = static_cast<int>(now - tag.lastAccess) / (24 * 3600);
+			admin->Print(wstos(std::format(L"tag={} master_password={} rename_password={} last_access={} days description={}\n",
+			                 tag.tag,
+			                 tag.masterPassword,
+			                 tag.renamePassword,
+			                 days,
+			                 tag.description)),
 			    wstos(std::format(L"{} - {}. Master password: {}, password for the name: {}. Last used {} days ago.",
 			        tag.tag,
 			        tag.description,
@@ -117,41 +118,41 @@ namespace Plugins::Rename
 			        days)));
 		}
 		if (global->tagList.tags.empty())
-			cmds->Print("OK", "No tags are reserved.");
+			admin->Print("OK", "No tags are reserved.");
 		else
-			cmds->Ok();
+			admin->Ok();
 	}
 
-	void AdminCmd_AddTag(CCmds* cmds, const std::wstring& tag, const std::wstring& password, const Text& description)
+	void AdminCmd_AddTag(CCmds* admin, const std::wstring& tag, const std::wstring& password, const Text& description)
 	{
-		if (tag.size() < MinCharacterNameLength)
+		if (tag.size() < MINIMUM_NAME_LENGTH)
 		{
-			cmds->Fail(std::format("The tag has to have at least {} characters.", MinCharacterNameLength));
+			admin->Fail(std::format("The tag has to have at least {} characters.", MINIMUM_NAME_LENGTH));
 			return;
 		}
 
 		if (global->tagList.FindConflictingTag(tag) != global->tagList.tags.end())
 		{
-			cmds->Fail("There already is a tag that starts in the same way.");
+			admin->Fail("There already is a tag that starts in the same way.");
 			return;
 		}
 
 		CreateTag(tag, password, description);
-		cmds->Print(wstos(std::format(L"Created faction tag {} with master password {}", tag, password)),
+		admin->Print(wstos(std::format(L"Created faction tag {} with master password {}", tag, password)),
 		    wstos(std::format(L"Reserved the tag {} with the master password {}.", tag, password)));
 	}
 
-	void AdminCmd_DropTag(CCmds* cmds, const std::wstring& tag)
+	void AdminCmd_DropTag(CCmds* admin, const std::wstring& tag)
 	{
 		if (const auto data = global->tagList.FindTag(tag); data != global->tagList.tags.end())
 		{
 			global->tagList.tags.erase(data);
 			SaveTags();
-			cmds->Print("OK Tag dropped", std::format("The tag {} is free again.", wstos(tag)));
+			admin->Print("OK Tag dropped", std::format("The tag {} is free again.", wstos(tag)));
 			return;
 		}
 
-		cmds->Fail("There is no such tag.");
+		admin->Fail("There is no such tag.");
 	}
 
 	std::vector<TagData>::iterator TagList::FindTag(const std::wstring& tag)
@@ -159,9 +160,9 @@ namespace Plugins::Rename
 		return std::ranges::find_if(tags, [&tag](const TagData& data) { return data.tag == tag; });
 	}
 
-	std::vector<TagData>::iterator TagList::FindTagOfCharacter(const std::wstring& charName)
+	std::vector<TagData>::iterator TagList::FindTagOfCharacter(const std::wstring& characterName)
 	{
-		return std::ranges::find_if(tags, [&charName](const TagData& data) { return charName.starts_with(data.tag); });
+		return std::ranges::find_if(tags, [&characterName](const TagData& data) { return characterName.starts_with(data.tag); });
 	}
 
 	std::vector<TagData>::iterator TagList::FindConflictingTag(const std::wstring& tag)

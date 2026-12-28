@@ -4,7 +4,7 @@
 
 namespace Plugins::Chat
 {
-	constexpr int NumberOfSlots = 10;
+	constexpr int NUMBER_OF_SLOTS = 10;
 
 	/** @brief What the plugin knows about a player. */
 	class ClientInfo
@@ -13,10 +13,10 @@ namespace Plugins::Chat
 		ClientInfo() = default;
 
 		// The messages of the player for /0 to /9
-		std::array<std::wstring, NumberOfSlots> slots;
+		std::array<std::wstring, NUMBER_OF_SLOTS> slots;
 
 		// Who has written to the player last, for /r
-		uint lastPmClientId = UINT_MAX;
+		uint lastSenderId = UINT_MAX;
 
 		// For #t in a message
 		uint targetClientId = UINT_MAX;
@@ -93,9 +93,9 @@ namespace Plugins::Chat
 	 * @brief The command /setmsg: saves a message, or lists the saved ones.
 	 * @param client The player.
 	 * @param slot The number of the message.
-	 * @param msg The message.
+	 * @param message The message.
 	 */
-	void UserCmd_SetMsg(ClientId client, std::optional<uint> slot, const std::optional<Text>& msg);
+	void UserCmd_SetMsg(ClientId client, std::optional<uint> slot, const std::optional<Text>& message);
 
 	/**
 	 * @brief The command /s<0-9>: sends a saved message to the system.
@@ -157,32 +157,32 @@ namespace Plugins::Chat
 	/**
 	 * @brief The command /reply: without a message it tells who has sent the last private message.
 	 * @param client The player.
-	 * @param msg The message.
+	 * @param message The message.
 	 */
-	void UserCmd_ReplyToLastPMSender(ClientId client, const std::optional<Text>& msg);
+	void UserCmd_ReplyToLastPMSender(ClientId client, const std::optional<Text>& message);
 
 	/**
 	 * @brief The command /target: sends a private message to the player who is targeted.
 	 * @param client The player.
-	 * @param msg The message.
+	 * @param message The message.
 	 */
-	void UserCmd_SendToLastTarget(ClientId client, const Text& msg);
+	void UserCmd_SendToLastTarget(ClientId client, const Text& message);
 
 	/**
 	 * @brief The command /privatemsg: if the player is offline, they get the message as mail.
 	 * @param client The player.
-	 * @param targetCharname The name of the player who receives it.
-	 * @param msg The message.
+	 * @param targetCharacterName The name of the player who receives it.
+	 * @param message The message.
 	 */
-	void UserCmd_PrivateMsg(ClientId client, const CharacterName& targetCharname, const Text& msg);
+	void UserCmd_PrivateMsg(ClientId client, const CharacterName& targetCharacterName, const Text& message);
 
 	/**
 	 * @brief The command /factionmsg: sends a message to all players with a tag in their name.
 	 * @param client The player.
-	 * @param charnamePrefix The tag.
-	 * @param msg The message.
+	 * @param namePrefix The tag.
+	 * @param message The message.
 	 */
-	void UserCmd_FactionMsg(ClientId client, const std::wstring& charnamePrefix, const Text& msg);
+	void UserCmd_FactionMsg(ClientId client, const std::wstring& namePrefix, const Text& message);
 
 	// Swearing.cpp
 

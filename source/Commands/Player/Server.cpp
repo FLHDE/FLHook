@@ -17,19 +17,19 @@ static void UserCmd_NextRestart(ClientId client)
  */
 static void UserCmd_FLHookInfo(ClientId client)
 {
-	PrintUserCmdText(client, std::format(L"This server is running FLHook: HD Edition v{}.{}", CurrentVersion.major, CurrentVersion.minor));
+	PrintUserCmdText(client, std::format(L"This server is running FLHook: HD Edition v{}.{}", CURRENT_VERSION.major, CURRENT_VERSION.minor));
 	PrintUserCmdText(client, L"Running plugins:");
 
-	bool bRunning = false;
+	bool isRunning = false;
 	for (const auto& plugin : PluginManager::ir())
 	{
 		if (plugin->paused)
 			continue;
 
-		bRunning = true;
+		isRunning = true;
 		PrintUserCmdText(client, std::format(L"- {}", stows(plugin->name)));
 	}
-	if (!bRunning)
+	if (!isRunning)
 		PrintUserCmdText(client, L"- none -");
 }
 

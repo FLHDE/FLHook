@@ -205,8 +205,9 @@ namespace Plugins::Betting
 		if (duel->accepted)
 		{
 			const ClientId winner = duel->client == client ? duel->client2 : duel->client;
-			const auto pot = ToMoneyStr(static_cast<uint64_t>(duel->amount) * 2);
-			PrintLocalUserCmdText(winner, std::format(L"{} has won a duel against {} and receives {} credits.", GetName(winner), GetName(client), pot), 10000);
+			const auto prize = ToMoneyStr(static_cast<uint64_t>(duel->amount) * 2);
+			PrintLocalUserCmdText(
+			    winner, std::format(L"{} has won a duel against {} and receives {} credits.", GetName(winner), GetName(client), prize), 10000);
 
 			// Both have paid when it was accepted
 			PayOut(winner, duel->amount, 2);
@@ -368,9 +369,9 @@ namespace Plugins::Betting
 	/**
 	 * @brief Players who go to the character menu give up.
 	 * @param client The player.
-	 * @param p2 Not known.
+	 * @param unknown Not known.
 	 */
-	void CharacterInfoReq(ClientId& client, [[maybe_unused]] const bool& p2)
+	void CharacterInfoReq(ClientId& client, [[maybe_unused]] const bool& unknown)
 	{
 		processFFA(client);
 		ProcessDuel(client);
@@ -397,17 +398,17 @@ DefaultDllMain();
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Betting");
-	pi->shortName("betting");
-	pi->description("Players can bet credits on a duel, or on a free-for-all with everyone in the system. The winner gets the pot.");
-	pi->returnCode(&global->returnCode);
-	pi->commands(&commands);
-	pi->emplaceHook(HookedCall::IEngine__SendDeathMessage, &SendDeathMessage);
-	pi->emplaceHook(HookedCall::IServerImpl__CharacterInfoReq, &CharacterInfoReq);
-	pi->emplaceHook(HookedCall::IEngine__DockCall, &DockCall);
-	pi->emplaceHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
+	info->name("Betting");
+	info->shortName("betting");
+	info->description("Players can bet credits on a duel, or on a free-for-all with everyone in the system. The winner gets the pot.");
+	info->returnCode(&global->returnCode);
+	info->commands(&commands);
+	info->emplaceHook(HookedCall::IEngine__SendDeathMessage, &SendDeathMessage);
+	info->emplaceHook(HookedCall::IServerImpl__CharacterInfoReq, &CharacterInfoReq);
+	info->emplaceHook(HookedCall::IEngine__DockCall, &DockCall);
+	info->emplaceHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
 }

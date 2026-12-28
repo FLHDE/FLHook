@@ -10,50 +10,50 @@
 void WriteMiniDump(SEHException* ex)
 {
 	AddLog(LogType::Normal, LogLevel::Err, "Attempting to write minidump...");
-	HMODULE hDll = ::LoadLibrary("DBGHELP.DLL");
-	if (hDll)
+	HMODULE library = ::LoadLibrary("DBGHELP.DLL");
+	if (library)
 	{
-		auto* pDump = reinterpret_cast<decltype(&MiniDumpWriteDump)>(::GetProcAddress(hDll, "MiniDumpWriteDump"));
-		if (pDump)
+		auto* writeDump = reinterpret_cast<decltype(&MiniDumpWriteDump)>(::GetProcAddress(library, "MiniDumpWriteDump"));
+		if (writeDump)
 		{
-			char szDumpPath[_MAX_PATH];
-			char szDumpPathFirst[_MAX_PATH];
+			char dumpPath[_MAX_PATH];
+			char firstDumpPath[_MAX_PATH];
 
-			time_t tNow = time(nullptr);
-			tm t;
-			localtime_s(&t, &tNow);
-			strftime(szDumpPathFirst, sizeof(szDumpPathFirst), "./logs/debug/flserver_%d.%m.%Y_%H.%M.%S", &t);
+			time_t now = time(nullptr);
+			tm time;
+			localtime_s(&time, &now);
+			strftime(firstDumpPath, sizeof(firstDumpPath), "./logs/debug/flserver_%d.%m.%Y_%H.%M.%S", &time);
 
-			int n = 1;
+			int number = 1;
 			do
 			{
-				sprintf_s(szDumpPath, "%s-%d.dmp", szDumpPathFirst, n);
-				n++;
-			} while (FileExists(szDumpPath));
+				sprintf_s(dumpPath, "%s-%d.dmp", firstDumpPath, number);
+				number++;
+			} while (FileExists(dumpPath));
 
-			HANDLE hFile = ::CreateFile(szDumpPath, GENERIC_WRITE, FILE_SHARE_WRITE, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+			HANDLE file = ::CreateFile(dumpPath, GENERIC_WRITE, FILE_SHARE_WRITE, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
 
-			if (hFile != INVALID_HANDLE_VALUE)
+			if (file != INVALID_HANDLE_VALUE)
 			{
-				_MINIDUMP_EXCEPTION_INFORMATION ExInfo {};
+				_MINIDUMP_EXCEPTION_INFORMATION exceptionInfo {};
 
 				if (ex)
 				{
-					ExInfo.ThreadId = ::GetCurrentThreadId();
-					EXCEPTION_POINTERS ep;
-					ep.ContextRecord = &ex->context;
-					ep.ExceptionRecord = &ex->record;
-					ExInfo.ExceptionPointers = &ep;
-					ExInfo.ClientPointers = NULL;
-					pDump(GetCurrentProcess(), GetCurrentProcessId(), hFile, MiniDumpNormal, &ExInfo, nullptr, nullptr);
+					exceptionInfo.ThreadId = ::GetCurrentThreadId();
+					EXCEPTION_POINTERS pointers;
+					pointers.ContextRecord = &ex->context;
+					pointers.ExceptionRecord = &ex->record;
+					exceptionInfo.ExceptionPointers = &pointers;
+					exceptionInfo.ClientPointers = NULL;
+					writeDump(GetCurrentProcess(), GetCurrentProcessId(), file, MiniDumpNormal, &exceptionInfo, nullptr, nullptr);
 				}
 				else
 				{
-					pDump(GetCurrentProcess(), GetCurrentProcessId(), hFile, MiniDumpNormal, nullptr, nullptr, nullptr);
+					writeDump(GetCurrentProcess(), GetCurrentProcessId(), file, MiniDumpNormal, nullptr, nullptr, nullptr);
 				}
-				::CloseHandle(hFile);
+				::CloseHandle(file);
 
-				AddLog(LogType::Normal, LogLevel::Err, std::format("Minidump '{}' written.", szDumpPath));
+				AddLog(LogType::Normal, LogLevel::Err, std::format("Minidump '{}' written.", dumpPath));
 			}
 		}
 	}
@@ -123,14 +123,14 @@ void AddExceptionInfoLog(SEHException* ex)
 	try
 	{
 		const EXCEPTION_RECORD& exception = ex->record;
-		const _CONTEXT& reg = ex->context;
+		const _CONTEXT& registers = ex->context;
 
 		const auto [offset, module] = GetCodeLocation(reinterpret_cast<uint>(exception.ExceptionAddress));
 		AddLog(LogType::Normal, LogLevel::Debug, std::format("Code={:X} Offset={:X} Module=\"{}\"", exception.ExceptionCode, offset, module));
 
 		constexpr DWORD cppException = 0xE06D7363;
 		if (exception.ExceptionCode == cppException && exception.NumberParameters == 3)
-			AddCppExceptionLog(exception, reg);
+			AddCppExceptionLog(exception, registers);
 
 		void* callers[62];
 		const int count = CaptureStackBackTrace(0, 62, callers, nullptr);
@@ -140,15 +140,15 @@ void AddExceptionInfoLog(SEHException* ex)
 		AddLog(LogType::Normal,
 		    LogLevel::Debug,
 		    std::format("eax={:X} ebx={:X} ecx={:X} edx={:X} edi={:X} esi={:X} ebp={:X} eip={:X} esp={:X}",
-		        reg.Eax,
-		        reg.Ebx,
-		        reg.Ecx,
-		        reg.Edx,
-		        reg.Edi,
-		        reg.Esi,
-		        reg.Ebp,
-		        reg.Eip,
-		        reg.Esp));
+		        registers.Eax,
+		        registers.Ebx,
+		        registers.Ecx,
+		        registers.Edx,
+		        registers.Edi,
+		        registers.Esi,
+		        registers.Ebp,
+		        registers.Eip,
+		        registers.Esp));
 	}
 	catch (...)
 	{

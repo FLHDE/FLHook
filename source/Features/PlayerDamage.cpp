@@ -8,9 +8,9 @@
 static bool IsSpawnProtected(ClientId client)
 {
 	auto& info = ClientInfo[client];
-	if (info.bSpawnProtected && (Hk::Time::GetUnixMiliseconds() - info.tmSpawnTime) > FLHookConfig::c()->general.antiDockKill)
-		info.bSpawnProtected = false;
-	return info.bSpawnProtected;
+	if (info.isSpawnProtected && (Hk::Time::GetUnixMiliseconds() - info.spawnTime) > FLHookConfig::c()->general.antiDockKill)
+		info.isSpawnProtected = false;
+	return info.isSpawnProtected;
 }
 
 /**
@@ -28,9 +28,9 @@ static bool IsInNoPVPSystem(ClientId client)
 
 bool AllowPlayerDamage(ClientId client, ClientId clientTarget)
 {
-	auto [rval, skip] = CallPluginsBefore<bool>(HookedCall::IEngine__AllowPlayerDamage, client, clientTarget);
+	auto [result, skip] = CallPluginsBefore<bool>(HookedCall::IEngine__AllowPlayerDamage, client, clientTarget);
 	if (skip)
-		return rval;
+		return result;
 
 	return !clientTarget || !(IsSpawnProtected(clientTarget) || IsSpawnProtected(client) || IsInNoPVPSystem(client));
 }

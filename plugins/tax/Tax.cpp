@@ -11,8 +11,8 @@ namespace Plugins::Tax
 	void RemoveTax(const Tax& toRemove)
 	{
 		auto taxToRemove = std::ranges::find_if(
-		    global->lsttax, [&toRemove](const Tax& tax) { return tax.targetId == toRemove.targetId && tax.initiatorId == toRemove.initiatorId; });
-		global->lsttax.erase(taxToRemove);
+		    global->taxes, [&toRemove](const Tax& tax) { return tax.targetId == toRemove.targetId && tax.initiatorId == toRemove.initiatorId; });
+		global->taxes.erase(taxToRemove);
 	}
 
 	/**
@@ -48,15 +48,15 @@ namespace Plugins::Tax
 		}
 
 		const auto clientTarget = clientTargetObject.value();
-		const auto secs = Hk::Player::GetOnlineTime(clientTarget);
+		const auto seconds = Hk::Player::GetOnlineTime(clientTarget);
 		const auto targetCharacterName = Hk::Client::GetCharacterNameByID(clientTarget);
-		if (secs.has_error() || secs.value() < static_cast<int>(global->config.minimumPlayTime * 60))
+		if (seconds.has_error() || seconds.value() < static_cast<int>(global->config.minimumPlayTime * 60))
 		{
 			PrintUserCmdText(client, L"This player is too new to pay a tax.");
 			return;
 		}
 
-		if (std::ranges::find(global->lsttax, clientTarget, &Tax::targetId) != global->lsttax.end())
+		if (std::ranges::find(global->taxes, clientTarget, &Tax::targetId) != global->taxes.end())
 		{
 			PrintUserCmdText(client, L"Somebody already demands a tax from this player.");
 			return;
@@ -67,7 +67,7 @@ namespace Plugins::Tax
 		tax.targetId = clientTarget;
 		tax.target = targetCharacterName.value();
 		tax.cash = taxValue;
-		global->lsttax.push_back(tax);
+		global->taxes.push_back(tax);
 
 		const auto& config = global->config;
 		auto message = ReplaceStr(taxValue ? config.demandMessage : config.huntingMessage, L"%player", characterName.value());
@@ -86,7 +86,7 @@ namespace Plugins::Tax
 	 */
 	void UserCmdPay(ClientId client)
 	{
-		for (auto& it : global->lsttax)
+		for (auto& it : global->taxes)
 			if (it.targetId == client)
 			{
 				if (it.cash == 0)
@@ -122,8 +122,8 @@ namespace Plugins::Tax
 	 */
 	void AbortTax(ClientId client)
 	{
-		const auto tax = std::ranges::find(global->lsttax, client, &Tax::targetId);
-		if (tax == global->lsttax.end())
+		const auto tax = std::ranges::find(global->taxes, client, &Tax::targetId);
+		if (tax == global->taxes.end())
 			return;
 
 		if (const auto ship = Hk::Player::GetShip(client); ship.has_value() && global->config.killDisconnectingPlayers)
@@ -132,17 +132,17 @@ namespace Plugins::Tax
 		}
 
 		PrintUserCmdText(tax->initiatorId, std::format(L"{} left without paying the tax.", tax->target));
-		global->lsttax.erase(tax);
+		global->taxes.erase(tax);
 	}
 
 	/** @brief Ends the taxes of those who go to the character menu. Once their time for that is over, FLHook lets them leave right after this. */
 	void F1Check()
 	{
 		const auto now = Hk::Time::GetUnixMiliseconds();
-		for (auto tax = global->lsttax.begin(); tax != global->lsttax.end();)
+		for (auto tax = global->taxes.begin(); tax != global->taxes.end();)
 		{
 			const ClientId client = (tax++)->targetId;
-			if (ClientInfo[client].tmF1Time && now >= ClientInfo[client].tmF1Time)
+			if (ClientInfo[client].f1Time && now >= ClientInfo[client].f1Time)
 				AbortTax(client);
 		}
 	}
@@ -157,7 +157,7 @@ namespace Plugins::Tax
 		AbortTax(client);
 
 		// The next player to join can get the same client id, and must not end up with this tax.
-		global->lsttax.remove_if([&client](const Tax& tax) { return tax.initiatorId == client; });
+		global->taxes.remove_if([&client](const Tax& tax) { return tax.initiatorId == client; });
 	}
 
 	/** @brief Reads the settings. */
@@ -179,17 +179,17 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Tax");
-	pi->shortName("tax");
-	pi->description("Players can demand credits from others, who can pay or refuse.");
-	pi->settings<Config>();
-	pi->commands(&commands);
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	pi->emplaceHook(HookedCall::FLHook__TimerNPCAndF1Check, &F1Check);
-	pi->emplaceHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
+	info->name("Tax");
+	info->shortName("tax");
+	info->description("Players can demand credits from others, who can pay or refuse.");
+	info->settings<Config>();
+	info->commands(&commands);
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->emplaceHook(HookedCall::FLHook__TimerNPCAndF1Check, &F1Check);
+	info->emplaceHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
 }

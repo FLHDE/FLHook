@@ -12,9 +12,9 @@ namespace Plugins::AntiJumpDisconnect
 		/** @brief What is known about a player. */
 		struct INFO
 		{
-			bool bInWrapGate;
+			bool isInWarpGate;
 		};
 
-		std::map<uint, INFO> mapInfo;
+		std::map<uint, INFO> info;
 	};
 } // namespace Plugins::AntiJumpDisconnect

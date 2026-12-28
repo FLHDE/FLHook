@@ -32,28 +32,28 @@ namespace Hk::Player
 
 	std::string GetPlayerSystemS(ClientId client)
 	{
-		uint iSystemId = 0;
-		pub::Player::GetSystem(client, iSystemId);
-		char szSystemname[1024] = "";
-		pub::GetSystemNickname(szSystemname, sizeof(szSystemname), iSystemId);
-		return szSystemname;
+		uint systemId = 0;
+		pub::Player::GetSystem(client, systemId);
+		char systemName[1024] = "";
+		pub::GetSystemNickname(systemName, sizeof(systemName), systemId);
+		return systemName;
 	}
 
 	cpp::result<const uint, Error> GetSystemByNickname(std::variant<std::string, std::wstring> nickname)
 	{
 		uint system = 0;
-		const std::string nick = nickname.index() == 0 ? std::get<std::string>(nickname) : wstos(std::get<std::wstring>(nickname));
-		pub::GetSystemID(system, nick.c_str());
+		const std::string name = nickname.index() == 0 ? std::get<std::string>(nickname) : wstos(std::get<std::wstring>(nickname));
+		pub::GetSystemID(system, name.c_str());
 		if (!system)
 			return cpp::fail(Error::InvalidSystem);
 
 		return system;
 	}
 
-	bool IsInRange(ClientId client, float fDistance)
+	bool IsInRange(ClientId client, float distance)
 	{
-		const auto lstMembers = GetGroupMembers(ToWChar(Players.GetActiveCharacterName(client)));
-		if (lstMembers.has_error())
+		const auto members = GetGroupMembers(ToWChar(Players.GetActiveCharacterName(client)));
+		if (members.has_error())
 		{
 			return false;
 		}
@@ -61,33 +61,33 @@ namespace Hk::Player
 		uint ship = 0;
 		pub::Player::GetShip(client, ship);
 
-		Vector pos {};
-		Matrix rot {};
-		pub::SpaceObj::GetLocation(ship, pos, rot);
+		Vector position {};
+		Matrix orientation {};
+		pub::SpaceObj::GetLocation(ship, position, orientation);
 
-		uint iSystem = 0;
-		pub::Player::GetSystem(client, iSystem);
+		uint systemId = 0;
+		pub::Player::GetSystem(client, systemId);
 
-		for (const ClientId client2 : Client::GetClientsInSystem(iSystem))
+		for (const ClientId client2 : Client::GetClientsInSystem(systemId))
 		{
 			uint ship2 = 0;
 			pub::Player::GetShip(client2, ship2);
 
-			Vector pos2 {};
-			Matrix rot2 {};
-			pub::SpaceObj::GetLocation(ship2, pos2, rot2);
+			Vector position2 {};
+			Matrix orientation2 {};
+			pub::SpaceObj::GetLocation(ship2, position2, orientation2);
 
 			// The others in the group don't count
-			if (std::ranges::find(lstMembers.value(), client2, &GroupMember::client) != lstMembers.value().end())
+			if (std::ranges::find(members.value(), client2, &GroupMember::client) != members.value().end())
 				continue;
 
-			if (Hk::Math::Distance3D(pos, pos2) < fDistance)
+			if (Hk::Math::Distance3D(position, position2) < distance)
 				return true;
 		}
 		return false;
 	}
 
-	cpp::result<void, Error> Beam(const std::variant<uint, std::wstring>& player, const std::variant<uint, std::wstring>& baseVar)
+	cpp::result<void, Error> Beam(const std::variant<uint, std::wstring>& player, const std::variant<uint, std::wstring>& targetBase)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
@@ -98,9 +98,9 @@ namespace Hk::Player
 			return cpp::fail(ship.error());
 		}
 
-		if (baseVar.index() == 1)
+		if (targetBase.index() == 1)
 		{
-			const std::string baseName = wstos(std::get<std::wstring>(baseVar));
+			const std::string baseName = wstos(std::get<std::wstring>(targetBase));
 
 			if (pub::GetBaseID(baseId, baseName.c_str()) == -4)
 			{
@@ -109,7 +109,7 @@ namespace Hk::Player
 		}
 		else
 		{
-			baseId = std::get<uint>(baseVar);
+			baseId = std::get<uint>(targetBase);
 		}
 
 		if (std::ranges::find(FLHookConfig::c()->general.noBeamBasesHashed, baseId) != FLHookConfig::c()->general.noBeamBasesHashed.end())
@@ -117,8 +117,8 @@ namespace Hk::Player
 			return cpp::fail(Error::InvalidBaseName);
 		}
 
-		uint iSysId = 0;
-		pub::Player::GetSystem(client, iSysId);
+		uint systemId = 0;
+		pub::Player::GetSystem(client, systemId);
 		const Universe::IBase* base = Universe::get_base(baseId);
 
 		if (!base)
@@ -129,7 +129,7 @@ namespace Hk::Player
 		pub::Player::ForceLand(client, baseId);
 
 		// In another system, the player has to select the character again
-		if (base->systemId != iSysId)
+		if (base->systemId != systemId)
 		{
 			Server.BaseEnter(baseId, client);
 			Server.BaseExit(baseId, client);
@@ -139,38 +139,38 @@ namespace Hk::Player
 				return cpp::fail(fileName.error());
 			}
 			const std::wstring newFile = fileName.value() + L".fl";
-			CHARACTER_ID cId;
-			strcpy_s(cId.szCharFilename, wstos(newFile.substr(0, 14)).c_str());
-			Server.CharacterSelect(cId, client);
+			CHARACTER_ID characterId;
+			strcpy_s(characterId.szCharFilename, wstos(newFile.substr(0, 14)).c_str());
+			Server.CharacterSelect(characterId, client);
 		}
 
 		return {};
 	}
 
-	void RelocateClient(ClientId client, Vector vDestination, const Matrix& mOrientation)
+	void RelocateClient(ClientId client, Vector destination, const Matrix& orientation)
 	{
-		Quaternion qRotation = Math::MatrixToQuaternion(mOrientation);
+		Quaternion rotation = Math::MatrixToQuaternion(orientation);
 
-		FLPACKET_LAUNCH pLaunch {};
-		pLaunch.ship = ClientInfo[client].ship;
-		pLaunch.iBase = 0;
-		pLaunch.iState = 0xFFFFFFFF;
-		pLaunch.fRotate[0] = qRotation.w;
-		pLaunch.fRotate[1] = qRotation.x;
-		pLaunch.fRotate[2] = qRotation.y;
-		pLaunch.fRotate[3] = qRotation.z;
-		pLaunch.fPos[0] = vDestination.x;
-		pLaunch.fPos[1] = vDestination.y;
-		pLaunch.fPos[2] = vDestination.z;
+		FLPACKET_LAUNCH launch {};
+		launch.ship = ClientInfo[client].ship;
+		launch.iBase = 0;
+		launch.iState = 0xFFFFFFFF;
+		launch.fRotate[0] = rotation.w;
+		launch.fRotate[1] = rotation.x;
+		launch.fRotate[2] = rotation.y;
+		launch.fRotate[3] = rotation.z;
+		launch.fPos[0] = destination.x;
+		launch.fPos[1] = destination.y;
+		launch.fPos[2] = destination.z;
 
-		HookClient->Send_FLPACKET_SERVER_LAUNCH(client, pLaunch);
+		hookClient->Send_FLPACKET_SERVER_LAUNCH(client, launch);
 
-		uint iSystem = 0;
-		pub::Player::GetSystem(client, iSystem);
-		pub::SpaceObj::Relocate(ClientInfo[client].ship, iSystem, vDestination, mOrientation);
+		uint systemId = 0;
+		pub::Player::GetSystem(client, systemId);
+		pub::SpaceObj::Relocate(ClientInfo[client].ship, systemId, destination, orientation);
 	}
 
-	cpp::result<void, Error> InstantDock(ClientId client, uint iDockObj)
+	cpp::result<void, Error> InstantDock(ClientId client, uint dockObject)
 	{
 		RETURN_IF_OFFLINE(client);
 
@@ -179,23 +179,23 @@ namespace Hk::Player
 		if (!ship)
 			return cpp::fail(Error::PlayerNotInSpace);
 
-		uint iSystem = 0;
-		uint iSystem2 = 0;
-		pub::SpaceObj::GetSystem(ship, iSystem);
-		pub::SpaceObj::GetSystem(iDockObj, iSystem2);
-		if (iSystem != iSystem2)
+		uint systemId = 0;
+		uint otherSystemId = 0;
+		pub::SpaceObj::GetSystem(ship, systemId);
+		pub::SpaceObj::GetSystem(dockObject, otherSystemId);
+		if (systemId != otherSystemId)
 		{
 			return cpp::fail(Error::PlayerNotInSpace);
 		}
 
 		int dockPortIndex = 0;
 		DOCK_HOST_RESPONSE response = PROCEED_DOCK;
-		if (CallPluginsBefore(HookedCall::IEngine__DockCall, std::as_const(ship), std::as_const(iDockObj), dockPortIndex, response))
+		if (CallPluginsBefore(HookedCall::IEngine__DockCall, std::as_const(ship), std::as_const(dockObject), dockPortIndex, response))
 			return cpp::fail(Error::DockingDenied);
 
 		try
 		{
-			pub::SpaceObj::InstantDock(ship, iDockObj, 1);
+			pub::SpaceObj::InstantDock(ship, dockObject, 1);
 		}
 		catch (...)
 		{
@@ -205,24 +205,25 @@ namespace Hk::Player
 		return {};
 	}
 
-	cpp::result<int, Error> SendBestPath(const std::variant<uint, std::wstring>& player, int iStartSysId, Vector vStartPos, int iTargetSysId, Vector vTargetPos)
+	cpp::result<int, Error> SendBestPath(
+	    const std::variant<uint, std::wstring>& player, int startSystemId, Vector startPosition, int targetSystemId, Vector targetPosition)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
 
-		BestPathInfo bpi {};
-		bpi.iWaypointStartIndex = 1; // this replaces the waypoints that the player has
-		bpi.iStartSysId = iStartSysId;
-		bpi.vStartPos = vStartPos;
-		bpi.iTargetSysId = iTargetSysId;
-		bpi.vTargetPos = vTargetPos;
-		bpi.iDunno1 = 2;
-		bpi.bDunno2 = 0;
-		bpi.iDunno3 = 0;
-		bpi.iDunno4 = 0;
+		BestPathInfo pathInfo {};
+		pathInfo.iWaypointStartIndex = 1; // this replaces the waypoints that the player has
+		pathInfo.iStartSysId = startSystemId;
+		pathInfo.vStartPos = startPosition;
+		pathInfo.iTargetSysId = targetSystemId;
+		pathInfo.vTargetPos = targetPosition;
+		pathInfo.iDunno1 = 2;
+		pathInfo.bDunno2 = 0;
+		pathInfo.iDunno3 = 0;
+		pathInfo.iDunno4 = 0;
 
 		// The game uses this size too, whatever sizeof says
-		Server.RequestBestPath(client, reinterpret_cast<uchar*>(&bpi), 52);
+		Server.RequestBestPath(client, reinterpret_cast<uchar*>(&pathInfo), 52);
 
 		return {};
 	}

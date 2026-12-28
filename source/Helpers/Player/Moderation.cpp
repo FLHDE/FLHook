@@ -7,55 +7,55 @@ namespace Hk::Player
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
 
-		CAccount* acc = Players.FindAccountFromClientID(client);
-		acc->ForceLogout();
+		CAccount* account = Players.FindAccountFromClientID(client);
+		account->ForceLogout();
 		return {};
 	}
 
-	cpp::result<void, Error> KickReason(const std::variant<uint, std::wstring>& player, const std::wstring& wscReason)
+	cpp::result<void, Error> KickReason(const std::variant<uint, std::wstring>& player, const std::wstring& reason)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
 
-		if (!wscReason.empty())
-			MsgAndKick(client, wscReason, FLHookConfig::i()->messages.kickDelay);
+		if (!reason.empty())
+			MsgAndKick(client, reason, FLHookConfig::i()->messages.kickDelay);
 		else
 			Players.FindAccountFromClientID(client)->ForceLogout();
 
 		return {};
 	}
 
-	cpp::result<void, Error> MsgAndKick(ClientId client, const std::wstring& wscReason, uint iIntervall)
+	cpp::result<void, Error> MsgAndKick(ClientId client, const std::wstring& reason, uint interval)
 	{
-		if (!ClientInfo[client].tmKickTime)
+		if (!ClientInfo[client].kickTime)
 		{
 			const auto& messages = FLHookConfig::i()->messages;
-			Hk::Message::FMsg(client, messages.styles.kick.Apply(ReplaceStr(messages.kickMessage, L"%reason", wscReason)));
-			ClientInfo[client].tmKickTime = Hk::Time::GetUnixMiliseconds() + iIntervall;
+			Hk::Message::FMsg(client, messages.styles.kick.Apply(ReplaceStr(messages.kickMessage, L"%reason", reason)));
+			ClientInfo[client].kickTime = Hk::Time::GetUnixMiliseconds() + interval;
 		}
 
 		return {};
 	}
 
-	void DelayedKick(ClientId client, uint secs)
+	void DelayedKick(ClientId client, uint seconds)
 	{
-		mstime kick_time = Hk::Time::GetUnixMiliseconds() + (secs * 1000ull);
-		if (!ClientInfo[client].tmKickTime || ClientInfo[client].tmKickTime > kick_time)
-			ClientInfo[client].tmKickTime = kick_time;
+		mstime kickTime = Hk::Time::GetUnixMiliseconds() + (seconds * 1000ull);
+		if (!ClientInfo[client].kickTime || ClientInfo[client].kickTime > kickTime)
+			ClientInfo[client].kickTime = kickTime;
 	}
 
-	cpp::result<void, Error> Ban(const std::variant<uint, std::wstring>& player, bool bBan)
+	cpp::result<void, Error> Ban(const std::variant<uint, std::wstring>& player, bool ban)
 	{
-		auto acc = Hk::Client::ExtractAccount(player);
-		if (acc.has_error())
+		auto account = Hk::Client::ExtractAccount(player);
+		if (account.has_error())
 			return cpp::fail(Error::CharacterDoesNotExist);
 
-		auto id = Client::GetAccountID(acc.value());
+		auto id = Client::GetAccountID(account.value());
 		if (id.has_error())
 			return cpp::fail(id.error());
 
-		st6::wstring flStr(ToUShort(id.value().c_str()));
-		Players.BanAccount(flStr, bBan);
+		st6::wstring gameString(ToUShort(id.value().c_str()));
+		Players.BanAccount(gameString, ban);
 		return {};
 	}
 
@@ -64,8 +64,8 @@ namespace Hk::Player
 		uint clientId = 0;
 		if (player.index() != 0)
 		{
-			const auto& charName = std::get<std::wstring>(player);
-			auto client = Hk::Client::GetClientIdFromCharName(charName);
+			const auto& characterName = std::get<std::wstring>(player);
+			auto client = Hk::Client::GetClientIdFromCharName(characterName);
 			if (client.has_error())
 			{
 				return cpp::fail(client.error());
@@ -102,24 +102,24 @@ namespace Hk::Player
 
 	cpp::result<bool, Error> GetReservedSlot(const std::variant<uint, std::wstring>& player)
 	{
-		const auto acc = Hk::Client::ExtractAccount(player);
-		if (acc.has_error() || !acc.value())
+		const auto account = Hk::Client::ExtractAccount(player);
+		if (account.has_error() || !account.value())
 			return cpp::fail(Error::CharacterDoesNotExist);
 
-		const std::string scUserFile = Hk::Client::GetSettingsFile(acc.value());
+		const std::string settingsFile = Hk::Client::GetSettingsFile(account.value());
 
-		return IniGetB(scUserFile, "Settings", "ReservedSlot", false);
+		return IniGetB(settingsFile, "Settings", "ReservedSlot", false);
 	}
 
-	cpp::result<void, Error> SetReservedSlot(const std::variant<uint, std::wstring>& player, bool bReservedSlot)
+	cpp::result<void, Error> SetReservedSlot(const std::variant<uint, std::wstring>& player, bool reservedSlot)
 	{
-		auto acc = Hk::Client::ExtractAccount(player);
-		if (acc.has_error())
+		auto account = Hk::Client::ExtractAccount(player);
+		if (account.has_error())
 			return cpp::fail(Error::CharacterDoesNotExist);
 
-		const std::string scUserFile = Hk::Client::GetSettingsFile(acc.value());
+		const std::string settingsFile = Hk::Client::GetSettingsFile(account.value());
 
-		IniWrite(scUserFile, "Settings", "ReservedSlot", bReservedSlot ? "yes" : "no");
+		IniWrite(settingsFile, "Settings", "ReservedSlot", reservedSlot ? "yes" : "no");
 
 		return {};
 	}

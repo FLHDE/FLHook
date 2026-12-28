@@ -9,7 +9,7 @@ static void SaveIgnoreList(ClientId client)
 	const std::string file = Hk::Client::GetSettingsFile(Players.FindAccountFromClientID(client));
 	IniDelSection(file, "IgnoreList");
 	int number = 1;
-	for (const auto& [name, flags] : ClientInfo[client].lstIgnore)
+	for (const auto& [name, flags] : ClientInfo[client].ignoreList)
 		IniWriteW(file, "IgnoreList", std::to_string(number++), std::format(L"{} {}", name, flags));
 }
 
@@ -20,8 +20,8 @@ static void SaveIgnoreList(ClientId client)
  */
 static std::wstring DescribeIgnored(const IGNORE_INFO& ignored)
 {
-	const bool isTag = ignored.wscFlags.find(L'i') != std::wstring::npos;
-	const bool onlyPrivate = ignored.wscFlags.find(L'p') != std::wstring::npos;
+	const bool isTag = ignored.flags.find(L'i') != std::wstring::npos;
+	const bool onlyPrivate = ignored.flags.find(L'p') != std::wstring::npos;
 	return (isTag ? L"everyone with " + ignored.character + L" in their name" : ignored.character) + (onlyPrivate ? L" (only private messages)" : L"");
 }
 
@@ -31,7 +31,7 @@ static std::wstring DescribeIgnored(const IGNORE_INFO& ignored)
  */
 static void ShowIgnored(ClientId client)
 {
-	const auto& list = ClientInfo[client].lstIgnore;
+	const auto& list = ClientInfo[client].ignoreList;
 	if (list.empty())
 	{
 		PrintUserCmdText(client, L"You ignore nobody. Type /ignore <player> to no longer see what someone writes.");
@@ -61,7 +61,7 @@ static void AddToIgnoreList(ClientId client, const std::wstring& name, const std
 {
 	constexpr size_t MAXIMUM = 100; // so that nobody can fill the disk
 
-	auto& list = ClientInfo[client].lstIgnore;
+	auto& list = ClientInfo[client].ignoreList;
 	if (list.size() >= MAXIMUM)
 	{
 		PrintUserCmdText(client, L"You already ignore too many players. Type /ignore to see them, and /unignore to remove one.");
@@ -108,7 +108,7 @@ static void UserCmd_IgnoreTag(ClientId client, const std::wstring& tag, std::opt
  */
 static void UserCmd_Unignore(ClientId client, uint number)
 {
-	auto& list = ClientInfo[client].lstIgnore;
+	auto& list = ClientInfo[client].ignoreList;
 	if (number < 1 || number > list.size())
 	{
 		PrintUserCmdText(client, std::format(L"There is no number {} in your list. Type /ignore to see it.", number));
@@ -127,7 +127,7 @@ static void UserCmd_Unignore(ClientId client, uint number)
  */
 static void UserCmd_UnignoreAll(ClientId client)
 {
-	ClientInfo[client].lstIgnore.clear();
+	ClientInfo[client].ignoreList.clear();
 	SaveIgnoreList(client);
 	PrintUserCmdText(client, L"You ignore nobody now.");
 }

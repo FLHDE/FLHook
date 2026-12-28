@@ -13,15 +13,15 @@ namespace IServerImplHook
 	{
 		TRY_HOOK
 		{
-			if (!ClientInfo[client].bCharSelected)
-				ClientInfo[client].bCharSelected = true;
+			if (!ClientInfo[client].wasInCharacterMenu)
+				ClientInfo[client].wasInCharacterMenu = true;
 			else
 			{ // they were playing, and have pressed F1
 				uint shipId = 0;
 				pub::Player::GetShip(client, shipId);
 				if (shipId)
 				{
-					ClientInfo[client].tmF1Time = Hk::Time::GetUnixMiliseconds() + FLHookConfig::i()->general.antiF1;
+					ClientInfo[client].f1Time = Hk::Time::GetUnixMiliseconds() + FLHookConfig::i()->general.antiF1;
 					return false;
 				}
 			}
@@ -41,45 +41,45 @@ namespace IServerImplHook
 		Hk::Player::Kick(client);
 	}
 
-	void __stdcall CharacterInfoReq(ClientId client, bool _genArg1)
+	void __stdcall CharacterInfoReq(ClientId client, bool unknown1)
 	{
-		LOG_CALL(client, _genArg1);
+		LOG_CALL(client, unknown1);
 		// This is FLHook when it creates a character (see Hk::Player::NewCharacter). There is no player who could be sent a list of characters.
-		if (client > MaxClientId)
+		if (client > MAX_CLIENT_ID)
 			return;
 
 		bool failed = false;
-		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__CharacterInfoReq, client, _genArg1);
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__CharacterInfoReq, client, unknown1);
 		CHECK_FOR_DISCONNECT;
-		if (!CharacterInfoReq__Inner(client, _genArg1))
+		if (!CharacterInfoReq__Inner(client, unknown1))
 			return;
 		if (!skip)
-			CALL_SERVER_OR(failed = true, Server.CharacterInfoReq(client, _genArg1));
+			CALL_SERVER_OR(failed = true, Server.CharacterInfoReq(client, unknown1));
 		if (failed)
 		{
 			CharacterInfoReq__Catch(client);
 			return;
 		}
-		CallPluginsAfter(HookedCall::IServerImpl__CharacterInfoReq, client, _genArg1);
+		CallPluginsAfter(HookedCall::IServerImpl__CharacterInfoReq, client, unknown1);
 	}
 
-	static std::wstring g_CharBefore;
+	static std::wstring characterBefore;
 
 	/**
 	 * @brief Remembers the character until now, and reads the values that FLHook has stored for the new one.
-	 * @param cid The new character.
+	 * @param characterId The new character.
 	 * @param client The player.
 	 * @return False if the character can't be used.
 	 */
-	static bool CharacterSelect__Inner(const CHARACTER_ID& cid, ClientId client)
+	static bool CharacterSelect__Inner(const CHARACTER_ID& characterId, ClientId client)
 	{
 		try
 		{
-			const wchar_t* charName = ToWChar(Players.GetActiveCharacterName(client));
-			g_CharBefore = charName ? charName : L"";
-			ClientInfo[client].iLastExitedBaseId = 0;
-			ClientInfo[client].iTradePartner = 0;
-			ClientInfo[client].iGroupId = Players.GetGroupID(client);
+			const wchar_t* characterName = ToWChar(Players.GetActiveCharacterName(client));
+			characterBefore = characterName ? characterName : L"";
+			ClientInfo[client].lastExitedBaseId = 0;
+			ClientInfo[client].tradePartner = 0;
+			ClientInfo[client].groupId = Players.GetGroupID(client);
 		}
 		catch (...)
 		{
@@ -88,17 +88,17 @@ namespace IServerImplHook
 			return false;
 		}
 
-		Hk::Ini::CharacterSelect(cid, client);
+		Hk::Ini::CharacterSelect(characterId, client);
 		return true;
 	}
 
 	/**
 	 * @brief Bans a player if there is less than nothing of something in the cargo hold.
 	 * @param client The player.
-	 * @param charName The name of the character.
+	 * @param characterName The name of the character.
 	 * @return False if the player may not play.
 	 */
-	static bool CheckCargo(ClientId client, const std::wstring& charName)
+	static bool CheckCargo(ClientId client, const std::wstring& characterName)
 	{
 		int freeSpace = 0;
 		const auto cargoList = Hk::Player::EnumCargo(client, freeSpace);
@@ -108,11 +108,11 @@ namespace IServerImplHook
 			return false;
 		}
 
-		if (std::ranges::none_of(cargoList.value(), [](const CARGO_INFO& cargo) { return cargo.iCount < 0; }))
+		if (std::ranges::none_of(cargoList.value(), [](const CARGO_INFO& cargo) { return cargo.count < 0; }))
 			return true;
 
-		AddCheaterLog(charName, "Negative good-count, likely to have cheated in the past");
-		Hk::Message::MsgU(std::format(L"Possible cheating detected ({})", charName));
+		AddCheaterLog(characterName, "Negative good-count, likely to have cheated in the past");
+		Hk::Message::MsgU(std::format(L"Possible cheating detected ({})", characterName));
 		Hk::Player::Ban(client, true);
 		Hk::Player::Kick(client);
 		return false;
@@ -139,8 +139,8 @@ namespace IServerImplHook
 	{
 		TRY_HOOK
 		{
-			const std::wstring charName = ToWChar(Players.GetActiveCharacterName(client));
-			if (g_CharBefore == charName)
+			const std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
+			if (characterBefore == characterName)
 				return;
 
 			CallPluginsAfter(HookedCall::FLHook__LoadCharacterSettings, client);
@@ -148,16 +148,16 @@ namespace IServerImplHook
 			if (FindCommand(GetPlayerCommands(), L"/help").command)
 				PrintUserCmdText(client, L"To get a list of available commands, type \"/help\" in chat.");
 
-			if (!CheckCargo(client, charName))
+			if (!CheckCargo(client, characterName))
 				return;
 
 			// The server has just taken the player out of the group. This fails if there was no group or nobody is left in it.
 			if (FLHookConfig::i()->general.persistGroup)
-				Hk::Player::AddToGroup(client, ClientInfo[client].iGroupId);
+				Hk::Player::AddToGroup(client, ClientInfo[client].groupId);
 
 			const std::wstring dir = Hk::Client::GetAccountDirName(Players.FindAccountFromClientID(client));
-			auto pi = Hk::Admin::GetPlayerInfo(client, false);
-			ProcessEvent(std::format(L"login char={} accountdirname={} id={} ip={}", charName, dir, client, pi.value().wscIP));
+			auto info = Hk::Admin::GetPlayerInfo(client, false);
+			ProcessEvent(std::format(L"login char={} accountdirname={} id={} ip={}", characterName, dir, client, info.value().ip));
 
 			MailManager::i()->SendMailNotification(client);
 
@@ -166,17 +166,17 @@ namespace IServerImplHook
 		CATCH_HOOK({})
 	}
 
-	void __stdcall CharacterSelect(CHARACTER_ID const& cid, ClientId client)
+	void __stdcall CharacterSelect(CHARACTER_ID const& characterId, ClientId client)
 	{
-		LOG_CALL(cid, client);
-		std::string charName = cid.szCharFilename;
-		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__CharacterSelect, charName, client);
+		LOG_CALL(characterId, client);
+		std::string characterName = characterId.szCharFilename;
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__CharacterSelect, characterName, client);
 		CHECK_FOR_DISCONNECT;
-		if (!CharacterSelect__Inner(cid, client))
+		if (!CharacterSelect__Inner(characterId, client))
 			return;
 		if (!skip)
-			CALL_SERVER(Server.CharacterSelect(cid, client));
+			CALL_SERVER(Server.CharacterSelect(characterId, client));
 		CharacterSelect__InnerAfter(client);
-		CallPluginsAfter(HookedCall::IServerImpl__CharacterSelect, charName, client);
+		CallPluginsAfter(HookedCall::IServerImpl__CharacterSelect, characterName, client);
 	}
 } // namespace IServerImplHook

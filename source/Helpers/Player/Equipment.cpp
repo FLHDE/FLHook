@@ -2,7 +2,7 @@
 
 namespace Hk::Player
 {
-	cpp::result<const std::list<CARGO_INFO>, Error> EnumCargo(const std::variant<uint, std::wstring>& player, int& iRemainingHoldSize)
+	cpp::result<const std::list<CARGO_INFO>, Error> EnumCargo(const std::variant<uint, std::wstring>& player, int& remainingHoldSize)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
@@ -14,9 +14,9 @@ namespace Hk::Player
 		for (const auto& item : Players[client].equipDescList.equip)
 			cargo.push_back({item.sId, static_cast<int>(item.iCount), item.iArchId, item.fHealth, item.bMission, item.bMounted, item.szHardPoint});
 
-		float fRemHold = 0;
-		pub::Player::GetRemainingHoldSize(client, fRemHold);
-		iRemainingHoldSize = (int)fRemHold;
+		float remainingHold = 0;
+		pub::Player::GetRemainingHoldSize(client, remainingHold);
+		remainingHoldSize = (int)remainingHold;
 		return cargo;
 	}
 
@@ -27,8 +27,8 @@ namespace Hk::Player
 		if (client == UINT_MAX || Hk::Client::IsInCharSelectMenu(client))
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
-		int iHold = 0;
-		const auto cargo = EnumCargo(player, iHold);
+		int hold = 0;
+		const auto cargo = EnumCargo(player, hold);
 		if (cargo.has_error())
 		{
 			return cpp::fail(cargo.error());
@@ -36,86 +36,86 @@ namespace Hk::Player
 
 		for (auto& item : cargo.value())
 		{
-			if ((item.iId == cargoId) && (item.iCount < count))
-				count = item.iCount; // there are no more than that
+			if ((item.id == cargoId) && (item.count < count))
+				count = item.count; // there are no more than that
 		}
 
 		pub::Player::RemoveCargo(client, cargoId, count);
 		return {};
 	}
 
-	cpp::result<void, Error> AddCargo(const std::variant<uint, std::wstring>& player, uint iGoodId, int iCount, bool bMission)
+	cpp::result<void, Error> AddCargo(const std::variant<uint, std::wstring>& player, uint goodId, int count, bool isMission)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
 		if (client == UINT_MAX || Hk::Client::IsInCharSelectMenu(client))
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
-		const GoodInfo* gi = nullptr;
-		if (!(gi = GoodList::find_by_id(iGoodId)))
+		const GoodInfo* good = nullptr;
+		if (!(good = GoodList::find_by_id(goodId)))
 			return cpp::fail(Error::InvalidGood);
 
-		bool bMultiCount = false;
-		memcpy(&bMultiCount, reinterpret_cast<const char*>(gi) + 0x70, 1);
+		bool isMultiCount = false;
+		memcpy(&isMultiCount, reinterpret_cast<const char*>(good) + 0x70, 1);
 
-		uint iBase = 0;
-		pub::Player::GetBase(client, iBase);
-		uint iLocation = 0;
-		pub::Player::GetLocation(client, iLocation);
+		uint baseId = 0;
+		pub::Player::GetBase(client, baseId);
+		uint locationId = 0;
+		pub::Player::GetLocation(client, locationId);
 
 		// The server checks the cargo when a player leaves a base. So the player leaves it for a moment, and gets the item meanwhile.
-		if (iBase)
+		if (baseId)
 		{
-			if (iLocation)
-				Server.LocationExit(iLocation, client);
-			Server.BaseExit(iBase, client);
+			if (locationId)
+				Server.LocationExit(locationId, client);
+			Server.BaseExit(baseId, client);
 			if (!Hk::Client::IsValidClientID(client)) // the server has kicked them for something else
 				return cpp::fail(Error::PlayerNotLoggedIn);
 		}
 
-		if (bMultiCount)
+		if (isMultiCount)
 		{
-			int ret = 0;
+			int result = 0;
 
 			// Items for a mission and others of the same kind crash the server or the game if they are together
-			for (const auto cargo = EnumCargo(player, ret); auto& item : cargo.value())
+			for (const auto cargo = EnumCargo(player, result); auto& item : cargo.value())
 			{
-				if ((item.iArchId == iGoodId) && (item.bMission != bMission))
+				if ((item.archId == goodId) && (item.isMission != isMission))
 				{
-					RemoveCargo(player, static_cast<ushort>(item.iId), item.iCount);
-					iCount += item.iCount;
+					RemoveCargo(player, static_cast<ushort>(item.id), item.count);
+					count += item.count;
 				}
 			}
 
-			pub::Player::AddCargo(client, iGoodId, iCount, 1, bMission);
+			pub::Player::AddCargo(client, goodId, count, 1, isMission);
 		}
 		else
 		{
-			for (int i = 0; (i < iCount); i++)
-				pub::Player::AddCargo(client, iGoodId, 1, 1, bMission);
+			for (int i = 0; (i < count); i++)
+				pub::Player::AddCargo(client, goodId, 1, 1, isMission);
 		}
 
-		if (iBase)
+		if (baseId)
 		{
 			// The player comes back to the base
 
-			Server.BaseEnter(iBase, client);
-			if (iLocation)
-				Server.LocationEnter(iLocation, client);
+			Server.BaseEnter(baseId, client);
+			if (locationId)
+				Server.LocationEnter(locationId, client);
 		}
 
 		return {};
 	}
 
-	cpp::result<void, Error> AddCargo(const std::variant<uint, std::wstring>& player, const std::wstring& wscGood, int iCount, bool bMission)
+	cpp::result<void, Error> AddCargo(const std::variant<uint, std::wstring>& player, const std::wstring& good, int count, bool isMission)
 	{
-		uint iGoodId = ToInt(wscGood);
-		if (!iGoodId)
-			pub::GetGoodID(iGoodId, wstos(wscGood).c_str());
-		if (!iGoodId)
+		uint goodId = ToInt(good);
+		if (!goodId)
+			pub::GetGoodID(goodId, wstos(good).c_str());
+		if (!goodId)
 			return cpp::fail(Error::InvalidGood);
 
-		return AddCargo(player, iGoodId, iCount, bMission);
+		return AddCargo(player, goodId, count, isMission);
 	}
 
 	/**
@@ -126,7 +126,7 @@ namespace Hk::Player
 	 */
 	static bool IsInHold(const CARGO_INFO& item, uint archId)
 	{
-		return item.iArchId == archId && !item.bMounted && !item.bMission;
+		return item.archId == archId && !item.isMounted && !item.isMission;
 	}
 
 	int CountCargo(ClientId client, uint archId)
@@ -140,7 +140,7 @@ namespace Hk::Player
 		for (const auto& item : cargo.value())
 		{
 			if (IsInHold(item, archId))
-				count += item.iCount;
+				count += item.count;
 		}
 		return count;
 	}
@@ -159,8 +159,8 @@ namespace Hk::Player
 			if (!IsInHold(item, archId))
 				continue;
 
-			RemoveCargo(client, static_cast<ushort>(item.iId), std::min(item.iCount, count));
-			count -= item.iCount;
+			RemoveCargo(client, static_cast<ushort>(item.id), std::min(item.count, count));
+			count -= item.count;
 		}
 		return true;
 	}
@@ -191,7 +191,7 @@ namespace Hk::Player
 	{
 		int remainingHoldSize = 0;
 		const auto cargo = EnumCargo(client, remainingHoldSize);
-		return cargo.has_value() && std::ranges::any_of(cargo.value(), [archId](const CARGO_INFO& item) { return item.bMounted && item.iArchId == archId; });
+		return cargo.has_value() && std::ranges::any_of(cargo.value(), [archId](const CARGO_INFO& item) { return item.isMounted && item.archId == archId; });
 	}
 
 	cpp::result<void, Error> SetEquip(const std::variant<uint, std::wstring>& player, const st6::list<EquipDesc>& equip)
@@ -212,21 +212,21 @@ namespace Hk::Player
 		std::vector<byte> items;
 		for (const auto& item : equip)
 		{
-			SetEquipmentItem setEquipItem {};
-			setEquipItem.iCount = item.iCount;
-			setEquipItem.fHealth = item.fHealth;
-			setEquipItem.iArchId = item.iArchId;
-			setEquipItem.sId = item.sId;
-			setEquipItem.bMounted = item.bMounted;
-			setEquipItem.bMission = item.bMission;
+			SetEquipmentItem packetItem {};
+			packetItem.iCount = item.iCount;
+			packetItem.fHealth = item.fHealth;
+			packetItem.iArchId = item.iArchId;
+			packetItem.sId = item.sId;
+			packetItem.bMounted = item.bMounted;
+			packetItem.bMission = item.bMission;
 
 			// Items in the cargo hold have no hardpoint. The length of a name includes the null at its end.
-			const auto* hardPoint = reinterpret_cast<const byte*>(item.szHardPoint.value);
-			setEquipItem.szHardPointLen = item.is_internal() ? 0 : static_cast<ushort>(strlen(item.szHardPoint.value) + 1);
+			const auto* hardpoint = reinterpret_cast<const byte*>(item.szHardPoint.value);
+			packetItem.szHardPointLen = item.is_internal() ? 0 : static_cast<ushort>(strlen(item.szHardPoint.value) + 1);
 
-			const auto* data = reinterpret_cast<const byte*>(&setEquipItem);
-			items.insert(items.end(), data, data + sizeof(setEquipItem));
-			items.insert(items.end(), hardPoint, hardPoint + setEquipItem.szHardPointLen);
+			const auto* data = reinterpret_cast<const byte*>(&packetItem);
+			items.insert(items.end(), data, data + sizeof(packetItem));
+			items.insert(items.end(), hardpoint, hardpoint + packetItem.szHardPointLen);
 		}
 
 		FLPACKET* packet = FLPACKET::Create(sizeof(FlPacketSetEquipment::count) + items.size(), FLPACKET::FLPACKET_SERVER_SETEQUIPMENT);
@@ -254,17 +254,17 @@ namespace Hk::Player
 			return cpp::fail(Error::InvalidShip);
 
 		data.fRelativeHealth = 1.0f;
-		HookClient->Send_FLPACKET_SERVER_SETHULLSTATUS(client, data.fRelativeHealth);
+		hookClient->Send_FLPACKET_SERVER_SETHULLSTATUS(client, data.fRelativeHealth);
 
 		data.weaponGroup.value = weaponGroups.c_str();
-		HookClient->Send_FLPACKET_COMMON_SET_WEAPON_GROUP(client, reinterpret_cast<uint>(weaponGroups.c_str()), static_cast<int>(weaponGroups.size()));
+		hookClient->Send_FLPACKET_COMMON_SET_WEAPON_GROUP(client, reinterpret_cast<uint>(weaponGroups.c_str()), static_cast<int>(weaponGroups.size()));
 
 		// The server compares the ship and its equipment with what the player had when they docked, and doesn't save if they can't be bought at the base.
 		CallMember<void>(SRV_ADDR(0x6FC30), &data);
 		return PlayerRecalculateCRC(client);
 	}
 
-	cpp::result<void, Error> AddEquip(const std::variant<uint, std::wstring>& player, uint iGoodId, const std::string& scHardpoint)
+	cpp::result<void, Error> AddEquip(const std::variant<uint, std::wstring>& player, uint goodId, const std::string& hardpoint)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
@@ -274,21 +274,21 @@ namespace Hk::Player
 		if (!Players[client].iEnteredBase)
 		{
 			Players[client].iEnteredBase = Players[client].baseId;
-			Server.ReqAddItem(iGoodId, scHardpoint.c_str(), 1, 1.0f, true, client);
+			Server.ReqAddItem(goodId, hardpoint.c_str(), 1, 1.0f, true, client);
 			Players[client].iEnteredBase = 0;
 		}
 		else
 		{
-			Server.ReqAddItem(iGoodId, scHardpoint.c_str(), 1, 1.0f, true, client);
+			Server.ReqAddItem(goodId, hardpoint.c_str(), 1, 1.0f, true, client);
 		}
 
 		// The server compares this list with the equipment when it saves the character. Without this, it would kick the player for equipment that the base
 		// doesn't sell.
-		EquipDesc ed;
-		ed.sId = Players[client].sLastEquipId;
-		ed.iCount = 1;
-		ed.iArchId = iGoodId;
-		Players[client].lShadowEquipDescList.add_equipment_item(ed, false);
+		EquipDesc item;
+		item.sId = Players[client].sLastEquipId;
+		item.iCount = 1;
+		item.iArchId = goodId;
+		Players[client].lShadowEquipDescList.add_equipment_item(item, false);
 
 		return {};
 	}
@@ -320,7 +320,7 @@ namespace Hk::Player
 		if (arch_is_combinable(archId))
 			return static_cast<double>(price) * count;
 
-		const auto* equipmentResaleFactor = reinterpret_cast<const float*>(reinterpret_cast<const char*>(hModServer) + 0x8AE7C);
+		const auto* equipmentResaleFactor = reinterpret_cast<const float*>(reinterpret_cast<const char*>(serverDll) + 0x8AE7C);
 		return price * *equipmentResaleFactor;
 	}
 
@@ -337,7 +337,7 @@ namespace Hk::Player
 		if (!hull)
 			return 0;
 
-		const auto* shipResaleFactor = reinterpret_cast<const float*>(reinterpret_cast<const char*>(hModServer) + 0x8AE78);
+		const auto* shipResaleFactor = reinterpret_cast<const float*>(reinterpret_cast<const char*>(serverDll) + 0x8AE78);
 		return hull->fPrice * *shipResaleFactor;
 	}
 
@@ -354,14 +354,14 @@ namespace Hk::Player
 			}
 		}
 
-		const auto charFile = ReadCharFile(player);
-		if (charFile.has_error())
+		const auto characterFile = ReadCharFile(player);
+		if (characterFile.has_error())
 		{
-			return cpp::fail(charFile.error());
+			return cpp::fail(characterFile.error());
 		}
 
 		uint baseId = 0;
-		for (const auto& line : charFile.value())
+		for (const auto& line : characterFile.value())
 		{
 			if (const auto [key, value] = SplitLine(line); (key == L"base" || key == L"last_base") && !value.empty())
 			{
@@ -371,7 +371,7 @@ namespace Hk::Player
 		}
 
 		double total = 0;
-		for (const auto& line : charFile.value())
+		for (const auto& line : characterFile.value())
 		{
 			const auto [key, value] = SplitLine(line);
 			if (key == L"money")

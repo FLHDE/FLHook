@@ -54,8 +54,8 @@ namespace Hk::Err
 {
 	/**
 	 * @brief Describes an error. Both admins and players read these texts, and they can be about themselves or about somebody else.
-	 * @param Err The error.
+	 * @param error The error.
 	 * @return The text.
 	 */
-	DLL std::wstring ErrGetText(Error Err);
+	DLL std::wstring ErrGetText(Error error);
 } // namespace Hk::Err

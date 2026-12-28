@@ -18,10 +18,10 @@ inline std::chrono::sys_time<std::chrono::seconds> UnixToSysTime(int64 time)
 
 /**
  * @brief Writes the current time as a text.
- * @param bLocalTime Whether it is the local time, and not UTC.
+ * @param localTime Whether it is the local time, and not UTC.
  * @return The date and the time, with a space at the end.
  */
-DLL std::wstring GetTimeString(bool bLocalTime);
+DLL std::wstring GetTimeString(bool localTime);
 
 namespace Hk::Time
 {

@@ -46,17 +46,17 @@ namespace Hk::Player
 
 	/**
 	 * @brief Does what the server does when a player creates a character. Nobody may be logged in to the account.
-	 * @param acc The account.
+	 * @param account The account.
 	 * @param name The name of the character.
 	 * @param info What GetNewCharacterInfo has found.
 	 */
-	static void CreateCharacter(CAccount* acc, const std::wstring& name, SCreateCharacterInfo info)
+	static void CreateCharacter(CAccount* account, const std::wstring& name, SCreateCharacterInfo info)
 	{
 		// The server has room for one more client than there can be players
-		constexpr ClientId client = MaxClientId + 1;
+		constexpr ClientId client = MAX_CLIENT_ID + 1;
 
 		SLoginInfo login {};
-		wcsncpy_s(login.wszAccount, Hk::Client::GetAccountID(acc).value().c_str(), 36);
+		wcsncpy_s(login.wszAccount, Hk::Client::GetAccountID(account).value().c_str(), 36);
 		Players.login(login, client);
 
 		wcsncpy_s(info.wszCharname, name.c_str(), 23);
@@ -65,51 +65,51 @@ namespace Hk::Player
 		Players.logout(client);
 	}
 
-	cpp::result<void, Error> NewCharacter(CAccount* acc, std::wstring& character)
+	cpp::result<void, Error> NewCharacter(CAccount* account, std::wstring& character)
 	{
-		Hk::Client::LockAccountAccess(acc, true); // this kicks the player too
-		Hk::Client::UnlockAccountAccess(acc);
+		Hk::Client::LockAccountAccess(account, true); // this kicks the player too
+		Hk::Client::UnlockAccountAccess(account);
 
 		const auto info = GetNewCharacterInfo();
 		if (info.has_error())
 			return cpp::fail(info.error());
 
-		CreateCharacter(acc, character, info.value());
+		CreateCharacter(account, character, info.value());
 		return {};
 	}
 
-	void DeleteCharacter(CAccount* acc, const std::wstring& character)
+	void DeleteCharacter(CAccount* account, const std::wstring& character)
 	{
-		Hk::Client::LockAccountAccess(acc, true); // this kicks the player too
-		st6::wstring str(ToUShort(character.c_str()));
-		Players.DeleteCharacterFromName(str);
-		Hk::Client::UnlockAccountAccess(acc);
+		Hk::Client::LockAccountAccess(account, true); // this kicks the player too
+		st6::wstring gameString(ToUShort(character.c_str()));
+		Players.DeleteCharacterFromName(gameString);
+		Hk::Client::UnlockAccountAccess(account);
 	}
 
 	/**
 	 * @brief Gives a character another name or another account. Nobody may be logged in to the accounts.
-	 * @param oldAcc The account until now.
+	 * @param oldAccount The account until now.
 	 * @param oldName The name until now.
-	 * @param newAcc The new account, or the same.
+	 * @param newAccount The new account, or the same.
 	 * @param newName The new name, or the same.
 	 * @return An error if it did not work.
 	 */
-	static cpp::result<void, Error> ReplaceCharacter(CAccount* oldAcc, const std::wstring& oldName, CAccount* newAcc, const std::wstring& newName)
+	static cpp::result<void, Error> ReplaceCharacter(CAccount* oldAccount, const std::wstring& oldName, CAccount* newAccount, const std::wstring& newName)
 	{
 		const auto info = GetNewCharacterInfo();
 		if (info.has_error())
 			return cpp::fail(info.error());
 
-		const std::string oldFile = Hk::Client::GetCharFilePath(oldAcc, oldName);
-		const std::string newFile = Hk::Client::GetCharFilePath(newAcc, newName);
+		const std::string oldFile = Hk::Client::GetCharFilePath(oldAccount, oldName);
+		const std::string newFile = Hk::Client::GetCharFilePath(newAccount, newName);
 		const std::string copy = oldFile + ".tmp";
 		if (!CopyFile(oldFile.c_str(), copy.c_str(), FALSE))
 			return cpp::fail(Error::CharacterDoesNotExist);
 
 		// While the server runs, it does not notice when files change. So it has to delete and create the characters itself.
 		// The old character has to go first. Otherwise there is no room for the new one if the account has five.
-		DeleteCharacter(oldAcc, oldName);
-		CreateCharacter(newAcc, newName, info.value());
+		DeleteCharacter(oldAccount, oldName);
+		CreateCharacter(newAccount, newName, info.value());
 
 		// The new character gets the file of the old one
 		if (!MoveFileEx(copy.c_str(), newFile.c_str(), MOVEFILE_REPLACE_EXISTING))
@@ -120,7 +120,7 @@ namespace Hk::Player
 		for (const wchar_t character : newName)
 			encodedName += std::format("{:04X}", static_cast<ushort>(character));
 		OfflineChanges::EditCharFile(newFile, [&] { IniWrite(newFile, "Player", "Name", encodedName); });
-		CallPluginsAfter(HookedCall::FLHook__MoveCharacter, oldAcc, oldName, newAcc, newName);
+		CallPluginsAfter(HookedCall::FLHook__MoveCharacter, oldAccount, oldName, newAccount, newName);
 		return {};
 	}
 
@@ -130,46 +130,46 @@ namespace Hk::Player
 		if (oldAccount.has_error())
 			return cpp::fail(oldAccount.error());
 
-		for (CAccount* acc : {oldAccount.value(), account})
+		for (CAccount* owner : {oldAccount.value(), account})
 		{
-			Hk::Client::LockAccountAccess(acc, true); // this kicks the player too
-			Hk::Client::UnlockAccountAccess(acc);
+			Hk::Client::LockAccountAccess(owner, true); // this kicks the player too
+			Hk::Client::UnlockAccountAccess(owner);
 		}
 		return ReplaceCharacter(oldAccount.value(), character, account, character);
 	}
 
-	cpp::result<void, Error> Rename(const std::variant<uint, std::wstring>& player, const std::wstring& wscNewCharname, bool bOnlyDelete)
+	cpp::result<void, Error> Rename(const std::variant<uint, std::wstring>& player, const std::wstring& newCharacterName, bool onlyDelete)
 	{
-		const auto account = Hk::Client::ExtractAccount(player);
-		if (account.has_error() || !account.value())
+		const auto accountResult = Hk::Client::ExtractAccount(player);
+		if (accountResult.has_error() || !accountResult.value())
 			return cpp::fail(Error::CharacterDoesNotExist);
-		CAccount* acc = account.value();
+		CAccount* account = accountResult.value();
 
-		std::wstring oldCharName;
+		std::wstring oldCharacterName;
 		if (const ClientId client = Hk::Client::ExtractClientID(player); client == UINT_MAX)
-			oldCharName = std::get<std::wstring>(player);
+			oldCharacterName = std::get<std::wstring>(player);
 		else if (const auto* activeName = ToWChar(Players.GetActiveCharacterName(client)))
-			oldCharName = activeName;
+			oldCharacterName = activeName;
 		else
 			return cpp::fail(Error::CharacterNotSelected);
 
-		if (bOnlyDelete)
+		if (onlyDelete)
 		{
-			DeleteCharacter(acc, oldCharName);
+			DeleteCharacter(account, oldCharacterName);
 			return {};
 		}
 
-		if (Hk::Client::GetAccountByCharName(wscNewCharname))
+		if (Hk::Client::GetAccountByCharName(newCharacterName))
 			return cpp::fail(Error::AlreadyExists);
 
-		if (wscNewCharname.length() > 23)
+		if (newCharacterName.length() > 23)
 			return cpp::fail(Error::CharacterNameTooLong);
 
-		if (wscNewCharname.empty())
+		if (newCharacterName.empty())
 			return cpp::fail(Error::CharacterNameTooShort);
 
-		Hk::Client::LockAccountAccess(acc, true); // this kicks the player too
-		Hk::Client::UnlockAccountAccess(acc);
-		return ReplaceCharacter(acc, oldCharName, acc, wscNewCharname);
+		Hk::Client::LockAccountAccess(account, true); // this kicks the player too
+		Hk::Client::UnlockAccountAccess(account);
+		return ReplaceCharacter(account, oldCharacterName, account, newCharacterName);
 	}
 } // namespace Hk::Player

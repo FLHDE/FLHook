@@ -22,23 +22,23 @@ namespace IEngineHook
 	}
 
 	// CharacterFile.cpp
-	extern FARPROC g_OldUpdateFile;
+	extern FARPROC originalUpdateFile;
 
 	/**
 	 * @brief Replaces the function that saves a character. Adds the section [flhook], and encrypts the file unless the settings say otherwise.
 	 * @param player The data of the player.
 	 * @param filename The name of the file.
-	 * @param savetime The time of the game.
-	 * @param b Not known, but the function of the game needs it.
+	 * @param saveTime The time of the game.
+	 * @param unknown Not known, but the function of the game needs it.
 	 * @return What the function of the game returns, which is 0 if it failed.
 	 */
-	int __fastcall UpdateFile(PlayerData* player, void*, char* filename, const wchar_t* savetime, int b);
+	int __fastcall UpdateFile(PlayerData* player, void*, char* filename, const wchar_t* saveTime, int unknown);
 
 	// Damage.cpp
-	extern FARPROC g_OldGuidedHit;
-	extern FARPROC g_OldDamageHit;
-	extern FARPROC g_OldDamageHit2;
-	extern FARPROC g_OldNonGunWeaponHitsBase;
+	extern FARPROC originalGuidedHit;
+	extern FARPROC originalDamageHit;
+	extern FARPROC originalDamageHit2;
+	extern FARPROC originalNonGunWeaponHitsBase;
 
 	/**
 	 * @brief Replaces the function for hits by missiles, torpedoes and mines.
@@ -51,13 +51,13 @@ namespace IEngineHook
 
 	/**
 	 * @brief Replaces the function that adds the damage of one part of a ship to a list. The game doesn't tell here which ship it is, so the functions that are
-	 * called before this one store it in g_DmgTo.
-	 * @param dmgList The list.
-	 * @param subObjId The part of the ship.
-	 * @param hitPts How much of the part is left.
+	 * called before this one store it in damagedClientId.
+	 * @param damageList The list.
+	 * @param subObjectId The part of the ship.
+	 * @param hitPoints How much of the part is left.
 	 * @param fate Whether the part is destroyed.
 	 */
-	void __fastcall AddDamageEntry(DamageList* dmgList, void*, unsigned short subObjId, float hitPts, DamageEntry::SubObjFate fate);
+	void __fastcall AddDamageEntry(DamageList* damageList, void*, unsigned short subObjectId, float hitPoints, DamageEntry::SubObjFate fate);
 
 	/**
 	 * @brief Replaces the function that damages the hull of something.
@@ -88,7 +88,7 @@ namespace IEngineHook
 	int __fastcall NonGunWeaponHitsBase(char* inspect, void*, char* missile, DamageList* damage);
 
 	// Death.cpp
-	extern FARPROC g_OldShipDestroyed;
+	extern FARPROC originalShipDestroyed;
 
 	/**
 	 * @brief Calls ShipDestroyed before the function of the game. The game gives this function only two arguments. The damage is what its caller has on the
@@ -104,7 +104,7 @@ namespace IEngineHook
 	void BaseDestroyed(uint objectId, ClientId clientBy);
 
 	// Disconnect.cpp
-	extern FARPROC g_OldDisconnectPacketSent;
+	extern FARPROC originalDisconnectPacketSent;
 
 	/** @brief Calls DisconnectPacketSent before the function of the game, and leaves that out if the player must not disappear yet. */
 	void Naked__DisconnectPacketSent();
@@ -132,14 +132,14 @@ namespace IEngineHook
 	bool __fastcall LaunchPosition(CEqObj& obj, void*, Vector& position, Matrix& orientation, int dock);
 
 	// Reputation.cpp
-	extern FARPROC g_OldLoadReputationFromCharacterFile;
+	extern FARPROC originalLoadReputationFromCharacterFile;
 
 	/**
 	 * @brief Replaces the function that forgets a reputation, and frees the memory that the server forgets.
-	 * @param p1 The reputation.
+	 * @param vibe The reputation.
 	 * @return What the function of the game returns.
 	 */
-	int __cdecl FreeReputationVibe(int const& p1);
+	int __cdecl FreeReputationVibe(int const& vibe);
 
 	/** @brief Calls LoadReputationFromCharacterFile before the function of the game, and leaves that out if the reputation is not valid. */
 	void Naked__LoadReputationFromCharacterFile();
@@ -187,18 +187,19 @@ namespace IEngineHook
 	 * @param voiceId The voice.
 	 * @param costume The face.
 	 * @param infocardId The number of the name.
-	 * @param a5 The parts of the line.
-	 * @param a6 The number of parts.
+	 * @param unknown1 The parts of the line.
+	 * @param unknown2 The number of parts.
 	 * @param infocardId2 The number of the second name.
-	 * @param a8 How long it waits.
-	 * @param a9 Not known, but the function of the game needs it.
+	 * @param unknown3 How long it waits.
+	 * @param unknown4 Not known, but the function of the game needs it.
 	 * @return What the function of the game returns.
 	 */
-	int SendComm(uint fromShipId, uint toShipId, uint voiceId, const Costume* costume, uint infocardId, uint* a5, int a6, uint infocardId2, float a8, bool a9);
+	int SendComm(uint fromShipId, uint toShipId, uint voiceId, const Costume* costume, uint infocardId, uint* unknown1, int unknown2, uint infocardId2,
+	    float unknown3, bool unknown4);
 
 	// Ship.cpp
-	extern FARPROC g_OldInitCShip;
-	extern FARPROC g_OldDestroyCShip;
+	extern FARPROC originalInitCShip;
+	extern FARPROC originalDestroyCShip;
 
 	/**
 	 * @brief Replaces the function that creates a ship.

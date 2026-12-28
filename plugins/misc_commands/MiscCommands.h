@@ -41,6 +41,6 @@ namespace Plugins::MiscCommands
 
 		uint smiteMusicHash = 0;
 
-		std::map<uint, MiscClientInfo> mapInfo;
+		std::map<uint, MiscClientInfo> info;
 	};
 } // namespace Plugins::MiscCommands

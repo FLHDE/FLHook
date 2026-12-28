@@ -68,10 +68,10 @@ namespace AdminConsole
 		SetConsoleTitle("FLHook");
 
 		HWND console = GetConsoleWindow();
-		RECT r;
-		GetWindowRect(console, &r);
+		RECT area;
+		GetWindowRect(console, &area);
 
-		MoveWindow(console, r.left, r.top, 1366, 768, TRUE);
+		MoveWindow(console, area.left, area.top, 1366, 768, TRUE);
 
 		SetConsoleCtrlHandler(IgnoreClose, TRUE);
 		thread = CreateThread(nullptr, 0, ReadCommands, nullptr, 0, nullptr);

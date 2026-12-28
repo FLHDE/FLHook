@@ -18,18 +18,18 @@ namespace Plugins::MiscCommands
 	 */
 	void ClearClientInfo(ClientId& client)
 	{
-		global->mapInfo.erase(client);
+		global->info.erase(client);
 	}
 
 	/** @brief Keeps the shields down of those who have switched them off. Is called once per second. */
 	void OneSecondTimer()
 	{
 		// Drop player shields and keep them down.
-		for (const auto& [id, info] : global->mapInfo)
+		for (const auto& [id, info] : global->info)
 		{
-			if (auto charName = Hk::Client::GetCharacterNameByID(id); info.shieldsDown && charName.has_value())
+			if (auto characterName = Hk::Client::GetCharacterNameByID(id); info.shieldsDown && characterName.has_value())
 			{
-				if (const auto playerInfo = Hk::Admin::GetPlayerInfo(charName.value(), false); playerInfo.has_value() && playerInfo.value().ship)
+				if (const auto playerInfo = Hk::Admin::GetPlayerInfo(characterName.value(), false); playerInfo.has_value() && playerInfo.value().ship)
 				{
 					pub::SpaceObj::DrainShields(playerInfo.value().ship);
 				}
@@ -53,22 +53,22 @@ namespace Plugins::MiscCommands
 			return;
 		}
 
-		bool bLights = false;
-		for (st6::list<EquipDesc> const& eqLst = Players[client].equipDescList.equip; const auto& eq : eqLst)
+		bool hasLights = false;
+		for (st6::list<EquipDesc> const& equipment = Players[client].equipDescList.equip; const auto& item : equipment)
 		{
-			std::string hp = ToLower(eq.szHardPoint.value);
-			if (hp.find("dock") != std::string::npos)
+			std::string hardpoint = ToLower(item.szHardPoint.value);
+			if (hardpoint.find("dock") != std::string::npos)
 			{
-				XActivateEquip ActivateEq;
-				ActivateEq.bActivate = lightsStatus;
-				ActivateEq.iSpaceId = ship.value();
-				ActivateEq.sId = eq.sId;
-				Server.ActivateEquip(client, ActivateEq);
-				bLights = true;
+				XActivateEquip activation;
+				activation.bActivate = lightsStatus;
+				activation.iSpaceId = ship.value();
+				activation.sId = item.sId;
+				Server.ActivateEquip(client, activation);
+				hasLights = true;
 			}
 		}
 
-		if (bLights)
+		if (hasLights)
 			PrintUserCmdText(client, std::format(L"Your lights are {}.", lightsStatus ? L"on" : L"off"));
 		else
 			PrintUserCmdText(client, L"Your ship has no such lights.");
@@ -87,19 +87,19 @@ namespace Plugins::MiscCommands
 			return;
 		}
 
-		auto [pos, rot] = Hk::Solar::GetLocation(playerInfo.value().ship, IdType::Ship).value();
+		auto [position, orientation] = Hk::Solar::GetLocation(playerInfo.value().ship, IdType::Ship).value();
 
-		Vector erot = Hk::Math::MatrixToEuler(rot);
+		Vector angles = Hk::Math::MatrixToEuler(orientation);
 
 		// Whole numbers, because small negative ones would be shown as "-0"
 		PrintUserCmdText(client,
 		    std::format(L"Position {} {} {}, orientation {} {} {}",
-		        std::lround(pos.x),
-		        std::lround(pos.y),
-		        std::lround(pos.z),
-		        std::lround(erot.x),
-		        std::lround(erot.y),
-		        std::lround(erot.z)));
+		        std::lround(position.x),
+		        std::lround(position.y),
+		        std::lround(position.z),
+		        std::lround(angles.x),
+		        std::lround(angles.y),
+		        std::lround(angles.z)));
 	}
 
 	/**
@@ -108,7 +108,7 @@ namespace Plugins::MiscCommands
 	 */
 	void UserCmdStuck(ClientId client)
 	{
-		std::wstring wscCharname = ToWChar(Players.GetActiveCharacterName(client));
+		std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
 
 		const auto playerInfo = Hk::Admin::GetPlayerInfo(client, false);
 		if (playerInfo.has_error() || !playerInfo.value().ship)
@@ -131,15 +131,15 @@ namespace Plugins::MiscCommands
 			return;
 		}
 
-		auto [pos, rot] = Hk::Solar::GetLocation(playerInfo.value().ship, IdType::Ship).value();
-		pos.x += 15;
-		pos.y += 15;
-		pos.z += 15;
-		Hk::Player::RelocateClient(client, pos, rot);
+		auto [position, orientation] = Hk::Solar::GetLocation(playerInfo.value().ship, IdType::Ship).value();
+		position.x += 15;
+		position.y += 15;
+		position.z += 15;
+		Hk::Player::RelocateClient(client, position, orientation);
 
-		std::wstring wscMsg = global->config.stuckMessage;
-		wscMsg = ReplaceStr(wscMsg, L"%player", wscCharname);
-		PrintLocalUserCmdText(client, wscMsg, 6000.0f);
+		std::wstring message = global->config.stuckMessage;
+		message = ReplaceStr(message, L"%player", characterName);
+		PrintLocalUserCmdText(client, message, 6000.0f);
 	}
 
 	/**
@@ -148,8 +148,8 @@ namespace Plugins::MiscCommands
 	 */
 	void UserCmdDropRep(ClientId client)
 	{
-		auto repGroupNick = Hk::Player::GetAffiliation(client);
-		if (repGroupNick.has_error())
+		auto repGroup = Hk::Player::GetAffiliation(client);
+		if (repGroup.has_error())
 		{
 			PrintUserCmdText(client, L"You don't belong to a faction.");
 			return;
@@ -158,13 +158,13 @@ namespace Plugins::MiscCommands
 		if (!Hk::Player::CanPay(client, global->config.dropRepCost))
 			return;
 
-		if (const auto repValue = Hk::Player::GetRep(client, repGroupNick.value()); repValue.has_error())
+		if (const auto reputation = Hk::Player::GetRep(client, repGroup.value()); reputation.has_error())
 		{
-			PrintUserCmdText(client, Hk::Err::ErrGetText(repValue.error()));
+			PrintUserCmdText(client, Hk::Err::ErrGetText(reputation.error()));
 			return;
 		}
 
-		Hk::Player::SetRep(client, repGroupNick.value(), 0.599f);
+		Hk::Player::SetRep(client, repGroup.value(), 0.599f);
 		PrintUserCmdText(client, L"Your reputation is lowered. Log out for this to take effect.");
 		Hk::Player::RemoveCash(client, global->config.dropRepCost);
 	}
@@ -176,15 +176,15 @@ namespace Plugins::MiscCommands
 	 */
 	void UserCmdDice(ClientId client, std::optional<uint> sides)
 	{
-		const std::wstring charName = ToWChar(Players.GetActiveCharacterName(client));
+		const std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
 
 		const int max = sides && *sides > 1 ? static_cast<int>(std::min<uint>(*sides, INT_MAX)) : 6;
 		const int number = Hk::Math::RandomInt(1, max);
-		std::wstring msg = global->config.diceMessage;
-		msg = ReplaceStr(msg, L"%player", charName);
-		msg = ReplaceStr(msg, L"%number", std::to_wstring(number));
-		msg = ReplaceStr(msg, L"%max", std::to_wstring(max));
-		PrintLocalUserCmdText(client, msg, 6000.0f);
+		std::wstring message = global->config.diceMessage;
+		message = ReplaceStr(message, L"%player", characterName);
+		message = ReplaceStr(message, L"%number", std::to_wstring(number));
+		message = ReplaceStr(message, L"%max", std::to_wstring(max));
+		PrintLocalUserCmdText(client, message, 6000.0f);
 	}
 
 	/**
@@ -193,12 +193,12 @@ namespace Plugins::MiscCommands
 	 */
 	void UserCmdCoin(ClientId client)
 	{
-		const std::wstring charName = ToWChar(Players.GetActiveCharacterName(client));
+		const std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
 
-		std::wstring msg = global->config.coinMessage;
-		msg = ReplaceStr(msg, L"%player", charName);
-		msg = ReplaceStr(msg, L"%result", Hk::Math::RandomInt(0, 1) == 1 ? L"heads" : L"tails");
-		PrintLocalUserCmdText(client, msg, 6000.0f);
+		std::wstring message = global->config.coinMessage;
+		message = ReplaceStr(message, L"%player", characterName);
+		message = ReplaceStr(message, L"%result", Hk::Math::RandomInt(0, 1) == 1 ? L"heads" : L"tails");
+		PrintLocalUserCmdText(client, message, 6000.0f);
 	}
 
 	/**
@@ -224,8 +224,8 @@ namespace Plugins::MiscCommands
 	 */
 	void UserCmdLights(ClientId client)
 	{
-		global->mapInfo[client].lightsOn = !global->mapInfo[client].lightsOn;
-		SetLights(client, global->mapInfo[client].lightsOn);
+		global->info[client].lightsOn = !global->info[client].lightsOn;
+		SetLights(client, global->info[client].lightsOn);
 	}
 
 	/**
@@ -234,8 +234,8 @@ namespace Plugins::MiscCommands
 	 */
 	void UserCmdShields(ClientId client)
 	{
-		global->mapInfo[client].shieldsDown = !global->mapInfo[client].shieldsDown;
-		PrintUserCmdText(client, std::format(L"Your shields are {}.", global->mapInfo[client].shieldsDown ? L"off" : L"on"));
+		global->info[client].shieldsDown = !global->info[client].shieldsDown;
+		PrintUserCmdText(client, std::format(L"Your shields are {}.", global->info[client].shieldsDown ? L"off" : L"on"));
 	}
 
 	const std::vector commands = {
@@ -257,15 +257,15 @@ namespace Plugins::MiscCommands
 
 	/**
 	 * @brief The admin command "smiteall": destroys the ships of all players in the range of the scanner, or only their shields.
-	 * @param cmds Who has typed the command.
+	 * @param admin Who has typed the command.
 	 * @param mode What is done with the ships.
 	 */
-	void AdminCmdSmiteAll(CCmds* cmds, std::optional<SmiteMode> mode)
+	void AdminCmdSmiteAll(CCmds* admin, std::optional<SmiteMode> mode)
 	{
-		const auto playerInfo = Hk::Admin::GetPlayerInfo(cmds->GetAdminName(), false);
+		const auto playerInfo = Hk::Admin::GetPlayerInfo(admin->GetAdminName(), false);
 		if (playerInfo.has_error() || !playerInfo.value().ship)
 		{
-			cmds->Fail("You have to be in space.");
+			admin->Fail("You have to be in space.");
 			return;
 		}
 
@@ -279,7 +279,7 @@ namespace Plugins::MiscCommands
 		pub::Audio::SetMusic(playerInfo.value().client, music);
 
 		uint count = 0;
-		for (const ClientId client : Hk::Client::GetClientsInSystem(playerInfo.value().iSystem))
+		for (const ClientId client : Hk::Client::GetClientsInSystem(playerInfo.value().systemId))
 		{
 			if (client == playerInfo.value().client)
 				continue;
@@ -296,7 +296,7 @@ namespace Plugins::MiscCommands
 			count++;
 			pub::Audio::SetMusic(client, music);
 
-			global->mapInfo[client].shieldsDown = true;
+			global->info[client].shieldsDown = true;
 
 			if (mode == SmiteMode::Die)
 			{
@@ -308,7 +308,7 @@ namespace Plugins::MiscCommands
 		}
 
 		const auto* done = mode == SmiteMode::Die ? "Destroyed the ships" : "Took down the shields";
-		cmds->Print(count ? std::format("{} of {} player{}.", done, count, count == 1 ? "" : "s") : "There is nobody else nearby.");
+		admin->Print(count ? std::format("{} of {} player{}.", done, count, count == 1 ? "" : "s") : "There is nobody else nearby.");
 	}
 
 	const std::vector adminCommands = {
@@ -323,19 +323,20 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Misc Commands");
-	pi->shortName("misc_commands");
-	pi->description("Small commands that need no plugin of their own: ship lights, shields, the position, the value of the ship, coins and dice, and help for "
-	                "ships that are stuck.");
-	pi->settings<Config>();
-	pi->commands(&commands);
-	pi->adminCommands(&adminCommands);
-	pi->timers(&timers);
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->name("Misc Commands");
+	info->shortName("misc_commands");
+	info->description(
+	    "Small commands that need no plugin of their own: ship lights, shields, the position, the value of the ship, coins and dice, and help for "
+	    "ships that are stuck.");
+	info->settings<Config>();
+	info->commands(&commands);
+	info->adminCommands(&adminCommands);
+	info->timers(&timers);
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 }

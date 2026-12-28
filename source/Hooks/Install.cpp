@@ -37,16 +37,16 @@ void InstallHooksBeforeStartup()
 		patches.Detour(HashLog::createIdDetour, HashLog::CreateIdAndLog);
 
 	// What the server sends to a client: the object Client gets the table of functions of FLHook
-	FakeClient = new IClientImpl;
-	HookClient = &Client;
-	patches.ReplacePointer(&Client, *reinterpret_cast<void**>(FakeClient), &OldClient);
+	fakeClient = new IClientImpl;
+	hookClient = &Client;
+	patches.ReplacePointer(&Client, *reinterpret_cast<void**>(fakeClient), &oldClient);
 
 	// Save the [flhook] section of character files
-	patches.ReplaceCall(SRV_ADDR(0x6C547), UpdateFile, &g_OldUpdateFile);
+	patches.ReplaceCall(SRV_ADDR(0x6C547), UpdateFile, &originalUpdateFile);
 	patches.ReplaceCall(SRV_ADDR(0x6C9CD), UpdateFile);
 
-	// Room for as many players as possible, and one more to allow renames: mov ecx, MaxClientId + 1. How many can join is set after the start.
-	patches.Write(SRV_ADDR(0x64BC3), {0xB9, MaxClientId + 1, 0, 0, 0, 0x90});
+	// Room for as many players as possible, and one more to allow renames: mov ecx, MAX_CLIENT_ID + 1. How many can join is set after the start.
+	patches.Write(SRV_ADDR(0x64BC3), {0xB9, MAX_CLIENT_ID + 1, 0, 0, 0, 0x90});
 }
 
 void InstallHooksBeforeFirstUpdate()
@@ -61,22 +61,22 @@ void InstallHooksBeforeFirstUpdate()
 	patches.ReplacePointer(FLSERVER_ADDR(0x1BAB0), ElapseTime);
 
 	// Ships
-	patches.ReplacePointer(COMMON_ADDR(0x13C138), CShip__Init, &g_OldInitCShip);
-	patches.ReplacePointer(COMMON_ADDR(0x13C064), CShip__Destroy, &g_OldDestroyCShip);
-	patches.ReplacePointer(SRV_ADDR(0x87274), Naked__ShipDestroyed, &g_OldShipDestroyed);
+	patches.ReplacePointer(COMMON_ADDR(0x13C138), CShip__Init, &originalInitCShip);
+	patches.ReplacePointer(COMMON_ADDR(0x13C064), CShip__Destroy, &originalDestroyCShip);
+	patches.ReplacePointer(SRV_ADDR(0x87274), Naked__ShipDestroyed, &originalShipDestroyed);
 
 	// Damage. Three kinds of objects each have a table with these functions.
 	patches.ReplacePointer(SRV_ADDR(0x841EC), AddDamageEntry);
-	patches.ReplacePointer(SRV_ADDR(0x87320), GuidedHit, &g_OldGuidedHit);
+	patches.ReplacePointer(SRV_ADDR(0x87320), GuidedHit, &originalGuidedHit);
 	patches.ReplacePointer(SRV_ADDR(0x85448), GuidedHit);
 	patches.ReplacePointer(SRV_ADDR(0x87670), GuidedHit);
-	patches.ReplacePointer(SRV_ADDR(0x853F4), DamageHit, &g_OldDamageHit);
+	patches.ReplacePointer(SRV_ADDR(0x853F4), DamageHit, &originalDamageHit);
 	patches.ReplacePointer(SRV_ADDR(0x872CC), DamageHit);
 	patches.ReplacePointer(SRV_ADDR(0x8761C), DamageHit);
-	patches.ReplacePointer(SRV_ADDR(0x85458), DamageHit2, &g_OldDamageHit2);
+	patches.ReplacePointer(SRV_ADDR(0x85458), DamageHit2, &originalDamageHit2);
 	patches.ReplacePointer(SRV_ADDR(0x87330), DamageHit2);
 	patches.ReplacePointer(SRV_ADDR(0x87680), DamageHit2);
-	patches.ReplacePointer(SRV_ADDR(0x87668), NonGunWeaponHitsBase, &g_OldNonGunWeaponHitsBase);
+	patches.ReplacePointer(SRV_ADDR(0x87668), NonGunWeaponHitsBase, &originalNonGunWeaponHitsBase);
 
 	// Docking
 	patches.ReplacePointer(CONTENT_ADDR(0x11358C), DockCall);
@@ -85,7 +85,7 @@ void InstallHooksBeforeFirstUpdate()
 	// Messages and connections
 	patches.ReplacePointer(RC_ADDR(0x3BB80), SendChat, &RCSendChatMsg);
 	patches.Detour(sendCommDetour, SendComm);
-	patches.ReplacePointer(DALIB_ADDR(0x4BEC), Naked__DisconnectPacketSent, &g_OldDisconnectPacketSent);
+	patches.ReplacePointer(DALIB_ADDR(0x4BEC), Naked__DisconnectPacketSent, &originalDisconnectPacketSent);
 
 	// Free the whole list of reputations, or the server loses memory
 	patches.ReplacePointer(SRV_ADDR(0x848E0), FreeReputationVibe);
@@ -94,7 +94,7 @@ void InstallHooksBeforeFirstUpdate()
 	// Skip factions in a character file that do not exist or are there twice. There is space for a jump in front of the function that adds one.
 	patches.Write(SRV_ADDR(0x679C6), {0x6F});
 	patches.Jump(SRV_ADDR(0x78B39), Naked__LoadReputationFromCharacterFile);
-	g_OldLoadReputationFromCharacterFile = reinterpret_cast<FARPROC>(SRV_ADDR(0x78B40));
+	originalLoadReputationFromCharacterFile = reinterpret_cast<FARPROC>(SRV_ADDR(0x78B40));
 
 	// Fix the refire bug
 	patches.Write(SRV_ADDR(0x2C057),

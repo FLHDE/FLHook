@@ -43,10 +43,10 @@ namespace Hk::Client
 {
 	/**
 	 * @brief Finds the player who is logged in to an account.
-	 * @param acc The account.
+	 * @param account The account.
 	 * @return The client ID. The error is PlayerNotLoggedIn if there is none.
 	 */
-	DLL cpp::result<const uint, Error> GetClientIdFromAccount(const CAccount* acc);
+	DLL cpp::result<const uint, Error> GetClientIdFromAccount(const CAccount* account);
 
 	/**
 	 * @brief Finds the account of a player.
@@ -85,10 +85,10 @@ namespace Hk::Client
 
 	/**
 	 * @brief Finds the ID of an account.
-	 * @param acc The account.
+	 * @param account The account.
 	 * @return The ID, or an error.
 	 */
-	DLL cpp::result<const std::wstring, Error> GetAccountID(CAccount* acc);
+	DLL cpp::result<const std::wstring, Error> GetAccountID(CAccount* account);
 
 	/**
 	 * @brief Checks whether the file of a character is encrypted.
@@ -120,10 +120,10 @@ namespace Hk::Client
 
 	/**
 	 * @brief Finds the player for a text like "sc Bob", if there is only one whose name contains this.
-	 * @param wscShortcut The text.
+	 * @param shortcut The text.
 	 * @return The client ID, or an error.
 	 */
-	DLL cpp::result<ClientId, Error> ResolveShortCut(const std::wstring& wscShortcut);
+	DLL cpp::result<ClientId, Error> ResolveShortCut(const std::wstring& shortcut);
 
 	/**
 	 * @brief Finds the player who is flying a ship.
@@ -134,24 +134,24 @@ namespace Hk::Client
 
 	/**
 	 * @brief Finds the folder of an account.
-	 * @param acc The account.
+	 * @param account The account.
 	 * @return The name of the folder.
 	 */
-	DLL std::wstring GetAccountDirName(const CAccount* acc);
+	DLL std::wstring GetAccountDirName(const CAccount* account);
 
 	/**
 	 * @brief Finds the folder with the files of an account.
-	 * @param acc The account.
+	 * @param account The account.
 	 * @return The path, which ends with a backslash.
 	 */
-	DLL std::string GetAccountFolder(const CAccount* acc);
+	DLL std::string GetAccountFolder(const CAccount* account);
 
 	/**
 	 * @brief Finds the file with what the players of an account have set with commands.
-	 * @param acc The account.
+	 * @param account The account.
 	 * @return The path.
 	 */
-	DLL std::string GetSettingsFile(const CAccount* acc);
+	DLL std::string GetSettingsFile(const CAccount* account);
 
 	/**
 	 * @brief Finds the file of a character.
@@ -170,11 +170,11 @@ namespace Hk::Client
 
 	/**
 	 * @brief Finds the file of a character, whether it exists or not.
-	 * @param acc The account.
+	 * @param account The account.
 	 * @param character The name of the character.
 	 * @return The path.
 	 */
-	DLL std::string GetCharFilePath(const CAccount* acc, const std::wstring& character);
+	DLL std::string GetCharFilePath(const CAccount* account, const std::wstring& character);
 
 	/**
 	 * @brief Finds the nickname of a base.
@@ -212,18 +212,18 @@ namespace Hk::Client
 
 	/**
 	 * @brief Stops anyone from logging in to an account.
-	 * @param acc The account.
-	 * @param bKick Whether a player who is logged in is kicked.
+	 * @param account The account.
+	 * @param kick Whether a player who is logged in is kicked.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> LockAccountAccess(CAccount* acc, bool bKick);
+	DLL cpp::result<void, Error> LockAccountAccess(CAccount* account, bool kick);
 
 	/**
 	 * @brief Allows to log in to an account again.
-	 * @param acc The account.
+	 * @param account The account.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> UnlockAccountAccess(CAccount* acc);
+	DLL cpp::result<void, Error> UnlockAccountAccess(CAccount* account);
 
 	/**
 	 * @brief Plays a sound for a player.
@@ -236,9 +236,9 @@ namespace Hk::Client
 	/**
 	 * @brief Finds what a base sells, with ships and equipment.
 	 * @param baseId The base.
-	 * @param lstItems Receives the IDs of the goods.
+	 * @param items Receives the IDs of the goods.
 	 */
-	DLL void GetItemsForSale(uint baseId, std::list<uint>& lstItems);
+	DLL void GetItemsForSale(uint baseId, std::list<uint>& items);
 
 	/**
 	 * @brief Finds the ship of a player as an object of the game, which knows more than the functions in pub.
@@ -256,8 +256,8 @@ namespace Hk::Client
 
 	/**
 	 * @brief Finds what kind of equipment an item is.
-	 * @param eq The item.
+	 * @param equipment The item.
 	 * @return The kind.
 	 */
-	DLL EquipmentType GetEqType(Archetype::Equipment* eq);
+	DLL EquipmentType GetEqType(Archetype::Equipment* equipment);
 } // namespace Hk::Client

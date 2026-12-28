@@ -27,8 +27,8 @@ namespace SqlHelpers
 
 		const auto dir = std::format("{}\\{}", dataPath, path);
 
-		std::error_code ec;
-		std::filesystem::create_directories(std::filesystem::path(dir).parent_path(), ec);
+		std::error_code error;
+		std::filesystem::create_directories(std::filesystem::path(dir).parent_path(), error);
 
 		try
 		{

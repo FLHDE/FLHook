@@ -23,41 +23,41 @@ namespace Plugins::Rename
 
 	/**
 	 * @brief Called when a player creates a character. Refuses names with a tag that has a password, because these need /rename.
-	 * @param si What the player has chosen.
+	 * @param characterInfo What the player has chosen.
 	 * @param client The player.
 	 */
-	void CreateNewCharacter(SCreateCharacterInfo const& si, ClientId& client)
+	void CreateNewCharacter(SCreateCharacterInfo const& characterInfo, ClientId& client)
 	{
 		// Only members can use the tag of a group. They rename a character, because /rename asks for the password.
-		const std::wstring charName(si.wszCharname);
-		const auto tag = global->tagList.FindTagOfCharacter(charName);
+		const std::wstring characterName(characterInfo.wszCharname);
+		const auto tag = global->tagList.FindTagOfCharacter(characterName);
 		const bool isProtected = tag != global->tagList.tags.end() && !tag->renamePassword.empty();
-		const bool hasOtherLetters = std::ranges::any_of(charName, [](wchar_t ch) { return ch > 0x7F; });
+		const bool hasOtherLetters = std::ranges::any_of(characterName, [](wchar_t letter) { return letter > 0x7F; });
 		if (isProtected || (global->config.asciiNamesOnly && hasOtherLetters))
 			RefuseNewCharacter(client);
 	}
 
 	/**
 	 * @brief Called when a player deletes a character. Forgets when it was renamed.
-	 * @param charFilename The character file.
+	 * @param characterFileName The character file.
 	 * @param client The player.
 	 */
-	void DeleteCharacter(const std::string& charFilename, ClientId& client)
+	void DeleteCharacter(const std::string& characterFileName, ClientId& client)
 	{
 		const std::string folder = Hk::Client::GetAccountFolder(Hk::Client::GetAccountByClientID(client));
 		if (std::filesystem::exists(folder + "rename.ini"))
-			IniDelete(folder + "rename.ini", "General", wstos(IniGetWS(folder + charFilename, "Player", "Name", L"")));
+			IniDelete(folder + "rename.ini", "General", wstos(IniGetWS(folder + characterFileName, "Player", "Name", L"")));
 	}
 
 	/**
 	 * @brief Called when a player selects a character. Remembers when their tag was last used.
-	 * @param charFilename The character file.
+	 * @param characterFileName The character file.
 	 * @param client The player.
 	 */
-	void CharacterSelect_AFTER([[maybe_unused]] const std::string& charFilename, ClientId& client)
+	void CharacterSelect_AFTER([[maybe_unused]] const std::string& characterFileName, ClientId& client)
 	{
-		const auto charName = Hk::Client::GetCharacterNameByID(client);
-		if (const auto& tag = global->tagList.FindTagOfCharacter(charName.value()); tag != global->tagList.tags.end() && !tag->renamePassword.empty())
+		const auto characterName = Hk::Client::GetCharacterNameByID(client);
+		if (const auto& tag = global->tagList.FindTagOfCharacter(characterName.value()); tag != global->tagList.tags.end() && !tag->renamePassword.empty())
 		{
 			tag->lastAccess = Hk::Time::GetUnixSeconds();
 		}
@@ -71,14 +71,14 @@ namespace Plugins::Rename
 
 	/**
 	 * @brief Renames a character that is offline.
-	 * @param charName The name of the character.
-	 * @param newCharName The new name.
+	 * @param characterName The name of the character.
+	 * @param newCharacterName The new name.
 	 */
-	void RenameCharacter(const std::wstring& charName, const std::wstring& newCharName)
+	void RenameCharacter(const std::wstring& characterName, const std::wstring& newCharacterName)
 	{
-		ThrowIfFailed(Hk::Player::Rename(charName, newCharName, false));
+		ThrowIfFailed(Hk::Player::Rename(characterName, newCharacterName, false));
 
-		MailManager::i()->UpdateCharacterName(wstos(charName), wstos(newCharName));
+		MailManager::i()->UpdateCharacterName(wstos(characterName), wstos(newCharacterName));
 	}
 
 	/**
@@ -95,8 +95,8 @@ namespace Plugins::Rename
 		if (name.length() > 23)
 			return Hk::Err::ErrGetText(Error::CharacterNameTooLong);
 
-		if (name.length() < MinCharacterNameLength)
-			return std::format(L"The name has to have at least {} characters.", MinCharacterNameLength);
+		if (name.length() < MINIMUM_NAME_LENGTH)
+			return std::format(L"The name has to have at least {} characters.", MINIMUM_NAME_LENGTH);
 
 		const auto& tags = global->tagList.tags;
 		const auto owned = std::ranges::find_if(tags, [&name](const auto& tag) { return name.starts_with(tag.tag) && !tag.renamePassword.empty(); });
@@ -115,10 +115,10 @@ namespace Plugins::Rename
 	/**
 	 * @brief The command /rename: gives the character another name.
 	 * @param client The player.
-	 * @param newCharName The new name.
+	 * @param newCharacterName The new name.
 	 * @param password The password for the tag, if there is one in the name.
 	 */
-	void UserCmd_Rename(ClientId client, const std::wstring& newCharName, const std::optional<std::wstring>& password)
+	void UserCmd_Rename(ClientId client, const std::wstring& newCharacterName, const std::optional<std::wstring>& password)
 	{
 		if (auto base = Hk::Player::GetCurrentBase(client); base.has_error())
 		{
@@ -126,16 +126,16 @@ namespace Plugins::Rename
 			return;
 		}
 
-		if (const auto problem = GetProblemWithName(newCharName, password); !problem.empty())
+		if (const auto problem = GetProblemWithName(newCharacterName, password); !problem.empty())
 		{
 			PrintUserCmdText(client, problem);
 			return;
 		}
 
-		std::wstring charname = ToWChar(Players.GetActiveCharacterName(client));
+		std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
 
 		// If the server finds something wrong with a player when it saves the character, it kicks them
-		Hk::Player::SaveChar(charname);
+		Hk::Player::SaveChar(characterName);
 		if (!Hk::Client::IsValidClientID(client))
 			return;
 
@@ -145,20 +145,21 @@ namespace Plugins::Rename
 		const std::string renameFile = Hk::Client::GetAccountFolder(Hk::Client::GetAccountByClientID(client)) + "rename.ini";
 
 		// In the first five minutes, the player can still change the name again
-		if (uint lastRenameTime = IniGetI(renameFile, "General", wstos(charname), 0);
+		if (uint lastRenameTime = IniGetI(renameFile, "General", wstos(characterName), 0);
 		    (lastRenameTime + 300) < Hk::Time::GetUnixSeconds() && (lastRenameTime + global->config.renameWaitTime) > Hk::Time::GetUnixSeconds())
 		{
 			PrintUserCmdText(client, L"You have renamed this character too recently.");
 			return;
 		}
 
-		Hk::Player::RemoveCash(charname, global->config.renameCost);
+		Hk::Player::RemoveCash(characterName, global->config.renameCost);
 
-		IniWrite(renameFile, "General", wstos(newCharName), std::to_string(Hk::Time::GetUnixSeconds()));
-		global->offlineChanges.Add(wstos(std::format(L"User rename {} to {} ({})", charname, newCharName, Hk::Client::GetAccountIdByClientID(client))),
-		    {charname},
+		IniWrite(renameFile, "General", wstos(newCharacterName), std::to_string(Hk::Time::GetUnixSeconds()));
+		global->offlineChanges.Add(
+		    wstos(std::format(L"User rename {} to {} ({})", characterName, newCharacterName, Hk::Client::GetAccountIdByClientID(client))),
+		    {characterName},
 		    L"Updating character, please wait 10 seconds before reconnecting",
-		    [charname, newCharName] { RenameCharacter(charname, newCharName); });
+		    [characterName, newCharacterName] { RenameCharacter(characterName, newCharacterName); });
 	}
 
 	const std::vector<Timer> timers = {{[] { global->offlineChanges.Process(); }, 5}};
@@ -191,20 +192,20 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Rename");
-	pi->shortName("rename");
-	pi->description("Players can rename their characters, move them to another account, and protect the tag of their clan with a password.");
-	pi->settings<Config>();
-	pi->commands(&commands);
-	pi->adminCommands(&adminCommands);
-	pi->timers(&timers);
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::IServerImpl__CharacterSelect, &CharacterSelect_AFTER, HookStep::After);
-	pi->emplaceHook(HookedCall::IServerImpl__CreateNewCharacter, &CreateNewCharacter);
-	pi->emplaceHook(HookedCall::IServerImpl__DestroyCharacter, &DeleteCharacter);
-	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->name("Rename");
+	info->shortName("rename");
+	info->description("Players can rename their characters, move them to another account, and protect the tag of their clan with a password.");
+	info->settings<Config>();
+	info->commands(&commands);
+	info->adminCommands(&adminCommands);
+	info->timers(&timers);
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::IServerImpl__CharacterSelect, &CharacterSelect_AFTER, HookStep::After);
+	info->emplaceHook(HookedCall::IServerImpl__CreateNewCharacter, &CreateNewCharacter);
+	info->emplaceHook(HookedCall::IServerImpl__DestroyCharacter, &DeleteCharacter);
+	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 }

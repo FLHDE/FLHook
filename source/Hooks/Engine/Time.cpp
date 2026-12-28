@@ -11,7 +11,7 @@ namespace IEngineHook
 		CallPluginsAfter(HookedCall::IEngine__UpdateTime, interval);
 	}
 
-	static uint g_LastTicks = 0;
+	static uint lastTicks = 0;
 
 	void __stdcall ElapseTime(float interval)
 	{
@@ -22,12 +22,12 @@ namespace IEngineHook
 		CallPluginsAfter(HookedCall::IEngine__ElapseTime, interval);
 
 		// If the server has nothing to do, missiles don't fly smoothly. So each update takes at least 5 milliseconds.
-		uint curLoad = GetTickCount() - g_LastTicks;
-		if (curLoad < 5)
+		uint load = GetTickCount() - lastTicks;
+		if (load < 5)
 		{
-			uint fakeLoad = 5 - curLoad;
+			uint fakeLoad = 5 - load;
 			Sleep(fakeLoad);
 		}
-		g_LastTicks = GetTickCount();
+		lastTicks = GetTickCount();
 	}
 } // namespace IEngineHook

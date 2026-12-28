@@ -4,23 +4,23 @@
 
 namespace Hk::Message
 {
-	static std::vector<HINSTANCE> vDLLs;
+	static std::vector<HINSTANCE> dlls;
 
 	void UnloadStringDLLs()
 	{
-		for (auto* dll : vDLLs)
+		for (auto* dll : dlls)
 			FreeLibrary(dll);
-		vDLLs.clear();
+		dlls.clear();
 	}
 
 	void LoadStringDLLs()
 	{
 		UnloadStringDLLs();
 
-		HINSTANCE hDLL = LoadLibraryEx("resources.dll", nullptr,
+		HINSTANCE dll = LoadLibraryEx("resources.dll", nullptr,
 		    LOAD_LIBRARY_AS_DATAFILE); // typically resources.dll
-		if (hDLL)
-			vDLLs.push_back(hDLL);
+		if (dll)
+			dlls.push_back(dll);
 
 		INI_Reader ini;
 		if (ini.open("freelancer.ini", false))
@@ -33,9 +33,9 @@ namespace Hk::Message
 					{
 						if (ini.is_value("DLL"))
 						{
-							hDLL = LoadLibraryEx(ini.get_value_string(0), nullptr, LOAD_LIBRARY_AS_DATAFILE);
-							if (hDLL)
-								vDLLs.push_back(hDLL);
+							dll = LoadLibraryEx(ini.get_value_string(0), nullptr, LOAD_LIBRARY_AS_DATAFILE);
+							if (dll)
+								dlls.push_back(dll);
 						}
 					}
 				}
@@ -44,10 +44,10 @@ namespace Hk::Message
 		}
 	}
 
-	std::wstring GetWStringFromIdS(uint iIdS)
+	std::wstring GetWStringFromIdS(uint stringId)
 	{
-		if (wchar_t wszBuf[1024]; iIdS >> 16 < vDLLs.size() && LoadStringW(vDLLs[iIdS >> 16], iIdS & 0xFFFF, wszBuf, 1024))
-			return wszBuf;
+		if (wchar_t buffer[1024]; stringId >> 16 < dlls.size() && LoadStringW(dlls[stringId >> 16], stringId & 0xFFFF, buffer, 1024))
+			return buffer;
 		return L"";
 	}
 
@@ -81,7 +81,7 @@ namespace Hk::Message
 		// The texts are stored in blocks, whose names are numbers starting with 1
 		constexpr uint BLOCK_SIZE = 16;
 
-		for (uint dll = 0; dll < vDLLs.size(); dll++)
+		for (uint dll = 0; dll < dlls.size(); dll++)
 		{
 			const auto readBlock = [&function, dll](uint block) {
 				for (uint id = (block - 1) * BLOCK_SIZE; id < block * BLOCK_SIZE; id++)
@@ -96,7 +96,7 @@ namespace Hk::Message
 					(*reinterpret_cast<ReadBlock*>(parameter))(reinterpret_cast<UINT_PTR>(name) & 0xFFFF);
 				return TRUE;
 			};
-			EnumResourceNamesW(vDLLs[dll], MAKEINTRESOURCEW(6), onBlock, reinterpret_cast<LONG_PTR>(&readBlock)); // 6 is RT_STRING
+			EnumResourceNamesW(dlls[dll], MAKEINTRESOURCEW(6), onBlock, reinterpret_cast<LONG_PTR>(&readBlock)); // 6 is RT_STRING
 		}
 	}
 } // namespace Hk::Message

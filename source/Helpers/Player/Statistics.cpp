@@ -7,12 +7,12 @@ namespace Hk::Player
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
 
-		int playerRep = 0;
-		pub::Player::GetRep(client, playerRep);
+		int playerReputation = 0;
+		pub::Player::GetRep(client, playerReputation);
 
 		// This is the rank that the server writes to the save file. pub::Player::GetRank returns a different one.
 		uint rank = 0;
-		if (Hk::Client::IsInCharSelectMenu(client) || Reputation::Vibe::GetRank(playerRep, rank) != 0)
+		if (Hk::Client::IsInCharSelectMenu(client) || Reputation::Vibe::GetRank(playerReputation, rank) != 0)
 			return cpp::fail(Error::CharacterNotSelected);
 
 		return static_cast<int>(rank);

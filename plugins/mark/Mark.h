@@ -20,6 +20,6 @@ namespace Plugins::Mark
 	{
 		ReturnCode returnCode = ReturnCode::Default;
 
-		std::array<Marks, MaxClientId + 1> marks;
+		std::array<Marks, MAX_CLIENT_ID + 1> marks;
 	};
 } // namespace Plugins::Mark

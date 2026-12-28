@@ -3,32 +3,32 @@
 
 #include <WS2tcpip.h>
 
-void CSocket::DoPrint(const std::string& textIn)
+void CSocket::DoPrint(const std::string& text)
 {
-	std::wstring text = stows(textIn);
-	if (!text.ends_with(L'\n'))
-		text += L'\n';
-	text = ReplaceStr(text, L"\n", L"\r\n");
+	std::wstring wideText = stows(text);
+	if (!wideText.ends_with(L'\n'))
+		wideText += L'\n';
+	wideText = ReplaceStr(wideText, L"\n", L"\r\n");
 
 	const int bufferSize = 300000;
-	setsockopt(this->s, SOL_SOCKET, SO_SNDBUF, reinterpret_cast<const char*>(&bufferSize), sizeof(bufferSize));
+	setsockopt(this->socket, SOL_SOCKET, SO_SNDBUF, reinterpret_cast<const char*>(&bufferSize), sizeof(bufferSize));
 
-	std::string data = bUnicode ? std::string(reinterpret_cast<const char*>(text.data()), text.size() * sizeof(wchar_t)) : wstos(text);
-	if (bEncrypted)
+	std::string data = isUnicode ? std::string(reinterpret_cast<const char*>(wideText.data()), wideText.size() * sizeof(wchar_t)) : wstos(wideText);
+	if (isEncrypted)
 	{
 		// Only blocks of 8 bytes can be encrypted, so the last one is filled up with zeros.
 		data.resize((data.size() + 7) / 8 * 8);
 		SwapBytes(data.data(), data.size());
-		Blowfish_Encrypt(bfc.get(), data.data(), data.size());
+		Blowfish_Encrypt(blowfish.get(), data.data(), data.size());
 		SwapBytes(data.data(), data.size());
 	}
 
-	send(this->s, data.data(), static_cast<int>(data.size()), 0);
+	send(this->socket, data.data(), static_cast<int>(data.size()), 0);
 }
 
 std::wstring CSocket::GetAdminName()
 {
-	return std::format(L"Socket connection ({}:{})", stows(sIP), iPort);
+	return std::format(L"Socket connection ({}:{})", stows(ip), port);
 }
 
 namespace AdminSocket
@@ -40,7 +40,7 @@ namespace AdminSocket
 		int FLHookConfig::Socket::* port {};
 		bool unicode = false;
 		bool encrypted = false;
-		SOCKET s = INVALID_SOCKET;
+		SOCKET socket = INVALID_SOCKET;
 	};
 
 	/** @brief A program that is connected. */
@@ -61,8 +61,8 @@ namespace AdminSocket
 
 	void Open()
 	{
-		WSADATA wsa;
-		WSAStartup(MAKEWORD(2, 0), &wsa);
+		WSADATA winsockData;
+		WSAStartup(MAKEWORD(2, 0), &winsockData);
 
 		const auto& config = FLHookConfig::c()->socket;
 		for (const auto& [password, rights] : FLHookConfig::Socket {}.passRightsMap)
@@ -85,20 +85,20 @@ namespace AdminSocket
 		for (auto& listener : listeners)
 		{
 			const int port = config.*listener.port;
-			if (port <= 0 || (listener.encrypted && !config.bfCTX))
+			if (port <= 0 || (listener.encrypted && !config.blowfish))
 				continue;
 
-			listener.s = socket(AF_INET, SOCK_STREAM, 0);
+			listener.socket = socket(AF_INET, SOCK_STREAM, 0);
 			address.sin_port = htons(static_cast<u_short>(port));
-			if (::bind(listener.s, reinterpret_cast<sockaddr*>(&address), sizeof(address)) == 0 && listen(listener.s, SOMAXCONN) == 0)
+			if (::bind(listener.socket, reinterpret_cast<sockaddr*>(&address), sizeof(address)) == 0 && listen(listener.socket, SOMAXCONN) == 0)
 			{
 				Console::ConInfo(std::format("socket({}): listening on {}:{}", listener.name, config.bindAddress, port));
 				continue;
 			}
 
 			Console::ConErr(std::format("socket({}): can't listen on {}:{}, is this port already in use?", listener.name, config.bindAddress, port));
-			closesocket(listener.s);
-			listener.s = INVALID_SOCKET;
+			closesocket(listener.socket);
+			listener.socket = INVALID_SOCKET;
 		}
 	}
 
@@ -106,28 +106,28 @@ namespace AdminSocket
 	{
 		for (auto& listener : listeners)
 		{
-			if (listener.s != INVALID_SOCKET)
-				closesocket(listener.s);
-			listener.s = INVALID_SOCKET;
+			if (listener.socket != INVALID_SOCKET)
+				closesocket(listener.socket);
+			listener.socket = INVALID_SOCKET;
 		}
 
 		for (const auto& connection : connections)
-			closesocket(connection.socket.s);
+			closesocket(connection.socket.socket);
 		connections.clear();
 	}
 
 	/**
 	 * @brief Checks whether there is a new connection, or something to read. Does not wait for it.
-	 * @param s The socket.
+	 * @param socket The socket.
 	 * @return True if that is the case.
 	 */
-	static bool IsReady(SOCKET s)
+	static bool IsReady(SOCKET socket)
 	{
-		FD_SET fds;
-		FD_ZERO(&fds);
-		FD_SET(s, &fds);
+		FD_SET sockets;
+		FD_ZERO(&sockets);
+		FD_SET(socket, &sockets);
 		const timeval noTime = {0, 0};
-		return select(0, &fds, nullptr, nullptr, &noTime) != 0;
+		return select(0, &sockets, nullptr, nullptr, &noTime) != 0;
 	}
 
 	/** @brief Accepts everyone who wants to connect. */
@@ -135,21 +135,21 @@ namespace AdminSocket
 	{
 		for (const auto& listener : listeners)
 		{
-			if (listener.s == INVALID_SOCKET || !IsReady(listener.s))
+			if (listener.socket == INVALID_SOCKET || !IsReady(listener.socket))
 				continue;
 
-			sockaddr_in adr {};
-			int length = sizeof(adr);
+			sockaddr_in address {};
+			int length = sizeof(address);
 			auto& socket = connections.emplace_back().socket;
-			socket.s = accept(listener.s, reinterpret_cast<sockaddr*>(&adr), &length);
+			socket.socket = accept(listener.socket, reinterpret_cast<sockaddr*>(&address), &length);
 			ulong nonBlocking = 1;
-			ioctlsocket(socket.s, FIONBIO, &nonBlocking);
-			socket.sIP = inet_ntoa(adr.sin_addr);
-			socket.iPort = ntohs(adr.sin_port);
-			socket.bUnicode = listener.unicode;
-			socket.bEncrypted = listener.encrypted;
-			socket.bfc = FLHookConfig::c()->socket.bfCTX;
-			Console::ConInfo(std::format("socket({}): new socket connection from {}:{}", listener.name, socket.sIP, socket.iPort));
+			ioctlsocket(socket.socket, FIONBIO, &nonBlocking);
+			socket.ip = inet_ntoa(address.sin_addr);
+			socket.port = ntohs(address.sin_port);
+			socket.isUnicode = listener.unicode;
+			socket.isEncrypted = listener.encrypted;
+			socket.blowfish = FLHookConfig::c()->socket.blowfish;
+			Console::ConInfo(std::format("socket({}): new socket connection from {}:{}", listener.name, socket.ip, socket.port));
 			socket.Print("Welcome to FLHack, please authenticate");
 		}
 	}
@@ -169,27 +169,27 @@ namespace AdminSocket
 			return false;
 		}
 
-		if (!socket.bAuthed)
+		if (!socket.isAuthed)
 		{
-			const auto passFind = ToLower(text).find(L"pass ");
-			if (passFind == std::wstring::npos)
+			const auto passwordPosition = ToLower(text).find(L"pass ");
+			if (passwordPosition == std::wstring::npos)
 			{
 				socket.Print("ERR Please authenticate first");
 				return true;
 			}
 
 			const auto& passwords = FLHookConfig::c()->socket.passRightsMap;
-			const auto rights = passwords.find(Trim(text.substr(passFind + 5)));
+			const auto rights = passwords.find(Trim(text.substr(passwordPosition + 5)));
 			if (text.length() >= 256 || rights == passwords.end())
 			{
 				socket.DoPrint("ERR Wrong password");
 				socket.DoPrint("Goodbye.\r");
 				Console::ConInfo("socket: connection closed (invalid pass)");
-				AddLog(LogType::Normal, LogLevel::Info, std::format("socket: socket connection from {}:{} closed (invalid pass)", socket.sIP, socket.iPort));
+				AddLog(LogType::Normal, LogLevel::Info, std::format("socket: socket connection from {}:{} closed (invalid pass)", socket.ip, socket.port));
 				return false;
 			}
 
-			socket.bAuthed = true;
+			socket.isAuthed = true;
 			socket.SetRightsByString(rights->second);
 			socket.Print("OK");
 			Console::ConInfo("socket: socket authentication successful");
@@ -201,7 +201,7 @@ namespace AdminSocket
 		else if (socket.rights & RIGHT_EVENTMODE)
 		{
 			socket.Print("OK");
-			socket.bEventMode = true;
+			socket.isEventMode = true;
 		}
 		else
 			socket.Print("ERR No permission");
@@ -217,13 +217,13 @@ namespace AdminSocket
 	static bool ReadCommands(Connection& connection)
 	{
 		auto& [socket, pending] = connection;
-		if (!IsReady(socket.s))
+		if (!IsReady(socket.socket))
 			return true;
 
 		ulong size = 0;
-		ioctlsocket(socket.s, FIONREAD, &size);
+		ioctlsocket(socket.socket, FIONREAD, &size);
 		std::string data(size, '\0');
-		if (const int received = recv(socket.s, data.data(), size, 0); received <= 0)
+		if (const int received = recv(socket.socket, data.data(), size, 0); received <= 0)
 		{
 			if (FLHookConfig::c()->general.debugMode)
 				Console::ConWarn(std::format("Socket Error - recv: {} - WSAGetLastError: {}", received, WSAGetLastError()));
@@ -231,15 +231,15 @@ namespace AdminSocket
 			return false;
 		}
 
-		if (socket.bEncrypted)
+		if (socket.isEncrypted)
 		{
 			SwapBytes(data.data(), size);
-			Blowfish_Decrypt(socket.bfc.get(), data.data(), size);
+			Blowfish_Decrypt(socket.blowfish.get(), data.data(), size);
 			SwapBytes(data.data(), size);
 		}
 
 		// Encrypted text is filled up with zeros.
-		if (socket.bUnicode)
+		if (socket.isUnicode)
 		{
 			pending.append(reinterpret_cast<const wchar_t*>(data.data()), size / 2);
 			std::erase(pending, L'\0');
@@ -251,12 +251,11 @@ namespace AdminSocket
 		}
 
 		// Those who are not logged in have no reason to send much.
-		const size_t limit = socket.bAuthed ? 500 * 1024 : 1024;
+		const size_t limit = socket.isAuthed ? 500 * 1024 : 1024;
 		if (pending.length() > limit)
 		{
 			Console::ConWarn("socket: socket connection closed (possible ddos attempt)");
-			AddLog(
-			    LogType::Normal, LogLevel::Info, std::format("socket: socket connection from {}:{} closed (possible ddos attempt)", socket.sIP, socket.iPort));
+			AddLog(LogType::Normal, LogLevel::Info, std::format("socket: socket connection from {}:{} closed (possible ddos attempt)", socket.ip, socket.port));
 			return false;
 		}
 
@@ -287,7 +286,7 @@ namespace AdminSocket
 				continue;
 			}
 
-			closesocket(connection->socket.s);
+			closesocket(connection->socket.socket);
 			connection = connections.erase(connection);
 		}
 	}
@@ -299,7 +298,7 @@ void ProcessEvent(const std::wstring& text)
 
 	for (auto& [socket, pending] : AdminSocket::connections)
 	{
-		if (socket.bEventMode)
+		if (socket.isEventMode)
 			socket.Print(wstos(text));
 	}
 }

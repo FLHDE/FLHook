@@ -15,7 +15,7 @@ struct PluginData
 	const std::vector<Command>* commands = nullptr;
 	const std::vector<Command>* adminCommands = nullptr;
 	std::vector<Timer>* timers = nullptr;
-	std::shared_ptr<PluginInfo> pInfo = nullptr;
+	std::shared_ptr<PluginInfo> info = nullptr;
 };
 
 /** @brief A function of a plugin that FLHook calls. */
@@ -154,7 +154,7 @@ class PluginManager : public Singleton<PluginManager>
 		constexpr bool ReturnTypeIsVoid = std::is_same_v<ReturnType, void>;
 		using NoVoidReturnType = std::conditional_t<ReturnTypeIsVoid, int, ReturnType>;
 
-		NoVoidReturnType ret {};
+		NoVoidReturnType result {};
 		TRY_HOOK
 		{
 			for (const auto& hook : pluginHooks_[GetHookIndex(target, step)])
@@ -171,7 +171,7 @@ class PluginManager : public Singleton<PluginManager>
 					if constexpr (ReturnTypeIsVoid)
 						reinterpret_cast<PluginCallType*>(hook.hookFunction)(args...); // not forwarded, the next plugin needs them too
 					else
-						ret = reinterpret_cast<PluginCallType*>(hook.hookFunction)(args...);
+						result = reinterpret_cast<PluginCallType*>(hook.hookFunction)(args...);
 				}
 				CATCH_HOOK({ AddLog(LogType::Normal, LogLevel::Err, std::format("Exception in plugin '{}' in {}", plugin->name, __FUNCTION__)); });
 
@@ -187,7 +187,7 @@ class PluginManager : public Singleton<PluginManager>
 		CATCH_HOOK({ AddLog(LogType::Normal, LogLevel::Err, std::format("Exception {}", __FUNCTION__)); });
 
 		if constexpr (!ReturnTypeIsVoid)
-			return ret;
+			return result;
 	}
 };
 
@@ -208,8 +208,8 @@ auto CallPluginsBefore(HookedCall target, Args&&... args)
 	}
 	else
 	{
-		ReturnType ret = PluginManager::i()->callPlugins<ReturnType>(target, HookStep::Before, skip, std::forward<Args>(args)...);
-		return std::make_tuple(ret, skip);
+		ReturnType result = PluginManager::i()->callPlugins<ReturnType>(target, HookStep::Before, skip, std::forward<Args>(args)...);
+		return std::make_tuple(result, skip);
 	}
 }
 

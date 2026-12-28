@@ -219,7 +219,7 @@ namespace FakeNetwork
 
 	uint Connect()
 	{
-		auto* connection = cdpSrv->CreateClientProxy();
+		auto* connection = directPlayServer->CreateClientProxy();
 		Call(connection, 1);
 		return *reinterpret_cast<uint*>(reinterpret_cast<char*>(connection) + 0x68);
 	}

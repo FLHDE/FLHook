@@ -11,7 +11,7 @@ struct ChangedLimits
 	ChangedLimits()
 	{
 		char* statistics = nullptr;
-		memcpy(&statistics, g_FLServerDataPtr + 0x40, sizeof(statistics));
+		memcpy(&statistics, flServerData + 0x40, sizeof(statistics));
 		load = reinterpret_cast<uint*>(statistics + 0x204);
 	}
 

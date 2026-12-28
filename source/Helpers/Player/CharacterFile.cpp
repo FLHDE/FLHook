@@ -5,15 +5,15 @@ namespace Hk::Player
 {
 	cpp::result<std::string, Error> GetCharFilePath(const std::variant<uint, std::wstring>& player)
 	{
-		const auto acc = Hk::Client::ExtractAccount(player);
-		if (acc.has_error() || !acc.value())
+		const auto account = Hk::Client::ExtractAccount(player);
+		if (account.has_error() || !account.value())
 			return cpp::fail(Error::CharacterDoesNotExist);
 
 		const auto file = Hk::Client::GetCharFileName(player);
 		if (file.has_error())
 			return cpp::fail(file.error());
 
-		std::string path = Hk::Client::GetAccountFolder(acc.value()) + wstos(file.value()) + ".fl";
+		std::string path = Hk::Client::GetAccountFolder(account.value()) + wstos(file.value()) + ".fl";
 		if (!std::filesystem::exists(path))
 			return cpp::fail(Error::CharacterDoesNotExist);
 
@@ -24,14 +24,14 @@ namespace Hk::Player
 	{
 		return ReadFromCharFile(player, [](const std::string& file) {
 			std::list<std::wstring> lines;
-			std::ifstream ifs(file);
-			for (std::string line; getline(ifs, line);)
+			std::ifstream input(file);
+			for (std::string line; getline(input, line);)
 				lines.emplace_back(stows(line));
 			return lines;
 		});
 	}
 
-	cpp::result<void, Error> WriteCharFile(const std::variant<uint, std::wstring>& player, std::wstring wscData)
+	cpp::result<void, Error> WriteCharFile(const std::variant<uint, std::wstring>& player, std::wstring data)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
@@ -44,34 +44,34 @@ namespace Hk::Player
 		if (file.has_error())
 			return cpp::fail(file.error());
 
-		const std::string& scCharFile = file.value();
-		const bool bEncode = Hk::Client::IsEncoded(scCharFile);
-		const std::string scFileToWrite = bEncode ? scCharFile + ".ini" : scCharFile;
+		const std::string& characterFile = file.value();
+		const bool encode = Hk::Client::IsEncoded(characterFile);
+		const std::string fileToWrite = encode ? characterFile + ".ini" : characterFile;
 
-		std::ofstream ofs;
-		ofs.open(scFileToWrite.c_str(), std::ios_base::out);
-		if (!ofs.is_open())
+		std::ofstream output;
+		output.open(fileToWrite.c_str(), std::ios_base::out);
+		if (!output.is_open())
 			return cpp::fail(Error::UnknownError);
 
-		size_t iPos = 0;
-		while ((iPos = wscData.find(L"\\n")) != -1)
+		size_t end = 0;
+		while ((end = data.find(L"\\n")) != -1)
 		{
-			std::wstring wscLine = wscData.substr(0, iPos);
-			ofs << wstos(wscLine) << '\n';
-			wscData.erase(0, iPos + 2);
+			std::wstring line = data.substr(0, end);
+			output << wstos(line) << '\n';
+			data.erase(0, end + 2);
 		}
 
-		if (!wscData.empty())
-			ofs << wstos(wscData);
+		if (!data.empty())
+			output << wstos(data);
 
-		ofs.close();
-		if (bEncode)
+		output.close();
+		if (encode)
 		{
 			// The copy is only deleted when the new file is there. Otherwise the player would have no character if this fails.
-			if (!FlcEncodeFile(scFileToWrite.c_str(), scCharFile.c_str()))
+			if (!FlcEncodeFile(fileToWrite.c_str(), characterFile.c_str()))
 				return cpp::fail(Error::UnknownError);
 
-			DeleteFile(scFileToWrite.c_str());
+			DeleteFile(fileToWrite.c_str());
 		}
 		return {};
 	}
@@ -104,15 +104,15 @@ namespace Hk::Player
 	}
 } // namespace Hk::Player
 
-std::string GetUserFilePath(const std::variant<uint, std::wstring>& player, const std::string& scExtension)
+std::string GetUserFilePath(const std::variant<uint, std::wstring>& player, const std::string& extension)
 {
-	const auto acc = Hk::Client::ExtractAccount(player);
-	if (acc.has_error() || !acc.value())
+	const auto account = Hk::Client::ExtractAccount(player);
+	if (account.has_error() || !account.value())
 		return "";
 
 	const auto file = Hk::Client::GetCharFileName(player);
 	if (file.has_error())
 		return "";
 
-	return Hk::Client::GetAccountFolder(acc.value()) + wstos(file.value()) + scExtension;
+	return Hk::Client::GetAccountFolder(account.value()) + wstos(file.value()) + extension;
 }

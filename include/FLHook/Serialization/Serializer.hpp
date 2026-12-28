@@ -407,11 +407,11 @@ class Serializer
 		// than throwing a filesystem_error at whoever happens to be saving settings.
 		if (const auto folderPath = std::filesystem::path(fileToSave).parent_path(); !folderPath.empty())
 		{
-			std::error_code ec;
-			std::filesystem::create_directories(folderPath, ec);
+			std::error_code error;
+			std::filesystem::create_directories(folderPath, error);
 			if (!std::filesystem::exists(folderPath))
 			{
-				Console::ConWarn(std::format("Unable to create directories for {} when serializing json ({}).", folderPath.string(), ec.message()));
+				Console::ConWarn(std::format("Unable to create directories for {} when serializing json ({}).", folderPath.string(), error.message()));
 				return;
 			}
 		}
@@ -442,11 +442,11 @@ class Serializer
 	static T JsonToObject(std::string fileName = "", bool createIfNotExist = true)
 	{
 		// If the file can't be read, all settings have their defaults
-		T ret;
+		T result;
 
 		if (fileName.empty())
 		{
-			fileName = dynamic_cast<Reflectable&>(ret).File();
+			fileName = dynamic_cast<Reflectable&>(result).File();
 			if (fileName.empty())
 			{
 				std::string err = "While trying to deserialize, a file, both the metadata of the class and fileName were empty.";
@@ -460,20 +460,20 @@ class Serializer
 		if (!exists && !createIfNotExist)
 		{
 			Console::ConErr(std::format("Couldn't load JSON File ({})", fileName));
-			return ret;
+			return result;
 		}
 
 		if (!exists)
 		{
-			SaveToJson(ret, fileName);
-			return ret;
+			SaveToJson(result, fileName);
+			return result;
 		}
 
 		std::ifstream file(fileName);
 		if (!file || !file.is_open() || !file.good())
 		{
 			Console::ConWarn(std::format("Unable to open JSON file {}", fileName));
-			return ret;
+			return result;
 		}
 
 		std::string problem;
@@ -487,12 +487,12 @@ class Serializer
 			if (json.is_object())
 			{
 				std::vector<std::string> mistakes;
-				ReadObject(json.get<nlohmann::json::object_t>(), ret, mistakes);
+				ReadObject(json.get<nlohmann::json::object_t>(), result, mistakes);
 				for (const auto& mistake : mistakes)
 					Console::ConErr(std::format("{}: {}", fileName, mistake));
 
 				std::string unknown;
-				FindUnknown(json, WriteValue(ret), "", unknown);
+				FindUnknown(json, WriteValue(result), "", unknown);
 				if (!unknown.empty())
 					Console::ConWarn(std::format("{} has settings that don't exist, so they are removed: {}", fileName, unknown));
 			}
@@ -510,12 +510,12 @@ class Serializer
 		{
 			// Saving now would replace everything in the file with defaults because of a single typo.
 			KeepUnreadableFile(fileName, problem);
-			return ret;
+			return result;
 		}
 
 		// Saving it again adds the settings that are missing, and removes those that don't exist
-		SaveToJson(ret, fileName);
+		SaveToJson(result, fileName);
 
-		return ret;
+		return result;
 	}
 };

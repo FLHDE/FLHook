@@ -13,20 +13,20 @@
  * @brief Called by Windows when FLHook is loaded. Prepares it if this is the server.
  * @return Always true, which means that FLHook could be loaded.
  */
-BOOL WINAPI DllMain(HINSTANCE /*hinstDLL*/, DWORD /*fdwReason*/, LPVOID /*lpvReserved*/)
+BOOL WINAPI DllMain(HINSTANCE /*dll*/, DWORD /*reason*/, LPVOID /*reserved*/)
 {
 	static bool isLoaded = false;
 	if (isLoaded)
 		return TRUE;
 
-	char szFile[MAX_PATH];
-	GetModuleFileName(nullptr, szFile, sizeof(szFile));
+	char path[MAX_PATH];
+	GetModuleFileName(nullptr, path, sizeof(path));
 
-	if (std::wstring wscFileName = ToLower(stows(szFile)); wscFileName.find(L"flserver.exe") != -1)
+	if (std::wstring fileName = ToLower(stows(path)); fileName.find(L"flserver.exe") != -1)
 	{
 		isLoaded = true;
 
-		hProcFL = GetModuleHandle(nullptr);
+		flServerExe = GetModuleHandle(nullptr);
 		InstallHooksWhenLoaded();
 
 		CreateDirectoryA("./logs/", nullptr);
@@ -79,9 +79,9 @@ static void OpenConsole()
 
 void FLHookInit_Pre()
 {
-	char szDataPath[MAX_PATH];
-	GetUserDataPath(szDataPath);
-	CoreGlobals::i()->accPath = std::string(szDataPath) + "\\Accts\\MultiPlayer\\";
+	char dataPath[MAX_PATH];
+	GetUserDataPath(dataPath);
+	CoreGlobals::i()->accountsPath = std::string(dataPath) + "\\Accts\\MultiPlayer\\";
 
 	FindMemoryFunctions();
 	OpenConsole();
@@ -96,7 +96,7 @@ void FLHookInit_Pre()
 			                 "to the FLHook directory. FLHook will continue without them.");
 		}
 
-		hModServer = GetModuleHandle("server");
+		serverDll = GetModuleHandle("server");
 		InstallHooksBeforeStartup();
 
 		LoadPlugins();
@@ -138,7 +138,7 @@ void FLHookInit()
 
 		for (uint client = 0; client < ClientInfo.size(); client++)
 		{
-			ClientInfo[client].iConnects = 0; // never again after this
+			ClientInfo[client].connects = 0; // never again after this
 			ClearClientInfo(client);
 		}
 

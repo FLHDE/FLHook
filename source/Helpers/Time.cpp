@@ -26,13 +26,13 @@ namespace Hk::Time
 	}
 } // namespace Hk::Time
 
-std::wstring GetTimeString(bool bLocalTime)
+std::wstring GetTimeString(bool localTime)
 {
-	SYSTEMTIME st;
-	if (bLocalTime)
-		GetLocalTime(&st);
+	SYSTEMTIME time;
+	if (localTime)
+		GetLocalTime(&time);
 	else
-		GetSystemTime(&st);
+		GetSystemTime(&time);
 
-	return std::format(L"{:04}-{:02}-{:02} {:02}:{:02}:{:02} ", st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
+	return std::format(L"{:04}-{:02}-{:02} {:02}:{:02}:{:02} ", time.wYear, time.wMonth, time.wDay, time.wHour, time.wMinute, time.wSecond);
 }

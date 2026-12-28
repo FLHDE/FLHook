@@ -48,11 +48,11 @@ std::string ReadFile(const char* input)
 	fileSize = file.tellg();
 	file.seekg(0, std::ios::beg);
 
-	std::string vec;
-	vec.reserve(static_cast<uint>(fileSize));
+	std::string content;
+	content.reserve(static_cast<uint>(fileSize));
 
-	vec.insert(vec.begin(), std::istream_iterator<BYTE>(file), std::istream_iterator<BYTE>());
-	return vec;
+	content.insert(content.begin(), std::istream_iterator<BYTE>(file), std::istream_iterator<BYTE>());
+	return content;
 }
 
 std::string FlcDecode(std::string& input)

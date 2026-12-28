@@ -16,10 +16,10 @@ namespace Plugins::Chat
 
 	/**
 	 * @brief Called when a player selects a character. Reads their saved messages, and shows the greeting.
-	 * @param charFilename The character file.
+	 * @param characterFileName The character file.
 	 * @param client The player.
 	 */
-	static void PlayerLogin([[maybe_unused]] const std::string_view& charFilename, ClientId& client)
+	static void PlayerLogin([[maybe_unused]] const std::string_view& characterFileName, ClientId& client)
 	{
 		LoadMsgs(client);
 		ShowGreetingBanner(client);
@@ -56,8 +56,8 @@ namespace Plugins::Chat
 	/** @brief Reads the settings, and the saved messages of the players who are online. */
 	void LoadSettings()
 	{
-		for (const auto& p : Hk::Admin::GetPlayers())
-			LoadMsgs(p.client);
+		for (const auto& player : Hk::Admin::GetPlayers())
+			LoadMsgs(player.client);
 
 		global->config = Serializer::JsonToObject<Config>();
 	}
@@ -94,18 +94,18 @@ namespace Plugins::Chat
 	/**
 	 * @brief Called when a player writes something. Stops messages with swearing, and remembers who has written to whom.
 	 * @param client The player who has written the message.
-	 * @param msgSize The size of the message.
+	 * @param size The size of the message.
 	 * @param rdlReader The message.
-	 * @param cIdTo Who it is for.
+	 * @param toId Who it is for.
 	 */
-	void SubmitChat(const ClientId& client, const unsigned long& msgSize, const void** rdlReader, const uint& cIdTo, const int&)
+	void SubmitChat(const ClientId& client, const unsigned long& size, const void** rdlReader, const uint& toId, const int&)
 	{
 		// Somebody joins or leaves a group
-		if (cIdTo == 0x10004)
+		if (toId == 0x10004)
 			return;
 
-		const std::wstring message = ToLower(Hk::Message::ReadChatText(*rdlReader, msgSize));
-		const bool isGroup = cIdTo == 0x10003 || message.starts_with(L"/g ") || message.starts_with(L"/group ");
+		const std::wstring message = ToLower(Hk::Message::ReadChatText(*rdlReader, size));
+		const bool isGroup = toId == 0x10003 || message.starts_with(L"/g ") || message.starts_with(L"/group ");
 		if (!isGroup && CheckSwearing(client, message))
 		{
 			global->returnCode = ReturnCode::SkipAll;
@@ -113,25 +113,25 @@ namespace Plugins::Chat
 		}
 
 		// Remember who sent a private message, so that the receiver can reply with /r
-		if (client < 0x10000 && cIdTo > 0 && cIdTo < 0x10000)
+		if (client < 0x10000 && toId > 0 && toId < 0x10000)
 		{
-			if (const auto receiver = global->info.find(cIdTo); receiver != global->info.end())
-				receiver->second.lastPmClientId = client;
+			if (const auto receiver = global->info.find(toId); receiver != global->info.end())
+				receiver->second.lastSenderId = client;
 		}
 	}
 
 	/**
 	 * @brief Shows the time above a message if the player wants that.
 	 * @param client The player who receives the message.
-	 * @param msgTarget Who it is for.
+	 * @param toId Who it is for.
 	 */
-	void SendChat(ClientId& client, const uint& msgTarget, const uint& /*msgSize*/, void** /*rdlReader*/)
+	void SendChat(ClientId& client, const uint& toId, const uint& /*size*/, void** /*rdlReader*/)
 	{
 		if (global->sendingTime)
 			return;
 
 		// Somebody joins or leaves a group
-		if (msgTarget == 0x10004)
+		if (toId == 0x10004)
 			return;
 
 		if (global->info[client].showChatTime)
@@ -146,33 +146,33 @@ namespace Plugins::Chat
 
 	/**
 	 * @brief Sends a message to a system in the style that the game uses for new players.
-	 * @param XMLMsg The message with its format.
+	 * @param xml The message with its format.
 	 * @param systemId The system.
 	 */
-	void RedText(const std::wstring& XMLMsg, uint systemId)
+	void RedText(const std::wstring& xml, uint systemId)
 	{
-		char szBuf[0x1000];
-		uint iRet = 0;
-		if (const auto err = Hk::Message::FMsgEncodeXML(XMLMsg, szBuf, sizeof(szBuf), iRet); err.has_error())
+		char buffer[0x1000];
+		uint usedSize = 0;
+		if (const auto err = Hk::Message::FMsgEncodeXML(xml, buffer, sizeof(buffer), usedSize); err.has_error())
 			return;
 
 		for (const ClientId client : Hk::Client::GetClientsInSystem(systemId))
-			Hk::Message::FMsgSendChat(client, szBuf, iRet);
+			Hk::Message::FMsgSendChat(client, buffer, usedSize);
 	}
 
 	/**
 	 * @brief The command /set chattime: decides whether the time is shown above each message.
 	 * @param client The player.
-	 * @param bShowChatTime Whether the player wants to see the time.
+	 * @param showChatTime Whether the player wants to see the time.
 	 */
-	void UserCmd_SetChatTime(ClientId client, bool bShowChatTime)
+	void UserCmd_SetChatTime(ClientId client, bool showChatTime)
 	{
-		Hk::Ini::SetCharacterIni(client, L"msg.chat_time", bShowChatTime ? L"true" : L"false");
+		Hk::Ini::SetCharacterIni(client, L"msg.chat_time", showChatTime ? L"true" : L"false");
 
 		if (const auto iter = global->info.find(client); iter != global->info.end())
-			iter->second.showChatTime = bShowChatTime;
+			iter->second.showChatTime = showChatTime;
 
-		PrintUserCmdText(client, bShowChatTime ? L"You see the time above each message now." : L"You no longer see the time above the messages.");
+		PrintUserCmdText(client, showChatTime ? L"You see the time above each message now." : L"You no longer see the time above the messages.");
 	}
 
 	/**
@@ -236,23 +236,23 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Chat");
-	pi->shortName("chat");
-	pi->description("Messages for everyone: a greeting, the news that are shown regularly, and special banners. Also has private messages, texts on number "
-	                "keys, the time, invitations to a group, and a filter for swear words.");
-	pi->settings<Config>();
-	pi->commands(&commands);
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::IServerImpl__SubmitChat, &SubmitChat);
-	pi->emplaceHook(HookedCall::IChat__SendChat, &SendChat);
-	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	pi->emplaceHook(HookedCall::IServerImpl__SetTarget, &SetTarget);
-	pi->emplaceHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
-	pi->emplaceHook(HookedCall::IServerImpl__CharacterInfoReq, &CharacterInfoReq);
-	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	pi->emplaceHook(HookedCall::IServerImpl__CharacterSelect, &PlayerLogin, HookStep::After);
+	info->name("Chat");
+	info->shortName("chat");
+	info->description("Messages for everyone: a greeting, the news that are shown regularly, and special banners. Also has private messages, texts on number "
+	                  "keys, the time, invitations to a group, and a filter for swear words.");
+	info->settings<Config>();
+	info->commands(&commands);
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::IServerImpl__SubmitChat, &SubmitChat);
+	info->emplaceHook(HookedCall::IChat__SendChat, &SendChat);
+	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->emplaceHook(HookedCall::IServerImpl__SetTarget, &SetTarget);
+	info->emplaceHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
+	info->emplaceHook(HookedCall::IServerImpl__CharacterInfoReq, &CharacterInfoReq);
+	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->emplaceHook(HookedCall::IServerImpl__CharacterSelect, &PlayerLogin, HookStep::After);
 }

@@ -20,12 +20,12 @@ namespace Plugins::ServerStatus
 		const auto folder = GetFile().parent_path();
 		if (!folder.empty() && !std::filesystem::exists(folder))
 		{
-			std::error_code ec;
-			std::filesystem::create_directories(folder, ec);
-			if (ec)
+			std::error_code error;
+			std::filesystem::create_directories(folder, error);
+			if (error)
 			{
-				Console::ConWarn(
-				    std::format("Server Status: unable to create the directory {} ({}). Stats will not be exported.", wstos(folder.wstring()), ec.message()));
+				Console::ConWarn(std::format(
+				    "Server Status: unable to create the directory {} ({}). Stats will not be exported.", wstos(folder.wstring()), error.message()));
 			}
 		}
 	}
@@ -38,7 +38,7 @@ namespace Plugins::ServerStatus
 		{
 			const int group = Players.GetGroupID(player.client);
 			const auto* ship = Archetype::GetShip(Players[player.client].shipArchetype);
-			const auto* system = Universe::get_system(player.iSystem);
+			const auto* system = Universe::get_system(player.systemId);
 			players.push_back({
 			    {"name", WStringToUtf8(player.character)},
 			    {"rank", std::to_string(Hk::Player::GetRank(player.client).value_or(0))},
@@ -85,10 +85,10 @@ namespace Plugins::ServerStatus
 
 	/**
 	 * @brief Called when a player has selected a character.
-	 * @param charFilename The character file.
+	 * @param characterFileName The character file.
 	 * @param client The player.
 	 */
-	void CharacterSelect_AFTER([[maybe_unused]] const std::string& charFilename, [[maybe_unused]] ClientId& client)
+	void CharacterSelect_AFTER([[maybe_unused]] const std::string& characterFileName, [[maybe_unused]] ClientId& client)
 	{
 		ExportJSON();
 	}
@@ -100,17 +100,17 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Server Status");
-	pi->shortName("server_status");
-	pi->description("Writes who is online and how the server is doing into a JSON file, for example for a website.");
-	pi->settings<Config>();
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	pi->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch_AFTER, HookStep::After);
-	pi->emplaceHook(HookedCall::IServerImpl__DisConnect, &DisConnect_AFTER, HookStep::After);
-	pi->emplaceHook(HookedCall::IServerImpl__CharacterSelect, &CharacterSelect_AFTER, HookStep::After);
+	info->name("Server Status");
+	info->shortName("server_status");
+	info->description("Writes who is online and how the server is doing into a JSON file, for example for a website.");
+	info->settings<Config>();
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch_AFTER, HookStep::After);
+	info->emplaceHook(HookedCall::IServerImpl__DisConnect, &DisConnect_AFTER, HookStep::After);
+	info->emplaceHook(HookedCall::IServerImpl__CharacterSelect, &CharacterSelect_AFTER, HookStep::After);
 }

@@ -85,12 +85,12 @@ namespace Plugins::IPBan
 	 */
 	static bool IsAuthenticated(ClientId client)
 	{
-		const CAccount* acc = Players.FindAccountFromClientID(client);
+		const CAccount* account = Players.FindAccountFromClientID(client);
 
-		if (!acc)
+		if (!account)
 			return false;
 
-		std::wstring directory = Hk::Client::GetAccountDirName(acc);
+		std::wstring directory = Hk::Client::GetAccountDirName(account);
 
 		return std::ranges::find(global->config.allowedAccounts, directory) != global->config.allowedAccounts.end();
 	}
@@ -113,10 +113,10 @@ namespace Plugins::IPBan
 	 */
 	static void KickIfBanned(ClientId client, uint delay)
 	{
-		if (global->IPChecked[client])
+		if (global->checkedClients[client])
 			return;
 
-		global->IPChecked[client] = true;
+		global->checkedClients[client] = true;
 		if (IsBanned(client) && !IsAuthenticated(client))
 		{
 			AddKickLog(client, "IP banned");
@@ -150,39 +150,39 @@ namespace Plugins::IPBan
 	 */
 	void ClearClientInfo(ClientId& client)
 	{
-		global->IPChecked[client] = false;
+		global->checkedClients[client] = false;
 	}
 
 	/**
 	 * @brief The admin command "reloadbans": reads the lists of banned addresses and login IDs again.
-	 * @param cmds Who has typed the command.
+	 * @param admin Who has typed the command.
 	 */
-	void AdminCmd_ReloadBans(CCmds* cmds)
+	void AdminCmd_ReloadBans(CCmds* admin)
 	{
 		LoadSettings();
-		cmds->Print("OK",
+		admin->Print("OK",
 		    std::format(
 		        "Read the lists again: {} IP addresses and {} login IDs are banned.", global->config.bannedIps.size(), global->config.bannedLoginIds.size()));
 	}
 
 	/**
 	 * @brief The admin command "authchar": always lets an account connect.
-	 * @param cmds Who has typed the command.
+	 * @param admin Who has typed the command.
 	 * @param characterName A character on the account.
 	 */
-	void AdminCmd_AuthenticateChar(CCmds* cmds, const CharacterName& characterName)
+	void AdminCmd_AuthenticateChar(CCmds* admin, const CharacterName& characterName)
 	{
-		const auto acc = Hk::Client::GetAccountByCharName(characterName);
-		if (cmds->HasFailed(acc))
+		const auto account = Hk::Client::GetAccountByCharName(characterName);
+		if (admin->HasFailed(account))
 			return;
 
-		const auto directory = Hk::Client::GetAccountDirName(acc.value());
+		const auto directory = Hk::Client::GetAccountDirName(account.value());
 		if (auto& accounts = global->config.allowedAccounts; std::ranges::find(accounts, directory) == accounts.end())
 		{
 			accounts.push_back(directory);
 			Serializer::SaveToJson(global->config);
 		}
-		cmds->Print("OK", std::format("The account of {} can always connect now.", wstos(characterName)));
+		admin->Print("OK", std::format("The account of {} can always connect now.", wstos(characterName)));
 	}
 
 	const std::vector adminCommands = {
@@ -198,18 +198,18 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("IP Ban");
-	pi->shortName("ip_ban");
-	pi->description("Bans players by their IP address, or by the login ID that Freelancer keeps in the registry of their computer.");
-	pi->settings<Config>();
-	pi->adminCommands(&adminCommands);
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	pi->emplaceHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter);
-	pi->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
-	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->name("IP Ban");
+	info->shortName("ip_ban");
+	info->description("Bans players by their IP address, or by the login ID that Freelancer keeps in the registry of their computer.");
+	info->settings<Config>();
+	info->adminCommands(&adminCommands);
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->emplaceHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter);
+	info->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
+	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
 }

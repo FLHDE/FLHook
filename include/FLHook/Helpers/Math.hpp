@@ -34,24 +34,24 @@ namespace Hk::Math
 	/**
 	 * @brief Finds the sector of the navigation map.
 	 * @param systemId The system.
-	 * @param vPos The position.
+	 * @param position The position.
 	 * @return The sector, e.g. "D-4".
 	 */
-	DLL std::wstring VectorToSectorCoord(uint systemId, Vector vPos);
+	DLL std::wstring VectorToSectorCoord(uint systemId, Vector position);
 
 	/**
 	 * @brief Converts radians to degrees, rounded to two decimal places.
-	 * @param rad The angle in radians.
+	 * @param radians The angle in radians.
 	 * @return The angle in degrees.
 	 */
-	DLL float Degrees(float rad);
+	DLL float Degrees(float radians);
 
 	/**
 	 * @brief Converts a rotation the same way as the game does for its files.
-	 * @param mat The rotation as a matrix.
+	 * @param matrix The rotation as a matrix.
 	 * @return Pitch, yaw and roll in degrees.
 	 */
-	DLL Vector MatrixToEuler(const Matrix& mat);
+	DLL Vector MatrixToEuler(const Matrix& matrix);
 
 	/**
 	 * @brief Swaps red and blue, because the game stores some colors the other way around.

@@ -2,15 +2,15 @@
 
 namespace Hk::Player
 {
-	cpp::result<void, Error> AddToGroup(ClientId client, uint iGroupId)
+	cpp::result<void, Error> AddToGroup(ClientId client, uint groupId)
 	{
 		if (!Client::IsValidClientID(client))
 			return cpp::fail(Error::InvalidClientId);
 
-		if (const uint groupId = Players.GetGroupID(client); groupId == iGroupId)
+		if (const uint currentGroupId = Players.GetGroupID(client); currentGroupId == groupId)
 			return cpp::fail(Error::InvalidGroupId);
 
-		CPlayerGroup* group = CPlayerGroup::FromGroupID(iGroupId);
+		CPlayerGroup* group = CPlayerGroup::FromGroupID(groupId);
 		if (!group)
 			return cpp::fail(Error::InvalidGroupId);
 
@@ -32,13 +32,13 @@ namespace Hk::Player
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
 
-		st6::vector<uint> vMembers;
-		pub::Player::GetGroupMembers(client, vMembers);
+		st6::vector<uint> memberIds;
+		pub::Player::GetGroupMembers(client, memberIds);
 
-		for (uint i : vMembers)
+		for (uint i : memberIds)
 		{
-			GroupMember gm = {i, ToWChar(Players.GetActiveCharacterName(i))};
-			members.push_back(gm);
+			GroupMember member = {i, ToWChar(Players.GetActiveCharacterName(i))};
+			members.push_back(member);
 		}
 
 		return members;

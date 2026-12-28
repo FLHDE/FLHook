@@ -58,8 +58,8 @@ namespace Plugins::KillTracker
 	struct Global final
 	{
 		Config config;
-		std::array<std::array<float, MaxClientId + 1>, MaxClientId + 1> damageArray {};
-		std::array<float, MaxClientId + 1> lastPlayerHealth {};
+		std::array<std::array<float, MAX_CLIENT_ID + 1>, MAX_CLIENT_ID + 1> damageArray {};
+		std::array<float, MAX_CLIENT_ID + 1> lastPlayerHealth {};
 		ReturnCode returnCode = ReturnCode::Default;
 		std::map<ClientId, uint> killStreaks;
 	};

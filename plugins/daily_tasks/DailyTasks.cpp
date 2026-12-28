@@ -113,10 +113,10 @@ namespace Plugins::DailyTasks
 
 	/**
 	 * @brief Shows the tasks when a player selects a character.
-	 * @param charFilename The character file.
+	 * @param characterFileName The character file.
 	 * @param client The player.
 	 */
-	void DisplayTasksOnLaunch([[maybe_unused]] const std::string_view& charFilename, ClientId& client)
+	void DisplayTasksOnLaunch([[maybe_unused]] const std::string_view& characterFileName, ClientId& client)
 	{
 		if (global->config.showOnLogin)
 		{
@@ -196,22 +196,22 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Daily Tasks");
-	pi->shortName("daily_tasks");
-	pi->description("Gives every player some random tasks each day, for example to deliver goods or to destroy ships of a faction, and a reward for each.");
-	pi->settings<Config>();
-	pi->commands(&commands);
-	pi->timers(&timers);
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	pi->emplaceHook(HookedCall::IServerImpl__Login, &OnLogin, HookStep::After);
-	pi->emplaceHook(HookedCall::IServerImpl__GFGoodBuy, &ItemPurchased, HookStep::After);
-	pi->emplaceHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
-	pi->emplaceHook(HookedCall::IServerImpl__GFGoodSell, &ItemSold, HookStep::After);
-	pi->emplaceHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter, HookStep::After);
-	pi->emplaceHook(HookedCall::IServerImpl__CharacterSelect, &DisplayTasksOnLaunch);
+	info->name("Daily Tasks");
+	info->shortName("daily_tasks");
+	info->description("Gives every player some random tasks each day, for example to deliver goods or to destroy ships of a faction, and a reward for each.");
+	info->settings<Config>();
+	info->commands(&commands);
+	info->timers(&timers);
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->emplaceHook(HookedCall::IServerImpl__Login, &OnLogin, HookStep::After);
+	info->emplaceHook(HookedCall::IServerImpl__GFGoodBuy, &ItemPurchased, HookStep::After);
+	info->emplaceHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
+	info->emplaceHook(HookedCall::IServerImpl__GFGoodSell, &ItemSold, HookStep::After);
+	info->emplaceHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter, HookStep::After);
+	info->emplaceHook(HookedCall::IServerImpl__CharacterSelect, &DisplayTasksOnLaunch);
 }

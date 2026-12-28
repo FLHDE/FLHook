@@ -1,6 +1,6 @@
 ﻿#include "KillTracker.h"
 
-IMPORT uint g_DmgTo;
+IMPORT uint damagedClientId;
 
 namespace Plugins::KillTracker
 {
@@ -9,25 +9,25 @@ namespace Plugins::KillTracker
 	/**
 	 * @brief Lists which ships of NPCs a character has destroyed.
 	 * @param client The player who reads it.
-	 * @param charFile The name of the character.
-	 * @param numKills Receives how many they are.
+	 * @param characterFile The name of the character.
+	 * @param kills Receives how many they are.
 	 */
-	void PrintNPCKills(uint client, std::wstring& charFile, int& numKills)
+	void PrintNPCKills(uint client, std::wstring& characterFile, int& kills)
 	{
-		for (const auto lines = Hk::Player::ReadCharFile(charFile); auto& str : lines.value())
+		for (const auto lines = Hk::Player::ReadCharFile(characterFile); auto& line : lines.value())
 		{
-			if (std::wstring lineName = Trim(GetParam(str, '=', 0)); lineName == L"ship_type_killed")
+			if (std::wstring lineName = Trim(GetParam(line, '=', 0)); lineName == L"ship_type_killed")
 			{
-				uint shipArchId = ToUInt(GetParam(str, '=', 1));
-				int count = ToInt(GetParam(str, ',', 1));
-				numKills += count;
+				uint shipArchId = ToUInt(GetParam(line, '=', 1));
+				int count = ToInt(GetParam(line, ',', 1));
+				kills += count;
 				const Archetype::Ship* ship = Archetype::GetShip(shipArchId);
 				if (!ship)
 					continue;
 				PrintUserCmdText(client, std::format(L"NPC kills:  {} {}", Hk::Message::GetWStringFromIdS(ship->iIdsName), count));
 			}
 		}
-		PrintUserCmdText(client, std::format(L"Total kills: {}", numKills));
+		PrintUserCmdText(client, std::format(L"Total kills: {}", kills));
 	}
 
 	/**
@@ -55,14 +55,14 @@ namespace Plugins::KillTracker
 	{
 		ClientId clientId = player ? player->client : client;
 
-		int numKills = Hk::Player::GetPvpKills(clientId).value();
-		PrintUserCmdText(client, std::format(L"PvP kills: {}", numKills));
-		if (const auto title = GetTitle(static_cast<uint>(std::max(numKills, 0))); !title.empty())
+		int kills = Hk::Player::GetPvpKills(clientId).value();
+		PrintUserCmdText(client, std::format(L"PvP kills: {}", kills));
+		if (const auto title = GetTitle(static_cast<uint>(std::max(kills, 0))); !title.empty())
 			PrintUserCmdText(client, std::format(L"Title: {}", title));
 		if (global->config.showNpcKills)
 		{
 			std::wstring printCharname = Hk::Client::GetCharacterNameByID(clientId).value();
-			PrintNPCKills(client, printCharname, numKills);
+			PrintNPCKills(client, printCharname, kills);
 		}
 		int rank = Hk::Player::GetRank(clientId).value();
 		PrintUserCmdText(client, std::format(L"Level: {}", rank));
@@ -71,12 +71,12 @@ namespace Plugins::KillTracker
 	/**
 	 * @brief Called when a ship was destroyed. Counts the kill for the player.
 	 * @param damage The damage that has destroyed the ship.
-	 * @param ecx The ship.
+	 * @param inspect The ship.
 	 * @param kill 1 if the ship was destroyed, and 0 if it disappears for another reason.
 	 */
-	void ShipDestroyed(DamageList** damage, const DWORD** ecx, const uint& kill)
+	void ShipDestroyed(DamageList** damage, const DWORD** inspect, const uint& kill)
 	{
-		const CShip* ship = Hk::Player::CShipFromShipDestroyed(ecx);
+		const CShip* ship = Hk::Player::CShipFromShipDestroyed(inspect);
 		const ClientId victim = ship->GetOwnerPlayer();
 		if (kill != 1 || !victim)
 			return;
@@ -92,21 +92,21 @@ namespace Plugins::KillTracker
 	/**
 	 * @brief Called when something is damaged. Counts the damage for the player who did it.
 	 * @param damageList The damage.
-	 * @param subObjId The part that was hit.
+	 * @param subObjectId The part that was hit.
 	 * @param newHitPoints What is left of it.
 	 * @param fate Whether this part breaks off or explodes.
 	 */
 	void AddDamageEntry(
-	    const DamageList** damageList, const ushort& subObjId, const float& newHitPoints, [[maybe_unused]] const enum DamageEntry::SubObjFate& fate)
+	    const DamageList** damageList, const ushort& subObjectId, const float& newHitPoints, [[maybe_unused]] const enum DamageEntry::SubObjFate& fate)
 	{
-		if (global->config.showDamage && g_DmgTo && subObjId == 1)
+		if (global->config.showDamage && damagedClientId && subObjectId == 1)
 		{
-			if (const auto& inflictor = (*damageList)->inflictorPlayerId; inflictor && g_DmgTo && inflictor != g_DmgTo)
+			if (const auto& inflictor = (*damageList)->inflictorPlayerId; inflictor && damagedClientId && inflictor != damagedClientId)
 			{
-				float hpLost = global->lastPlayerHealth[g_DmgTo] - newHitPoints;
-				global->damageArray[inflictor][g_DmgTo] += hpLost;
+				float healthLost = global->lastPlayerHealth[damagedClientId] - newHitPoints;
+				global->damageArray[inflictor][damagedClientId] += healthLost;
 			}
-			global->lastPlayerHealth[g_DmgTo] = newHitPoints;
+			global->lastPlayerHealth[damagedClientId] = newHitPoints;
 		}
 	}
 
@@ -203,9 +203,9 @@ namespace Plugins::KillTracker
 	/**
 	 * @brief Forgets a player who leaves the server.
 	 * @param client The player.
-	 * @param conn How the connection has ended.
+	 * @param connection How the connection has ended.
 	 */
-	void Disconnect(ClientId& client, [[maybe_unused]] const EFLConnection& conn)
+	void Disconnect(ClientId& client, [[maybe_unused]] const EFLConnection& connection)
 	{
 		if (global->config.showDamage)
 		{
@@ -233,10 +233,10 @@ namespace Plugins::KillTracker
 
 	/**
 	 * @brief Forgets the damage and the kills from before, when a player selects a character.
-	 * @param cid The character file.
+	 * @param characterId The character file.
 	 * @param client The player.
 	 */
-	void CharacterSelect([[maybe_unused]] CHARACTER_ID const& cid, ClientId& client)
+	void CharacterSelect([[maybe_unused]] CHARACTER_ID const& characterId, ClientId& client)
 	{
 		global->killStreaks.erase(client);
 		if (global->config.showDamage)
@@ -254,8 +254,8 @@ namespace Plugins::KillTracker
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
-		for (auto& subArray : global->damageArray)
-			subArray.fill(0.0f);
+		for (auto& damages : global->damageArray)
+			damages.fill(0.0f);
 	}
 } // namespace Plugins::KillTracker
 
@@ -265,21 +265,21 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Kill Tracker");
-	pi->shortName("kill_tracker");
-	pi->description("Counts how many players each character has killed, gives them titles for it, and tells who did the most damage to a destroyed player.");
-	pi->settings<Config>();
-	pi->commands(&commands);
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	pi->emplaceHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
-	pi->emplaceHook(HookedCall::IEngine__AddDamageEntry, &AddDamageEntry, HookStep::After);
-	pi->emplaceHook(HookedCall::IEngine__SendDeathMessage, &SendDeathMessage);
-	pi->emplaceHook(HookedCall::IServerImpl__DisConnect, &Disconnect);
-	pi->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
-	pi->emplaceHook(HookedCall::IServerImpl__CharacterSelect, &CharacterSelect);
+	info->name("Kill Tracker");
+	info->shortName("kill_tracker");
+	info->description("Counts how many players each character has killed, gives them titles for it, and tells who did the most damage to a destroyed player.");
+	info->settings<Config>();
+	info->commands(&commands);
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->emplaceHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
+	info->emplaceHook(HookedCall::IEngine__AddDamageEntry, &AddDamageEntry, HookStep::After);
+	info->emplaceHook(HookedCall::IEngine__SendDeathMessage, &SendDeathMessage);
+	info->emplaceHook(HookedCall::IServerImpl__DisConnect, &Disconnect);
+	info->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
+	info->emplaceHook(HookedCall::IServerImpl__CharacterSelect, &CharacterSelect);
 }

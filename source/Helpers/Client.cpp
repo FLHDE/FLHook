@@ -4,14 +4,14 @@
 
 namespace Hk::Client
 {
-	cpp::result<const uint, Error> GetClientIdFromAccount(const CAccount* acc)
+	cpp::result<const uint, Error> GetClientIdFromAccount(const CAccount* account)
 	{
-		PlayerData* playerDb = nullptr;
-		while ((playerDb = Players.traverse_active(playerDb)))
+		PlayerData* playerData = nullptr;
+		while ((playerData = Players.traverse_active(playerData)))
 		{
-			if (playerDb->Account == acc)
+			if (playerData->Account == account)
 			{
-				return playerDb->iOnlineId;
+				return playerData->iOnlineId;
 			}
 		}
 
@@ -20,11 +20,11 @@ namespace Hk::Client
 
 	cpp::result<const uint, Error> GetClientIdFromCharName(const std::wstring& character)
 	{
-		const auto acc = GetAccountByCharName(character);
-		if (acc.has_error())
-			return cpp::fail(acc.error());
+		const auto account = GetAccountByCharName(character);
+		if (account.has_error())
+			return cpp::fail(account.error());
 
-		const auto client = GetClientIdFromAccount(acc.value());
+		const auto client = GetClientIdFromAccount(account.value());
 		if (client.has_error())
 			return cpp::fail(client.error());
 
@@ -44,19 +44,19 @@ namespace Hk::Client
 		if (client == UINT_MAX)
 			return false;
 
-		uint iBase = 0;
-		uint iSystem = 0;
-		pub::Player::GetBase(client, iBase);
-		pub::Player::GetSystem(client, iSystem);
-		return !iBase && !iSystem;
+		uint baseId = 0;
+		uint systemId = 0;
+		pub::Player::GetBase(client, baseId);
+		pub::Player::GetSystem(client, systemId);
+		return !baseId && !systemId;
 	}
 
 	bool IsValidClientID(ClientId client)
 	{
-		PlayerData* playerDb = nullptr;
-		while ((playerDb = Players.traverse_active(playerDb)))
+		PlayerData* playerData = nullptr;
+		while ((playerData = Players.traverse_active(playerData)))
 		{
-			if (playerDb->iOnlineId == client)
+			if (playerData->iOnlineId == client)
 				return true;
 		}
 
@@ -79,24 +79,24 @@ namespace Hk::Client
 	{
 		if (const std::wstring characterLower = ToLower(character); characterLower.starts_with(L"id "))
 		{
-			uint iId = 0;
-			swscanf_s(characterLower.c_str(), L"id %u", &iId);
-			if (!IsValidClientID(iId))
+			uint id = 0;
+			swscanf_s(characterLower.c_str(), L"id %u", &id);
+			if (!IsValidClientID(id))
 				return cpp::fail(Error::InvalidClientId);
 
-			return iId;
+			return id;
 		}
 
 		return cpp::fail(Error::InvalidIdString);
 	}
 
-	cpp::result<ClientId, Error> ResolveShortCut(const std::wstring& wscShortcut)
+	cpp::result<ClientId, Error> ResolveShortCut(const std::wstring& shortcut)
 	{
-		std::wstring wscShortcutLower = ToLower(wscShortcut);
-		if (!wscShortcutLower.starts_with(L"sc "))
+		std::wstring lowerShortcut = ToLower(shortcut);
+		if (!lowerShortcut.starts_with(L"sc "))
 			return cpp::fail(Error::InvalidShortcutString);
 
-		wscShortcutLower = wscShortcutLower.substr(3);
+		lowerShortcut = lowerShortcut.substr(3);
 
 		uint clientFound = UINT_MAX;
 		for (auto client : GetClients())
@@ -105,7 +105,7 @@ namespace Hk::Client
 			if (characterName.has_error())
 				continue;
 
-			if (ToLower(characterName.value()).find(wscShortcutLower) != -1)
+			if (ToLower(characterName.value()).find(lowerShortcut) != -1)
 			{
 				if (clientFound == UINT_MAX)
 					clientFound = client;
@@ -159,30 +159,30 @@ namespace Hk::Client
 		return GetSystemNickByID(systemId);
 	}
 
-	void GetItemsForSale(uint baseId, std::list<uint>& lstItems)
+	void GetItemsForSale(uint baseId, std::list<uint>& items)
 	{
-		lstItems.clear();
+		items.clear();
 
-		std::array<int, 1024> arr {};
+		std::array<int, 1024> goodIds {};
 		int size = 256;
 		{
 			// Meanwhile, the server does not leave out what isn't a commodity
 			PatchList everything;
 			everything.Write(SRV_ADDR(0x32EC2), {0x90, 0x90});
-			pub::Market::GetCommoditiesForSale(baseId, reinterpret_cast<uint* const>(arr.data()), &size);
+			pub::Market::GetCommoditiesForSale(baseId, reinterpret_cast<uint* const>(goodIds.data()), &size);
 		}
 
 		for (int i = 0; (i < size); i++)
-			lstItems.push_back(arr[i]);
+			items.push_back(goodIds[i]);
 	}
 
 	cpp::result<IObjInspectImpl*, Error> GetInspect(ClientId client)
 	{
 		uint ship = 0;
 		pub::Player::GetShip(client, ship);
-		uint iDunno = 0;
+		uint unknown = 0;
 		IObjInspectImpl* inspect = nullptr;
-		if (!GetShipInspect(ship, inspect, iDunno))
+		if (!GetShipInspect(ship, inspect, unknown))
 			return cpp::fail(Error::InvalidShip);
 		else
 			return inspect;
@@ -190,13 +190,13 @@ namespace Hk::Client
 
 	EngineState GetEngineState(ClientId client)
 	{
-		if (ClientInfo[client].bTradelane)
+		if (ClientInfo[client].isInTradelane)
 			return ES_TRADELANE;
-		else if (ClientInfo[client].bCruiseActivated)
+		else if (ClientInfo[client].isCruiseActive)
 			return ES_CRUISE;
-		else if (ClientInfo[client].bThrusterActivated)
+		else if (ClientInfo[client].isThrusterActive)
 			return ES_THRUSTER;
-		else if (!ClientInfo[client].bEngineKilled)
+		else if (!ClientInfo[client].isEngineKilled)
 			return ES_ENGINE;
 		else
 			return ES_KILLED;
@@ -220,13 +220,13 @@ namespace Hk::Client
 		return isMissile ? ET_MISSILE : ET_GUN;
 	}
 
-	EquipmentType GetEqType(Archetype::Equipment* eq)
+	EquipmentType GetEqType(Archetype::Equipment* equipment)
 	{
 		// Each type is a class of its own in common.dll, so it can be told by the address of the table with its functions
-		switch (*reinterpret_cast<char**>(eq) - ModuleAddress(hModCommon, 0))
+		switch (*reinterpret_cast<char**>(equipment) - ModuleAddress(commonDll, 0))
 		{
 			case 0x139C38:
-				return GetGunType(static_cast<const Archetype::Gun*>(eq));
+				return GetGunType(static_cast<const Archetype::Gun*>(equipment));
 			case 0x139C90:
 				return ET_CM;
 			case 0x139BB4:
@@ -267,13 +267,13 @@ namespace Hk::Client
 		// The name can also be "id 5"
 		if (characterName.rfind(L"id ", 0) != std::wstring::npos)
 		{
-			const auto val = ResolveID(characterName);
-			if (val.has_error())
+			const auto id = ResolveID(characterName);
+			if (id.has_error())
 			{
 				return UINT_MAX;
 			}
 
-			return val.value();
+			return id.value();
 		}
 
 		const auto client = GetClientIdFromCharName(characterName);
@@ -302,7 +302,7 @@ namespace Hk::Client
 		while ((player = Players.traverse_active(player)))
 		{
 			// The server can give out higher IDs than it can handle
-			if (player->iOnlineId >= 1 && player->iOnlineId <= MaxClientId)
+			if (player->iOnlineId >= 1 && player->iOnlineId <= MAX_CLIENT_ID)
 				clients.push_back(player->iOnlineId);
 		}
 		return clients;

@@ -11,16 +11,16 @@ namespace Hk::Message
 		if (client == UINT_MAX)
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
-		const CHAT_ID ci = {0};
-		const CHAT_ID ciClient = {client};
+		const CHAT_ID from = {0};
+		const CHAT_ID to = {client};
 
-		const std::wstring wscXML = L"<TRA data=\"0x19BD3A00\" mask=\"-1\"/><TEXT>" + XMLText(message) + L"</TEXT>";
-		uint iRet = 0;
-		char szBuf[1024];
-		if (const auto err = FMsgEncodeXML(wscXML, szBuf, sizeof(szBuf), iRet); err.has_error())
+		const std::wstring xml = L"<TRA data=\"0x19BD3A00\" mask=\"-1\"/><TEXT>" + XMLText(message) + L"</TEXT>";
+		uint usedSize = 0;
+		char buffer[1024];
+		if (const auto err = FMsgEncodeXML(xml, buffer, sizeof(buffer), usedSize); err.has_error())
 			return cpp::fail(err.error());
 
-		IServerImplHook::SubmitChat(ci, iRet, szBuf, ciClient, -1);
+		IServerImplHook::SubmitChat(from, usedSize, buffer, to, -1);
 		return {};
 	}
 
@@ -38,18 +38,18 @@ namespace Hk::Message
 		}
 
 		const std::wstring xml = L"<TRA data=\"0xE6C68400\" mask=\"-1\"/><TEXT>" + XMLText(message) + L"</TEXT>";
-		uint ret = 0;
+		uint usedSize = 0;
 		char buffer[1024];
-		if (const auto err = FMsgEncodeXML(xml, buffer, sizeof(buffer), ret); err.has_error())
+		if (const auto err = FMsgEncodeXML(xml, buffer, sizeof(buffer), usedSize); err.has_error())
 			return cpp::fail(err.error());
 
-		const CHAT_ID ci = {0};
+		const CHAT_ID from = {0};
 
 		CoreGlobals::i()->messageSystem = true;
 		for (const ClientId player : Hk::Client::GetClientsInSystem(systemId))
 		{
-			const CHAT_ID ciClient = {player};
-			IServerImplHook::SubmitChat(ci, ret, buffer, ciClient, -1);
+			const CHAT_ID to = {player};
+			IServerImplHook::SubmitChat(from, usedSize, buffer, to, -1);
 		}
 		CoreGlobals::i()->messageSystem = false;
 
@@ -58,33 +58,33 @@ namespace Hk::Message
 
 	cpp::result<void, Error> MsgU(const std::wstring& message)
 	{
-		const CHAT_ID ci = {0};
-		const CHAT_ID ciClient = {0x00010000};
+		const CHAT_ID from = {0};
+		const CHAT_ID to = {0x00010000};
 
 		const std::wstring xml = L"<TRA font=\"1\" color=\"#FFFFFF\"/><TEXT>" + XMLText(message) + L"</TEXT>";
-		uint iRet = 0;
-		char szBuf[1024];
-		if (const auto err = FMsgEncodeXML(xml, szBuf, sizeof(szBuf), iRet); err.has_error())
+		uint usedSize = 0;
+		char buffer[1024];
+		if (const auto err = FMsgEncodeXML(xml, buffer, sizeof(buffer), usedSize); err.has_error())
 			return cpp::fail(err.error());
 
 		CoreGlobals::i()->messageUniverse = true;
-		IServerImplHook::SubmitChat(ci, iRet, szBuf, ciClient, -1);
+		IServerImplHook::SubmitChat(from, usedSize, buffer, to, -1);
 		CoreGlobals::i()->messageUniverse = false;
 		return {};
 	}
 
-	cpp::result<void, Error> FMsgEncodeXML(const std::wstring& xmlString, char* buffer, uint size, uint& ret)
+	cpp::result<void, Error> FMsgEncodeXML(const std::wstring& xmlString, char* buffer, uint size, uint& usedSize)
 	{
-		XMLReader rdr;
+		XMLReader reader;
 		RenderDisplayList rdl;
-		std::wstring wscMsg = L"<?xml version=\"1.0\" encoding=\"UTF-16\"?><RDL><PUSH/>";
-		wscMsg += xmlString;
-		wscMsg += L"<PARA/><POP/></RDL>\x000A\x000A";
-		if (!rdr.read_buffer(rdl, reinterpret_cast<const char*>(wscMsg.c_str()), wscMsg.length() * 2))
+		std::wstring message = L"<?xml version=\"1.0\" encoding=\"UTF-16\"?><RDL><PUSH/>";
+		message += xmlString;
+		message += L"<PARA/><POP/></RDL>\x000A\x000A";
+		if (!reader.read_buffer(rdl, reinterpret_cast<const char*>(message.c_str()), message.length() * 2))
 			return cpp::fail(Error::WrongXmlSyntax);
 
-		BinaryRDLWriter rdlwrite;
-		rdlwrite.write_buffer(rdl, buffer, size, ret);
+		BinaryRDLWriter writer;
+		writer.write_buffer(rdl, buffer, size, usedSize);
 		return {};
 	}
 
@@ -95,12 +95,12 @@ namespace Hk::Message
 
 	cpp::result<void, Error> FMsg(ClientId client, const std::wstring& xmlString)
 	{
-		char szBuf[0xFFFF];
-		uint iRet = 0;
-		if (const auto err = FMsgEncodeXML(xmlString, szBuf, sizeof(szBuf), iRet); err.has_error())
+		char buffer[0xFFFF];
+		uint usedSize = 0;
+		if (const auto err = FMsgEncodeXML(xmlString, buffer, sizeof(buffer), usedSize); err.has_error())
 			return cpp::fail(err.error());
 
-		FMsgSendChat(client, szBuf, iRet);
+		FMsgSendChat(client, buffer, usedSize);
 		return {};
 	}
 
@@ -126,14 +126,14 @@ namespace Hk::Message
 		{
 			systemId = std::get<uint>(system);
 		}
-		char szBuf[0xFFFF];
-		uint iRet = 0;
-		if (const auto err = FMsgEncodeXML(xmlString, szBuf, sizeof(szBuf), iRet); err.has_error())
+		char buffer[0xFFFF];
+		uint usedSize = 0;
+		if (const auto err = FMsgEncodeXML(xmlString, buffer, sizeof(buffer), usedSize); err.has_error())
 			return cpp::fail(err.error());
 
 		for (const ClientId player : Hk::Client::GetClientsInSystem(systemId))
 		{
-			FMsgSendChat(player, szBuf, iRet);
+			FMsgSendChat(player, buffer, usedSize);
 		}
 
 		return {};
@@ -141,14 +141,14 @@ namespace Hk::Message
 
 	cpp::result<void, Error> FMsgU(const std::wstring& xmlString)
 	{
-		char szBuf[0xFFFF];
-		uint iRet = 0;
-		const auto err = FMsgEncodeXML(xmlString, szBuf, sizeof(szBuf), iRet);
+		char buffer[0xFFFF];
+		uint usedSize = 0;
+		const auto err = FMsgEncodeXML(xmlString, buffer, sizeof(buffer), usedSize);
 		if (err.has_error())
 			return cpp::fail(err.error());
 
 		for (const ClientId client : Hk::Client::GetClients())
-			FMsgSendChat(client, szBuf, iRet);
+			FMsgSendChat(client, buffer, usedSize);
 
 		return {};
 	}
@@ -166,12 +166,12 @@ namespace Hk::Message
 	bool IsIgnored(ClientId client, const std::wstring& sender, bool isPrivate)
 	{
 		const std::wstring name = ToLower(sender);
-		return std::ranges::any_of(ClientInfo[client].lstIgnore, [&](const IGNORE_INFO& ignore) {
-			if (!isPrivate && ignore.wscFlags.find(L'p') != std::wstring::npos)
+		return std::ranges::any_of(ClientInfo[client].ignoreList, [&](const IGNORE_INFO& ignore) {
+			if (!isPrivate && ignore.flags.find(L'p') != std::wstring::npos)
 				return false;
 
 			const std::wstring ignored = ToLower(ignore.character);
-			return ignore.wscFlags.find(L'i') != std::wstring::npos ? name.find(ignored) != std::wstring::npos : name == ignored;
+			return ignore.flags.find(L'i') != std::wstring::npos ? name.find(ignored) != std::wstring::npos : name == ignored;
 		});
 	}
 
@@ -198,13 +198,13 @@ namespace Hk::Message
 		if (IsIgnored(toClientId, sender, false))
 			return {};
 
-		const std::wstring wscTRADataFormat = GetChatFormat(toClientId);
-		const std::wstring wscTRADataSenderColor = L"FFFFFF"; // white
+		const std::wstring traDataFormat = GetChatFormat(toClientId);
+		const std::wstring traDataSenderColor = L"FFFFFF"; // white
 
-		const std::wstring wscXML = L"<TRA data=\"0x" + wscTRADataSenderColor + wscTRADataFormat + L"\" mask=\"-1\"/><TEXT>" + XMLText(sender) + L": </TEXT>" +
-		    L"<TRA data=\"0x" + textColor + wscTRADataFormat + L"\" mask=\"-1\"/><TEXT>" + XMLText(text) + L"</TEXT>";
+		const std::wstring xml = L"<TRA data=\"0x" + traDataSenderColor + traDataFormat + L"\" mask=\"-1\"/><TEXT>" + XMLText(sender) + L": </TEXT>" +
+		    L"<TRA data=\"0x" + textColor + traDataFormat + L"\" mask=\"-1\"/><TEXT>" + XMLText(text) + L"</TEXT>";
 
-		if (const auto err = FMsg(toClientId, wscXML); err.has_error())
+		if (const auto err = FMsg(toClientId, xml); err.has_error())
 			return cpp::fail(err.error());
 
 		return {};
@@ -212,35 +212,35 @@ namespace Hk::Message
 
 	cpp::result<void, Error> SendPrivateChat(uint fromClientId, uint toClientId, const std::wstring& text)
 	{
-		const auto wscSender = Client::GetCharacterNameByID(fromClientId);
-		if (wscSender.has_error())
+		const auto sender = Client::GetCharacterNameByID(fromClientId);
+		if (sender.has_error())
 		{
 			Console::ConErr(std::format("Unable to send private chat message from client {}", fromClientId));
 			return {};
 		}
 
-		if (!IsIgnored(toClientId, wscSender.value(), true))
+		if (!IsIgnored(toClientId, sender.value(), true))
 		{
-			if (const auto err = FormatSendChat(toClientId, wscSender.value(), text, L"19BD3A"); err.has_error())
+			if (const auto err = FormatSendChat(toClientId, sender.value(), text, L"19BD3A"); err.has_error())
 				return cpp::fail(err.error());
 		}
 
 		// The sender sees the message even if the receiver ignores it, and doesn't find out about that
-		const auto sent = FormatSendChat(fromClientId, wscSender.value(), text, L"19BD3A");
+		const auto sent = FormatSendChat(fromClientId, sender.value(), text, L"19BD3A");
 		CallPluginsAfter(HookedCall::FLHook__SendPrivateChat, fromClientId, toClientId, text);
 		return sent;
 	}
 
 	void SendSystemChat(uint fromClientId, const std::wstring& text)
 	{
-		const std::wstring wscSender = ToWChar(Players.GetActiveCharacterName(fromClientId));
+		const std::wstring sender = ToWChar(Players.GetActiveCharacterName(fromClientId));
 
 		uint systemId = 0;
 		pub::Player::GetSystem(fromClientId, systemId);
 
 		for (const ClientId player : Hk::Client::GetClientsInSystem(systemId))
 		{
-			FormatSendChat(player, wscSender, text, L"E6C684");
+			FormatSendChat(player, sender, text, L"E6C684");
 		}
 	}
 
@@ -251,8 +251,8 @@ namespace Hk::Message
 			return;
 		}
 
-		const auto wscSender = Client::GetCharacterNameByID(fromClientId);
-		if (wscSender.has_error())
+		const auto sender = Client::GetCharacterNameByID(fromClientId);
+		if (sender.has_error())
 		{
 			Console::ConErr(std::format("Unable to send local system chat message from client {}", fromClientId));
 			return;
@@ -261,93 +261,93 @@ namespace Hk::Message
 		uint systemId = 0;
 		pub::Player::GetSystem(fromClientId, systemId);
 
-		uint iFromShip = 0;
-		pub::Player::GetShip(fromClientId, iFromShip);
+		uint fromShip = 0;
+		pub::Player::GetShip(fromClientId, fromShip);
 
-		Vector vFromShipLoc {};
-		Matrix mFromShipDir {};
-		pub::SpaceObj::GetLocation(iFromShip, vFromShipLoc, mFromShipDir);
+		Vector fromPosition {};
+		Matrix fromOrientation {};
+		pub::SpaceObj::GetLocation(fromShip, fromPosition, fromOrientation);
 
 		for (const ClientId player : Hk::Client::GetClientsInSystem(systemId))
 		{
 			uint ship = 0;
 			pub::Player::GetShip(player, ship);
 
-			Vector vShipLoc {};
-			Matrix mShipDir {};
-			pub::SpaceObj::GetLocation(ship, vShipLoc, mShipDir);
+			Vector position {};
+			Matrix orientation {};
+			pub::SpaceObj::GetLocation(ship, position, orientation);
 
 			// Only players in the range of the scanner. The height is ignored.
-			if (static_cast<float>(sqrt(pow(vShipLoc.x - vFromShipLoc.x, 2) + pow(vShipLoc.z - vFromShipLoc.z, 2))) > 14999.0f)
+			if (static_cast<float>(sqrt(pow(position.x - fromPosition.x, 2) + pow(position.z - fromPosition.z, 2))) > 14999.0f)
 				continue;
 
-			FormatSendChat(player, wscSender.value(), text, L"FF8F40");
+			FormatSendChat(player, sender.value(), text, L"FF8F40");
 		}
 	}
 
 	void SendGroupChat(uint fromClientId, const std::wstring& text)
 	{
-		auto wscSender = ToWChar(Players.GetActiveCharacterName(fromClientId));
-		auto lstMembers = Hk::Player::GetGroupMembers(wscSender);
-		if (lstMembers.has_error())
+		auto sender = ToWChar(Players.GetActiveCharacterName(fromClientId));
+		auto members = Hk::Player::GetGroupMembers(sender);
+		if (members.has_error())
 		{
 			return;
 		}
 
-		for (const auto& gm : lstMembers.value())
+		for (const auto& member : members.value())
 		{
-			FormatSendChat(gm.client, wscSender, text, L"FF7BFF");
+			FormatSendChat(member.client, sender, text, L"FF7BFF");
 		}
 	}
 
-	std::wstring FormatMsg(MessageColor color, MessageFormat format, const std::wstring& msg)
+	std::wstring FormatMsg(MessageColor color, MessageFormat format, const std::wstring& message)
 	{
 		const uint bgrColor = Math::RgbToBgr(static_cast<uint>(color));
-		const std::wstring tra = Math::UintToHexString(bgrColor, 6, true) + Math::UintToHexString(static_cast<uint>(format), 2);
+		const std::wstring traData = Math::UintToHexString(bgrColor, 6, true) + Math::UintToHexString(static_cast<uint>(format), 2);
 
-		return L"<TRA data=\"" + tra + L"\" mask=\"-1\"/><TEXT>" + XMLText(msg) + L"</TEXT>";
+		return L"<TRA data=\"" + traData + L"\" mask=\"-1\"/><TEXT>" + XMLText(message) + L"</TEXT>";
 	}
 } // namespace Hk::Message
 
 void PrintUserCmdText(ClientId client, const std::wstring& text)
 {
-	auto newLineChar = text.find(L'\n');
-	if (newLineChar == std::wstring::npos)
+	auto lineEnd = text.find(L'\n');
+	if (lineEnd == std::wstring::npos)
 	{
 		Hk::Message::FMsg(client, FLHookConfig::i()->messages.styles.userCommands.Apply(text));
 	}
 	else
 	{
 		// The first line, and then the others in the same way
-		PrintUserCmdText(client, text.substr(0, newLineChar));
-		PrintUserCmdText(client, text.substr(newLineChar + 1, std::wstring::npos));
+		PrintUserCmdText(client, text.substr(0, lineEnd));
+		PrintUserCmdText(client, text.substr(lineEnd + 1, std::wstring::npos));
 	}
 }
 
-void PrintLocalUserCmdText(ClientId client, const std::wstring& msg, float distance)
+void PrintLocalUserCmdText(ClientId client, const std::wstring& message, float distance)
 {
 	uint ship = 0;
 	pub::Player::GetShip(client, ship);
 
-	Vector pos {};
-	Matrix rot {};
-	pub::SpaceObj::GetLocation(ship, pos, rot);
+	Vector position {};
+	Matrix orientation {};
+	pub::SpaceObj::GetLocation(ship, position, orientation);
 
-	uint iSystem = 0;
-	pub::Player::GetSystem(client, iSystem);
+	uint systemId = 0;
+	pub::Player::GetSystem(client, systemId);
 
-	for (const ClientId client2 : Hk::Client::GetClientsInSystem(iSystem))
+	for (const ClientId client2 : Hk::Client::GetClientsInSystem(systemId))
 	{
 		uint ship2 = 0;
 		pub::Player::GetShip(client2, ship2);
 
-		Vector pos2 {};
-		Matrix rot2 {};
-		pub::SpaceObj::GetLocation(ship2, pos2, rot2);
+		Vector position2 {};
+		Matrix orientation2 {};
+		pub::SpaceObj::GetLocation(ship2, position2, orientation2);
 
-		if (Hk::Math::Distance3D(pos, pos2) > distance)
+		if (Hk::Math::Distance3D(position, position2) > distance)
 			continue;
 
-		PrintUserCmdText(client2, msg);
+		PrintUserCmdText(client2, message);
 	}
 }

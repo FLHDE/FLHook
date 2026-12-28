@@ -32,27 +32,27 @@ namespace Plugins::EventMissions
 	/**
 	 * @brief Called when a ship was destroyed. Counts it for the missions.
 	 * @param damage The damage that has destroyed the ship.
-	 * @param ecx The ship.
+	 * @param inspect The ship.
 	 * @param kill 1 if the ship was destroyed, and 0 if it disappears for another reason.
 	 */
-	void ShipDestroyed(DamageList** damage, const DWORD** ecx, const uint& kill)
+	void ShipDestroyed(DamageList** damage, const DWORD** inspect, const uint& kill)
 	{
-		const CShip* cShip = Hk::Player::CShipFromShipDestroyed(ecx);
-		if (!kill || !Hk::Player::GetKiller(*damage, cShip))
+		const CShip* ship = Hk::Player::CShipFromShipDestroyed(inspect);
+		if (!kill || !Hk::Player::GetKiller(*damage, ship))
 			return;
 
 		int reputation = 0;
-		pub::SpaceObj::GetRep(cShip->get_id(), reputation);
+		pub::SpaceObj::GetRep(ship->get_id(), reputation);
 
 		uint affiliation = 0;
 		pub::Reputation::GetAffiliation(reputation, affiliation);
 
-		const auto sector = wstos(Hk::Math::VectorToSectorCoord(cShip->iSystem, cShip->get_position()));
+		const auto sector = wstos(Hk::Math::VectorToSectorCoord(ship->iSystem, ship->get_position()));
 
 		for (const auto& [name, mission] : global->config.npcMissions)
 		{
 			int& amount = global->progress.npcMissions[name];
-			if (affiliation != mission.factionId || cShip->iSystem != mission.systemId || (!mission.sector.empty() && mission.sector != sector) ||
+			if (affiliation != mission.factionId || ship->iSystem != mission.systemId || (!mission.sector.empty() && mission.sector != sector) ||
 			    amount >= mission.amount)
 				continue;
 
@@ -91,22 +91,22 @@ namespace Plugins::EventMissions
 
 	/**
 	 * @brief Called when a player buys something.
-	 * @param gbi What is bought.
+	 * @param buyInfo What is bought.
 	 * @param client The player.
 	 */
-	void GFGoodBuy(struct SGFGoodBuyInfo const& gbi, ClientId& client)
+	void GFGoodBuy(struct SGFGoodBuyInfo const& buyInfo, ClientId& client)
 	{
-		UpdateCargoMissions(client, gbi.iGoodId, -gbi.iCount);
+		UpdateCargoMissions(client, buyInfo.iGoodId, -buyInfo.iCount);
 	}
 
 	/**
 	 * @brief Called when a player sells something. It runs after the sale, because FLHook refuses to sell what the player does not have.
-	 * @param gsi What is sold.
+	 * @param sellInfo What is sold.
 	 * @param client The player.
 	 */
-	void GFGoodSell(const struct SGFGoodSellInfo& gsi, ClientId& client)
+	void GFGoodSell(const struct SGFGoodSellInfo& sellInfo, ClientId& client)
 	{
-		UpdateCargoMissions(client, gsi.iArchId, gsi.iCount);
+		UpdateCargoMissions(client, sellInfo.iArchId, sellInfo.iCount);
 	}
 } // namespace Plugins::EventMissions
 
@@ -116,17 +116,17 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Event Missions");
-	pi->shortName("event_missions");
-	pi->description("Missions for all players together, for example to sell an amount of goods to a base, or to destroy a number of ships of a faction.");
-	pi->settings<Config>();
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::IServerImpl__Startup, &LoadSettings, HookStep::After);
-	pi->emplaceHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
-	pi->emplaceHook(HookedCall::IServerImpl__GFGoodBuy, &GFGoodBuy);
-	pi->emplaceHook(HookedCall::IServerImpl__GFGoodSell, &GFGoodSell, HookStep::After);
+	info->name("Event Missions");
+	info->shortName("event_missions");
+	info->description("Missions for all players together, for example to sell an amount of goods to a base, or to destroy a number of ships of a faction.");
+	info->settings<Config>();
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::IServerImpl__Startup, &LoadSettings, HookStep::After);
+	info->emplaceHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
+	info->emplaceHook(HookedCall::IServerImpl__GFGoodBuy, &GFGoodBuy);
+	info->emplaceHook(HookedCall::IServerImpl__GFGoodSell, &GFGoodSell, HookStep::After);
 }

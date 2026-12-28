@@ -121,19 +121,19 @@ namespace Plugins::CrashCatcher
 
 	/**
 	 * @brief Stops a crash at 0xC608D in content.dll.
-	 * @param a1 Goes to the function of the game as it is, like all others that are not explained.
-	 * @param a2 The same.
+	 * @param argument1 Goes to the function of the game as it is, like all others that are not explained.
+	 * @param argument2 The same.
 	 * @param zone The zone, which gets into the log.
-	 * @param a4 The same.
-	 * @param a5 The same.
-	 * @param a6 The same.
+	 * @param argument4 The same.
+	 * @param argument5 The same.
+	 * @param argument6 The same.
 	 * @return What the function returns, or 0 after a crash.
 	 */
-	static int __cdecl CallC4800(const int* a1, const int* a2, const int* zone, const double* a4, int a5, int a6)
+	static int __cdecl CallC4800(const int* argument1, const int* argument2, const int* zone, const double* argument4, int argument5, int argument6)
 	{
 		__try
 		{
-			return originalC4800(a1, a2, zone, a4, a5, a6);
+			return originalC4800(argument1, argument2, zone, argument4, argument5, argument6);
 		}
 		__except (LogDetails(GetExceptionInformation()))
 		{

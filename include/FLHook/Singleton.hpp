@@ -13,25 +13,25 @@ class Singleton
   public:
 	/**
 	 * @brief The only object of this class, which is created by the first call.
-	 * @param o Replaces the object. Can be null.
+	 * @param newObject Replaces the object. Can be null.
 	 * @return The object.
 	 */
-	static T* i(std::unique_ptr<T>* o = nullptr)
+	static T* i(std::unique_ptr<T>* newObject = nullptr)
 	{
 		static std::unique_ptr<T> i = std::unique_ptr<T>(new T());
-		if (o)
+		if (newObject)
 		{
-			i = std::move(*o);
+			i = std::move(*newObject);
 		}
 		return i.get();
 	}
 
 	/**
 	 * @brief The only object of this class, which is created by the first call.
-	 * @param o Replaces the object. Can be null.
+	 * @param newObject Replaces the object. Can be null.
 	 * @return The object.
 	 */
-	static T& ir(std::unique_ptr<T>* o = nullptr) { return *i(o); }
+	static T& ir(std::unique_ptr<T>* newObject = nullptr) { return *i(newObject); }
 
 	/**
 	 * @brief The only object of this class, for those who don't change it.

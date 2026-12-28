@@ -3,12 +3,12 @@
 void TempBanManager::ClearFinishedTempBans()
 {
 	auto timeNow = Hk::Time::GetUnixMiliseconds();
-	auto it = tempBanList.begin();
-	while (it != tempBanList.end())
+	auto it = bans.begin();
+	while (it != bans.end())
 	{
 		if ((*it).banEnd < timeNow)
 		{
-			it = tempBanList.erase(it);
+			it = bans.erase(it);
 		}
 		else
 		{
@@ -17,18 +17,18 @@ void TempBanManager::ClearFinishedTempBans()
 	}
 }
 
-void TempBanManager::AddTempBan(ClientId client, uint durationInMin, const std::wstring& banReason)
+void TempBanManager::AddTempBan(ClientId client, uint durationInMinutes, const std::wstring& banReason)
 {
 	if (!FLHookConfig::i()->general.tempBansEnabled)
 		return;
 
 	auto account = Hk::Client::GetAccountByClientID(client);
-	const auto accId = Hk::Client::GetAccountID(account);
+	const auto accountId = Hk::Client::GetAccountID(account);
 
 	TempBanInfo banInfo;
 	banInfo.banStart = Hk::Time::GetUnixMiliseconds();
-	banInfo.banEnd = banInfo.banStart + static_cast<mstime>(durationInMin) * 60000;
-	banInfo.accountId = accId.value();
+	banInfo.banEnd = banInfo.banStart + static_cast<mstime>(durationInMinutes) * 60000;
+	banInfo.accountId = accountId.value();
 
 	if (!banReason.empty())
 	{
@@ -39,12 +39,12 @@ void TempBanManager::AddTempBan(ClientId client, uint durationInMin, const std::
 		Hk::Player::Kick(client);
 	}
 
-	tempBanList.push_back(banInfo);
+	bans.push_back(banInfo);
 }
 
-void TempBanManager::AddTempBan(ClientId client, uint durationInMin)
+void TempBanManager::AddTempBan(ClientId client, uint durationInMinutes)
 {
-	AddTempBan(client, durationInMin, L"");
+	AddTempBan(client, durationInMinutes, L"");
 }
 
 bool TempBanManager::CheckIfTempBanned(ClientId client)
@@ -54,5 +54,5 @@ bool TempBanManager::CheckIfTempBanned(ClientId client)
 
 	// There is no account if the server has refused the player
 	const auto id = Hk::Client::GetAccountID(Players.FindAccountFromClientID(client));
-	return id.has_value() && std::ranges::find(tempBanList, id.value(), &TempBanInfo::accountId) != tempBanList.end();
+	return id.has_value() && std::ranges::find(bans, id.value(), &TempBanInfo::accountId) != bans.end();
 }

@@ -6,28 +6,28 @@ namespace Hk::ZoneUtilities
 	using LootableZones = std::multimap<uint, LootableZone, std::less<>>;
 
 	// All of these by the ID of the system
-	static std::map<uint, SystemInfo> mapSystems;
+	static std::map<uint, SystemInfo> systems;
 
 	static std::multimap<uint, Zone> allZones;
 
-	static std::multimap<uint, JumpPoint> JumpPoints;
+	static std::multimap<uint, JumpPoint> jumpPoints;
 
 	// A zone that causes more damage per second than this kills everybody who stays in it
 	constexpr int DEATH_ZONE_DAMAGE = 250;
 
 	/**
 	 * @brief Multiplies two matrices.
-	 * @param mat1 The first matrix.
-	 * @param mat2 The second matrix.
+	 * @param matrix1 The first matrix.
+	 * @param matrix2 The second matrix.
 	 * @return The result.
 	 */
-	static TransformMatrix MultiplyMatrix(const TransformMatrix& mat1, const TransformMatrix& mat2)
+	static TransformMatrix MultiplyMatrix(const TransformMatrix& matrix1, const TransformMatrix& matrix2)
 	{
 		TransformMatrix result = {0};
 		for (int i = 0; i < 4; i++)
 			for (int j = 0; j < 4; j++)
 				for (int k = 0; k < 4; k++)
-					result.d[i][j] += mat1.d[i][k] * mat2.d[k][j];
+					result.d[i][j] += matrix1.d[i][k] * matrix2.d[k][j];
 		return result;
 	}
 
@@ -87,81 +87,81 @@ namespace Hk::ZoneUtilities
 		return {ini.get_value_float(0), ini.get_value_float(1), ini.get_value_float(2)};
 	}
 
-	void ReadLootableZone(LootableZones& zones, const std::string& systemNick, const std::string& defaultZoneNick, const std::string& file)
+	void ReadLootableZone(LootableZones& zones, const std::string& systemNickname, const std::string& defaultZoneNickname, const std::string& file)
 	{
 		ForEachSection(file, [&](INI_Reader& ini) {
 			if (!ini.is_header("LootableZone"))
 				return;
 
 			LootableZone zone;
-			zone.systemId = CreateID(systemNick.c_str());
-			zone.zoneNick = defaultZoneNick;
+			zone.systemId = CreateID(systemNickname.c_str());
+			zone.zoneNickname = defaultZoneNickname;
 			while (ini.read_value())
 			{
 				if (ini.is_value("zone"))
-					zone.zoneNick = GetName(ini);
+					zone.zoneNickname = GetName(ini);
 				else if (ini.is_value("dynamic_loot_container"))
-					zone.iCrateId = CreateID(GetName(ini).c_str());
+					zone.crateId = CreateID(GetName(ini).c_str());
 				else if (ini.is_value("dynamic_loot_commodity"))
 				{
-					zone.lootNick = GetName(ini);
-					zone.iLootId = CreateID(zone.lootNick.c_str());
+					zone.lootNickname = GetName(ini);
+					zone.lootId = CreateID(zone.lootNickname.c_str());
 				}
 				else if (ini.is_value("dynamic_loot_count"))
 				{
-					zone.iMinLoot = ini.get_value_int(0);
-					zone.iMaxLoot = ini.get_value_int(1);
+					zone.minimumLoot = ini.get_value_int(0);
+					zone.maximumLoot = ini.get_value_int(1);
 				}
 				else if (ini.is_value("dynamic_loot_difficulty"))
-					zone.iLootDifficulty = ini.get_value_int(0);
+					zone.lootDifficulty = ini.get_value_int(0);
 			}
 
 			const auto isSameZone = [&zone](const auto& entry) {
-				return entry.second.zoneNick == zone.zoneNick;
+				return entry.second.zoneNickname == zone.zoneNickname;
 			};
 			if (std::ranges::none_of(zones, isSameZone))
 				zones.insert({zone.systemId, zone});
 		});
 	}
 
-	void ReadSystemLootableZones(LootableZones& zones, const std::string& systemNick, const std::string& file)
+	void ReadSystemLootableZones(LootableZones& zones, const std::string& systemNickname, const std::string& file)
 	{
 		ForEachSection("universe\\" + file, [&](INI_Reader& ini) {
 			if (!ini.is_header("Asteroids"))
 				return;
 
-			std::string zoneNick;
+			std::string zoneNickname;
 			std::string zoneFile;
 			while (ini.read_value())
 			{
 				if (ini.is_value("zone"))
-					zoneNick = GetName(ini);
+					zoneNickname = GetName(ini);
 				else if (ini.is_value("file"))
 					zoneFile = ini.get_value_string();
 			}
-			ReadLootableZone(zones, systemNick, zoneNick, zoneFile);
+			ReadLootableZone(zones, systemNickname, zoneNickname, zoneFile);
 		});
 	}
 
 	/**
 	 * @brief Reads a zone.
 	 * @param ini The open INI file.
-	 * @param systemNick The nickname of the system.
+	 * @param systemNickname The nickname of the system.
 	 * @return The zone.
 	 */
-	static Zone ReadZone(INI_Reader& ini, const std::string& systemNick)
+	static Zone ReadZone(INI_Reader& ini, const std::string& systemNickname)
 	{
 		Zone zone;
-		zone.sysNick = systemNick;
-		zone.systemId = CreateID(systemNick.c_str());
+		zone.systemNickname = systemNickname;
+		zone.systemId = CreateID(systemNickname.c_str());
 
 		Vector rotation {};
 		while (ini.read_value())
 		{
 			if (ini.is_value("nickname"))
-				zone.zoneNick = GetName(ini);
+				zone.zoneNickname = GetName(ini);
 			else if (ini.is_value("pos"))
-				zone.pos = GetVector(ini);
+				zone.position = GetVector(ini);
 			else if (ini.is_value("rotate"))
 			{
 				rotation = GetVector(ini);
@@ -179,66 +179,66 @@ namespace Hk::ZoneUtilities
 			else if (ini.is_value("encounter"))
 				zone.encounter = true;
 		}
-		zone.transform = SetupTransform(zone.pos, rotation);
+		zone.transform = SetupTransform(zone.position, rotation);
 		return zone;
 	}
 
 	/**
 	 * @brief Reads an object of a system.
 	 * @param ini The open INI file.
-	 * @param systemNick The nickname of the system.
+	 * @param systemNickname The nickname of the system.
 	 * @return The object. Only jump points have a destination.
 	 */
-	static JumpPoint ReadJumpPoint(INI_Reader& ini, const std::string& systemNick)
+	static JumpPoint ReadJumpPoint(INI_Reader& ini, const std::string& systemNickname)
 	{
 		JumpPoint jump;
-		jump.sysNick = systemNick;
-		jump.System = CreateID(systemNick.c_str());
+		jump.systemNickname = systemNickname;
+		jump.systemId = CreateID(systemNickname.c_str());
 		while (ini.read_value())
 		{
 			if (ini.is_value("nickname"))
 			{
-				jump.jumpNick = GetName(ini);
-				jump.jumpId = CreateID(jump.jumpNick.c_str());
+				jump.jumpNickname = GetName(ini);
+				jump.jumpId = CreateID(jump.jumpNickname.c_str());
 			}
 			else if (ini.is_value("goto"))
 			{
-				jump.jumpDestSysNick = ini.get_value_string(0);
-				jump.jumpDestSysId = CreateID(jump.jumpDestSysNick.c_str());
+				jump.destinationSystemNickname = ini.get_value_string(0);
+				jump.destinationSystemId = CreateID(jump.destinationSystemNickname.c_str());
 			}
 		}
 		return jump;
 	}
 
-	void ReadSystemZones(LootableZones& zones, const std::string& systemNick, const std::string& file)
+	void ReadSystemZones(LootableZones& zones, const std::string& systemNickname, const std::string& file)
 	{
 		ForEachSection("universe\\" + file, [&](INI_Reader& ini) {
 			if (ini.is_header("zone"))
 			{
-				const auto zone = ReadZone(ini, systemNick);
+				const auto zone = ReadZone(ini, systemNickname);
 				const auto isSameZone = [&zone](const auto& entry) {
-					return entry.second.zoneNick == zone.zoneNick;
+					return entry.second.zoneNickname == zone.zoneNickname;
 				};
 				if (const auto lootable = std::ranges::find_if(zones, isSameZone); lootable != zones.end())
 				{
-					lootable->second.pos = zone.pos;
+					lootable->second.position = zone.position;
 					lootable->second.size = zone.size;
 				}
 				allZones.insert({zone.systemId, zone});
 			}
 			else if (ini.is_header("Object"))
 			{
-				if (const auto jump = ReadJumpPoint(ini, systemNick); !jump.jumpDestSysNick.empty())
-					JumpPoints.insert({jump.System, jump});
+				if (const auto jump = ReadJumpPoint(ini, systemNickname); !jump.destinationSystemNickname.empty())
+					jumpPoints.insert({jump.systemId, jump});
 			}
 		});
 	}
 
 	void ReadUniverse(LootableZones* zones)
 	{
-		mapSystems.clear();
+		systems.clear();
 		allZones.clear();
-		JumpPoints.clear();
+		jumpPoints.clear();
 
 		ForEachSection("universe\\universe.ini", [zones](INI_Reader& ini) {
 			if (!ini.is_header("System"))
@@ -250,34 +250,34 @@ namespace Hk::ZoneUtilities
 			while (ini.read_value())
 			{
 				if (ini.is_value("nickname"))
-					system.sysNick = GetName(ini);
+					system.systemNickname = GetName(ini);
 				else if (ini.is_value("file"))
 					file = ini.get_value_string();
 				else if (ini.is_value("NavMapScale"))
 					system.scale = ini.get_value_float(0);
 			}
-			system.systemId = CreateID(system.sysNick.c_str());
-			mapSystems[system.systemId] = system;
+			system.systemId = CreateID(system.systemNickname.c_str());
+			systems[system.systemId] = system;
 
 			LootableZones unused;
 			if (zones)
-				ReadSystemLootableZones(*zones, system.sysNick, file);
-			ReadSystemZones(zones ? *zones : unused, system.sysNick, file);
+				ReadSystemLootableZones(*zones, system.systemNickname, file);
+			ReadSystemZones(zones ? *zones : unused, system.systemNickname, file);
 		});
 	}
 
 	/**
 	 * @brief Checks whether a position is in a zone. Zones are ellipsoids.
 	 * @param zone The zone.
-	 * @param pos The position.
+	 * @param position The position.
 	 * @return True if that is the case.
 	 */
-	static bool IsInside(const Zone& zone, const Vector& pos)
+	static bool IsInside(const Zone& zone, const Vector& position)
 	{
 		const auto& m = zone.transform.d;
-		const float x = (pos.x * m[0][0] + pos.y * m[1][0] + pos.z * m[2][0] + m[3][0]) / zone.size.x;
-		const float y = (pos.x * m[0][1] + pos.y * m[1][1] + pos.z * m[2][1] + m[3][1]) / zone.size.y;
-		const float z = (pos.x * m[0][2] + pos.y * m[1][2] + pos.z * m[2][2] + m[3][2]) / zone.size.z;
+		const float x = (position.x * m[0][0] + position.y * m[1][0] + position.z * m[2][0] + m[3][0]) / zone.size.x;
+		const float y = (position.x * m[0][1] + position.y * m[1][1] + position.z * m[2][1] + m[3][1]) / zone.size.y;
+		const float z = (position.x * m[0][2] + position.y * m[1][2] + position.z * m[2][2] + m[3][2]) / zone.size.z;
 
 		// Zones are ellipsoids
 		return x * x + y * y + z * z <= 1;
@@ -286,38 +286,38 @@ namespace Hk::ZoneUtilities
 	/**
 	 * @brief Finds the zone at a position.
 	 * @param systemId The system.
-	 * @param pos The position.
-	 * @param rlz Receives the zone.
+	 * @param position The position.
+	 * @param result Receives the zone.
 	 * @param onlyDeathZones Whether only zones count that damage ships.
 	 * @return False if there is none.
 	 */
-	static bool FindZone(uint systemId, const Vector& pos, Zone& rlz, bool onlyDeathZones)
+	static bool FindZone(uint systemId, const Vector& position, Zone& result, bool onlyDeathZones)
 	{
 		const auto [start, end] = allZones.equal_range(systemId);
-		const auto zone = std::find_if(start, end, [&pos, onlyDeathZones](const auto& entry) {
-			return (!onlyDeathZones || entry.second.damage > DEATH_ZONE_DAMAGE) && IsInside(entry.second, pos);
+		const auto zone = std::find_if(start, end, [&position, onlyDeathZones](const auto& entry) {
+			return (!onlyDeathZones || entry.second.damage > DEATH_ZONE_DAMAGE) && IsInside(entry.second, position);
 		});
 		if (zone == end)
 			return false;
 
-		rlz = zone->second;
+		result = zone->second;
 		return true;
 	}
 
-	bool InZone(uint systemId, const Vector& pos, Zone& rlz)
+	bool InZone(uint systemId, const Vector& position, Zone& zone)
 	{
-		return FindZone(systemId, pos, rlz, false);
+		return FindZone(systemId, position, zone, false);
 	}
 
-	bool InDeathZone(uint systemId, const Vector& pos, Zone& rlz)
+	bool InDeathZone(uint systemId, const Vector& position, Zone& zone)
 	{
-		return FindZone(systemId, pos, rlz, true);
+		return FindZone(systemId, position, zone, true);
 	}
 
 	SystemInfo* GetSystemInfo(uint systemId)
 	{
-		const auto system = mapSystems.find(systemId);
-		return system == mapSystems.end() ? nullptr : &system->second;
+		const auto system = systems.find(systemId);
+		return system == systems.end() ? nullptr : &system->second;
 	}
 
 	void PrintZones()
@@ -329,14 +329,14 @@ namespace Hk::ZoneUtilities
 		for (const auto& [_, zone] : zones)
 		{
 			Console::ConInfo(std::format("{}, {}, {}, {}, {}, {:.0f}, {:.0f}, {:.0f}, {:.0f}, {:.0f}, {:.0f}",
-			    zone.zoneNick,
-			    zone.lootNick,
-			    zone.iMinLoot,
-			    zone.iMaxLoot,
-			    zone.iLootDifficulty,
-			    zone.pos.x,
-			    zone.pos.y,
-			    zone.pos.z,
+			    zone.zoneNickname,
+			    zone.lootNickname,
+			    zone.minimumLoot,
+			    zone.maximumLoot,
+			    zone.lootDifficulty,
+			    zone.position.x,
+			    zone.position.y,
+			    zone.position.z,
 			    zone.size.x,
 			    zone.size.y,
 			    zone.size.z));

@@ -25,7 +25,7 @@ struct PluginVersion
 	int minor = 0; // Raise this if there is something new that a plugin can use
 };
 // If you change this, also change CHANGELOG.md, vcpkg.json and the title in AdminConsole.cpp
-constexpr PluginVersion CurrentVersion = {1, 0};
+constexpr PluginVersion CURRENT_VERSION = {1, 0};
 
 #ifndef FLHOOK
 /**
@@ -34,7 +34,7 @@ constexpr PluginVersion CurrentVersion = {1, 0};
  */
 extern "C" EXPORT inline void ExportPluginVersion(PluginVersion* version)
 {
-	*version = CurrentVersion;
+	*version = CURRENT_VERSION;
 }
 #endif
 
@@ -61,7 +61,7 @@ inline ReturnCode operator&(ReturnCode a, ReturnCode b)
 /** @brief A function that is called regularly. */
 struct Timer
 {
-	std::function<void()> func;
+	std::function<void()> function;
 	mstime intervalInSeconds;
 	mstime lastTime = 0;
 };
@@ -105,14 +105,14 @@ class PluginHook
 class DLL PluginCommunicator
 {
   public:
-	using EventSubscription = void (*)(int id, void* dataPack);
+	using EventSubscription = void (*)(int id, void* data);
 
 	/**
 	 * @brief Tells all listeners that something has happened.
 	 * @param id The number of the event.
-	 * @param dataPack What the event is about.
+	 * @param data What the event is about.
 	 */
-	void Dispatch(int id, void* dataPack) const;
+	void Dispatch(int id, void* data) const;
 
 	/**
 	 * @brief Adds a function that is called for each event.
@@ -238,8 +238,8 @@ struct PluginInfo
 	template<typename... Args>
 	void emplaceHook(Args&&... args)
 	{
-		PluginHook ph(std::forward<Args>(args)...);
-		addHook(ph);
+		PluginHook hook(std::forward<Args>(args)...);
+		addHook(hook);
 	}
 #endif
 };

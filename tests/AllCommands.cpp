@@ -108,7 +108,7 @@ TEST_CASE("Every command works")
 	}
 	CheckConsole(L"loading the plugins");
 	for (const auto& plugin : *PluginManager::i())
-		CHECK_MESSAGE(!plugin->pInfo->description_.empty(), plugin->name, " has no description");
+		CHECK_MESSAGE(!plugin->info->description_.empty(), plugin->name, " has no description");
 
 	const Player anna(L"Anna");
 	const Player bob(L"Bob");

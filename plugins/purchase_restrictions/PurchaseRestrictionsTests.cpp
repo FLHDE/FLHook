@@ -37,10 +37,10 @@ TEST_CASE("Purchase Restrictions: players can't drop what belongs to them")
 	const auto drop = [&](const char* item) {
 		int space = 0;
 		const auto cargo = Hk::Player::EnumCargo(anna.client, space).value();
-		const auto slot = std::ranges::find(cargo, CreateID(item), &CARGO_INFO::iArchId);
+		const auto slot = std::ranges::find(cargo, CreateID(item), &CARGO_INFO::archId);
 		REQUIRE(slot != cargo.end());
 		(void)anna.Read();
-		GetServer().JettisonCargo(anna.client, {GetShip(anna), slot->iId, 1});
+		GetServer().JettisonCargo(anna.client, {GetShip(anna), slot->id, 1});
 		return anna.Read();
 	};
 	CHECK(drop("commodity_diamonds") == Lines {L"This is yours"});

@@ -4,7 +4,7 @@ namespace Plugins::Bank
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
-	constexpr uint MaximumShipValue = 2'000'000'000;
+	constexpr uint MAXIMUM_SHIP_VALUE = 2'000'000'000;
 
 	/** @brief Reads the settings, and creates the table for the accounts if there is none yet. */
 	void LoadSettings()
@@ -88,7 +88,7 @@ namespace Plugins::Bank
 			return false;
 		}
 
-		if (ClientInfo[client].iTradePartner)
+		if (ClientInfo[client].tradePartner)
 		{
 			PrintUserCmdText(client, L"You can't use the bank while trading.");
 			return false;
@@ -207,7 +207,7 @@ namespace Plugins::Bank
 		}
 
 		const uint threshold = global->config.maximumCharacterValue;
-		if (shipValue.value() + amount > (threshold > 0 ? std::min(threshold, MaximumShipValue) : MaximumShipValue))
+		if (shipValue.value() + amount > (threshold > 0 ? std::min(threshold, MAXIMUM_SHIP_VALUE) : MAXIMUM_SHIP_VALUE))
 		{
 			PrintUserCmdText(client, L"That would make your ship value too high. Withdraw less, or lower your ship value first.");
 			return;
@@ -243,15 +243,15 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Bank");
-	pi->shortName("bank");
-	pi->description("Gives every account a bank, in which all of its characters can store credits.");
-	pi->settings<Config>();
-	pi->commands(&commands);
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->name("Bank");
+	info->shortName("bank");
+	info->description("Gives every account a bank, in which all of its characters can store credits.");
+	info->settings<Config>();
+	info->commands(&commands);
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 }

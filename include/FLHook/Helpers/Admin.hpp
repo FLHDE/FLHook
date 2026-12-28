@@ -41,13 +41,13 @@ struct PlayerInfo
 {
 	uint client = 0;
 	std::wstring character;
-	std::wstring wscBase;
-	std::wstring wscSystem;
-	uint iSystem = 0;
+	std::wstring base;
+	std::wstring system;
+	uint systemId = 0;
 	uint ship = 0;
 	DPN_CONNECTION_INFO connectionInfo {};
-	std::wstring wscIP;
-	std::wstring wscHostname;
+	std::wstring ip;
+	std::wstring hostName;
 };
 
 /** @brief How damaged a base is. */
@@ -69,10 +69,10 @@ namespace Hk::Admin
 	/**
 	 * @brief Finds who a player is, and where.
 	 * @param player The player, as client ID or name of the character.
-	 * @param bAlsoCharmenu Whether players count who have not chosen a character yet.
+	 * @param alsoInCharacterMenu Whether players count who have not chosen a character yet.
 	 * @return The player, or an error.
 	 */
-	DLL cpp::result<PlayerInfo, Error> GetPlayerInfo(const std::variant<uint, std::wstring>& player, bool bAlsoCharmenu);
+	DLL cpp::result<PlayerInfo, Error> GetPlayerInfo(const std::variant<uint, std::wstring>& player, bool alsoInCharacterMenu);
 
 	/**
 	 * @brief Finds everyone who is playing.
@@ -90,10 +90,10 @@ namespace Hk::Admin
 	/**
 	 * @brief Makes a player an admin.
 	 * @param player The player, as client ID or name of the character.
-	 * @param wscRights The names of the rights, e.g. "cash, kickban".
+	 * @param rights The names of the rights, e.g. "cash, kickban".
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> SetAdmin(const std::variant<uint, std::wstring>& player, const std::wstring& wscRights);
+	DLL cpp::result<void, Error> SetAdmin(const std::variant<uint, std::wstring>& player, const std::wstring& rights);
 
 	/**
 	 * @brief Finds what a player may do as an admin.
@@ -111,48 +111,48 @@ namespace Hk::Admin
 
 	/**
 	 * @brief Stops or allows new NPCs.
-	 * @param bDisable Whether they are stopped.
+	 * @param disable Whether they are stopped.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> ChangeNPCSpawn(bool bDisable);
+	DLL cpp::result<void, Error> ChangeNPCSpawn(bool disable);
 
 	/**
 	 * @brief Finds in which state a base is.
-	 * @param wscBasename The nickname of the base.
+	 * @param baseName The nickname of the base.
 	 * @return Its health, or an error.
 	 */
-	DLL cpp::result<BaseHealth, Error> GetBaseStatus(const std::wstring& wscBasename);
+	DLL cpp::result<BaseHealth, Error> GetBaseStatus(const std::wstring& baseName);
 
 	/**
 	 * @brief Finds a fuse, which is an effect that can burn on a ship.
-	 * @param iFuseId The ID of the fuse.
+	 * @param fuseId The ID of the fuse.
 	 * @return The fuse.
 	 */
-	DLL Fuse* GetFuseFromID(uint iFuseId);
+	DLL Fuse* GetFuseFromID(uint fuseId);
 
 	/**
 	 * @brief Lights a fuse on a ship.
 	 * @param ship The ship.
-	 * @param iFuseId The ID of the fuse.
-	 * @param fDelay The seconds until it starts.
-	 * @param fLifetime For how many seconds it burns. With 0, it uses its own time.
-	 * @param fSkip How much of it is skipped.
+	 * @param fuseId The ID of the fuse.
+	 * @param delay The seconds until it starts.
+	 * @param lifetime For how many seconds it burns. With 0, it uses its own time.
+	 * @param skip How much of it is skipped.
 	 * @return True if it was lit.
 	 */
-	DLL bool LightFuse(IObjRW* ship, uint iFuseId, float fDelay, float fLifetime, float fSkip);
+	DLL bool LightFuse(IObjRW* ship, uint fuseId, float delay, float lifetime, float skip);
 
 	/**
 	 * @brief Puts out a fuse on a ship.
 	 * @param ship The ship.
-	 * @param iFuseId The ID of the fuse.
+	 * @param fuseId The ID of the fuse.
 	 * @return True if it was burning.
 	 */
-	DLL bool UnLightFuse(IObjRW* ship, uint iFuseId);
+	DLL bool UnLightFuse(IObjRW* ship, uint fuseId);
 
 	/**
 	 * @brief Finds the object of the engine for a ship or a solar.
-	 * @param objRW The ship or the solar.
+	 * @param object The ship or the solar.
 	 * @return The object.
 	 */
-	DLL CEqObj* GetEqObjFromObjRW(struct IObjRW* objRW);
+	DLL CEqObj* GetEqObjFromObjRW(struct IObjRW* object);
 } // namespace Hk::Admin

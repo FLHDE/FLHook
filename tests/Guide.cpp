@@ -462,7 +462,7 @@ namespace
 		for (std::string shortName; stream >> shortName;)
 		{
 			const auto plugin = FindPlugin(shortName);
-			text += std::format("| [{}]({}.md) | {} |\n", plugin->name, shortName, Escape(plugin->pInfo->description_));
+			text += std::format("| [{}]({}.md) | {} |\n", plugin->name, shortName, Escape(plugin->info->description_));
 		}
 		return text;
 	}
@@ -487,11 +487,11 @@ namespace
 		if (name == "all admin commands")
 			return CreateAllCommands(GetCoreAdminCommands(), &PluginData::adminCommands, CreateAdminCommands);
 		if (isAbout("settings of "))
-			return CreateSettings(getPlugin()->pInfo->settings_, getPlugin()->pInfo->settingsFile_, getPlugin()->name, "###");
+			return CreateSettings(getPlugin()->info->settings_, getPlugin()->info->settingsFile_, getPlugin()->name, "###");
 		if (isAbout("commands of "))
 			return CreateCommands(*getPlugin());
 		if (isAbout("description of "))
-			return getPlugin()->pInfo->description_ + "\n";
+			return getPlugin()->info->description_ + "\n";
 		if (isAbout("plugins: "))
 			return CreatePluginList(name.substr(std::string("plugins: ").size()));
 		throw std::runtime_error("The guide has a comment that nobody understands: " + name);
@@ -550,7 +550,7 @@ TEST_CASE("Guide: every plugin has a page")
 			return page.find(std::format("<!-- {} of {} -->", part, name)) != std::string::npos;
 		};
 		CHECK(has("description"));
-		CHECK(has("settings") == !plugin->pInfo->settingsFile_.empty());
+		CHECK(has("settings") == !plugin->info->settingsFile_.empty());
 		CHECK(has("commands") == !CreateCommands(*plugin).empty());
 		CHECK_MESSAGE(overview.find("](" + name + ".md)") != std::string::npos, "It is not in plugins/README.md");
 	}

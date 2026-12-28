@@ -42,12 +42,12 @@ namespace Plugins::Template
 
 	/**
 	 * @brief The admin command "template": shows the number again.
-	 * @param cmds Who has typed the command.
+	 * @param admin Who has typed the command.
 	 * @param number The number that the admin has typed.
 	 */
-	void AdminCmdTemplate(CCmds* cmds, float number)
+	void AdminCmdTemplate(CCmds* admin, float number)
 	{
-		cmds->Print(std::format("Template is {}", number));
+		admin->Print(std::format("Template is {}", number));
 	}
 
 	// Each command needs the right that an admin must have for it
@@ -62,19 +62,19 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
 	// The name that players and admins see
-	pi->name("Template");
+	info->name("Template");
 	// In lower case and without spaces, for example for the admin command unloadplugin
-	pi->shortName("template");
-	pi->description("What the plugin is for, in one or two sentences. The window shows this.");
+	info->shortName("template");
+	info->description("What the plugin is for, in one or two sentences. The window shows this.");
 	// Shows the settings in the window of the server
-	pi->settings<Config>();
-	pi->commands(&commands);
-	pi->adminCommands(&adminCommands);
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->settings<Config>();
+	info->commands(&commands);
+	info->adminCommands(&adminCommands);
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 }

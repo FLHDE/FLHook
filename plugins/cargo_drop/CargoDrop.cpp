@@ -21,7 +21,7 @@ namespace Plugins::CargoDrop
 	 */
 	static bool CanBeDropped(const CARGO_INFO& item)
 	{
-		return !item.bMounted && std::ranges::find(global->neverDropped, item.iArchId) == global->neverDropped.end();
+		return !item.isMounted && std::ranges::find(global->neverDropped, item.archId) == global->neverDropped.end();
 	}
 
 	/**
@@ -87,8 +87,8 @@ namespace Plugins::CargoDrop
 			if (!CanBeDropped(item))
 				continue;
 
-			Hk::Player::RemoveCargo(characterName, static_cast<ushort>(item.iId), item.iCount);
-			Server.MineAsteroid(system.value(), position, global->container, item.iArchId, item.iCount, client);
+			Hk::Player::RemoveCargo(characterName, static_cast<ushort>(item.id), item.count);
+			Server.MineAsteroid(system.value(), position, global->container, item.archId, item.count, client);
 		}
 		Hk::Player::SaveChar(characterName);
 	}
@@ -103,7 +103,7 @@ namespace Plugins::CargoDrop
 				continue;
 
 			const auto ship = Hk::Player::GetShip(client);
-			if (ship.has_error() || (!ClientInfo[client].tmF1Time && !ClientInfo[client].tmF1TimeDisconnect))
+			if (ship.has_error() || (!ClientInfo[client].f1Time && !ClientInfo[client].f1DisconnectTime))
 				continue;
 
 			StopShip(client, ship.value(), info);
@@ -149,8 +149,8 @@ namespace Plugins::CargoDrop
 		const auto position = GetDropPosition(ship.value());
 		for (const auto& item : cargo.value())
 		{
-			if (config.dropCargo && CanBeDropped(item) && !item.bMission)
-				Server.MineAsteroid(system, position, global->container, item.iArchId, std::min(item.iCount, config.maximumCount), clientKiller);
+			if (config.dropCargo && CanBeDropped(item) && !item.isMission)
+				Server.MineAsteroid(system, position, global->container, item.archId, std::min(item.count, config.maximumCount), clientKiller);
 		}
 
 		const auto* shipArchetype = Archetype::GetShip(shipId.value());
@@ -180,14 +180,14 @@ namespace Plugins::CargoDrop
 
 	/**
 	 * @brief Remembers where a player is, because their ship has to stay there if they disconnect.
-	 * @param ui The position and the speed of the ship.
+	 * @param updateInfo The position and the speed of the ship.
 	 * @param client The player.
 	 */
-	void SPObjUpdate(struct SSPObjUpdateInfo const& ui, ClientId& client)
+	void SPObjUpdate(struct SSPObjUpdateInfo const& updateInfo, ClientId& client)
 	{
-		global->info[client].lastTimestamp = ui.dTimestamp;
-		global->info[client].lastPosition = ui.vPos;
-		global->info[client].lastDirection = ui.vDir;
+		global->info[client].lastTimestamp = updateInfo.dTimestamp;
+		global->info[client].lastPosition = updateInfo.vPos;
+		global->info[client].lastDirection = updateInfo.vDir;
 	}
 } // namespace Plugins::CargoDrop
 
@@ -197,19 +197,20 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Cargo Drop");
-	pi->shortName("cargo_drop");
-	pi->description("Decides what happens to the cargo of players who disconnect in space or die. It can stay in space for others to collect. Destroyed ships "
-	                "can also leave parts behind.");
-	pi->settings<Config>();
-	pi->timers(&timers);
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	pi->emplaceHook(HookedCall::IEngine__SendDeathMessage, &SendDeathMsg);
-	pi->emplaceHook(HookedCall::IServerImpl__SPObjUpdate, &SPObjUpdate);
+	info->name("Cargo Drop");
+	info->shortName("cargo_drop");
+	info->description(
+	    "Decides what happens to the cargo of players who disconnect in space or die. It can stay in space for others to collect. Destroyed ships "
+	    "can also leave parts behind.");
+	info->settings<Config>();
+	info->timers(&timers);
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->emplaceHook(HookedCall::IEngine__SendDeathMessage, &SendDeathMsg);
+	info->emplaceHook(HookedCall::IServerImpl__SPObjUpdate, &SPObjUpdate);
 }

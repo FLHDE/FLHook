@@ -11,15 +11,15 @@ void CInGame::DoPrint(const std::string& text)
 	}
 }
 
-void CInGame::ReadRights(const std::string& scAdminFile)
+void CInGame::ReadRights(const std::string& adminFile)
 {
 	rights = RIGHT_NOTHING;
-	std::string scRights = IniGetS(scAdminFile, "admin", "rights", "");
+	std::string rightsText = IniGetS(adminFile, "admin", "rights", "");
 
-	SetRightsByString(scRights);
+	SetRightsByString(rightsText);
 }
 
 std::wstring CInGame::GetAdminName()
 {
-	return wscAdminName;
+	return adminName;
 }

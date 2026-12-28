@@ -22,12 +22,12 @@ static void UserCmd_SetDieMsg(ClientId client, DeathMessages shown)
 		return;
 	}
 
-	const auto dieMsg = static_cast<DIEMSGTYPE>(shown);
+	const auto deathMessages = static_cast<DIEMSGTYPE>(shown);
 
-	const std::string scUserFile = Hk::Client::GetSettingsFile(Players.FindAccountFromClientID(client));
-	IniWrite(scUserFile, "settings", "DieMsg", std::to_string(dieMsg));
+	const std::string settingsFile = Hk::Client::GetSettingsFile(Players.FindAccountFromClientID(client));
+	IniWrite(settingsFile, "settings", "DieMsg", std::to_string(deathMessages));
 
-	ClientInfo[client].dieMsg = dieMsg;
+	ClientInfo[client].deathMessages = deathMessages;
 
 	PrintUserCmdText(client, L"Saved.");
 }
@@ -46,12 +46,12 @@ enum class DeathMessageSize
  */
 static void UserCmd_SetDieMsgSize(ClientId client, DeathMessageSize size)
 {
-	const auto dieMsgSize = static_cast<CHATSIZE>(size);
+	const auto deathMessageSize = static_cast<CHATSIZE>(size);
 
-	const std::string scUserFile = Hk::Client::GetSettingsFile(Players.FindAccountFromClientID(client));
-	IniWrite(scUserFile, "Settings", "DieMsgSize", std::to_string(dieMsgSize));
+	const std::string settingsFile = Hk::Client::GetSettingsFile(Players.FindAccountFromClientID(client));
+	IniWrite(settingsFile, "Settings", "DieMsgSize", std::to_string(deathMessageSize));
 
-	ClientInfo[client].dieMsgSize = dieMsgSize;
+	ClientInfo[client].deathMessageSize = deathMessageSize;
 
 	PrintUserCmdText(client, L"Saved.");
 }
@@ -84,9 +84,9 @@ static void UserCmd_SetChatFont(ClientId client, FontSize size, FontStyle style)
 	const auto chatSize = static_cast<CHATSIZE>(size);
 	const auto chatStyle = static_cast<CHATSTYLE>(style);
 
-	const std::string scUserFile = Hk::Client::GetSettingsFile(Players.FindAccountFromClientID(client));
-	IniWrite(scUserFile, "settings", "ChatSize", std::to_string(chatSize));
-	IniWrite(scUserFile, "settings", "ChatStyle", std::to_string(chatStyle));
+	const std::string settingsFile = Hk::Client::GetSettingsFile(Players.FindAccountFromClientID(client));
+	IniWrite(settingsFile, "settings", "ChatSize", std::to_string(chatSize));
+	IniWrite(settingsFile, "settings", "ChatStyle", std::to_string(chatStyle));
 
 	ClientInfo[client].chatSize = chatSize;
 	ClientInfo[client].chatStyle = chatStyle;

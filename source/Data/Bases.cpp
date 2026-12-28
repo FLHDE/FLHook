@@ -6,12 +6,12 @@ void LoadBases()
 	Universe::IBase* base = Universe::GetFirstBase();
 	while (base)
 	{
-		BaseInfo bi;
-		bi.bDestroyed = false;
-		bi.iObjectId = base->lSpaceObjId;
-		bi.scBasename = CallVirtual<const char*>(4, base);
-		bi.baseId = CreateID(bi.scBasename.c_str());
-		CoreGlobals::i()->allBases.push_back(bi);
+		BaseInfo info;
+		info.isDestroyed = false;
+		info.objectId = base->lSpaceObjId;
+		info.baseName = CallVirtual<const char*>(4, base);
+		info.baseId = CreateID(info.baseName.c_str());
+		CoreGlobals::i()->allBases.push_back(info);
 		pub::System::LoadSystem(base->systemId);
 
 		base = Universe::GetNextBase();
@@ -34,33 +34,33 @@ bool LoadBaseMarket()
 		if (!ini.is_value("base"))
 			continue;
 
-		const char* szBaseName = ini.get_value_string();
-		BaseInfo* biBase = nullptr;
+		const char* baseName = ini.get_value_string();
+		BaseInfo* foundBase = nullptr;
 		for (auto& base : CoreGlobals::i()->allBases)
 		{
-			if (!ToLower(base.scBasename).compare(ToLower(szBaseName)))
+			if (!ToLower(base.baseName).compare(ToLower(baseName)))
 			{
-				biBase = &base;
+				foundBase = &base;
 				break;
 			}
 		}
 
-		if (!biBase)
+		if (!foundBase)
 			continue;
 
 		ini.read_value();
 
-		biBase->lstMarketMisc.clear();
+		foundBase->marketMisc.clear();
 		if (!ini.is_value("MarketGood"))
 			continue;
 
 		do
 		{
-			DataMarketItem mi {};
-			const char* szEquipName = ini.get_value_string(0);
-			mi.iArchId = CreateID(szEquipName);
-			mi.fRep = ini.get_value_float(2);
-			biBase->lstMarketMisc.push_back(mi);
+			DataMarketItem item {};
+			const char* equipmentName = ini.get_value_string(0);
+			item.archId = CreateID(equipmentName);
+			item.reputation = ini.get_value_float(2);
+			foundBase->marketMisc.push_back(item);
 		} while (ini.read_value());
 	}
 

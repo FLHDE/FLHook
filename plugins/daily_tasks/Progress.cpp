@@ -90,12 +90,12 @@ namespace Plugins::DailyTasks
 		}
 	}
 
-	void ShipDestroyed(DamageList** damage, const DWORD** ecx, const uint& kill)
+	void ShipDestroyed(DamageList** damage, const DWORD** inspect, const uint& kill)
 	{
 		if (kill != 1)
 			return;
 
-		const CShip* ship = Hk::Player::CShipFromShipDestroyed(ecx);
+		const CShip* ship = Hk::Player::CShipFromShipDestroyed(inspect);
 		const ClientId killer = Hk::Player::GetKiller(*damage, ship);
 		if (!killer)
 			return;
@@ -113,7 +113,7 @@ namespace Plugins::DailyTasks
 		CountKill(killer, TaskType::KillNpc, affiliation);
 	}
 
-	void ItemSold(const struct SGFGoodSellInfo& gsi, ClientId& client)
+	void ItemSold(const struct SGFGoodSellInfo& sellInfo, ClientId& client)
 	{
 		auto base = Hk::Player::GetCurrentBase(client);
 		auto account = Hk::Client::GetAccountByClientID(client);
@@ -125,21 +125,21 @@ namespace Plugins::DailyTasks
 				continue;
 			}
 
-			if (task.taskType == TaskType::SellItem && task.itemTarget == gsi.iArchId && task.baseTarget == base.value())
+			if (task.taskType == TaskType::SellItem && task.itemTarget == sellInfo.iArchId && task.baseTarget == base.value())
 			{
-				task.quantityCompleted += gsi.iCount;
+				task.quantityCompleted += sellInfo.iCount;
 				if (task.quantityCompleted >= task.quantity)
 					CompleteTask(client, task, remainingHoldSize);
 			}
-			else if (task.taskType == TaskType::GetItem && task.itemTarget == gsi.iArchId)
+			else if (task.taskType == TaskType::GetItem && task.itemTarget == sellInfo.iArchId)
 			{
-				task.quantityCompleted = std::clamp(task.quantityCompleted - gsi.iCount, 0, task.quantity);
+				task.quantityCompleted = std::clamp(task.quantityCompleted - sellInfo.iCount, 0, task.quantity);
 				SaveTasks(account);
 			}
 		}
 	}
 
-	void ItemPurchased(SGFGoodBuyInfo const& gbi, ClientId& client)
+	void ItemPurchased(SGFGoodBuyInfo const& buyInfo, ClientId& client)
 	{
 		auto base = Hk::Player::GetCurrentBase(client);
 		auto account = Hk::Client::GetAccountByClientID(client);
@@ -151,15 +151,15 @@ namespace Plugins::DailyTasks
 				continue;
 			}
 
-			if (task.taskType == TaskType::GetItem && task.itemTarget == gbi.iGoodId)
+			if (task.taskType == TaskType::GetItem && task.itemTarget == buyInfo.iGoodId)
 			{
-				task.quantityCompleted += gbi.iCount;
+				task.quantityCompleted += buyInfo.iCount;
 				if (task.quantityCompleted >= task.quantity)
-					CompleteTask(client, task, remainingHoldSize - static_cast<float>(gbi.iCount));
+					CompleteTask(client, task, remainingHoldSize - static_cast<float>(buyInfo.iCount));
 			}
-			else if (task.taskType == TaskType::SellItem && task.baseTarget == base.value() && task.itemTarget == gbi.iGoodId)
+			else if (task.taskType == TaskType::SellItem && task.baseTarget == base.value() && task.itemTarget == buyInfo.iGoodId)
 			{
-				task.quantityCompleted = std::clamp(task.quantityCompleted - gbi.iCount, 0, task.quantity);
+				task.quantityCompleted = std::clamp(task.quantityCompleted - buyInfo.iCount, 0, task.quantity);
 				SaveTasks(account);
 			}
 		}

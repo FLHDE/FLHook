@@ -80,7 +80,7 @@ void LogCall(const char* function, const char* names, const Args&... args)
 
 /** @brief Leaves the current function if the player is about to leave the server. The function needs an argument with the name client. */
 #define CHECK_FOR_DISCONNECT                                                                                                   \
-	if (ClientInfo[client].bDisconnected)                                                                                      \
+	if (ClientInfo[client].isDisconnected)                                                                                     \
 	{                                                                                                                          \
 		AddLog(LogType::Normal, LogLevel::Err, std::format("Ignoring disconnected client in {} id={}", __FUNCTION__, client)); \
 		return;                                                                                                                \
@@ -100,10 +100,10 @@ namespace IServerImplHook
 
 	/**
 	 * @brief Called when the server starts.
-	 * @param si What the server was started with.
+	 * @param startupInfo What the server was started with.
 	 * @return What the server returns.
 	 */
-	bool __stdcall Startup(SStartupInfo const& si);
+	bool __stdcall Startup(SStartupInfo const& startupInfo);
 
 	/**
 	 * @brief Called again and again while the server runs.
@@ -124,45 +124,45 @@ namespace IServerImplHook
 
 	/**
 	 * @brief Called when a player logs in to an account.
-	 * @param li The account.
+	 * @param loginInfo The account.
 	 * @param client The player.
 	 */
-	void __stdcall Login(SLoginInfo const& li, ClientId client);
+	void __stdcall Login(SLoginInfo const& loginInfo, ClientId client);
 
 	/**
 	 * @brief Called when a player leaves the server.
 	 * @param client The player.
-	 * @param conn How the connection has ended.
+	 * @param connection How the connection has ended.
 	 */
-	void __stdcall DisConnect(ClientId client, EFLConnection conn);
+	void __stdcall DisConnect(ClientId client, EFLConnection connection);
 
 	// Character.cpp
 
 	/**
 	 * @brief Called when a player opens the character menu.
 	 * @param client The player.
-	 * @param _genArg1 Not known.
+	 * @param unknown1 Not known.
 	 */
-	void __stdcall CharacterInfoReq(ClientId client, bool _genArg1);
+	void __stdcall CharacterInfoReq(ClientId client, bool unknown1);
 
 	/**
 	 * @brief Called when a player selects a character.
-	 * @param cid The file of the character.
+	 * @param characterId The file of the character.
 	 * @param client The player.
 	 */
-	void __stdcall CharacterSelect(CHARACTER_ID const& cid, ClientId client);
+	void __stdcall CharacterSelect(CHARACTER_ID const& characterId, ClientId client);
 
 	// Chat.cpp
 
 	/**
 	 * @brief Called when a player sends a chat message.
-	 * @param cidFrom Who has written it.
+	 * @param from Who has written it.
 	 * @param size The size of the text in bytes.
 	 * @param rdlReader The text, in the format of the game.
-	 * @param cidTo Who it is for.
-	 * @param _genArg1 Not known.
+	 * @param to Who it is for.
+	 * @param unknown1 Not known.
 	 */
-	void __stdcall SubmitChat(CHAT_ID cidFrom, ulong size, void const* rdlReader, CHAT_ID cidTo, int _genArg1);
+	void __stdcall SubmitChat(CHAT_ID from, ulong size, void const* rdlReader, CHAT_ID to, int unknown1);
 
 	// Docking.cpp
 
@@ -198,10 +198,10 @@ namespace IServerImplHook
 
 	/**
 	 * @brief Called when a player sells something.
-	 * @param _genArg1 What is sold, and how many.
+	 * @param sellInfo What is sold, and how many.
 	 * @param client The player.
 	 */
-	void __stdcall GFGoodSell(SGFGoodSellInfo const& _genArg1, ClientId client);
+	void __stdcall GFGoodSell(SGFGoodSellInfo const& sellInfo, ClientId client);
 
 	/**
 	 * @brief Called when two players start to trade.
@@ -221,38 +221,38 @@ namespace IServerImplHook
 
 	/**
 	 * @brief Called when a player tells the server where their ship is.
-	 * @param ui The position and the speed.
+	 * @param updateInfo The position and the speed.
 	 * @param client The player.
 	 */
-	void __stdcall SPObjUpdate(SSPObjUpdateInfo const& ui, ClientId client);
+	void __stdcall SPObjUpdate(SSPObjUpdateInfo const& updateInfo, ClientId client);
 
 	/**
 	 * @brief Called when a player switches a piece of equipment on or off.
 	 * @param client The player.
-	 * @param aq The equipment, and whether it is switched on.
+	 * @param equip The equipment, and whether it is switched on.
 	 */
-	void __stdcall ActivateEquip(ClientId client, XActivateEquip const& aq);
+	void __stdcall ActivateEquip(ClientId client, XActivateEquip const& equip);
 
 	/**
 	 * @brief Called when a player switches cruise on or off.
 	 * @param client The player.
-	 * @param ac Whether it is switched on.
+	 * @param cruise Whether it is switched on.
 	 */
-	void __stdcall ActivateCruise(ClientId client, XActivateCruise const& ac);
+	void __stdcall ActivateCruise(ClientId client, XActivateCruise const& cruise);
 
 	/**
 	 * @brief Called when a player switches the thruster on or off.
 	 * @param client The player.
-	 * @param at Whether it is switched on.
+	 * @param thrusters Whether it is switched on.
 	 */
-	void __stdcall ActivateThrusters(ClientId client, XActivateThrusters const& at);
+	void __stdcall ActivateThrusters(ClientId client, XActivateThrusters const& thrusters);
 
 	/**
 	 * @brief Called when a player enters a trade lane.
 	 * @param client The player.
-	 * @param gt The trade lane.
+	 * @param tradelane The trade lane.
 	 */
-	void __stdcall GoTradelane(ClientId client, XGoTradelane const& gt);
+	void __stdcall GoTradelane(ClientId client, XGoTradelane const& tradelane);
 
 	/**
 	 * @brief Called when a player leaves a trade lane.
@@ -280,21 +280,21 @@ namespace IServerImplHook
 	/**
 	 * @brief Called when a player fires a weapon.
 	 * @param client The player.
-	 * @param fwi The weapons, and where they are aimed at.
+	 * @param weaponInfo The weapons, and where they are aimed at.
 	 */
-	void __stdcall FireWeapon(ClientId client, XFireWeaponInfo const& fwi);
+	void __stdcall FireWeapon(ClientId client, XFireWeaponInfo const& weaponInfo);
 
 	/**
 	 * @brief Called when a shot of a player hits something.
-	 * @param mci What was hit, and with which ammo.
+	 * @param collisionInfo What was hit, and with which ammo.
 	 * @param client The player.
 	 */
-	void __stdcall SPMunitionCollision(SSPMunitionCollisionInfo const& mci, ClientId client);
+	void __stdcall SPMunitionCollision(SSPMunitionCollisionInfo const& collisionInfo, ClientId client);
 
 	/**
 	 * @brief Called when a player collides with something.
-	 * @param oci What has collided, and the damage.
+	 * @param collisionInfo What has collided, and the damage.
 	 * @param client The player.
 	 */
-	void __stdcall SPObjCollision(SSPObjCollisionInfo const& oci, ClientId client);
+	void __stdcall SPObjCollision(SSPObjCollisionInfo const& collisionInfo, ClientId client);
 } // namespace IServerImplHook

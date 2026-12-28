@@ -67,9 +67,9 @@ namespace Plugins::BountyHunt
 			return;
 
 		const std::wstring initiator = ToWChar(Players.GetActiveCharacterName(client));
-		for (const auto& bh : global->bountyHunt)
+		for (const auto& bounty : global->bountyHunt)
 		{
-			if (bh.initiator == initiator && bh.targetId == target.client)
+			if (bounty.initiator == initiator && bounty.targetId == target.client)
 			{
 				PrintUserCmdText(client, L"You already have a bounty on this player.");
 				return;
@@ -78,17 +78,17 @@ namespace Plugins::BountyHunt
 
 		Hk::Player::RemoveCash(client, prize);
 
-		BountyHunt bh;
-		bh.end = Hk::Time::GetUnixMiliseconds() + (static_cast<mstime>(time) * 60000);
-		bh.initiator = initiator;
-		bh.cash = prize;
-		bh.target = target.name;
-		bh.targetId = target.client;
+		BountyHunt bounty;
+		bounty.end = Hk::Time::GetUnixMiliseconds() + (static_cast<mstime>(time) * 60000);
+		bounty.initiator = initiator;
+		bounty.cash = prize;
+		bounty.target = target.name;
+		bounty.targetId = target.client;
 
-		global->bountyHunt.push_back(bh);
+		global->bountyHunt.push_back(bounty);
 
-		Hk::Message::MsgU(
-		    bh.initiator + L" offers " + std::to_wstring(bh.cash) + L" credits for killing " + bh.target + L" in " + std::to_wstring(time) + L" minutes.");
+		Hk::Message::MsgU(bounty.initiator + L" offers " + std::to_wstring(bounty.cash) + L" credits for killing " + bounty.target + L" in " +
+		    std::to_wstring(time) + L" minutes.");
 	}
 
 	/** @brief Ends the bounties whose time is over. The credits go to the player who should have been killed. */
@@ -136,12 +136,12 @@ namespace Plugins::BountyHunt
 
 	/**
 	 * @brief Called when a player has died.
-	 * @param msg The message.
+	 * @param message The message.
 	 * @param system The system.
 	 * @param clientVictim The player who has died.
 	 * @param clientKiller The player who has killed them, if there is one.
 	 */
-	void SendDeathMsg([[maybe_unused]] const std::wstring& msg, [[maybe_unused]] const SystemId& system, ClientId& clientVictim, ClientId& clientKiller)
+	void SendDeathMsg([[maybe_unused]] const std::wstring& message, [[maybe_unused]] const SystemId& system, ClientId& clientVictim, ClientId& clientKiller)
 	{
 		BillCheck(clientVictim, clientKiller);
 	}
@@ -173,10 +173,10 @@ namespace Plugins::BountyHunt
 
 	/**
 	 * @brief Called when a player selects a character.
-	 * @param charFilename The character file.
+	 * @param characterFileName The character file.
 	 * @param client The player.
 	 */
-	void CharacterSelect([[maybe_unused]] const std::string& charFilename, ClientId& client)
+	void CharacterSelect([[maybe_unused]] const std::string& characterFileName, ClientId& client)
 	{
 		checkIfPlayerFled(client);
 	}
@@ -200,20 +200,20 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Bounty Hunt");
-	pi->shortName("bounty_hunt");
-	pi->description("Players can offer credits for killing another player. Whoever does it in time gets them.");
-	pi->mayUnload(false);
-	pi->settings<Config>();
-	pi->commands(&commands);
-	pi->timers(&timers);
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::IEngine__SendDeathMessage, &SendDeathMsg);
-	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	pi->emplaceHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
-	pi->emplaceHook(HookedCall::IServerImpl__CharacterSelect, &CharacterSelect, HookStep::After);
+	info->name("Bounty Hunt");
+	info->shortName("bounty_hunt");
+	info->description("Players can offer credits for killing another player. Whoever does it in time gets them.");
+	info->mayUnload(false);
+	info->settings<Config>();
+	info->commands(&commands);
+	info->timers(&timers);
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::IEngine__SendDeathMessage, &SendDeathMsg);
+	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->emplaceHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
+	info->emplaceHook(HookedCall::IServerImpl__CharacterSelect, &CharacterSelect, HookStep::After);
 }

@@ -51,15 +51,15 @@ DefaultDllMainSettings(LoadSettingsAfterStartup);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Repair Guns");
-	pi->shortName("repair_guns");
-	pi->description("Lets some guns repair the ships and stations that they hit, instead of damaging them.");
-	pi->settings<Config>();
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::IServerImpl__Startup, &LoadSettingsAfterStartup, HookStep::After);
-	pi->emplaceHook(HookedCall::IServerImpl__SPMunitionCollision, &SPMunitionCollision);
+	info->name("Repair Guns");
+	info->shortName("repair_guns");
+	info->description("Lets some guns repair the ships and stations that they hit, instead of damaging them.");
+	info->settings<Config>();
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::IServerImpl__Startup, &LoadSettingsAfterStartup, HookStep::After);
+	info->emplaceHook(HookedCall::IServerImpl__SPMunitionCollision, &SPMunitionCollision);
 }

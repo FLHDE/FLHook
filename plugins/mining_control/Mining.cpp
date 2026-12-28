@@ -10,7 +10,7 @@ namespace Plugins::MiningControl
 	 */
 	static bool ContainsEquipment(const std::list<CARGO_INFO>& cargoList, uint archId)
 	{
-		return std::ranges::any_of(cargoList, [archId](const CARGO_INFO& c) { return c.bMounted && c.iArchId == archId; });
+		return std::ranges::any_of(cargoList, [archId](const CARGO_INFO& item) { return item.isMounted && item.archId == archId; });
 	}
 
 	/**
@@ -34,10 +34,10 @@ namespace Plugins::MiningControl
 	 */
 	static void CheckClientSetup(ClientId client)
 	{
-		auto& data = global->Clients[client];
-		if (data.Setup)
+		auto& data = global->clients[client];
+		if (data.isSetUp)
 			return;
-		data.Setup = true;
+		data.isSetUp = true;
 
 		const auto shipId = Hk::Player::GetShipID(client);
 		int remainingHoldSize = 0;
@@ -53,7 +53,7 @@ namespace Plugins::MiningControl
 		{
 			Console::ConInfo(std::format("client={} reputation={} shipId={} cargo:", client, reputation, shipId.value()));
 			for (const auto& item : cargo.value())
-				Console::ConInfo(std::to_string(item.iArchId));
+				Console::ConInfo(std::to_string(item.archId));
 		}
 
 		for (const auto& bonus : global->playerBonuses)
@@ -61,13 +61,13 @@ namespace Plugins::MiningControl
 			if (!CanGetBonus(bonus, reputation, shipId.value(), cargo.value()))
 				continue;
 
-			data.Bonuses.push_back(bonus);
+			data.bonuses.push_back(bonus);
 			if (global->config.debugLevel > 1)
 				Console::ConInfo(std::format("client={} LootId={} Bonus={}", client, bonus.lootId, bonus.multiplier));
 		}
 
 		if (Hk::Admin::GetAdmin(client).has_value())
-			data.Debug = global->config.debugLevel;
+			data.debug = global->config.debugLevel;
 	}
 
 	/**
@@ -113,9 +113,9 @@ namespace Plugins::MiningControl
 	 */
 	static const PlayerBonus* GetPlayerBonus(ClientId client, uint lootId, uint ammoId)
 	{
-		const auto& data = global->Clients[client];
+		const auto& data = global->clients[client];
 		bool isRightShip = false;
-		for (const auto& bonus : data.Bonuses)
+		for (const auto& bonus : data.bonuses)
 		{
 			if (bonus.lootId != lootId)
 				continue;
@@ -125,7 +125,7 @@ namespace Plugins::MiningControl
 			isRightShip = true;
 		}
 
-		if (data.Debug)
+		if (data.debug)
 			PrintUserCmdText(client, isRightShip ? L"* Wrong gun" : L"* Wrong ship/equip/rep");
 		return nullptr;
 	}
@@ -154,20 +154,20 @@ namespace Plugins::MiningControl
 	 */
 	static void CheckMiningRate(ClientId client, const Vector& position, const Universe::IZone& zone)
 	{
-		auto& data = global->Clients[client];
-		data.MineAsteroidEvents++;
+		auto& data = global->clients[client];
+		data.mineAsteroidEvents++;
 
 		const time_t now = time(nullptr);
-		if (data.MineAsteroidSampleStart >= now)
+		if (data.mineAsteroidSampleStart >= now)
 			return;
 
-		if (const float average = static_cast<float>(data.MineAsteroidEvents) / 30.0f; average > 2.0f)
+		if (const float average = static_cast<float>(data.mineAsteroidEvents) / 30.0f; average > 2.0f)
 		{
-			const std::wstring charName = ToWChar(Players.GetActiveCharacterName(client));
+			const std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
 			AddLog(LogType::Normal,
 			    LogLevel::Info,
 			    std::format("High mining rate charname={} rate={:.1f}/sec location={:.1f},{:.1f},{:.1f} system={} zone={}",
-			        wstos(charName),
+			        wstos(characterName),
 			        average,
 			        position.x,
 			        position.y,
@@ -176,8 +176,8 @@ namespace Plugins::MiningControl
 			        zone.iZoneId));
 		}
 
-		data.MineAsteroidSampleStart = now + 30;
-		data.MineAsteroidEvents = 0;
+		data.mineAsteroidSampleStart = now + 30;
+		data.mineAsteroidEvents = 0;
 	}
 
 	/**
@@ -208,12 +208,12 @@ namespace Plugins::MiningControl
 	 */
 	static void Mine(ClientId client, ShipId ship, const Vector& position, const Universe::IZone& zone, uint ammoId)
 	{
-		auto& data = global->Clients[client];
+		auto& data = global->clients[client];
 
 		// If something else than a rock that can be mined is shot, we do not have a mining event
-		if (data.PendingMineAsteroidEvents == 0)
+		if (data.pendingMineAsteroidEvents == 0)
 			return;
-		data.PendingMineAsteroidEvents--;
+		data.pendingMineAsteroidEvents--;
 
 		ZoneBonus& field = GetField(zone.iZoneId);
 		const uint lootId = field.replacementLootId ? field.replacementLootId : zone.lootableZone->dynamic_loot_commodity;
@@ -230,7 +230,7 @@ namespace Plugins::MiningControl
 		field.currentReserve -= static_cast<float>(lootCount);
 		field.mined += static_cast<float>(lootCount);
 
-		if (data.Debug)
+		if (data.debug)
 		{
 			PrintUserCmdText(client,
 			    std::format(L"* fRand={} fGenericBonus={} fPlayerBonus={} fZoneBonus={} iLootCount={} LootId={}/{} CurrentReserve={:.1f}",
@@ -250,9 +250,9 @@ namespace Plugins::MiningControl
 			GiveLoot(client, bonus ? GetReceiver(client, ship) : client, lootId, lootCount);
 	}
 
-	void SPMunitionCollision(struct SSPMunitionCollisionInfo const& ci, ClientId& client)
+	void SPMunitionCollision(struct SSPMunitionCollisionInfo const& collisionInfo, ClientId& client)
 	{
-		if (ci.dwTargetShip != 0)
+		if (collisionInfo.dwTargetShip != 0)
 			return;
 
 		global->returnCode = ReturnCode::SkipAll;
@@ -266,13 +266,13 @@ namespace Plugins::MiningControl
 
 		const auto [position, _] = Hk::Solar::GetLocation(ship.value(), IdType::Ship).value();
 		if (const auto* zone = GetMineableZone(system.value(), position))
-			Mine(client, ship.value(), position, *zone, ci.iProjectileArchId);
+			Mine(client, ship.value(), position, *zone, collisionInfo.iProjectileArchId);
 	}
 
-	void MineAsteroid([[maybe_unused]] SystemId& clientSystemId, [[maybe_unused]] const class Vector& vPos, [[maybe_unused]] const uint& crateId,
+	void MineAsteroid([[maybe_unused]] SystemId& clientSystemId, [[maybe_unused]] const class Vector& position, [[maybe_unused]] const uint& crateId,
 	    [[maybe_unused]] const uint& lootId, [[maybe_unused]] const uint& count, ClientId& client)
 	{
 		global->returnCode = ReturnCode::SkipAll;
-		global->Clients[client].PendingMineAsteroidEvents += 4;
+		global->clients[client].pendingMineAsteroidEvents += 4;
 	}
 } // namespace Plugins::MiningControl

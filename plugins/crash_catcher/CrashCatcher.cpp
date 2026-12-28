@@ -65,17 +65,17 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Crash Catcher");
-	pi->shortName("crash_catcher");
-	pi->description("Prevents known crashes of FLServer. Every server should have it.");
-	pi->settings<Config>();
-	pi->timers(&timers);
-	pi->returnCode(&returnCode);
-	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	pi->emplaceHook(HookedCall::IServerImpl__TractorObjects, &TractorObjects);
-	pi->emplaceHook(HookedCall::IServerImpl__JettisonCargo, &JettisonCargo);
+	info->name("Crash Catcher");
+	info->shortName("crash_catcher");
+	info->description("Prevents known crashes of FLServer. Every server should have it.");
+	info->settings<Config>();
+	info->timers(&timers);
+	info->returnCode(&returnCode);
+	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->emplaceHook(HookedCall::IServerImpl__TractorObjects, &TractorObjects);
+	info->emplaceHook(HookedCall::IServerImpl__JettisonCargo, &JettisonCargo);
 }

@@ -18,8 +18,8 @@ static void GetClientID(CCmds* admin, const CharacterName& player)
  */
 static std::wstring DescribePlace(const PlayerInfo& player)
 {
-	const auto systemName = Hk::Message::GetSystemName(player.wscSystem);
-	const auto* base = Universe::get_base(CreateID(wstos(player.wscBase).c_str()));
+	const auto systemName = Hk::Message::GetSystemName(player.system);
+	const auto* base = Universe::get_base(CreateID(wstos(player.base).c_str()));
 	return base ? std::format(L"{}, {}", Hk::Message::GetWStringFromIdS(base->baseIdS), systemName) : systemName;
 }
 
@@ -34,12 +34,12 @@ static void PrintPlayer(CCmds* admin, const PlayerInfo& player)
 	admin->Print(wstos(std::format(L"charname={} clientid={} ip={} host={} ping={} base={} system={}",
 	                 player.character,
 	                 player.client,
-	                 player.wscIP,
-	                 player.wscHostname,
+	                 player.ip,
+	                 player.hostName,
 	                 ping,
-	                 player.wscBase,
-	                 player.wscSystem)),
-	    wstos(std::format(L"{} = {} ({}), {} ms, {}", player.client, player.character, DescribePlace(player), ping, player.wscIP)));
+	                 player.base,
+	                 player.system)),
+	    wstos(std::format(L"{} = {} ({}), {} ms, {}", player.client, player.character, DescribePlace(player), ping, player.ip)));
 }
 
 /**
@@ -52,11 +52,11 @@ static void PrintPlayerInOldForm(CCmds* admin, const PlayerInfo& player)
 	admin->Print(wstos(std::format(L"Name: {}, Id: {}, IP: {}, Host: {}, Ping: {}, Base: {}, System: {}\n",
 	    player.character,
 	    player.client,
-	    player.wscIP,
-	    player.wscHostname,
+	    player.ip,
+	    player.hostName,
 	    player.connectionInfo.dwRoundTripLatencyMS,
-	    player.wscBase,
-	    player.wscSystem)));
+	    player.base,
+	    player.system)));
 }
 
 /**
@@ -140,7 +140,7 @@ static void MoneyFixList(CCmds* admin)
 	bool isEmpty = true;
 	for (ClientId client : Hk::Client::GetClients())
 	{
-		if (ClientInfo[client].lstMoneyFix.empty())
+		if (ClientInfo[client].moneyFixes.empty())
 			continue;
 		admin->Print(std::format("id={}", client), std::format("{} = {}", client, wstos(Hk::Client::GetCharacterNameByID(client).value_or(L""))));
 		isEmpty = false;

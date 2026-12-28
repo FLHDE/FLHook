@@ -67,7 +67,7 @@ namespace Plugins::Arena
 		for (const auto& item : cargo.value())
 		{
 			bool flag = false;
-			pub::IsCommodity(item.iArchId, flag);
+			pub::IsCommodity(item.archId, flag);
 
 			if (flag)
 				return false;
@@ -129,10 +129,10 @@ namespace Plugins::Arena
 
 	/**
 	 * @brief A player who has just selected a character does not go anywhere.
-	 * @param charFilename The character file.
+	 * @param characterFileName The character file.
 	 * @param client The player.
 	 */
-	void CharacterSelect([[maybe_unused]] const std::string& charFilename, ClientId& client)
+	void CharacterSelect([[maybe_unused]] const std::string& characterFileName, ClientId& client)
 	{
 		global->transferFlags[client] = ClientState::None;
 	}
@@ -148,7 +148,7 @@ namespace Plugins::Arena
 		{
 			if (!ValidateCargo(client))
 			{
-				PrintUserCmdText(client, StrInfo2);
+				PrintUserCmdText(client, commoditiesMessage);
 				return;
 			}
 
@@ -161,7 +161,7 @@ namespace Plugins::Arena
 		{
 			if (!ValidateCargo(client))
 			{
-				PrintUserCmdText(client, StrInfo2);
+				PrintUserCmdText(client, commoditiesMessage);
 				return;
 			}
 
@@ -201,13 +201,13 @@ namespace Plugins::Arena
 
 		if (!IsDockedClient(client))
 		{
-			PrintUserCmdText(client, StrInfo1);
+			PrintUserCmdText(client, notDockedMessage);
 			return;
 		}
 
 		if (!ValidateCargo(client))
 		{
-			PrintUserCmdText(client, StrInfo2);
+			PrintUserCmdText(client, commoditiesMessage);
 			return;
 		}
 
@@ -230,7 +230,7 @@ namespace Plugins::Arena
 
 		if (!IsDockedClient(client))
 		{
-			PrintUserCmdText(client, StrInfo1);
+			PrintUserCmdText(client, notDockedMessage);
 			return;
 		}
 
@@ -242,7 +242,7 @@ namespace Plugins::Arena
 
 		if (!ValidateCargo(client))
 		{
-			PrintUserCmdText(client, StrInfo2);
+			PrintUserCmdText(client, commoditiesMessage);
 			return;
 		}
 
@@ -257,18 +257,18 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Arena");
-	pi->shortName("arena");
-	pi->description("Players on a base can go to an arena system to fight each other, and come back to the base afterwards.");
-	pi->settings<Config>();
-	pi->commands(&commands);
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	pi->emplaceHook(HookedCall::IServerImpl__CharacterSelect, &CharacterSelect);
-	pi->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch_AFTER, HookStep::After);
-	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->name("Arena");
+	info->shortName("arena");
+	info->description("Players on a base can go to an arena system to fight each other, and come back to the base afterwards.");
+	info->settings<Config>();
+	info->commands(&commands);
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->emplaceHook(HookedCall::IServerImpl__CharacterSelect, &CharacterSelect);
+	info->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch_AFTER, HookStep::After);
+	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
 }

@@ -19,7 +19,7 @@ struct TempBanInfo
 class DLL TempBanManager : public Singleton<TempBanManager>
 {
   private:
-	std::vector<TempBanInfo> tempBanList;
+	std::vector<TempBanInfo> bans;
 
   public:
 	/** @brief Forgets the bans whose time is over. */
@@ -28,17 +28,17 @@ class DLL TempBanManager : public Singleton<TempBanManager>
 	/**
 	 * @brief Bans a player for some time.
 	 * @param client The player.
-	 * @param durationInMin For how many minutes.
+	 * @param durationInMinutes For how many minutes.
 	 * @param reason The reason.
 	 */
-	void AddTempBan(ClientId client, uint durationInMin, const std::wstring& reason);
+	void AddTempBan(ClientId client, uint durationInMinutes, const std::wstring& reason);
 
 	/**
 	 * @brief Bans a player for some time.
 	 * @param client The player.
-	 * @param durationInMin For how many minutes.
+	 * @param durationInMinutes For how many minutes.
 	 */
-	void AddTempBan(ClientId client, uint durationInMin);
+	void AddTempBan(ClientId client, uint durationInMinutes);
 
 	/**
 	 * @brief Checks whether a player is banned for some time.

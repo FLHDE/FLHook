@@ -214,21 +214,21 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Docking Rules");
-	pi->shortName("docking_rules");
-	pi->description("Decides who can use a base, a jump gate or a jump hole. Players need a tag in their name, or an item, or they have to pay a toll.");
-	pi->settings<Config>();
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	pi->emplaceHook(HookedCall::IServerImpl__RequestEvent, &RequestEvent);
-	pi->emplaceHook(HookedCall::IServerImpl__RequestCancel, &RequestCancel, HookStep::After);
-	pi->emplaceHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter);
-	pi->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
-	pi->emplaceHook(HookedCall::IServerImpl__SystemSwitchOutComplete, &SystemSwitchOutComplete);
-	pi->emplaceHook(HookedCall::IEngine__DockCall, &DockCall);
+	info->name("Docking Rules");
+	info->shortName("docking_rules");
+	info->description("Decides who can use a base, a jump gate or a jump hole. Players need a tag in their name, or an item, or they have to pay a toll.");
+	info->settings<Config>();
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->emplaceHook(HookedCall::IServerImpl__RequestEvent, &RequestEvent);
+	info->emplaceHook(HookedCall::IServerImpl__RequestCancel, &RequestCancel, HookStep::After);
+	info->emplaceHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter);
+	info->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
+	info->emplaceHook(HookedCall::IServerImpl__SystemSwitchOutComplete, &SystemSwitchOutComplete);
+	info->emplaceHook(HookedCall::IEngine__DockCall, &DockCall);
 }

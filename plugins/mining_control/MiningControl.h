@@ -61,16 +61,16 @@ namespace Plugins::MiningControl
 	{
 		ClientData() = default;
 
-		bool Setup = false;
+		bool isSetUp = false;
 
 		// The bonuses that the player can get with their reputation, ship and equipment
-		std::vector<PlayerBonus> Bonuses;
-		int Debug = 0;
+		std::vector<PlayerBonus> bonuses;
+		int debug = 0;
 
 		// The number of hits that still give something, because the player has destroyed rocks that can be mined
-		int PendingMineAsteroidEvents = 0;
-		int MineAsteroidEvents = 0;
-		time_t MineAsteroidSampleStart = 0;
+		int pendingMineAsteroidEvents = 0;
+		int mineAsteroidEvents = 0;
+		time_t mineAsteroidSampleStart = 0;
 	};
 
 	/** @brief How much is left in a zone. */
@@ -120,7 +120,7 @@ namespace Plugins::MiningControl
 	struct Global final
 	{
 		ReturnCode returnCode = ReturnCode::Default;
-		std::map<uint, ClientData> Clients;
+		std::map<uint, ClientData> clients;
 		std::vector<PlayerBonus> playerBonuses;
 		std::map<uint, ZoneBonus> zones;
 		Config config;
@@ -147,19 +147,19 @@ namespace Plugins::MiningControl
 
 	/**
 	 * @brief Called when a gun hits something.
-	 * @param ci What was hit, and with which ammo.
+	 * @param collisionInfo What was hit, and with which ammo.
 	 * @param client The player.
 	 */
-	void SPMunitionCollision(struct SSPMunitionCollisionInfo const& ci, ClientId& client);
+	void SPMunitionCollision(struct SSPMunitionCollisionInfo const& collisionInfo, ClientId& client);
 
 	/**
 	 * @brief Called when an asteroid is mined. Nothing that the client sends here is used, but the next hits of the player give something.
 	 * @param clientSystemId The system.
-	 * @param vPos Where the asteroid was.
+	 * @param position Where the asteroid was.
 	 * @param crateId The container for the ore.
 	 * @param lootId The ore.
 	 * @param count How much ore it is.
 	 * @param client The player.
 	 */
-	void MineAsteroid(SystemId& clientSystemId, const class Vector& vPos, const uint& crateId, const uint& lootId, const uint& count, ClientId& client);
+	void MineAsteroid(SystemId& clientSystemId, const class Vector& position, const uint& crateId, const uint& lootId, const uint& count, ClientId& client);
 } // namespace Plugins::MiningControl

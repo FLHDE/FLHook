@@ -4,30 +4,30 @@ namespace IServerImplHook
 {
 	/**
 	 * @brief Checks whether a player has what they sell, and bans those who don't.
-	 * @param gsi The good.
+	 * @param sellInfo The good.
 	 * @param client The player.
 	 * @return False if it must not be sold.
 	 */
-	static bool GFGoodSell__Inner(const SGFGoodSellInfo& gsi, ClientId client)
+	static bool GFGoodSell__Inner(const SGFGoodSellInfo& sellInfo, ClientId client)
 	{
 		TRY_HOOK
 		{
 			// Nobody can sell more than they have
 
-			int _ = 0;
-			const auto lstCargo = Hk::Player::EnumCargo(client, _);
+			int remainingHoldSize = 0;
+			const auto cargoList = Hk::Player::EnumCargo(client, remainingHoldSize);
 			bool legalSell = false;
-			for (const auto& cargo : lstCargo.value())
+			for (const auto& cargo : cargoList.value())
 			{
-				if (cargo.iArchId == gsi.iArchId)
+				if (cargo.archId == sellInfo.iArchId)
 				{
 					legalSell = true;
-					if (abs(gsi.iCount) > cargo.iCount)
+					if (abs(sellInfo.iCount) > cargo.count)
 					{
-						const auto* charName = ToWChar(Players.GetActiveCharacterName(client));
-						AddCheaterLog(charName, std::format("Sold more good than possible item={} count={}", gsi.iArchId, gsi.iCount));
+						const auto* characterName = ToWChar(Players.GetActiveCharacterName(client));
+						AddCheaterLog(characterName, std::format("Sold more good than possible item={} count={}", sellInfo.iArchId, sellInfo.iCount));
 
-						Hk::Message::MsgU(std::format(L"Possible cheating detected ({})", charName));
+						Hk::Message::MsgU(std::format(L"Possible cheating detected ({})", characterName));
 						Hk::Player::Ban(client, true);
 						Hk::Player::Kick(client);
 						return false;
@@ -37,8 +37,8 @@ namespace IServerImplHook
 			}
 			if (!legalSell)
 			{
-				const auto* charName = ToWChar(Players.GetActiveCharacterName(client));
-				AddCheaterLog(charName, std::format("Sold good player does not have (buggy test), item={}", gsi.iArchId));
+				const auto* characterName = ToWChar(Players.GetActiveCharacterName(client));
+				AddCheaterLog(characterName, std::format("Sold good player does not have (buggy test), item={}", sellInfo.iArchId));
 
 				return false;
 			}
@@ -52,16 +52,16 @@ namespace IServerImplHook
 		return true;
 	}
 
-	void __stdcall GFGoodSell(SGFGoodSellInfo const& _genArg1, ClientId client)
+	void __stdcall GFGoodSell(SGFGoodSellInfo const& sellInfo, ClientId client)
 	{
-		LOG_CALL(_genArg1, client);
-		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__GFGoodSell, _genArg1, client);
+		LOG_CALL(sellInfo, client);
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__GFGoodSell, sellInfo, client);
 		CHECK_FOR_DISCONNECT;
-		if (!GFGoodSell__Inner(_genArg1, client))
+		if (!GFGoodSell__Inner(sellInfo, client))
 			return;
 		if (!skip)
-			CALL_SERVER(Server.GFGoodSell(_genArg1, client));
-		CallPluginsAfter(HookedCall::IServerImpl__GFGoodSell, _genArg1, client);
+			CALL_SERVER(Server.GFGoodSell(sellInfo, client));
+		CallPluginsAfter(HookedCall::IServerImpl__GFGoodSell, sellInfo, client);
 	}
 
 	/**
@@ -71,10 +71,10 @@ namespace IServerImplHook
 	 */
 	static void InitiateTrade__Inner(ClientId client1, ClientId client2)
 	{
-		if (client1 <= MaxClientId && client2 <= MaxClientId)
+		if (client1 <= MAX_CLIENT_ID && client2 <= MAX_CLIENT_ID)
 		{
-			ClientInfo[client1].iTradePartner = client2;
-			ClientInfo[client2].iTradePartner = client1;
+			ClientInfo[client1].tradePartner = client2;
+			ClientInfo[client2].tradePartner = client1;
 		}
 	}
 
@@ -100,13 +100,13 @@ namespace IServerImplHook
 			if (accepted)
 			{ // Otherwise both could have the items if the server crashes now
 				Hk::Player::SaveChar(client);
-				if (ClientInfo[client].iTradePartner)
-					Hk::Player::SaveChar(ClientInfo[client].iTradePartner);
+				if (ClientInfo[client].tradePartner)
+					Hk::Player::SaveChar(ClientInfo[client].tradePartner);
 			}
 
-			if (ClientInfo[client].iTradePartner)
-				ClientInfo[ClientInfo[client].iTradePartner].iTradePartner = 0;
-			ClientInfo[client].iTradePartner = 0;
+			if (ClientInfo[client].tradePartner)
+				ClientInfo[ClientInfo[client].tradePartner].tradePartner = 0;
+			ClientInfo[client].tradePartner = 0;
 		}
 		CATCH_HOOK({})
 	}

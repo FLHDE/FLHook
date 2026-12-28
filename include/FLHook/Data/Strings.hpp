@@ -12,10 +12,10 @@ namespace Hk::Message
 {
 	/**
 	 * @brief Finds a text of the game.
-	 * @param iIdS The number of the text.
+	 * @param stringId The number of the text.
 	 * @return The text, or an empty one if there is none with this number.
 	 */
-	DLL std::wstring GetWStringFromIdS(uint iIdS);
+	DLL std::wstring GetWStringFromIdS(uint stringId);
 
 	/**
 	 * @brief Finds what players call a good or a piece of equipment.

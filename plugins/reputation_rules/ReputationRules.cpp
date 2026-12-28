@@ -105,16 +105,16 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Reputation Rules");
-	pi->shortName("reputation_rules");
-	pi->description("Sets or limits what factions think of players who have a tag in their name, or an item mounted.");
-	pi->settings<Config>();
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	pi->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch, HookStep::After);
-	pi->emplaceHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter, HookStep::After);
+	info->name("Reputation Rules");
+	info->shortName("reputation_rules");
+	info->description("Sets or limits what factions think of players who have a tag in their name, or an item mounted.");
+	info->settings<Config>();
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch, HookStep::After);
+	info->emplaceHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter, HookStep::After);
 }

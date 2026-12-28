@@ -3,14 +3,14 @@
 /**
  * @brief Converts a message about a death to what the game sends.
  * @param style The color and the size.
- * @param msg The message.
+ * @param message The message.
  * @return The converted message, or nothing if this is not possible.
  */
-static std::vector<char> EncodeDeathMessage(const TextStyle& style, const std::wstring& msg)
+static std::vector<char> EncodeDeathMessage(const TextStyle& style, const std::wstring& message)
 {
 	std::vector<char> encoded(0xFFFF);
 	uint length = 0;
-	if (Hk::Message::FMsgEncodeXML(style.Apply(msg), encoded.data(), encoded.size(), length).has_error())
+	if (Hk::Message::FMsgEncodeXML(style.Apply(message), encoded.data(), encoded.size(), length).has_error())
 		return {};
 
 	encoded.resize(length);
@@ -19,20 +19,20 @@ static std::vector<char> EncodeDeathMessage(const TextStyle& style, const std::w
 
 /**
  * @brief Sends a message about a death to everyone who wants to see it.
- * @param msg The message.
+ * @param message The message.
  * @param systemId The system where it happened.
  * @param clientVictim The player who died.
  * @param clientKiller The player who did it, or 0.
  */
-static void SendDeathMessage(const std::wstring& msg, uint systemId, ClientId clientVictim, ClientId clientKiller)
+static void SendDeathMessage(const std::wstring& message, uint systemId, ClientId clientVictim, ClientId clientKiller)
 {
-	CallPluginsBefore(HookedCall::IEngine__SendDeathMessage, msg, systemId, clientVictim, clientKiller);
+	CallPluginsBefore(HookedCall::IEngine__SendDeathMessage, message, systemId, clientVictim, clientKiller);
 
 	const auto& styles = FLHookConfig::i()->messages.styles;
-	const auto normal = EncodeDeathMessage(styles.deaths, msg);
-	const auto normalSmall = EncodeDeathMessage({styles.deaths.color, MessageFormat::Small}, msg);
-	const auto sameSystem = EncodeDeathMessage(styles.deathsInSystem, msg); // for players in the system where it happened
-	const auto sameSystemSmall = EncodeDeathMessage({styles.deathsInSystem.color, MessageFormat::Small}, msg);
+	const auto normal = EncodeDeathMessage(styles.deaths, message);
+	const auto normalSmall = EncodeDeathMessage({styles.deaths.color, MessageFormat::Small}, message);
+	const auto sameSystem = EncodeDeathMessage(styles.deathsInSystem, message); // for players in the system where it happened
+	const auto sameSystemSmall = EncodeDeathMessage({styles.deathsInSystem.color, MessageFormat::Small}, message);
 	if (normal.empty() || normalSmall.empty() || sameSystem.empty() || sameSystemSmall.empty())
 		return;
 
@@ -43,12 +43,12 @@ static void SendDeathMessage(const std::wstring& msg, uint systemId, ClientId cl
 		const bool isInSystem = clientSystemId == systemId;
 
 		// What the player chose with /set diemsg
-		const DIEMSGTYPE wanted = ClientInfo[client].dieMsg;
+		const DIEMSGTYPE wanted = ClientInfo[client].deathMessages;
 		const bool isInvolved = client == clientVictim || client == clientKiller;
 		if (wanted == DIEMSG_NONE || (wanted == DIEMSG_SYSTEM && !isInSystem) || (wanted == DIEMSG_SELF && !isInvolved))
 			continue;
 
-		const bool isSmall = ClientInfo[client].dieMsgSize == CS_SMALL;
+		const bool isSmall = ClientInfo[client].deathMessageSize == CS_SMALL;
 		const auto& [usualSize, smallSize] = isInSystem || wanted == DIEMSG_SELF ? std::tie(sameSystem, sameSystemSmall) : std::tie(normal, normalSmall);
 		const auto& encoded = isSmall ? smallSize : usualSize;
 		Hk::Message::FMsgSendChat(client, encoded.data(), encoded.size());
@@ -84,13 +84,13 @@ static std::wstring GetKillType(DamageCause cause, const std::wstring& unknown)
 	}
 }
 
-void AnnounceDeath(ClientId client, DamageList dmg)
+void AnnounceDeath(ClientId client, DamageList damage)
 {
-	if (!magic_enum::enum_integer(dmg.get_cause()))
-		dmg = ClientInfo[client].dmgLast;
+	if (!magic_enum::enum_integer(damage.get_cause()))
+		damage = ClientInfo[client].lastDamage;
 
-	const DamageCause cause = dmg.get_cause();
-	const auto clientKiller = Hk::Client::GetClientIdByShip(dmg.get_inflictor_id());
+	const DamageCause cause = damage.get_cause();
+	const auto clientKiller = Hk::Client::GetClientIdByShip(damage.get_inflictor_id());
 	const std::wstring victimName = ToWChar(Players.GetActiveCharacterName(client));
 	const auto& texts = FLHookConfig::i()->messages.deaths;
 
@@ -116,7 +116,7 @@ void AnnounceDeath(ClientId client, DamageList dmg)
 		}
 		text = ReplaceStr(text, L"%type", GetKillType(cause, L"Somehow"));
 	}
-	else if (dmg.get_inflictor_id())
+	else if (damage.get_inflictor_id())
 	{
 		eventType = L"npc";
 		text = ReplaceStr(ReplaceStr(texts.killedByNpc, L"%victim", victimName), L"%type", GetKillType(cause, L"Gun"));

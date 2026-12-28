@@ -13,10 +13,10 @@ namespace Plugins::LoginSound
 
 	/**
 	 * @brief Plays one of the sounds when a player logs in.
-	 * @param li The account and the password of the player.
+	 * @param loginInfo The account and the password of the player.
 	 * @param client The player.
 	 */
-	void Login([[maybe_unused]] struct SLoginInfo const& li, ClientId& client)
+	void Login([[maybe_unused]] struct SLoginInfo const& loginInfo, ClientId& client)
 	{
 		if (const auto& sounds = global->sounds; !sounds.empty())
 			Hk::Client::PlaySoundEffect(client, sounds[Hk::Math::RandomInt(0, sounds.size() - 1)]);
@@ -29,15 +29,15 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Login Sound");
-	pi->shortName("login_sound");
-	pi->description("Plays a sound when a player logs in. It is a random one from your list.");
-	pi->settings<Config>();
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	pi->emplaceHook(HookedCall::IServerImpl__Login, &Login, HookStep::After);
+	info->name("Login Sound");
+	info->shortName("login_sound");
+	info->description("Plays a sound when a player logs in. It is a random one from your list.");
+	info->settings<Config>();
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->emplaceHook(HookedCall::IServerImpl__Login, &Login, HookStep::After);
 }

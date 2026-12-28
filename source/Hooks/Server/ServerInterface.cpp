@@ -26,16 +26,16 @@
 namespace IServerImplHook
 {
 	// The game calls these when players do what the name says. FLHook itself does nothing there. Those for which it does more are in the other files of this
-	// folder. Nobody knows what the parameters with the name _genArg are for.
-	SERVER_FUNCTION(SetTarget, (ClientId client, XSetTarget const& st), client, st)
+	// folder. Nobody knows what the parameters called unknown are for.
+	SERVER_FUNCTION(SetTarget, (ClientId client, XSetTarget const& target), client, target)
 	SERVER_FUNCTION(TractorObjects, (ClientId client, XTractorObjects const& to), client, to)
-	SERVER_FUNCTION(JettisonCargo, (ClientId client, XJettisonCargo const& jc), client, jc)
-	SERVER_FUNCTION(CreateNewCharacter, (SCreateCharacterInfo const& _genArg1, ClientId client), _genArg1, client)
-	SERVER_FUNCTION(DestroyCharacter, (CHARACTER_ID const& _genArg1, ClientId client), _genArg1, client)
+	SERVER_FUNCTION(JettisonCargo, (ClientId client, XJettisonCargo const& cargo), client, cargo)
+	SERVER_FUNCTION(CreateNewCharacter, (SCreateCharacterInfo const& unknown1, ClientId client), unknown1, client)
+	SERVER_FUNCTION(DestroyCharacter, (CHARACTER_ID const& unknown1, ClientId client), unknown1, client)
 	SERVER_FUNCTION(ReqShipArch, (uint archId, ClientId client), archId, client)
 	SERVER_FUNCTION(ReqHullStatus, (float status, ClientId client), status, client)
 	SERVER_FUNCTION(ReqCollisionGroups, (st6::list<CollisionGroupDesc> const& collisionGroups, ClientId client), collisionGroups, client)
-	SERVER_FUNCTION(ReqEquipment, (EquipDescList const& edl, ClientId client), edl, client)
+	SERVER_FUNCTION(ReqEquipment, (EquipDescList const& equipment, ClientId client), equipment, client)
 	SERVER_FUNCTION(ReqAddItem, (uint goodId, char const* hardpoint, int count, float status, bool mounted, ClientId client), goodId, hardpoint, count, status,
 	    mounted, client)
 	SERVER_FUNCTION(ReqRemoveItem, (ushort slotId, int count, ClientId client), slotId, count, client)
@@ -45,54 +45,54 @@ namespace IServerImplHook
 	SERVER_FUNCTION(ReqChangeCash, (int cashAdd, ClientId client), cashAdd, client)
 	SERVER_FUNCTION(LocationEnter, (uint locationId, ClientId client), locationId, client)
 	SERVER_FUNCTION(LocationExit, (uint locationId, ClientId client), locationId, client)
-	SERVER_FUNCTION(BaseInfoRequest, (unsigned int _genArg1, unsigned int _genArg2, bool _genArg3), _genArg1, _genArg2, _genArg3)
-	SERVER_FUNCTION(LocationInfoRequest, (unsigned int _genArg1, unsigned int _genArg2, bool _genArg3), _genArg1, _genArg2, _genArg3)
-	SERVER_FUNCTION(GFObjSelect, (unsigned int _genArg1, unsigned int _genArg2), _genArg1, _genArg2)
-	SERVER_FUNCTION(GFGoodVaporized, (SGFGoodVaporizedInfo const& gvi, ClientId client), gvi, client)
-	SERVER_FUNCTION(MissionResponse, (unsigned int _genArg1, unsigned long _genArg2, bool _genArg3, ClientId client), _genArg1, _genArg2, _genArg3, client)
-	SERVER_FUNCTION(TradeResponse, (unsigned char const* _genArg1, int _genArg2, ClientId client), _genArg1, _genArg2, client)
-	SERVER_FUNCTION(GFGoodBuy, (SGFGoodBuyInfo const& _genArg1, ClientId client), _genArg1, client)
-	SERVER_FUNCTION(Hail, (unsigned int _genArg1, unsigned int _genArg2, unsigned int _genArg3), _genArg1, _genArg2, _genArg3)
-	SERVER_FUNCTION(SPRequestUseItem, (SSPUseItem const& ui, ClientId client), ui, client)
+	SERVER_FUNCTION(BaseInfoRequest, (unsigned int unknown1, unsigned int unknown2, bool unknown3), unknown1, unknown2, unknown3)
+	SERVER_FUNCTION(LocationInfoRequest, (unsigned int unknown1, unsigned int unknown2, bool unknown3), unknown1, unknown2, unknown3)
+	SERVER_FUNCTION(GFObjSelect, (unsigned int unknown1, unsigned int unknown2), unknown1, unknown2)
+	SERVER_FUNCTION(GFGoodVaporized, (SGFGoodVaporizedInfo const& vaporizedInfo, ClientId client), vaporizedInfo, client)
+	SERVER_FUNCTION(MissionResponse, (unsigned int unknown1, unsigned long unknown2, bool unknown3, ClientId client), unknown1, unknown2, unknown3, client)
+	SERVER_FUNCTION(TradeResponse, (unsigned char const* unknown1, int unknown2, ClientId client), unknown1, unknown2, client)
+	SERVER_FUNCTION(GFGoodBuy, (SGFGoodBuyInfo const& unknown1, ClientId client), unknown1, client)
+	SERVER_FUNCTION(Hail, (unsigned int unknown1, unsigned int unknown2, unsigned int unknown3), unknown1, unknown2, unknown3)
+	SERVER_FUNCTION(SPRequestUseItem, (SSPUseItem const& item, ClientId client), item, client)
 	SERVER_FUNCTION(SPRequestInvincibility, (uint shipId, bool enable, InvincibilityReason reason, ClientId client), shipId, enable, reason, client)
-	SERVER_FUNCTION(RequestEvent, (int eventType, uint shipId, uint dockTarget, uint _genArg1, ulong _genArg2, ClientId client), eventType, shipId, dockTarget,
-	    _genArg1, _genArg2, client)
-	SERVER_FUNCTION(RequestCancel, (int eventType, uint shipId, uint _genArg1, ulong _genArg2, ClientId client), eventType, shipId, _genArg1, _genArg2, client)
-	SERVER_FUNCTION(
-	    MineAsteroid, (uint systemId, Vector const& pos, uint crateId, uint lootId, uint count, ClientId client), systemId, pos, crateId, lootId, count, client)
+	SERVER_FUNCTION(RequestEvent, (int eventType, uint shipId, uint dockTarget, uint unknown1, ulong unknown2, ClientId client), eventType, shipId, dockTarget,
+	    unknown1, unknown2, client)
+	SERVER_FUNCTION(RequestCancel, (int eventType, uint shipId, uint unknown1, ulong unknown2, ClientId client), eventType, shipId, unknown1, unknown2, client)
+	SERVER_FUNCTION(MineAsteroid, (uint systemId, Vector const& position, uint crateId, uint lootId, uint count, ClientId client), systemId, position, crateId,
+	    lootId, count, client)
 	SERVER_FUNCTION(RequestCreateShip, (ClientId client), client)
-	SERVER_FUNCTION(SPScanCargo, (uint const& _genArg1, uint const& _genArg2, uint _genArg3), _genArg1, _genArg2, _genArg3)
-	SERVER_FUNCTION(SetManeuver, (ClientId client, XSetManeuver const& sm), client, sm)
-	SERVER_FUNCTION(InterfaceItemUsed, (uint _genArg1, uint _genArg2), _genArg1, _genArg2)
-	SERVER_FUNCTION(AbortMission, (ClientId client, uint _genArg1), client, _genArg1)
-	SERVER_FUNCTION_AS(SetWeaponGroup, (ClientId client, uint _genArg1, int _genArg2),
-	    Server.SetWeaponGroup(client, reinterpret_cast<uchar*>(_genArg1), _genArg2), client, _genArg1, _genArg2)
-	SERVER_FUNCTION_AS(SetVisitedState, (ClientId client, uint objHash, int state), Server.SetVisitedState(client, reinterpret_cast<uchar*>(objHash), state),
-	    client, objHash, state)
-	SERVER_FUNCTION_AS(RequestBestPath, (ClientId client, BestPathInfo* bpi, int bestPathInfoStructSize),
-	    Server.RequestBestPath(client, reinterpret_cast<uchar*>(bpi), bestPathInfoStructSize), client, bpi, bestPathInfoStructSize)
-	SERVER_FUNCTION_AS(RequestPlayerStats, (ClientId client, uint _genArg1, int _genArg2),
-	    Server.RequestPlayerStats(client, reinterpret_cast<uchar*>(_genArg1), _genArg2), client, _genArg1, _genArg2)
+	SERVER_FUNCTION(SPScanCargo, (uint const& unknown1, uint const& unknown2, uint unknown3), unknown1, unknown2, unknown3)
+	SERVER_FUNCTION(SetManeuver, (ClientId client, XSetManeuver const& maneuver), client, maneuver)
+	SERVER_FUNCTION(InterfaceItemUsed, (uint unknown1, uint unknown2), unknown1, unknown2)
+	SERVER_FUNCTION(AbortMission, (ClientId client, uint unknown1), client, unknown1)
+	SERVER_FUNCTION_AS(SetWeaponGroup, (ClientId client, uint unknown1, int unknown2),
+	    Server.SetWeaponGroup(client, reinterpret_cast<uchar*>(unknown1), unknown2), client, unknown1, unknown2)
+	SERVER_FUNCTION_AS(SetVisitedState, (ClientId client, uint objectHash, int state),
+	    Server.SetVisitedState(client, reinterpret_cast<uchar*>(objectHash), state), client, objectHash, state)
+	SERVER_FUNCTION_AS(RequestBestPath, (ClientId client, BestPathInfo* pathInfo, int bestPathInfoStructSize),
+	    Server.RequestBestPath(client, reinterpret_cast<uchar*>(pathInfo), bestPathInfoStructSize), client, pathInfo, bestPathInfoStructSize)
+	SERVER_FUNCTION_AS(RequestPlayerStats, (ClientId client, uint unknown1, int unknown2),
+	    Server.RequestPlayerStats(client, reinterpret_cast<uchar*>(unknown1), unknown2), client, unknown1, unknown2)
 	SERVER_FUNCTION_AS(PopupDialog, (ClientId client, uint buttonClicked), Server.PopUpDialog(client, buttonClicked), client, buttonClicked)
-	SERVER_FUNCTION_AS(RequestGroupPositions, (ClientId client, uint _genArg1, int _genArg2),
-	    Server.RequestGroupPositions(client, reinterpret_cast<uchar*>(_genArg1), _genArg2), client, _genArg1, _genArg2)
-	SERVER_FUNCTION_AS(SetInterfaceState, (ClientId client, uint _genArg1, int _genArg2),
-	    Server.SetInterfaceState(client, reinterpret_cast<uchar*>(_genArg1), _genArg2), client, _genArg1, _genArg2)
-	SERVER_FUNCTION_AS(RequestRankLevel, (ClientId client, uint _genArg1, int _genArg2),
-	    Server.RequestRankLevel(client, reinterpret_cast<uchar*>(_genArg1), _genArg2), client, _genArg1, _genArg2)
-	SERVER_FUNCTION(AcceptTrade, (ClientId client, bool _genArg1), client, _genArg1)
-	SERVER_FUNCTION(SetTradeMoney, (ClientId client, ulong _genArg1), client, _genArg1)
-	SERVER_FUNCTION(AddTradeEquip, (ClientId client, EquipDesc const& ed), client, ed)
-	SERVER_FUNCTION(DelTradeEquip, (ClientId client, EquipDesc const& ed), client, ed)
-	SERVER_FUNCTION(RequestTrade, (uint _genArg1, uint _genArg2), _genArg1, _genArg2)
+	SERVER_FUNCTION_AS(RequestGroupPositions, (ClientId client, uint unknown1, int unknown2),
+	    Server.RequestGroupPositions(client, reinterpret_cast<uchar*>(unknown1), unknown2), client, unknown1, unknown2)
+	SERVER_FUNCTION_AS(SetInterfaceState, (ClientId client, uint unknown1, int unknown2),
+	    Server.SetInterfaceState(client, reinterpret_cast<uchar*>(unknown1), unknown2), client, unknown1, unknown2)
+	SERVER_FUNCTION_AS(RequestRankLevel, (ClientId client, uint unknown1, int unknown2),
+	    Server.RequestRankLevel(client, reinterpret_cast<uchar*>(unknown1), unknown2), client, unknown1, unknown2)
+	SERVER_FUNCTION(AcceptTrade, (ClientId client, bool unknown1), client, unknown1)
+	SERVER_FUNCTION(SetTradeMoney, (ClientId client, ulong unknown1), client, unknown1)
+	SERVER_FUNCTION(AddTradeEquip, (ClientId client, EquipDesc const& item), client, item)
+	SERVER_FUNCTION(DelTradeEquip, (ClientId client, EquipDesc const& item), client, item)
+	SERVER_FUNCTION(RequestTrade, (uint unknown1, uint unknown2), unknown1, unknown2)
 	SERVER_FUNCTION(StopTradeRequest, (ClientId client), client)
 
 	/**
 	 * @brief Never called by the server, but the table of functions needs it.
-	 * @param _genArg1 Not known.
-	 * @param _genArg2 Not known.
+	 * @param unknown1 Not known.
+	 * @param unknown2 Not known.
 	 */
-	void __stdcall Dock([[maybe_unused]] uint const& _genArg1, [[maybe_unused]] uint const& _genArg2)
+	void __stdcall Dock([[maybe_unused]] uint const& unknown1, [[maybe_unused]] uint const& unknown2)
 	{
 	}
 

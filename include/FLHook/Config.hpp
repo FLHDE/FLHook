@@ -234,7 +234,7 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		std::string encryptionKey = "SomeRandomKey000";
 		SETTING(encryptionKey, "The key for the encrypted ports. Change it if you use them, because everybody knows this one.");
 
-		std::shared_ptr<BLOWFISH_CTX> bfCTX;
+		std::shared_ptr<BLOWFISH_CTX> blowfish;
 		std::map<std::wstring, std::string> passRightsMap = {{L"SuperSecret", "superadmin"}};
 		SETTING(passRightsMap,
 		    "The passwords for this, and what each allows. These are the same rights as with .setadmin, for example superadmin. The ports stay closed until "

@@ -14,18 +14,18 @@ namespace IServerImplHook
 		TRY_HOOK
 		{
 			// Players who leave in space stay for a while (disconnectDelay), so there can be more IDs in use than players
-			const bool isIdTooHigh = client > MaxClientId;
+			const bool isIdTooHigh = client > MAX_CLIENT_ID;
 			if (isIdTooHigh)
 				AddLog(LogType::Normal, LogLevel::Warn, std::format("INFO: Blocking connect in {} due to invalid id, id={}", __FUNCTION__, client));
 
-			if (isIdTooHigh || ClientInfo[client].tmF1TimeDisconnect > Hk::Time::GetUnixMiliseconds())
+			if (isIdTooHigh || ClientInfo[client].f1DisconnectTime > Hk::Time::GetUnixMiliseconds())
 			{
 				if (CDPClientProxy* connection = clientProxyArray[client - 1])
 					connection->Disconnect();
 				return false;
 			}
 
-			ClientInfo[client].iConnects++;
+			ClientInfo[client].connects++;
 			ClearClientInfo(client);
 		}
 		CATCH_HOOK({})
@@ -91,17 +91,17 @@ namespace IServerImplHook
 	{
 		TRY_HOOK
 		{
-			if (client > MaxClientId)
+			if (client > MAX_CLIENT_ID)
 				return; // OnConnect has refused this player
 
 			if (!Hk::Client::IsValidClientID(client))
 				return; // this has kicked them already
 
 			// There is none if somebody else has logged in to the same account at the same time
-			CAccount* acc = Players.FindAccountFromClientID(client);
-			if (acc && !acc->wszAccId)
+			CAccount* account = Players.FindAccountFromClientID(client);
+			if (account && !account->wszAccId)
 			{
-				acc->ForceLogout();
+				account->ForceLogout();
 				return;
 			}
 
@@ -119,19 +119,19 @@ namespace IServerImplHook
 			AddConnectLog(client, wstos(ip));
 		}
 		CATCH_HOOK({
-			CAccount* acc = Players.FindAccountFromClientID(client);
-			if (acc)
-				acc->ForceLogout();
+			CAccount* account = Players.FindAccountFromClientID(client);
+			if (account)
+				account->ForceLogout();
 		})
 	}
 
-	void __stdcall Login(SLoginInfo const& li, ClientId client)
+	void __stdcall Login(SLoginInfo const& loginInfo, ClientId client)
 	{
-		LOG_CALL(li, client);
-		if (!CallPluginsBefore<void>(HookedCall::IServerImpl__Login, li, client))
+		LOG_CALL(loginInfo, client);
+		if (!CallPluginsBefore<void>(HookedCall::IServerImpl__Login, loginInfo, client))
 		{
-			ReadBan(li);
-			CALL_SERVER(Server.Login(li, client));
+			ReadBan(loginInfo);
+			CALL_SERVER(Server.Login(loginInfo, client));
 		}
 		Login__InnerAfter(client);
 		if (TempBanManager::i()->CheckIfTempBanned(client))
@@ -139,7 +139,7 @@ namespace IServerImplHook
 			Hk::Player::Kick(client);
 			return;
 		}
-		CallPluginsAfter(HookedCall::IServerImpl__Login, li, client);
+		CallPluginsAfter(HookedCall::IServerImpl__Login, loginInfo, client);
 	}
 
 	/**
@@ -148,24 +148,24 @@ namespace IServerImplHook
 	 */
 	static void DisConnect__Inner(ClientId client, EFLConnection)
 	{
-		if (client <= MaxClientId && client > 0 && !ClientInfo[client].bDisconnected)
+		if (client <= MAX_CLIENT_ID && client > 0 && !ClientInfo[client].isDisconnected)
 		{
-			ClientInfo[client].bDisconnected = true;
-			ClientInfo[client].lstMoneyFix.clear();
-			ClientInfo[client].iTradePartner = 0;
+			ClientInfo[client].isDisconnected = true;
+			ClientInfo[client].moneyFixes.clear();
+			ClientInfo[client].tradePartner = 0;
 
-			const auto* charName = ToWCharSafe(Players.GetActiveCharacterName(client));
-			ProcessEvent(std::format(L"disconnect char={} id={}", charName, client));
+			const auto* characterName = ToWCharSafe(Players.GetActiveCharacterName(client));
+			ProcessEvent(std::format(L"disconnect char={} id={}", characterName, client));
 		}
 	}
 
-	void __stdcall DisConnect(ClientId client, EFLConnection conn)
+	void __stdcall DisConnect(ClientId client, EFLConnection connection)
 	{
-		LOG_CALL(client, conn);
-		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__DisConnect, client, conn);
-		DisConnect__Inner(client, conn);
+		LOG_CALL(client, connection);
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__DisConnect, client, connection);
+		DisConnect__Inner(client, connection);
 		if (!skip)
-			CALL_SERVER(Server.DisConnect(client, conn));
-		CallPluginsAfter(HookedCall::IServerImpl__DisConnect, client, conn);
+			CALL_SERVER(Server.DisConnect(client, connection));
+		CallPluginsAfter(HookedCall::IServerImpl__DisConnect, client, connection);
 	}
 } // namespace IServerImplHook

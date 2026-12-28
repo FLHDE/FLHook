@@ -24,39 +24,39 @@ void CCmds::ExecuteCommandString(const std::wstring& text)
 	}
 }
 
-void CCmds::SetRightsByString(const std::string& scRights)
+void CCmds::SetRightsByString(const std::string& rightsText)
 {
 	rights = RIGHT_NOTHING;
-	std::string scRightStr = ToLower(scRights);
-	if (scRightStr.find("superadmin") != -1)
+	std::string lowerRights = ToLower(rightsText);
+	if (lowerRights.find("superadmin") != -1)
 		rights |= RIGHT_SUPERADMIN;
-	if (scRightStr.find("cash") != -1)
+	if (lowerRights.find("cash") != -1)
 		rights |= RIGHT_CASH;
-	if (scRightStr.find("kickban") != -1)
+	if (lowerRights.find("kickban") != -1)
 		rights |= RIGHT_KICKBAN;
-	if (scRightStr.find("beamkill") != -1)
+	if (lowerRights.find("beamkill") != -1)
 		rights |= RIGHT_BEAMKILL;
-	if (scRightStr.find("msg") != -1)
+	if (lowerRights.find("msg") != -1)
 		rights |= RIGHT_MSG;
-	if (scRightStr.find("other") != -1)
+	if (lowerRights.find("other") != -1)
 		rights |= RIGHT_OTHER;
-	if (scRightStr.find("cargo") != -1)
+	if (lowerRights.find("cargo") != -1)
 		rights |= RIGHT_CARGO;
-	if (scRightStr.find("characters") != -1)
+	if (lowerRights.find("characters") != -1)
 		rights |= RIGHT_CHARACTERS;
-	if (scRightStr.find("settings") != -1)
+	if (lowerRights.find("settings") != -1)
 		rights |= RIGHT_SETTINGS;
-	if (scRightStr.find("reputation") != -1)
+	if (lowerRights.find("reputation") != -1)
 		rights |= RIGHT_REPUTATION;
-	if (scRightStr.find("plugins") != -1)
+	if (lowerRights.find("plugins") != -1)
 		rights |= RIGHT_PLUGINS;
-	if (scRightStr.find("eventmode") != -1)
+	if (lowerRights.find("eventmode") != -1)
 		rights |= RIGHT_EVENTMODE;
-	if (scRightStr.find("special1") != -1)
+	if (lowerRights.find("special1") != -1)
 		rights |= RIGHT_SPECIAL1;
-	if (scRightStr.find("special2") != -1)
+	if (lowerRights.find("special2") != -1)
 		rights |= RIGHT_SPECIAL2;
-	if (scRightStr.find("special3") != -1)
+	if (lowerRights.find("special3") != -1)
 		rights |= RIGHT_SPECIAL3;
 }
 

@@ -133,7 +133,7 @@ namespace Plugins::Hangar
 	 */
 	static bool ChangeShip(ClientId client, uint base, const Ship& newShip, bool isFromHangar)
 	{
-		if (ClientInfo[client].iTradePartner)
+		if (ClientInfo[client].tradePartner)
 		{
 			PrintUserCmdText(client, L"You can't change your ship while trading.");
 			return false;
@@ -308,16 +308,16 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Hangar");
-	pi->shortName("hangar");
-	pi->description("Players can leave a ship with its equipment and cargo at a base, and come back for it later.");
-	pi->settings<Config>();
-	pi->commands(&commands);
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	pi->emplaceHook(HookedCall::FLHook__MoveCharacter, &MoveCharacter, HookStep::After);
+	info->name("Hangar");
+	info->shortName("hangar");
+	info->description("Players can leave a ship with its equipment and cargo at a base, and come back for it later.");
+	info->settings<Config>();
+	info->commands(&commands);
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->emplaceHook(HookedCall::FLHook__MoveCharacter, &MoveCharacter, HookStep::After);
 }

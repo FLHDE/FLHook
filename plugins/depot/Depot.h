@@ -56,10 +56,10 @@ namespace Plugins::Depot
 	/**
 	 * @brief Finds an account in the database, or adds it. An account has an entry of its own for each base.
 	 * @param baseId The number of the base in the database.
-	 * @param acc The account.
+	 * @param account The account.
 	 * @return Its number in the database.
 	 */
-	int64 GetOrAddPlayer(int64 baseId, const CAccount* acc);
+	int64 GetOrAddPlayer(int64 baseId, const CAccount* account);
 
 	/**
 	 * @brief Finds an item that a player has stored, or adds it.
@@ -89,8 +89,8 @@ namespace Plugins::Depot
 
 	/**
 	 * @brief Finds everything that an account has stored.
-	 * @param acc The account.
+	 * @param account The account.
 	 * @return The items for each base.
 	 */
-	std::map<uint, std::vector<DepotItem>> GetAllBases(const CAccount* acc);
+	std::map<uint, std::vector<DepotItem>> GetAllBases(const CAccount* account);
 } // namespace Plugins::Depot

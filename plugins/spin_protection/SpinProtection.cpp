@@ -12,12 +12,12 @@ namespace Plugins::SpinProtection
 
 	/**
 	 * @brief Called when a ship collides with something. Stops the big one from spinning.
-	 * @param ci What it has collided with.
+	 * @param collisionInfo What it has collided with.
 	 * @param client The player.
 	 */
-	void SPObjCollision(struct SSPObjCollisionInfo const& ci, ClientId& client)
+	void SPObjCollision(struct SSPObjCollisionInfo const& collisionInfo, ClientId& client)
 	{
-		if (ci.iColliderObjectId == 0)
+		if (collisionInfo.iColliderObjectId == 0)
 			return;
 
 		// Both can be destroyed by the collision
@@ -26,7 +26,7 @@ namespace Plugins::SpinProtection
 			return;
 
 		const auto mass = Hk::Solar::GetMass(ship.value());
-		const auto targetMass = Hk::Solar::GetMass(ci.iColliderObjectId);
+		const auto targetMass = Hk::Solar::GetMass(collisionInfo.iColliderObjectId);
 		if (mass.has_error() || targetMass.has_error())
 			return;
 
@@ -35,7 +35,7 @@ namespace Plugins::SpinProtection
 		if (targetMass.value() < global->config.minimumMass || targetMass.value() < clientMass * 2)
 			return;
 
-		auto motion = Hk::Solar::GetMotion(ci.iColliderObjectId);
+		auto motion = Hk::Solar::GetMotion(collisionInfo.iColliderObjectId);
 		if (motion.has_error())
 		{
 			Console::ConWarn(wstos(Hk::Err::ErrGetText(motion.error())));
@@ -53,7 +53,7 @@ namespace Plugins::SpinProtection
 		V2.x *= impulse;
 		V2.y *= impulse;
 		V2.z *= impulse;
-		pub::SpaceObj::AddImpulse(ci.iColliderObjectId, V1, V2);
+		pub::SpaceObj::AddImpulse(collisionInfo.iColliderObjectId, V1, V2);
 	}
 } // namespace Plugins::SpinProtection
 
@@ -63,15 +63,15 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Spin Protection");
-	pi->shortName("spin_protection");
-	pi->description("Stops large ships from spinning wildly after a much smaller ship has hit them.");
-	pi->settings<Config>();
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	pi->emplaceHook(HookedCall::IServerImpl__SPObjCollision, &SPObjCollision);
+	info->name("Spin Protection");
+	info->shortName("spin_protection");
+	info->description("Stops large ships from spinning wildly after a much smaller ship has hit them.");
+	info->settings<Config>();
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->emplaceHook(HookedCall::IServerImpl__SPObjCollision, &SPObjCollision);
 }

@@ -56,6 +56,14 @@ To check that each header for plugins works on its own, which it has to, use thi
 cmake --build build --config Release --target FLHook_verify_interface_header_sets
 ```
 
+## Names
+
+- Variables, arguments and members are whole words and start with a small letter, for example `characterName`. They have no letters in front for their type, as in `iCount` or `wscName`. Short forms that everyone knows, such as `id`, `ip` and `max`, are fine.
+- If something is true or false, the name says so: `isDestroyed`, `hasLights`.
+- Types and functions start with a large letter, for example `CargoInfo` and `GetShip`. Constants are written like `NUMBER_OF_SLOTS`.
+- The name of a setting is also its name in the file. If you change it, servers lose what they have set.
+- The headers of the game in `external\FLCore` have names of their own, such as `iArchId`. They stay as they are.
+
 ## Comments
 
 Every function has a comment that says what it does. Visual Studio shows it when you point at the name of the function. If the function is declared in a header, the comment belongs there, and otherwise above the function itself:
@@ -64,10 +72,10 @@ Every function has a comment that says what it does. Visual Studio shows it when
 /**
  * @brief Gives a character credits, all of them or none if the character would have more than the server allows.
  * @param player The player, as client ID or name of the character.
- * @param uAmount The number of credits.
+ * @param amount The number of credits.
  * @return An error if it did not work.
  */
-DLL cpp::result<void, Error> AddCash(const std::variant<uint, std::wstring>& player, uint uAmount);
+DLL cpp::result<void, Error> AddCash(const std::variant<uint, std::wstring>& player, uint amount);
 ```
 
 - Types have a `@brief` as well. Constructors only need one if they do something unexpected.

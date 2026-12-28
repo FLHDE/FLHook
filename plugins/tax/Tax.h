@@ -48,6 +48,6 @@ namespace Plugins::Tax
 	{
 		Config config;
 		ReturnCode returnCode = ReturnCode::Default;
-		std::list<Tax> lsttax;
+		std::list<Tax> taxes;
 	};
 } // namespace Plugins::Tax

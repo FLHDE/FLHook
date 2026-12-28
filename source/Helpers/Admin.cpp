@@ -21,7 +21,7 @@ namespace Hk::Admin
 		if (!connection)
 			return L"";
 
-		void* server = *reinterpret_cast<void**>(reinterpret_cast<char*>(cdpSrv) + 4);
+		void* server = *reinterpret_cast<void**>(reinterpret_cast<char*>(directPlayServer) + 4);
 		const DWORD player = *reinterpret_cast<const DWORD*>(connection + 8);
 
 		using GetClientAddress = HRESULT(__stdcall*)(void*, DWORD, void**, DWORD);
@@ -40,51 +40,51 @@ namespace Hk::Admin
 		return ip.data();
 	}
 
-	cpp::result<PlayerInfo, Error> GetPlayerInfo(const std::variant<uint, std::wstring>& player, bool bAlsoCharmenu)
+	cpp::result<PlayerInfo, Error> GetPlayerInfo(const std::variant<uint, std::wstring>& player, bool alsoInCharacterMenu)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
-		if (client == UINT_MAX || (Hk::Client::IsInCharSelectMenu(client) && !bAlsoCharmenu))
+		if (client == UINT_MAX || (Hk::Client::IsInCharSelectMenu(client) && !alsoInCharacterMenu))
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
-		PlayerInfo pi;
-		const wchar_t* wszActiveCharname = ToWChar(Players.GetActiveCharacterName(client));
+		PlayerInfo info;
+		const wchar_t* characterName = ToWChar(Players.GetActiveCharacterName(client));
 
-		pi.client = client;
-		pi.character = wszActiveCharname ? wszActiveCharname : L"";
-		pi.wscBase = pi.wscSystem = L"";
+		info.client = client;
+		info.character = characterName ? characterName : L"";
+		info.base = info.system = L"";
 
-		uint iBase = 0;
-		uint iSystem = 0;
-		pub::Player::GetBase(client, iBase);
-		pub::Player::GetSystem(client, iSystem);
-		pub::Player::GetShip(client, pi.ship);
+		uint baseId = 0;
+		uint systemId = 0;
+		pub::Player::GetBase(client, baseId);
+		pub::Player::GetSystem(client, systemId);
+		pub::Player::GetShip(client, info.ship);
 
-		if (iBase)
+		if (baseId)
 		{
-			char szBasename[1024] = "";
-			pub::GetBaseNickname(szBasename, sizeof(szBasename), iBase);
-			pi.wscBase = stows(szBasename);
+			char baseName[1024] = "";
+			pub::GetBaseNickname(baseName, sizeof(baseName), baseId);
+			info.base = stows(baseName);
 		}
 
-		if (iSystem)
+		if (systemId)
 		{
-			char szSystemname[1024] = "";
-			pub::GetSystemNickname(szSystemname, sizeof(szSystemname), iSystem);
-			pi.wscSystem = stows(szSystemname);
-			pi.iSystem = iSystem;
+			char systemName[1024] = "";
+			pub::GetSystemNickname(systemName, sizeof(systemName), systemId);
+			info.system = stows(systemName);
+			info.systemId = systemId;
 		}
 
-		auto ci = GetConnectionStats(client);
-		if (ci.has_error())
+		auto connection = GetConnectionStats(client);
+		if (connection.has_error())
 			return cpp::fail(Error::PlayerNotLoggedIn); // they are just about to leave
-		pi.connectionInfo = ci.value();
+		info.connectionInfo = connection.value();
 
-		pi.wscIP = GetPlayerIP(client);
+		info.ip = GetPlayerIP(client);
 
-		pi.wscHostname = ClientInfo[client].wscHostname;
+		info.hostName = ClientInfo[client].hostName;
 
-		return pi;
+		return info;
 	}
 
 	std::list<PlayerInfo> GetPlayers()
@@ -101,74 +101,74 @@ namespace Hk::Admin
 
 	cpp::result<DPN_CONNECTION_INFO, Error> GetConnectionStats(ClientId client)
 	{
-		if (client < 1 || client > MaxClientId)
+		if (client < 1 || client > MAX_CLIENT_ID)
 			return cpp::fail(Error::InvalidClientId);
 
-		CDPClientProxy* cdpClient = clientProxyArray[client - 1];
+		CDPClientProxy* directPlayClient = clientProxyArray[client - 1];
 
-		DPN_CONNECTION_INFO ci;
-		if (!cdpClient || !cdpClient->GetConnectionStats(&ci))
+		DPN_CONNECTION_INFO connection;
+		if (!directPlayClient || !directPlayClient->GetConnectionStats(&connection))
 			return cpp::fail(Error::InvalidClientId);
 
-		return ci;
+		return connection;
 	}
 
-	cpp::result<void, Error> SetAdmin(const std::variant<uint, std::wstring>& player, const std::wstring& wscRights)
+	cpp::result<void, Error> SetAdmin(const std::variant<uint, std::wstring>& player, const std::wstring& rights)
 	{
-		auto acc = Hk::Client::ExtractAccount(player);
-		if (acc.has_error())
+		auto account = Hk::Client::ExtractAccount(player);
+		if (account.has_error())
 		{
 			return cpp::fail(Error::CharacterDoesNotExist);
 		}
 
-		const std::string scAdminFile = Hk::Client::GetAccountFolder(acc.value()) + "flhookadmin.ini";
-		IniWrite(scAdminFile, "admin", "rights", wstos(wscRights));
+		const std::string adminFile = Hk::Client::GetAccountFolder(account.value()) + "flhookadmin.ini";
+		IniWrite(adminFile, "admin", "rights", wstos(rights));
 		return {};
 	}
 
 	cpp::result<std::wstring, Error> GetAdmin(const std::variant<uint, std::wstring>& player)
 	{
-		auto acc = Hk::Client::ExtractAccount(player);
-		if (acc.has_error())
+		auto account = Hk::Client::ExtractAccount(player);
+		if (account.has_error())
 		{
-			return cpp::fail(acc.error());
+			return cpp::fail(account.error());
 		}
 
-		const std::string scAdminFile = Hk::Client::GetAccountFolder(acc.value()) + "flhookadmin.ini";
+		const std::string adminFile = Hk::Client::GetAccountFolder(account.value()) + "flhookadmin.ini";
 
-		WIN32_FIND_DATA fd;
-		HANDLE hFind = FindFirstFile(scAdminFile.c_str(), &fd);
-		if (hFind == INVALID_HANDLE_VALUE)
+		WIN32_FIND_DATA findData;
+		HANDLE search = FindFirstFile(adminFile.c_str(), &findData);
+		if (search == INVALID_HANDLE_VALUE)
 		{
 			return cpp::fail(Error::NoAdmin);
 		}
 
-		FindClose(hFind);
-		return stows(IniGetS(scAdminFile, "admin", "rights", ""));
+		FindClose(search);
+		return stows(IniGetS(adminFile, "admin", "rights", ""));
 	}
 
 	cpp::result<void, Error> DelAdmin(const std::variant<uint, std::wstring>& player)
 	{
-		auto acc = Hk::Client::ExtractAccount(player);
-		if (acc.has_error())
+		auto account = Hk::Client::ExtractAccount(player);
+		if (account.has_error())
 		{
-			return cpp::fail(acc.error());
+			return cpp::fail(account.error());
 		}
 
-		const std::string scAdminFile = Hk::Client::GetAccountFolder(acc.value()) + "flhookadmin.ini";
-		DeleteFile(scAdminFile.c_str());
+		const std::string adminFile = Hk::Client::GetAccountFolder(account.value()) + "flhookadmin.ini";
+		DeleteFile(adminFile.c_str());
 		return {};
 	}
 
-	cpp::result<void, Error> ChangeNPCSpawn(bool bDisable)
+	cpp::result<void, Error> ChangeNPCSpawn(bool disable)
 	{
 		static PatchList patches;
 
 		bool& isDisabled = CoreGlobals::i()->disableNpcs;
-		if (isDisabled == bDisable)
+		if (isDisabled == disable)
 			return {};
 
-		if (bDisable)
+		if (disable)
 		{
 			patches.Write(CONTENT_ADDR(0x5987B), {0xEB});
 			patches.Write(CONTENT_ADDR(0x59CD3), {0xFF});
@@ -176,52 +176,52 @@ namespace Hk::Admin
 		else
 			patches.Undo();
 
-		isDisabled = bDisable;
+		isDisabled = disable;
 		return {};
 	}
 
-	cpp::result<BaseHealth, Error> GetBaseStatus(const std::wstring& wscBasename)
+	cpp::result<BaseHealth, Error> GetBaseStatus(const std::wstring& baseName)
 	{
 		uint baseId = 0;
-		pub::GetBaseID(baseId, wstos(wscBasename).c_str());
+		pub::GetBaseID(baseId, wstos(baseName).c_str());
 		if (!baseId)
 		{
 			return cpp::fail(Error::InvalidBaseName);
 		}
 
-		float curHealth = 0;
+		float currentHealth = 0;
 		float maxHealth = 0;
 
 		Universe::IBase const* base = Universe::get_base(baseId);
-		pub::SpaceObj::GetHealth(base->lSpaceObjId, curHealth, maxHealth);
-		BaseHealth bh = {curHealth, maxHealth};
-		return bh;
+		pub::SpaceObj::GetHealth(base->lSpaceObjId, currentHealth, maxHealth);
+		BaseHealth health = {currentHealth, maxHealth};
+		return health;
 	}
 
-	Fuse* GetFuseFromID(uint iFuseId)
+	Fuse* GetFuseFromID(uint fuseId)
 	{
 		using GetFuses = void*(__cdecl*)();
 		void* fuses = reinterpret_cast<GetFuses>(SRV_ADDR(0x1D390))();
 
 		const char* entry = nullptr;
-		CallMember<void*>(SRV_ADDR(0x35D10), fuses, &entry, &iFuseId);
+		CallMember<void*>(SRV_ADDR(0x35D10), fuses, &entry, &fuseId);
 		return *reinterpret_cast<Fuse* const*>(entry + 0x10);
 	}
 
-	CEqObj* GetEqObjFromObjRW(IObjRW* objRW)
+	CEqObj* GetEqObjFromObjRW(IObjRW* object)
 	{
-		return CallVirtual<CEqObj*>(0x150, objRW);
+		return CallVirtual<CEqObj*>(0x150, object);
 	}
 
-	bool LightFuse(IObjRW* ship, uint iFuseId, float fDelay, float fLifetime, float fSkip)
+	bool LightFuse(IObjRW* ship, uint fuseId, float delay, float lifetime, float skip)
 	{
 		constexpr uint wholeShip = 0;
-		return CallVirtual<bool>(0x1E4, ship, fLifetime, &iFuseId, wholeShip, fDelay, fSkip);
+		return CallVirtual<bool>(0x1E4, ship, lifetime, &fuseId, wholeShip, delay, skip);
 	}
 
-	bool UnLightFuse(IObjRW* ship, uint iFuseId)
+	bool UnLightFuse(IObjRW* ship, uint fuseId)
 	{
 		constexpr uint wholeShip = 0;
-		return CallVirtual<bool>(0x1E8, ship, &iFuseId, wholeShip, 0.0f);
+		return CallVirtual<bool>(0x1E8, ship, &fuseId, wholeShip, 0.0f);
 	}
 } // namespace Hk::Admin

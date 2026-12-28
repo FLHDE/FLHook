@@ -63,7 +63,7 @@ namespace Plugins::JumpDrive
 		Config config;
 		ReturnCode returnCode = ReturnCode::Default;
 		std::vector<uint> blockedSystems;
-		std::array<Jump, MaxClientId + 1> jumps;
-		std::array<mstime, MaxClientId + 1> cooldowns {}; // when the player can jump again, or 0 if they have been told about it
+		std::array<Jump, MAX_CLIENT_ID + 1> jumps;
+		std::array<mstime, MAX_CLIENT_ID + 1> cooldowns {}; // when the player can jump again, or 0 if they have been told about it
 	};
 } // namespace Plugins::JumpDrive

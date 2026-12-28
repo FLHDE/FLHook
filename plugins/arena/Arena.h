@@ -12,8 +12,8 @@ namespace Plugins::Arena
 		Return
 	};
 
-	const std::wstring StrInfo1 = L"You have to be docked at a base.";
-	const std::wstring StrInfo2 = L"You can't take commodities with you. Sell them first.";
+	const std::wstring notDockedMessage = L"You have to be docked at a base.";
+	const std::wstring commoditiesMessage = L"You can't take commodities with you. Sell them first.";
 
 	/** @brief The settings of the plugin. */
 	struct Config final : Reflectable
@@ -33,7 +33,7 @@ namespace Plugins::Arena
 	/** @brief What the plugin keeps while it runs. */
 	struct Global
 	{
-		std::array<ClientState, MaxClientId + 1> transferFlags {};
+		std::array<ClientState, MAX_CLIENT_ID + 1> transferFlags {};
 		ReturnCode returnCode = ReturnCode::Default;
 		Config config;
 		uint base = 0;

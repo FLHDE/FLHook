@@ -12,10 +12,10 @@ namespace Plugins::Autobuy
 
 		bool missiles;
 		bool mines;
-		bool torps;
-		bool cd;
-		bool cm;
-		bool bb;
+		bool torpedoes;
+		bool cruiseDisruptors;
+		bool countermeasures;
+		bool botsAndBatteries;
 		bool repairs;
 		bool shells;
 	};

@@ -20,13 +20,13 @@ namespace Hk::Player
 		return ReadFromCharFile(player, [](const std::string& file) { return static_cast<uint>(IniGetI(file, "Player", "money", -1)); });
 	}
 
-	cpp::result<void, Error> AdjustCash(const std::variant<uint, std::wstring>& player, int iAmount)
+	cpp::result<void, Error> AdjustCash(const std::variant<uint, std::wstring>& player, int amount)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
 		if (client != UINT_MAX && !Client::IsInCharSelectMenu(client))
 		{
-			pub::Player::AdjustCash(client, iAmount);
+			pub::Player::AdjustCash(client, amount);
 			return {};
 		}
 
@@ -42,17 +42,17 @@ namespace Hk::Player
 		const std::string& path = file.value();
 
 		// Without the space before the value, Ioncross Server Operator cannot read the file
-		OfflineChanges::EditCharFile(path, [&] { IniWrite(path, "Player", "money", " " + std::to_string(IniGetI(path, "Player", "money", -1) + iAmount)); });
+		OfflineChanges::EditCharFile(path, [&] { IniWrite(path, "Player", "money", " " + std::to_string(IniGetI(path, "Player", "money", -1) + amount)); });
 
 		// The server reads the save files of an account only when it logs in. If it is online, the cash is added once the player selects this character.
 		const auto& character = std::get<std::wstring>(player);
-		const auto acc = Hk::Client::GetAccountByCharName(character);
-		if (const auto accountClient = Client::GetClientIdFromAccount(acc.value()); accountClient.has_value())
+		const auto account = Hk::Client::GetAccountByCharName(character);
+		if (const auto accountClient = Client::GetClientIdFromAccount(account.value()); accountClient.has_value())
 		{
-			auto& moneyFixes = ClientInfo[accountClient.value()].lstMoneyFix;
-			const MONEY_FIX moneyFix {ToLower(character), static_cast<uint>(iAmount)};
+			auto& moneyFixes = ClientInfo[accountClient.value()].moneyFixes;
+			const MONEY_FIX moneyFix {ToLower(character), static_cast<uint>(amount)};
 			if (const auto existing = std::ranges::find(moneyFixes, moneyFix); existing != moneyFixes.end())
-				existing->uAmount += moneyFix.uAmount;
+				existing->amount += moneyFix.amount;
 			else
 				moneyFixes.push_back(moneyFix);
 		}
@@ -60,17 +60,17 @@ namespace Hk::Player
 		return {};
 	}
 
-	cpp::result<void, Error> AddCash(const std::variant<uint, std::wstring>& player, uint uAmount)
+	cpp::result<void, Error> AddCash(const std::variant<uint, std::wstring>& player, uint amount)
 	{
 		const auto cashBefore = GetCash(player);
 		if (cashBefore.has_error())
 			return cpp::fail(cashBefore.error());
 
-		if (const auto addition = AdjustCash(player, static_cast<int>(uAmount)); addition.has_error())
+		if (const auto addition = AdjustCash(player, static_cast<int>(amount)); addition.has_error())
 			return addition;
 
 		// The server silently drops what is above its limit.
-		if (const uint added = GetCash(player).value() - cashBefore.value(); added != uAmount)
+		if (const uint added = GetCash(player).value() - cashBefore.value(); added != amount)
 		{
 			AdjustCash(player, -static_cast<int>(added));
 			return cpp::fail(Error::TooManyCredits);
@@ -78,9 +78,9 @@ namespace Hk::Player
 		return {};
 	}
 
-	cpp::result<void, Error> RemoveCash(const std::variant<uint, std::wstring>& player, uint uAmount)
+	cpp::result<void, Error> RemoveCash(const std::variant<uint, std::wstring>& player, uint amount)
 	{
-		return AdjustCash(player, -static_cast<int>(uAmount));
+		return AdjustCash(player, -static_cast<int>(amount));
 	}
 
 	bool CanPay(ClientId client, uint amount)
@@ -97,7 +97,7 @@ namespace Hk::Player
 
 	cpp::result<void, Error> GiveCash(ClientId from, ClientId to, uint amount)
 	{
-		if (ClientInfo[from].iTradePartner || ClientInfo[to].iTradePartner)
+		if (ClientInfo[from].tradePartner || ClientInfo[to].tradePartner)
 			return cpp::fail(Error::PlayerIsTrading);
 
 		// When the server saves a docked player, it runs the same checks. If they fail, it kicks the player without saving, so a sender

@@ -21,9 +21,9 @@ struct SEHException
 	/**
 	 * @brief Copies what Windows knows about a crash.
 	 * @param code The kind of crash.
-	 * @param ep Where it happened.
+	 * @param pointers Where it happened.
 	 */
-	SEHException(uint code, EXCEPTION_POINTERS* ep) : code(code), record(*ep->ExceptionRecord), context(*ep->ContextRecord) {}
+	SEHException(uint code, EXCEPTION_POINTERS* pointers) : code(code), record(*pointers->ExceptionRecord), context(*pointers->ContextRecord) {}
 
 	SEHException() = default;
 
@@ -34,9 +34,9 @@ struct SEHException
 	/**
 	 * @brief Turns a crash into an exception, so that it can be caught.
 	 * @param code The kind of crash.
-	 * @param ep Where it happened.
+	 * @param pointers Where it happened.
 	 */
-	static void Translator(uint code, EXCEPTION_POINTERS* ep) { throw SEHException(code, ep); }
+	static void Translator(uint code, EXCEPTION_POINTERS* pointers) { throw SEHException(code, pointers); }
 };
 
 /**

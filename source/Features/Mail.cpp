@@ -12,7 +12,7 @@ std::string MailManager::GetCharacterName(const std::variant<uint, std::wstring>
 		return wstos(name.value());
 	}
 
-	if (const auto acc = Hk::Client::GetAccountByCharName(std::get<std::wstring>(character)); acc.has_error())
+	if (const auto account = Hk::Client::GetAccountByCharName(std::get<std::wstring>(character)); account.has_error())
 		return "";
 
 	return wstos(std::get<std::wstring>(character));
@@ -243,7 +243,7 @@ cpp::result<int64, std::string> MailManager::PurgeAllMail(const std::variant<uin
 
 cpp::result<int64, std::string> MailManager::UpdateCharacterName(const std::string& oldCharacterName, const std::string& newCharacterName)
 {
-	if (const auto acc = Hk::Client::GetAccountByCharName(stows(newCharacterName)); acc.has_error())
+	if (const auto account = Hk::Client::GetAccountByCharName(stows(newCharacterName)); account.has_error())
 	{
 		return cpp::fail(GetErrorCode(ErrorTypes::InvalidCharacter));
 	}
@@ -322,8 +322,8 @@ void MailManager::CleanUpOldMail()
 		while (getAllUniqueCharacterNames.executeStep())
 		{
 			const auto name = stows(getAllUniqueCharacterNames.getColumn(0));
-			const auto acc = Hk::Client::GetAccountByCharName(name);
-			if (acc.has_error())
+			const auto account = Hk::Client::GetAccountByCharName(name);
+			if (account.has_error())
 			{
 				PurgeAllMail(name, false);
 			}

@@ -2,10 +2,10 @@
 
 namespace Hk::Solar
 {
-	cpp::result<const SystemId, Error> GetSystemBySpaceId(uint spaceObjId)
+	cpp::result<const SystemId, Error> GetSystemBySpaceId(uint spaceId)
 	{
 		uint system = 0;
-		pub::SpaceObj::GetSystem(spaceObjId, system);
+		pub::SpaceObj::GetSystem(spaceId, system);
 		if (!system)
 			return cpp::fail(Error::InvalidSystem);
 
@@ -23,12 +23,12 @@ namespace Hk::Solar
 					return cpp::fail(Error::PlayerNotInSpace);
 				id = ship;
 			}
-			[[fallthrough]];
+				[[fallthrough]];
 			case IdType::Solar: {
-				Vector pos {};
-				Matrix rot {};
-				pub::SpaceObj::GetLocation(id, pos, rot);
-				return std::make_pair(pos, rot);
+				Vector position {};
+				Matrix orientation {};
+				pub::SpaceObj::GetLocation(id, position, orientation);
+				return std::make_pair(position, orientation);
 				break;
 			}
 			default:
@@ -36,44 +36,44 @@ namespace Hk::Solar
 		}
 	}
 
-	cpp::result<float, Error> GetMass(uint spaceObjId)
+	cpp::result<float, Error> GetMass(uint spaceId)
 	{
 		uint system = 0;
-		pub::SpaceObj::GetSystem(spaceObjId, system);
+		pub::SpaceObj::GetSystem(spaceId, system);
 		if (!system)
 		{
 			return cpp::fail(Error::InvalidSpaceObjId);
 		}
 		float mass = 0;
-		pub::SpaceObj::GetMass(spaceObjId, mass);
+		pub::SpaceObj::GetMass(spaceId, mass);
 
 		return mass;
 	}
 
-	cpp::result<std::pair<Vector, Vector>, Error> GetMotion(uint spaceObjId)
+	cpp::result<std::pair<Vector, Vector>, Error> GetMotion(uint spaceId)
 	{
 		uint system = 0;
-		pub::SpaceObj::GetSystem(spaceObjId, system);
+		pub::SpaceObj::GetSystem(spaceId, system);
 		if (!system)
 		{
 			return cpp::fail(Error::InvalidSpaceObjId);
 		}
 		Vector v1 {};
 		Vector v2 {};
-		pub::SpaceObj::GetMotion(spaceObjId, v1, v2);
+		pub::SpaceObj::GetMotion(spaceId, v1, v2);
 		return std::make_pair(v1, v2);
 	}
 
-	cpp::result<uint, Error> GetType(uint spaceObjId)
+	cpp::result<uint, Error> GetType(uint spaceId)
 	{
 		uint system = 0;
-		pub::SpaceObj::GetSystem(spaceObjId, system);
+		pub::SpaceObj::GetSystem(spaceId, system);
 		if (!system)
 		{
 			return cpp::fail(Error::InvalidSpaceObjId);
 		}
 		uint type = 0;
-		pub::SpaceObj::GetType(spaceObjId, type);
+		pub::SpaceObj::GetType(spaceId, type);
 		return type;
 	}
 
@@ -109,27 +109,27 @@ namespace Hk::Solar
 
 	cpp::result<uint, Error> GetAffiliation(BaseId solarId)
 	{
-		int solarRep = 0;
-		pub::SpaceObj::GetSolarRep(solarId, solarRep);
-		if (solarRep == -1)
+		int solarReputation = 0;
+		pub::SpaceObj::GetSolarRep(solarId, solarReputation);
+		if (solarReputation == -1)
 		{
 			return cpp::fail(Error::InvalidBase);
 		}
 
-		uint baseAff = 0;
-		pub::Reputation::GetAffiliation(solarRep, baseAff);
-		if (baseAff == UINT_MAX)
+		uint factionId = 0;
+		pub::Reputation::GetAffiliation(solarReputation, factionId);
+		if (factionId == UINT_MAX)
 		{
 			return cpp::fail(Error::InvalidRepGroup);
 		}
-	    return baseAff;
+		return factionId;
 	}
 
 	cpp::result<float, Error> GetCommodityPrice(BaseId baseId, GoodId goodId)
 	{
-		float nomPrice = 0;
-		pub::Market::GetNominalPrice(goodId, nomPrice);
-		if (nomPrice == 0.0f)
+		float nominalPrice = 0;
+		pub::Market::GetNominalPrice(goodId, nominalPrice);
+		if (nominalPrice == 0.0f)
 		{
 			return cpp::fail(Error::InvalidGood);
 		}

@@ -66,7 +66,7 @@ namespace Plugins::JumpDrive
 		const auto system = Hk::Player::GetSystem(client);
 		if (system.has_error() || std::ranges::find(global->blockedSystems, system.value()) != global->blockedSystems.end())
 			return L"Jump drives don't work in this system.";
-		if (ClientInfo[client].bTradelane)
+		if (ClientInfo[client].isInTradelane)
 			return L"You can't jump out of a trade lane.";
 
 		float health = 0;
@@ -226,7 +226,7 @@ namespace Plugins::JumpDrive
 	void CheckJumps()
 	{
 		const auto now = Hk::Time::GetUnixMiliseconds();
-		for (uint client = 1; client <= MaxClientId; client++)
+		for (uint client = 1; client <= MAX_CLIENT_ID; client++)
 		{
 			if (auto& cooldown = global->cooldowns[client]; cooldown && now >= cooldown)
 			{
@@ -266,7 +266,7 @@ namespace Plugins::JumpDrive
 		uint client = 0;
 		memcpy(&target, inspect + 0x10, 4);
 		memcpy(&client, target + 0xB4, 4);
-		if (client && client <= MaxClientId && global->jumps[client].ship)
+		if (client && client <= MAX_CLIENT_ID && global->jumps[client].ship)
 			Stop(client, L"Your jump drive was disrupted.");
 		return 0;
 	}
@@ -293,19 +293,20 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Jump Drive");
-	pi->shortName("jump_drive");
-	pi->description("Ships with a jump drive can jump to another place in the system, or through a jump gate or a jump hole that is far away. The drive is an "
-	                "item that you choose. It needs time to charge, and fuel.");
-	pi->settings<Config>();
-	pi->commands(&commands);
-	pi->timers(&timers);
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	pi->emplaceHook(HookedCall::IEngine__GuidedHit, &GuidedHit);
+	info->name("Jump Drive");
+	info->shortName("jump_drive");
+	info->description(
+	    "Ships with a jump drive can jump to another place in the system, or through a jump gate or a jump hole that is far away. The drive is an "
+	    "item that you choose. It needs time to charge, and fuel.");
+	info->settings<Config>();
+	info->commands(&commands);
+	info->timers(&timers);
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->emplaceHook(HookedCall::IEngine__GuidedHit, &GuidedHit);
 }

@@ -149,22 +149,22 @@ namespace Plugins::DailyTasks
 	/**
 	 * @brief Called when a ship was destroyed. Counts it for the tasks of the killer.
 	 * @param damage The damage that has destroyed the ship.
-	 * @param ecx The ship.
+	 * @param inspect The ship.
 	 * @param kill 1 if the ship was destroyed, and 0 if it disappears for another reason.
 	 */
-	void ShipDestroyed(DamageList** damage, const DWORD** ecx, const uint& kill);
+	void ShipDestroyed(DamageList** damage, const DWORD** inspect, const uint& kill);
 
 	/**
 	 * @brief Called when a player sells something. Counts it for their tasks.
-	 * @param gsi What is sold.
+	 * @param sellInfo What is sold.
 	 * @param client The player.
 	 */
-	void ItemSold(const struct SGFGoodSellInfo& gsi, ClientId& client);
+	void ItemSold(const struct SGFGoodSellInfo& sellInfo, ClientId& client);
 
 	/**
 	 * @brief Called when a player buys something. Counts it for their tasks.
-	 * @param gbi What is bought.
+	 * @param buyInfo What is bought.
 	 * @param client The player.
 	 */
-	void ItemPurchased(SGFGoodBuyInfo const& gbi, ClientId& client);
+	void ItemPurchased(SGFGoodBuyInfo const& buyInfo, ClientId& client);
 } // namespace Plugins::DailyTasks

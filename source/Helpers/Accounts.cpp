@@ -6,61 +6,61 @@ namespace Hk::Client
 {
 	cpp::result<CAccount*, Error> GetAccountByCharName(const std::wstring& character)
 	{
-		st6::wstring flStr(ToUShort(character.c_str()));
-		CAccount* acc = Players.FindAccountFromCharacterName(flStr);
+		st6::wstring gameString(ToUShort(character.c_str()));
+		CAccount* account = Players.FindAccountFromCharacterName(gameString);
 
-		if (!acc)
+		if (!account)
 			return cpp::fail(Error::CharacterDoesNotExist);
 
-		return acc;
+		return account;
 	}
 
-	cpp::result<const std::wstring, Error> GetAccountID(CAccount* acc)
+	cpp::result<const std::wstring, Error> GetAccountID(CAccount* account)
 	{
-		if (acc && acc->wszAccId)
-			return acc->wszAccId;
+		if (account && account->wszAccId)
+			return account->wszAccId;
 
 		return cpp::fail(Error::CannotGetAccount);
 	}
 
-	bool IsEncoded(const std::string& scFilename)
+	bool IsEncoded(const std::string& fileName)
 	{
-		bool bRet = false;
-		FILE* f = nullptr;
-		fopen_s(&f, scFilename.c_str(), "r");
-		if (!f)
+		bool isEncoded = false;
+		FILE* file = nullptr;
+		fopen_s(&file, fileName.c_str(), "r");
+		if (!file)
 			return false;
 
-		char szMagic[] = "FLS1";
-		char szFile[sizeof(szMagic)] = "";
-		fread(szFile, 1, sizeof(szMagic), f);
-		if (!strncmp(szMagic, szFile, sizeof(szMagic) - 1))
-			bRet = true;
-		fclose(f);
+		char magic[] = "FLS1";
+		char start[sizeof(magic)] = "";
+		fread(start, 1, sizeof(magic), file);
+		if (!strncmp(magic, start, sizeof(magic) - 1))
+			isEncoded = true;
+		fclose(file);
 
-		return bRet;
+		return isEncoded;
 	}
 
-	std::wstring GetAccountDirName(const CAccount* acc)
+	std::wstring GetAccountDirName(const CAccount* account)
 	{
-		if (!acc || !acc->wszAccId)
+		if (!account || !account->wszAccId)
 			return L"";
 
 		static const auto GetFLName = reinterpret_cast<_GetFLName>(SRV_ADDR(0x66370));
 
-		char szDir[1024] = "";
-		GetFLName(szDir, acc->wszAccId);
-		return stows(szDir);
+		char folder[1024] = "";
+		GetFLName(folder, account->wszAccId);
+		return stows(folder);
 	}
 
-	std::string GetAccountFolder(const CAccount* acc)
+	std::string GetAccountFolder(const CAccount* account)
 	{
-		return CoreGlobals::c()->accPath + wstos(GetAccountDirName(acc)) + "\\";
+		return CoreGlobals::c()->accountsPath + wstos(GetAccountDirName(account)) + "\\";
 	}
 
-	std::string GetSettingsFile(const CAccount* acc)
+	std::string GetSettingsFile(const CAccount* account)
 	{
-		return GetAccountFolder(acc) + "flhookuser.ini";
+		return GetAccountFolder(account) + "flhookuser.ini";
 	}
 
 	cpp::result<const std::wstring, Error> GetCharFileName(const std::variant<uint, std::wstring>& player, bool returnValueIfNoFile)
@@ -94,35 +94,35 @@ namespace Hk::Client
 		return GetCharFileName(player, false);
 	}
 
-	std::string GetCharFilePath(const CAccount* acc, const std::wstring& character)
+	std::string GetCharFilePath(const CAccount* account, const std::wstring& character)
 	{
-		return GetAccountFolder(acc) + wstos(GetCharFileName(character, true).value()) + ".fl";
+		return GetAccountFolder(account) + wstos(GetCharFileName(character, true).value()) + ".fl";
 	}
 
-	cpp::result<void, Error> LockAccountAccess(CAccount* acc, bool bKick)
+	cpp::result<void, Error> LockAccountAccess(CAccount* account, bool kick)
 	{
-		const auto accountId = GetAccountID(acc);
+		const auto accountId = GetAccountID(account);
 		if (accountId.has_error())
 			return cpp::fail(accountId.error());
 
-		st6::wstring flStr(ToUShort(accountId.value().c_str()));
+		st6::wstring gameString(ToUShort(accountId.value().c_str()));
 
 		// The server also kicks the player, except if this is changed
 		PatchList doNotKick;
-		if (!bKick)
+		if (!kick)
 			doNotKick.Write(SRV_ADDR(0x72A6A), {0xEB});
-		Players.LockAccountAccess(flStr);
+		Players.LockAccountAccess(gameString);
 		return {};
 	}
 
-	cpp::result<void, Error> UnlockAccountAccess(CAccount* acc)
+	cpp::result<void, Error> UnlockAccountAccess(CAccount* account)
 	{
-		const auto accountId = GetAccountID(acc);
+		const auto accountId = GetAccountID(account);
 		if (accountId.has_error())
 			return cpp::fail(accountId.error());
 
-		st6::wstring flStr(ToUShort(accountId.value().c_str()));
-		Players.UnlockAccountAccess(flStr);
+		st6::wstring gameString(ToUShort(accountId.value().c_str()));
+		Players.UnlockAccountAccess(gameString);
 		return {};
 	}
 
@@ -134,13 +134,13 @@ namespace Hk::Client
 		if (!player.index())
 			return nullptr;
 
-		const auto acc = GetAccountByCharName(std::get<std::wstring>(player));
-		if (acc.has_error())
+		const auto account = GetAccountByCharName(std::get<std::wstring>(player));
+		if (account.has_error())
 		{
-			return cpp::fail(acc.error());
+			return cpp::fail(account.error());
 		}
 
-		return acc.value();
+		return account.value();
 	}
 
 	CAccount* GetAccountByClientID(ClientId client)
@@ -155,10 +155,10 @@ namespace Hk::Client
 	{
 		if (Hk::Client::IsValidClientID(client))
 		{
-			CAccount const* acc = GetAccountByClientID(client);
-			if (acc && acc->wszAccId)
+			CAccount const* account = GetAccountByClientID(client);
+			if (account && account->wszAccId)
 			{
-				return acc->wszAccId;
+				return account->wszAccId;
 			}
 		}
 		return L"";

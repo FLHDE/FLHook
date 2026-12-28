@@ -54,121 +54,121 @@ namespace Hk::Message
 	/**
 	 * @brief Sends a private message from the server to a player.
 	 * @param player The player, as client ID or name of the character.
-	 * @param wscMessage The message.
+	 * @param message The message.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> Msg(const std::variant<uint, std::wstring>& player, const std::wstring& wscMessage);
+	DLL cpp::result<void, Error> Msg(const std::variant<uint, std::wstring>& player, const std::wstring& message);
 
 	/**
 	 * @brief Sends a message from the server to everyone in a system.
 	 * @param system The system, as nickname or ID.
-	 * @param wscMessage The message.
+	 * @param message The message.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> MsgS(const std::variant<std::wstring, uint>& system, const std::wstring& wscMessage);
+	DLL cpp::result<void, Error> MsgS(const std::variant<std::wstring, uint>& system, const std::wstring& message);
 
 	/**
 	 * @brief Sends a message from the server to everyone.
-	 * @param wscMessage The message.
+	 * @param message The message.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> MsgU(const std::wstring& wscMessage);
+	DLL cpp::result<void, Error> MsgU(const std::wstring& message);
 
 	/**
 	 * @brief Turns a message with its format into what the game sends.
-	 * @param wscXml The message, e.g. from FormatMsg.
-	 * @param szBuf Receives the result.
-	 * @param iSize The number of bytes that fit in there.
-	 * @param iRet Receives the number of bytes that were used.
+	 * @param xmlString The message, e.g. from FormatMsg.
+	 * @param buffer Receives the result.
+	 * @param size The number of bytes that fit in there.
+	 * @param usedSize Receives the number of bytes that were used.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> FMsgEncodeXML(const std::wstring& wscXml, char* szBuf, uint iSize, uint& iRet);
+	DLL cpp::result<void, Error> FMsgEncodeXML(const std::wstring& xmlString, char* buffer, uint size, uint& usedSize);
 
 	/**
 	 * @brief Sends a message that FMsgEncodeXML has made.
 	 * @param client The player.
-	 * @param szBuf The message.
-	 * @param iSize The number of bytes.
+	 * @param buffer The message.
+	 * @param size The number of bytes.
 	 */
-	DLL void FMsgSendChat(ClientId client, const char* szBuf, uint iSize);
+	DLL void FMsgSendChat(ClientId client, const char* buffer, uint size);
 
 	/**
 	 * @brief Sends a message with a format to a player.
 	 * @param client The player.
-	 * @param wscXML The message, e.g. from FormatMsg.
+	 * @param xmlString The message, e.g. from FormatMsg.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> FMsg(ClientId client, const std::wstring& wscXML);
+	DLL cpp::result<void, Error> FMsg(ClientId client, const std::wstring& xmlString);
 
 	/**
 	 * @brief Sends a message with a format to a player.
 	 * @param player The player, as client ID or name of the character.
-	 * @param wscXML The message, e.g. from FormatMsg.
+	 * @param xmlString The message, e.g. from FormatMsg.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> FMsg(const std::variant<uint, std::wstring>& player, const std::wstring& wscXML);
+	DLL cpp::result<void, Error> FMsg(const std::variant<uint, std::wstring>& player, const std::wstring& xmlString);
 
 	/**
 	 * @brief Sends a message with a format to everyone in a system.
 	 * @param system The system, as nickname or ID.
-	 * @param wscXML The message, e.g. from FormatMsg.
+	 * @param xmlString The message, e.g. from FormatMsg.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> FMsgS(const std::variant<std::wstring, uint>& system, const std::wstring& wscXML);
+	DLL cpp::result<void, Error> FMsgS(const std::variant<std::wstring, uint>& system, const std::wstring& xmlString);
 
 	/**
 	 * @brief Sends a message with a format to everyone.
-	 * @param wscXML The message, e.g. from FormatMsg.
+	 * @param xmlString The message, e.g. from FormatMsg.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> FMsgU(const std::wstring& wscXML);
+	DLL cpp::result<void, Error> FMsgU(const std::wstring& xmlString);
 
 	/**
 	 * @brief Gives a message a format.
 	 * @param color The color.
 	 * @param format The style and size of the font.
-	 * @param msg The message.
+	 * @param message The message.
 	 * @return The message for the functions whose names start with FMsg.
 	 */
-	DLL std::wstring FormatMsg(MessageColor color, MessageFormat format, const std::wstring& msg);
+	DLL std::wstring FormatMsg(MessageColor color, MessageFormat format, const std::wstring& message);
 
 	/**
 	 * @brief Sends a chat message in the font that the receiver has chosen. Nothing is sent if they ignore the sender.
-	 * @param iToClientId The player who receives it.
-	 * @param wscSender The name of the sender.
+	 * @param toClientId The player who receives it.
+	 * @param sender The name of the sender.
 	 * @param text The text.
 	 * @param textColor The color as six hexadecimal digits, blue first.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> FormatSendChat(uint iToClientId, const std::wstring& wscSender, const std::wstring& text, const std::wstring& textColor);
+	DLL cpp::result<void, Error> FormatSendChat(uint toClientId, const std::wstring& sender, const std::wstring& text, const std::wstring& textColor);
 
 	/**
 	 * @brief Sends a chat message to the group of a player.
-	 * @param iFromClientId The player who sends it.
+	 * @param fromClientId The player who sends it.
 	 * @param text The text.
 	 */
-	DLL void SendGroupChat(uint iFromClientId, const std::wstring& text);
+	DLL void SendGroupChat(uint fromClientId, const std::wstring& text);
 
 	/**
 	 * @brief Sends a chat message to everyone who is near a player.
-	 * @param iFromClientId The player who sends it.
+	 * @param fromClientId The player who sends it.
 	 * @param text The text.
 	 */
-	DLL void SendLocalSystemChat(uint iFromClientId, const std::wstring& text);
+	DLL void SendLocalSystemChat(uint fromClientId, const std::wstring& text);
 
 	/**
 	 * @brief Sends a private chat message, which the sender sees too.
-	 * @param iFromClientId The player who sends it.
-	 * @param iToClientId The player who receives it.
+	 * @param fromClientId The player who sends it.
+	 * @param toClientId The player who receives it.
 	 * @param text The text.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> SendPrivateChat(uint iFromClientId, uint iToClientId, const std::wstring& text);
+	DLL cpp::result<void, Error> SendPrivateChat(uint fromClientId, uint toClientId, const std::wstring& text);
 
 	/**
 	 * @brief Sends a chat message to the system of a player.
-	 * @param iFromClientId The player who sends it.
+	 * @param fromClientId The player who sends it.
 	 * @param text The text.
 	 */
-	DLL void SendSystemChat(uint iFromClientId, const std::wstring& text);
+	DLL void SendSystemChat(uint fromClientId, const std::wstring& text);
 } // namespace Hk::Message

@@ -11,8 +11,8 @@ void LoadSettings()
 
 	if (!config.socket.encryptionKey.empty())
 	{
-		config.socket.bfCTX = std::make_shared<BLOWFISH_CTX>();
-		Blowfish_Init(config.socket.bfCTX.get(),
+		config.socket.blowfish = std::make_shared<BLOWFISH_CTX>();
+		Blowfish_Init(config.socket.blowfish.get(),
 		    reinterpret_cast<unsigned char*>(config.socket.encryptionKey.data()),
 		    static_cast<int>(config.socket.encryptionKey.length()));
 	}
@@ -27,8 +27,8 @@ void LoadSettings()
 
 	config.general.noBeamBasesHashed = CreateIDs(config.general.noBeamBases);
 
-	auto ptr = std::make_unique<FLHookConfig>(config);
-	FLHookConfig::i(&ptr);
+	auto newConfig = std::make_unique<FLHookConfig>(config);
+	FLHookConfig::i(&newConfig);
 }
 
 void SaveSettings()

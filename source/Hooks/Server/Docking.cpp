@@ -8,13 +8,13 @@ namespace IServerImplHook
 	 */
 	static void AddPendingCash(ClientId client)
 	{
-		const std::wstring charName = ToLower(ToWChar(Players.GetActiveCharacterName(client)));
-		auto& pending = ClientInfo[client].lstMoneyFix;
-		const auto entry = std::ranges::find(pending, charName, &MONEY_FIX::character);
+		const std::wstring characterName = ToLower(ToWChar(Players.GetActiveCharacterName(client)));
+		auto& pending = ClientInfo[client].moneyFixes;
+		const auto entry = std::ranges::find(pending, characterName, &MONEY_FIX::character);
 		if (entry == pending.end())
 			return;
 
-		Hk::Player::AddCash(charName, entry->uAmount);
+		Hk::Player::AddCash(characterName, entry->amount);
 		pending.erase(entry);
 	}
 
@@ -30,7 +30,7 @@ namespace IServerImplHook
 			AddPendingCash(client);
 
 			// For the setting antiBaseIdle
-			ClientInfo[client].iBaseEnterTime = static_cast<uint>(time(nullptr));
+			ClientInfo[client].baseEnterTime = static_cast<uint>(time(nullptr));
 
 			ProcessEvent(std::format(L"baseenter char={} id={} base={} system={}",
 			    ToWCharSafe(Players.GetActiveCharacterName(client)),
@@ -38,13 +38,14 @@ namespace IServerImplHook
 			    Hk::Client::GetBaseNickByID(baseId).value(),
 			    Hk::Client::GetPlayerSystem(client).value()));
 
-			if (const wchar_t* wszCharname = ToWChar(Players.GetActiveCharacterName(client)); wszCharname)
+			if (const wchar_t* activeName = ToWChar(Players.GetActiveCharacterName(client)); activeName)
 			{
 				// With the name instead of the ID, GetShipValue does not save the character if the name doesn't belong to a player who is online
-				const std::wstring charname = wszCharname;
-				if (const auto value = Hk::Player::GetShipValue(charname); value.has_value() && value.value() > 2100000000)
+				const std::wstring characterName = activeName;
+				if (const auto value = Hk::Player::GetShipValue(characterName); value.has_value() && value.value() > 2100000000)
 				{
-					AddLog(LogType::Normal, LogLevel::Err, std::format("Possible corrupt ship charname={} asset_value={}", wstos(charname), value.value()));
+					AddLog(
+					    LogType::Normal, LogLevel::Err, std::format("Possible corrupt ship charname={} asset_value={}", wstos(characterName), value.value()));
 				}
 			}
 		}
@@ -71,8 +72,8 @@ namespace IServerImplHook
 	{
 		TRY_HOOK
 		{
-			ClientInfo[client].iBaseEnterTime = 0;
-			ClientInfo[client].iLastExitedBaseId = baseId;
+			ClientInfo[client].baseEnterTime = 0;
+			ClientInfo[client].lastExitedBaseId = baseId;
 		}
 		CATCH_HOOK({})
 	}
@@ -117,10 +118,10 @@ namespace IServerImplHook
 		TRY_HOOK
 		{
 			ClientInfo[client].ship = shipId;
-			ClientInfo[client].bCruiseActivated = false;
-			ClientInfo[client].bThrusterActivated = false;
-			ClientInfo[client].bEngineKilled = false;
-			ClientInfo[client].bTradelane = false;
+			ClientInfo[client].isCruiseActive = false;
+			ClientInfo[client].isThrusterActive = false;
+			ClientInfo[client].isEngineKilled = false;
+			ClientInfo[client].isInTradelane = false;
 
 			AddPendingCash(client);
 		}
@@ -136,9 +137,9 @@ namespace IServerImplHook
 	{
 		TRY_HOOK
 		{
-			if (!ClientInfo[client].iLastExitedBaseId)
+			if (!ClientInfo[client].lastExitedBaseId)
 			{
-				ClientInfo[client].iLastExitedBaseId = 1;
+				ClientInfo[client].lastExitedBaseId = 1;
 
 				ProcessEvent(std::format(L"spawn char={} id={} system={}",
 				    ToWCharSafe(Players.GetActiveCharacterName(client)),
@@ -174,13 +175,13 @@ namespace IServerImplHook
 				return;
 
 			const ClientId client = found.value();
-			ClientInfo[client].tmSpawnTime = Hk::Time::GetUnixMiliseconds(); // for the setting antiDockKill
-			ClientInfo[client].bSpawnProtected = FLHookConfig::i()->general.antiDockKill > 0;
+			ClientInfo[client].spawnTime = Hk::Time::GetUnixMiliseconds(); // for the setting antiDockKill
+			ClientInfo[client].isSpawnProtected = FLHookConfig::i()->general.antiDockKill > 0;
 
 			ProcessEvent(std::format(L"launch char={} id={} base={} system={}",
 			    ToWCharSafe(Players.GetActiveCharacterName(client)),
 			    client,
-			    Hk::Client::GetBaseNickByID(ClientInfo[client].iLastExitedBaseId).value_or(L""),
+			    Hk::Client::GetBaseNickByID(ClientInfo[client].lastExitedBaseId).value_or(L""),
 			    Hk::Client::GetPlayerSystem(client).value_or(L"")));
 		}
 		CATCH_HOOK({})

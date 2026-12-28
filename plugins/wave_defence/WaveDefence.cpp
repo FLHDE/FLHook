@@ -316,7 +316,7 @@ namespace Plugins::WaveDefence
 		if (battle.wave == 0)
 		{
 			// A trade lane would not let go of the ship
-			if (std::ranges::any_of(battle.players, [](const auto& player) { return ClientInfo[player.client].bTradelane; }))
+			if (std::ranges::any_of(battle.players, [](const auto& player) { return ClientInfo[player.client].isInTradelane; }))
 				return true;
 			MovePlayers(battle);
 		}
@@ -409,17 +409,17 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Wave Defence");
-	pi->shortName("wave_defence");
-	pi->description("Players and their group can fight against waves of enemies, and get credits for each wave. Needs NPC Control and Solar Control.");
-	pi->settings<Config>();
-	pi->commands(&commands);
-	pi->timers(&timers);
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	pi->emplaceHook(HookedCall::IServerImpl__Shutdown, &Shutdown);
+	info->name("Wave Defence");
+	info->shortName("wave_defence");
+	info->description("Players and their group can fight against waves of enemies, and get credits for each wave. Needs NPC Control and Solar Control.");
+	info->settings<Config>();
+	info->commands(&commands);
+	info->timers(&timers);
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->emplaceHook(HookedCall::IServerImpl__Shutdown, &Shutdown);
 }

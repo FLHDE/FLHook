@@ -4,7 +4,7 @@
 
 namespace IServerImplHook
 {
-	CInGame g_Admin;
+	CInGame inGameAdmin;
 	const std::unique_ptr<SubmitData> chatData = std::make_unique<SubmitData>();
 
 	/**
@@ -22,10 +22,10 @@ namespace IServerImplHook
 	/**
 	 * @brief Reads the commands of the game that choose who gets a message: /g, /s and /l.
 	 * @param text The message.
-	 * @param cidTo Receives who gets it.
+	 * @param to Receives who gets it.
 	 * @return False if the text starts with none of them.
 	 */
-	static bool ChooseRecipient(const std::wstring& text, CHAT_ID& cidTo)
+	static bool ChooseRecipient(const std::wstring& text, CHAT_ID& to)
 	{
 		if (text.length() != 2 && !(text.length() > 2 && text[2] == ' '))
 			return false;
@@ -33,13 +33,13 @@ namespace IServerImplHook
 		switch (text[1])
 		{
 			case 'g':
-				cidTo.iId = SpecialChatIds::GROUP;
+				to.iId = SpecialChatIds::GROUP;
 				return true;
 			case 's':
-				cidTo.iId = SpecialChatIds::SYSTEM;
+				to.iId = SpecialChatIds::SYSTEM;
 				return true;
 			case 'l':
-				cidTo.iId = SpecialChatIds::LOCAL;
+				to.iId = SpecialChatIds::LOCAL;
 				return true;
 			default:
 				return false;
@@ -64,19 +64,19 @@ namespace IServerImplHook
 	 */
 	static bool ProcessAdminCommand(ClientId client, const std::wstring& text)
 	{
-		const CAccount* acc = Players.FindAccountFromClientID(client);
-		const std::string adminFile = Hk::Client::GetAccountFolder(acc) + "flhookadmin.ini";
-		WIN32_FIND_DATA fd;
-		HANDLE hFind = FindFirstFile(adminFile.c_str(), &fd);
-		if (hFind == INVALID_HANDLE_VALUE)
+		const CAccount* account = Players.FindAccountFromClientID(client);
+		const std::string adminFile = Hk::Client::GetAccountFolder(account) + "flhookadmin.ini";
+		WIN32_FIND_DATA findData;
+		HANDLE search = FindFirstFile(adminFile.c_str(), &findData);
+		if (search == INVALID_HANDLE_VALUE)
 			return false;
-		FindClose(hFind);
+		FindClose(search);
 
 		EchoCommand(client, text);
-		g_Admin.ReadRights(adminFile);
-		g_Admin.client = client;
-		g_Admin.wscAdminName = ToWChar(Players.GetActiveCharacterName(client));
-		g_Admin.ExecuteCommandString(text.substr(1));
+		inGameAdmin.ReadRights(adminFile);
+		inGameAdmin.client = client;
+		inGameAdmin.adminName = ToWChar(Players.GetActiveCharacterName(client));
+		inGameAdmin.ExecuteCommandString(text.substr(1));
 		return true;
 	}
 
@@ -96,43 +96,43 @@ namespace IServerImplHook
 
 	/**
 	 * @brief Tells the admin socket and the window about a chat message.
-	 * @param cidFrom Who sends it.
-	 * @param cidTo Who gets it.
+	 * @param from Who sends it.
+	 * @param to Who gets it.
 	 * @param text The message.
 	 */
-	static void SendChatEvent(CHAT_ID cidFrom, CHAT_ID cidTo, const std::wstring& text)
+	static void SendChatEvent(CHAT_ID from, CHAT_ID to, const std::wstring& text)
 	{
 		using Kind = Window::ChatMessage::Kind;
 
 		std::wstring type;
 		Window::ChatMessage message;
-		switch (cidTo.iId)
+		switch (to.iId)
 		{
 			case SpecialChatIds::UNIVERSE:
 				type = L"universe";
 				message = {Kind::Universe, L"everyone"};
 				break;
 			case SpecialChatIds::GROUP:
-				type = std::format(L"group grpidto={}", Players.GetGroupID(cidFrom.iId));
+				type = std::format(L"group grpidto={}", Players.GetGroupID(from.iId));
 				message = {Kind::Private, L"the group"};
 				break;
 			case SpecialChatIds::SYSTEM:
 				type = L"system";
-				message = {Kind::System, Hk::Client::GetPlayerSystem(cidFrom.iId).value_or(L"the system")};
+				message = {Kind::System, Hk::Client::GetPlayerSystem(from.iId).value_or(L"the system")};
 				break;
 			case SpecialChatIds::LOCAL:
 				type = L"local";
 				message = {Kind::Local, L"ships nearby"};
 				break;
 			default:
-				type = std::format(L"player to={} idto={}", GetNameForEvent(cidTo.iId), cidTo.iId);
-				message = {Kind::Private, GetNameForEvent(cidTo.iId)};
+				type = std::format(L"player to={} idto={}", GetNameForEvent(to.iId), to.iId);
+				message = {Kind::Private, GetNameForEvent(to.iId)};
 		}
 
-		message.from = GetNameForEvent(cidFrom.iId);
+		message.from = GetNameForEvent(from.iId);
 		message.text = text;
 		Window::ShowChat(message);
-		ProcessEvent(std::format(L"chat from={} id={} type={} text={}", GetNameForEvent(cidFrom.iId), cidFrom.iId, type, text));
+		ProcessEvent(std::format(L"chat from={} id={} type={} text={}", GetNameForEvent(from.iId), from.iId, type, text));
 	}
 
 	/**
@@ -148,29 +148,29 @@ namespace IServerImplHook
 
 	/**
 	 * @brief Runs a message if it is a command, and changes who gets it if the settings say so.
-	 * @param cidFrom Who sends it.
+	 * @param from Who sends it.
 	 * @param size The number of bytes.
 	 * @param rdlReader The message.
-	 * @param cidTo Who gets it.
+	 * @param to Who gets it.
 	 * @return False if the message must not be sent.
 	 */
-	static bool SubmitChat__Inner(CHAT_ID cidFrom, ulong size, void const* rdlReader, CHAT_ID& cidTo, int)
+	static bool SubmitChat__Inner(CHAT_ID from, ulong size, void const* rdlReader, CHAT_ID& to, int)
 	{
 		TRY_HOOK
 		{
 			const auto& messages = FLHookConfig::c()->messages;
 
 			// This is no message. Somebody joins or leaves the group.
-			if (cidTo.iId == SpecialChatIds::GROUP_EVENT)
+			if (to.iId == SpecialChatIds::GROUP_EVENT)
 				return true;
 
 			// There is no such recipient. The server could crash.
-			if (cidTo.iId > SpecialChatIds::GROUP_EVENT || cidTo.iId > SpecialChatIds::PLAYER_MAX && cidTo.iId < SpecialChatIds::SPECIAL_BASE)
+			if (to.iId > SpecialChatIds::GROUP_EVENT || to.iId > SpecialChatIds::PLAYER_MAX && to.iId < SpecialChatIds::SPECIAL_BASE)
 				return false;
 
-			if (cidFrom.iId == SpecialChatIds::CONSOLE)
+			if (from.iId == SpecialChatIds::CONSOLE)
 				chatData->characterName = L"CONSOLE";
-			else if (const auto character = Hk::Client::GetCharacterNameByID(cidFrom.iId); character.has_value())
+			else if (const auto character = Hk::Client::GetCharacterNameByID(from.iId); character.has_value())
 				chatData->characterName = character.value();
 			else
 			{
@@ -182,31 +182,31 @@ namespace IServerImplHook
 			const std::wstring text = Hk::Message::ReadChatText(rdlReader, size);
 
 			// The setting makes this a message to the players nearby. With /s, the player can still write to the system.
-			if (messages.defaultLocalChat && cidTo.iId == SpecialChatIds::SYSTEM)
-				cidTo.iId = SpecialChatIds::LOCAL;
+			if (messages.defaultLocalChat && to.iId == SpecialChatIds::SYSTEM)
+				to.iId = SpecialChatIds::LOCAL;
 
 			bool recipientChosen = false;
 			if (text[0] == '/')
 			{
-				if (UserCmd_Process(cidFrom.iId, text))
+				if (UserCmd_Process(from.iId, text))
 				{
-					EchoCommand(cidFrom.iId, text);
+					EchoCommand(from.iId, text);
 					return false;
 				}
-				recipientChosen = ChooseRecipient(text, cidTo);
+				recipientChosen = ChooseRecipient(text, to);
 			}
-			else if (IsAdminCommand(text) && ProcessAdminCommand(cidFrom.iId, text))
+			else if (IsAdminCommand(text) && ProcessAdminCommand(from.iId, text))
 				return false;
 
-			SendChatEvent(cidFrom, cidTo, text);
+			SendChatEvent(from, to, text);
 
 			// What looks like a command but is none
 			if (text[0] == '/' || IsAdminCommand(text))
 			{
-				EchoCommand(cidFrom.iId, text);
+				EchoCommand(from.iId, text);
 				if (messages.suppressInvalidCommands && !recipientChosen)
 				{
-					PrintUserCmdText(cidFrom.iId, std::format(L"There is no command {}. Type /help to see all commands.", text.substr(0, text.find(L' '))));
+					PrintUserCmdText(from.iId, std::format(L"There is no command {}. Type /help to see all commands.", text.substr(0, text.find(L' '))));
 					return false;
 				}
 			}
@@ -219,16 +219,16 @@ namespace IServerImplHook
 		return true;
 	}
 
-	void __stdcall SubmitChat(CHAT_ID cidFrom, ulong size, void const* rdlReader, CHAT_ID cidTo, int _genArg1)
+	void __stdcall SubmitChat(CHAT_ID from, ulong size, void const* rdlReader, CHAT_ID to, int unknown1)
 	{
-		LOG_CALL(cidFrom.iId, size, cidTo.iId);
-		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__SubmitChat, cidFrom.iId, size, rdlReader, cidTo.iId, _genArg1);
+		LOG_CALL(from.iId, size, to.iId);
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__SubmitChat, from.iId, size, rdlReader, to.iId, unknown1);
 		// If a plugin stops a message, then it is not carried out as a command either
-		if (skip || !SubmitChat__Inner(cidFrom, size, rdlReader, cidTo, _genArg1))
+		if (skip || !SubmitChat__Inner(from, size, rdlReader, to, unknown1))
 			return;
 		chatData->inSubmitChat = true;
-		CALL_SERVER(Server.SubmitChat(cidFrom, size, rdlReader, cidTo, _genArg1));
+		CALL_SERVER(Server.SubmitChat(from, size, rdlReader, to, unknown1));
 		chatData->inSubmitChat = false;
-		CallPluginsAfter(HookedCall::IServerImpl__SubmitChat, cidFrom.iId, size, rdlReader, cidTo.iId, _genArg1);
+		CallPluginsAfter(HookedCall::IServerImpl__SubmitChat, from.iId, size, rdlReader, to.iId, unknown1);
 	}
 } // namespace IServerImplHook

@@ -51,20 +51,20 @@ static void UserCmd_ID(ClientId client)
  */
 static void Invite_Player(ClientId client, const std::wstring& characterName)
 {
-	std::wstring XML = L"<TEXT>/i " + XMLText(characterName) + L"</TEXT>";
-	char szBuf[0xFFFF];
-	uint iRet = 0;
-	if (Hk::Message::FMsgEncodeXML(XML, szBuf, sizeof szBuf, iRet).has_error())
+	std::wstring xml = L"<TEXT>/i " + XMLText(characterName) + L"</TEXT>";
+	char buffer[0xFFFF];
+	uint usedSize = 0;
+	if (Hk::Message::FMsgEncodeXML(xml, buffer, sizeof buffer, usedSize).has_error())
 	{
 		PrintUserCmdText(client, L"This did not work.");
 		return;
 	}
 
-	CHAT_ID cId {};
-	cId.iId = client;
-	CHAT_ID cIdTo {};
-	cIdTo.iId = 0x00010001;
-	Server.SubmitChat(cId, iRet, szBuf, cIdTo, -1);
+	CHAT_ID id {};
+	id.iId = client;
+	CHAT_ID toId {};
+	toId.iId = 0x00010001;
+	Server.SubmitChat(id, usedSize, buffer, toId, -1);
 	PrintUserCmdText(client, std::format(L"You have invited {} to your group.", characterName));
 }
 
@@ -104,22 +104,22 @@ static void UserCmd_FactionInvite(ClientId client, const std::wstring& tag)
 		return;
 	}
 
-	const auto charnamePrefix = ToLower(tag);
-	bool msgSent = false;
+	const auto namePrefix = ToLower(tag);
+	bool isSent = false;
 
 	for (const auto& player : Hk::Admin::GetPlayers())
 	{
-		if (ToLower(player.character).find(charnamePrefix) == std::string::npos)
+		if (ToLower(player.character).find(namePrefix) == std::string::npos)
 			continue;
 
 		if (player.client == client)
 			continue;
 
 		Invite_Player(client, player.character);
-		msgSent = true;
+		isSent = true;
 	}
 
-	if (!msgSent)
+	if (!isSent)
 		PrintUserCmdText(client, L"Nobody else who is online has this in their name.");
 }
 

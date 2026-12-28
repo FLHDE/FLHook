@@ -16,7 +16,7 @@ namespace IEngineHook
 			pub::Player::GetShip(client, ship);
 			if (FLHookConfig::i()->general.disconnectDelay && ship)
 			{
-				ClientInfo[client].tmF1TimeDisconnect = Hk::Time::GetUnixMiliseconds() + FLHookConfig::i()->general.disconnectDelay;
+				ClientInfo[client].f1DisconnectTime = Hk::Time::GetUnixMiliseconds() + FLHookConfig::i()->general.disconnectDelay;
 				return 0; // the server doesn't get to know it yet
 			}
 		}
@@ -25,7 +25,7 @@ namespace IEngineHook
 		return 1;
 	}
 
-	FARPROC g_OldDisconnectPacketSent;
+	FARPROC originalDisconnectPacketSent;
 
 	__declspec(naked) void Naked__DisconnectPacketSent()
 	{
@@ -37,10 +37,10 @@ namespace IEngineHook
         cmp eax, 0
         jz suppress
         popad
-        jmp [g_OldDisconnectPacketSent]
+        jmp [originalDisconnectPacketSent]
 suppress:
         popad
-        mov eax, [hModDaLib]
+        mov eax, [dalibDll]
         add eax, 0x49C6
         jmp eax
 		}

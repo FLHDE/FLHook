@@ -85,12 +85,12 @@ static void SetRep(CCmds* admin, const CharacterName& player, const Nickname<Gam
  */
 static void GetRep(CCmds* admin, const CharacterName& player, const Nickname<GameList::Factions>& repGroup)
 {
-	const auto rep = Hk::Player::GetRep(player, repGroup);
-	if (admin->HasFailed(rep))
+	const auto reputation = Hk::Player::GetRep(player, repGroup);
+	if (admin->HasFailed(reputation))
 		return;
 
-	admin->Print(std::format("feelings={}", rep.value()),
-	    std::format("The reputation of {} with {} is {}.", wstos(player), wstos(Hk::Message::GetFactionName(repGroup)), rep.value()));
+	admin->Print(std::format("feelings={}", reputation.value()),
+	    std::format("The reputation of {} with {} is {}.", wstos(player), wstos(Hk::Message::GetFactionName(repGroup)), reputation.value()));
 	admin->Ok();
 }
 
@@ -109,11 +109,11 @@ static void EnumCargo(CCmds* admin, const CharacterName& player)
 	admin->Print(std::format("remainingholdsize={}", holdSize), std::format("There is room for {} more.", holdSize));
 	for (const auto& item : cargo.value())
 	{
-		if (item.bMounted)
+		if (item.isMounted)
 			continue;
 
-		admin->Print(std::format("id={} archid={} count={} mission={}", item.iId, item.iArchId, item.iCount, item.bMission ? 1 : 0),
-		    std::format("ID {}: {} x {}{}", item.iId, item.iCount, GetGoodName(item.iArchId), item.bMission ? " (for a mission)" : ""));
+		admin->Print(std::format("id={} archid={} count={} mission={}", item.id, item.archId, item.count, item.isMission ? 1 : 0),
+		    std::format("ID {}: {} x {}{}", item.id, item.count, GetGoodName(item.archId), item.isMission ? " (for a mission)" : ""));
 	}
 
 	admin->Ok();
@@ -150,7 +150,7 @@ static void RemoveCargo(CCmds* admin, const CharacterName& player, uint id, uint
 	if (admin->HasFailed(cargo))
 		return;
 
-	const auto item = std::ranges::find(cargo.value(), id, &CARGO_INFO::iId);
+	const auto item = std::ranges::find(cargo.value(), id, &CARGO_INFO::id);
 	if (item == cargo.value().end())
 	{
 		if (admin->IsProgram())
@@ -160,8 +160,8 @@ static void RemoveCargo(CCmds* admin, const CharacterName& player, uint id, uint
 		return;
 	}
 
-	const uint removed = std::min(count, static_cast<uint>(item->iCount)); // there are no more than that
-	const auto name = GetGoodName(item->iArchId);
+	const uint removed = std::min(count, static_cast<uint>(item->count)); // there are no more than that
+	const auto name = GetGoodName(item->archId);
 	admin->Answer(Hk::Player::RemoveCargo(player, static_cast<ushort>(id), static_cast<int>(removed)),
 	    std::format("Removed {} x {} from the cargo of {}.", removed, name, wstos(player)));
 }

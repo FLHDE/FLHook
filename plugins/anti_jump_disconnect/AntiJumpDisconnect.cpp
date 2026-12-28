@@ -1,6 +1,6 @@
 #include "AntiJumpDisconnect.h"
 
-constexpr auto TempBanDurationMinutes = 5;
+constexpr auto TEMP_BAN_MINUTES = 5;
 
 namespace Plugins::AntiJumpDisconnect
 {
@@ -12,7 +12,7 @@ namespace Plugins::AntiJumpDisconnect
 	 */
 	void ClearClientInfo(ClientId& client)
 	{
-		global->mapInfo[client].bInWrapGate = false;
+		global->info[client].isInWarpGate = false;
 	}
 
 	/**
@@ -22,11 +22,11 @@ namespace Plugins::AntiJumpDisconnect
 	void KillBan(ClientId& client)
 	{
 		// The ban kicks the player, which calls this again
-		if (!std::exchange(global->mapInfo[client].bInWrapGate, false))
+		if (!std::exchange(global->info[client].isInWarpGate, false))
 			return;
 
 		Hk::Player::Kill(client);
-		TempBanManager::i()->AddTempBan(client, TempBanDurationMinutes);
+		TempBanManager::i()->AddTempBan(client, TEMP_BAN_MINUTES);
 	}
 
 	/**
@@ -42,9 +42,9 @@ namespace Plugins::AntiJumpDisconnect
 	/**
 	 * @brief Called when a player goes to the character menu.
 	 * @param client The player.
-	 * @param p2 Not known.
+	 * @param unknown Not known.
 	 */
-	void CharacterInfoReq(ClientId& client, [[maybe_unused]] const bool& p2)
+	void CharacterInfoReq(ClientId& client, [[maybe_unused]] const bool& unknown)
 	{
 		KillBan(client);
 	}
@@ -57,7 +57,7 @@ namespace Plugins::AntiJumpDisconnect
 	void JumpInComplete([[maybe_unused]] const SystemId& system, [[maybe_unused]] const ShipId& ship)
 	{
 		if (const auto client = Hk::Client::GetClientIdByShip(ship); client.has_value())
-			global->mapInfo[client.value()].bInWrapGate = false;
+			global->info[client.value()].isInWarpGate = false;
 	}
 
 	/**
@@ -67,7 +67,7 @@ namespace Plugins::AntiJumpDisconnect
 	 */
 	void SystemSwitchOutComplete([[maybe_unused]] const ShipId& ship, ClientId& client)
 	{
-		global->mapInfo[client].bInWrapGate = true;
+		global->info[client].isInWarpGate = true;
 	}
 } // namespace Plugins::AntiJumpDisconnect
 
@@ -77,18 +77,18 @@ DefaultDllMain();
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Anti Jump Disconnect");
-	pi->shortName("anti_jump_disconnect");
-	pi->description("Kills players who disconnect while they are in a jump gate or a jump hole. If bans for some minutes are switched on in FLHook, they are "
-	                "also banned for 5 minutes.");
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	pi->emplaceHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
-	pi->emplaceHook(HookedCall::IServerImpl__CharacterInfoReq, &CharacterInfoReq);
-	pi->emplaceHook(HookedCall::IServerImpl__JumpInComplete, &JumpInComplete);
-	pi->emplaceHook(HookedCall::IServerImpl__SystemSwitchOutComplete, &SystemSwitchOutComplete);
+	info->name("Anti Jump Disconnect");
+	info->shortName("anti_jump_disconnect");
+	info->description("Kills players who disconnect while they are in a jump gate or a jump hole. If bans for some minutes are switched on in FLHook, they are "
+	                  "also banned for 5 minutes.");
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->emplaceHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
+	info->emplaceHook(HookedCall::IServerImpl__CharacterInfoReq, &CharacterInfoReq);
+	info->emplaceHook(HookedCall::IServerImpl__JumpInComplete, &JumpInComplete);
+	info->emplaceHook(HookedCall::IServerImpl__SystemSwitchOutComplete, &SystemSwitchOutComplete);
 }

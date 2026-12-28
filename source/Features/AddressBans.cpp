@@ -112,7 +112,7 @@ namespace AddressBans
 	void CheckAddress(ClientId client, const std::wstring& address)
 	{
 		KickIfBanned(client, address);
-		Add(waiting, {client, ClientInfo[client].iConnects, address, L""});
+		Add(waiting, {client, ClientInfo[client].connects, address, L""});
 	}
 
 	void CheckHostNames()
@@ -121,11 +121,11 @@ namespace AddressBans
 		{
 			for (const auto& lookup : TakeAll(found))
 			{
-				if (lookup.connects != ClientInfo[lookup.client].iConnects)
+				if (lookup.connects != ClientInfo[lookup.client].connects)
 					continue; // the player has left
 
 				KickIfBanned(lookup.client, lookup.hostName);
-				ClientInfo[lookup.client].wscHostname = lookup.hostName;
+				ClientInfo[lookup.client].hostName = lookup.hostName;
 			}
 		}
 		CATCH_HOOK({})

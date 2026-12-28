@@ -7,7 +7,7 @@ namespace Hk::Ini
 	/** @brief What FLHook and the plugins have stored for a character. */
 	struct FLHOOK_PLAYER_DATA
 	{
-		std::string charfilename;
+		std::string characterFileName;
 		std::map<std::wstring, std::wstring> lines;
 	};
 
@@ -38,11 +38,11 @@ namespace Hk::Ini
 		return text.starts_with("FLS1") ? FlcDecode(text) : text;
 	}
 
-	void CharacterSelect(CHARACTER_ID const charId, ClientId client)
+	void CharacterSelect(CHARACTER_ID const characterId, ClientId client)
 	{
-		std::string path = Hk::Client::GetAccountFolder(Players[client].Account) + charId.szCharFilename;
+		std::string path = Hk::Client::GetAccountFolder(Players[client].Account) + characterId.szCharFilename;
 
-		clients[client].charfilename = charId.szCharFilename;
+		clients[client].characterFileName = characterId.szCharFilename;
 		clients[client].lines.clear();
 
 		// The section that GetSavedLines has written. The INI reader of the game can't read files that are encrypted.
@@ -61,10 +61,10 @@ namespace Hk::Ini
 		}
 	}
 
-	cpp::result<void, Error> WriteToPlayerFile(const std::variant<uint, std::wstring>& player, const std::wstring& wscKey, const std::wstring& wscValue)
+	cpp::result<void, Error> WriteToPlayerFile(const std::variant<uint, std::wstring>& player, const std::wstring& key, const std::wstring& value)
 	{
 		const auto client = Hk::Client::ExtractClientID(player);
-		const auto acc = Hk::Client::GetAccountByClientID(client);
+		const auto account = Hk::Client::GetAccountByClientID(client);
 
 		auto file = Hk::Client::GetCharFileName(player);
 		if (file.has_error())
@@ -72,20 +72,20 @@ namespace Hk::Ini
 			return cpp::fail(file.error());
 		}
 
-		if (std::string scCharFile = Hk::Client::GetAccountFolder(acc) + wstos(file.value()) + ".fl"; Hk::Client::IsEncoded(scCharFile))
+		if (std::string characterFile = Hk::Client::GetAccountFolder(account) + wstos(file.value()) + ".fl"; Hk::Client::IsEncoded(characterFile))
 		{
-			std::string scCharFileNew = scCharFile + ".ini";
-			if (!FlcDecodeFile(scCharFile.c_str(), scCharFileNew.c_str()))
+			std::string decodedFile = characterFile + ".ini";
+			if (!FlcDecodeFile(characterFile.c_str(), decodedFile.c_str()))
 				return cpp::fail(Error::CouldNotDecodeCharFile);
 
-			IniWrite(scCharFileNew, "Player", wstos(wscKey), wstos(wscValue));
+			IniWrite(decodedFile, "Player", wstos(key), wstos(value));
 
-			DeleteFile(scCharFile.c_str());
-			MoveFile(scCharFileNew.c_str(), scCharFile.c_str());
+			DeleteFile(characterFile.c_str());
+			MoveFile(decodedFile.c_str(), characterFile.c_str());
 		}
 		else
 		{
-			IniWrite(scCharFile, "Player", wstos(wscKey), wstos(wscValue));
+			IniWrite(characterFile, "Player", wstos(key), wstos(value));
 		}
 
 		return {};
@@ -96,7 +96,7 @@ namespace Hk::Ini
 		if (!clients.contains(client))
 			return L"";
 
-		if (clients[client].charfilename.empty())
+		if (clients[client].characterFileName.empty())
 			return L"";
 
 		if (!clients[client].lines.contains(name))
@@ -113,37 +113,37 @@ namespace Hk::Ini
 
 	bool GetCharacterIniBool(ClientId client, const std::wstring& name)
 	{
-		const auto val = GetCharacterIniString(client, name);
-		return val == L"true" || val == L"1";
+		const auto value = GetCharacterIniString(client, name);
+		return value == L"true" || value == L"1";
 	}
 
 	int GetCharacterIniInt(ClientId client, const std::wstring& name)
 	{
-		const auto val = GetCharacterIniString(client, name);
-		return wcstol(val.c_str(), nullptr, 10);
+		const auto value = GetCharacterIniString(client, name);
+		return wcstol(value.c_str(), nullptr, 10);
 	}
 
 	uint GetCharacterIniUint(ClientId client, const std::wstring& name)
 	{
-		const auto val = GetCharacterIniString(client, name);
-		return wcstoul(val.c_str(), nullptr, 10);
+		const auto value = GetCharacterIniString(client, name);
+		return wcstoul(value.c_str(), nullptr, 10);
 	}
 
 	float GetCharacterIniFloat(ClientId client, const std::wstring& name)
 	{
-		const auto val = GetCharacterIniString(client, name);
-		return wcstof(val.c_str(), nullptr);
+		const auto value = GetCharacterIniString(client, name);
+		return wcstof(value.c_str(), nullptr);
 	}
 
 	double GetCharacterIniDouble(ClientId client, const std::wstring& name)
 	{
-		const auto val = GetCharacterIniString(client, name);
-		return wcstod(val.c_str(), nullptr);
+		const auto value = GetCharacterIniString(client, name);
+		return wcstod(value.c_str(), nullptr);
 	}
 
 	int64 GetCharacterIniInt64(ClientId client, const std::wstring& name)
 	{
-		const auto val = GetCharacterIniString(client, name);
-		return wcstoll(val.c_str(), nullptr, 10);
+		const auto value = GetCharacterIniString(client, name);
+		return wcstoll(value.c_str(), nullptr, 10);
 	}
 } // namespace Hk::Ini

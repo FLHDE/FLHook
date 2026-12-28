@@ -73,17 +73,17 @@ namespace Plugins::SystemSensor
 			return;
 		}
 
-		std::wstring eqList;
-		for (auto const& ci : target->second.lastScanList)
+		std::wstring items;
+		for (auto const& item : target->second.lastScanList)
 		{
-			std::string hardpoint = ci.hardpoint.value;
+			std::string hardpoint = item.hardpoint.value;
 			if (!hardpoint.empty())
 			{
-				Archetype::Equipment* eq = Archetype::GetEquipment(ci.iArchId);
-				if (eq && eq->iIdsName)
+				Archetype::Equipment* equipment = Archetype::GetEquipment(item.archId);
+				if (equipment && equipment->iIdsName)
 				{
 					std::wstring result;
-					switch (Hk::Client::GetEqType(eq))
+					switch (Hk::Client::GetEqType(equipment))
 					{
 						case ET_GUN:
 						case ET_MISSILE:
@@ -91,10 +91,10 @@ namespace Plugins::SystemSensor
 						case ET_CM:
 						case ET_TORPEDO:
 						case ET_OTHER:
-							if (!eqList.empty())
-								eqList += L", ";
-							result = Hk::Message::GetWStringFromIdS(eq->iIdsName);
-							eqList += result;
+							if (!items.empty())
+								items += L", ";
+							result = Hk::Message::GetWStringFromIdS(equipment->iIdsName);
+							items += result;
 							break;
 						default:
 							break;
@@ -102,7 +102,7 @@ namespace Plugins::SystemSensor
 				}
 			}
 		}
-		PrintUserCmdText(client, eqList.empty() ? L"The scan shows no weapons and no cargo." : eqList);
+		PrintUserCmdText(client, items.empty() ? L"The scan shows no weapons and no cargo." : items);
 	}
 
 	/**
@@ -127,12 +127,12 @@ namespace Plugins::SystemSensor
 			return;
 
 		uint availableNetworkId = 0;
-		for (auto& ci : cargo.value())
+		for (auto& item : cargo.value())
 		{
-			if (ci.bMounted)
+			if (item.isMounted)
 			{
-				auto start = global->sensorEquip.lower_bound(ci.iArchId);
-				auto end = global->sensorEquip.upper_bound(ci.iArchId);
+				auto start = global->sensorEquip.lower_bound(item.archId);
+				auto end = global->sensorEquip.upper_bound(item.archId);
 				while (start != end)
 				{
 					if (start->second.systemId == systemId.value())
@@ -181,24 +181,24 @@ namespace Plugins::SystemSensor
 			return;
 		const uint systemId = playerSystem.value();
 
-		auto siter = global->sensorSystem.lower_bound(systemId);
-		if (auto send = global->sensorSystem.upper_bound(systemId); siter == send)
+		auto systemSensor = global->sensorSystem.lower_bound(systemId);
+		if (auto send = global->sensorSystem.upper_bound(systemId); systemSensor == send)
 			return;
 
 		global->networks[client].lastScanList = cargo.value();
-		global->networks[client].lastScanNetworkId = siter->second.networkId;
+		global->networks[client].lastScanNetworkId = systemSensor->second.networkId;
 
 		for (const auto& [playerId, sensor] : global->networks)
 		{
-			if (sensor.availableNetworkId == siter->second.networkId)
+			if (sensor.availableNetworkId == systemSensor->second.networkId)
 			{
 				const Universe::ISystem* system = Universe::get_system(systemId);
 				if (system && magic_enum::enum_integer(sensor.mode & mode))
 				{
-					std::wstring sysName = Hk::Message::GetWStringFromIdS(system->strid_name);
-					const std::wstring curLocation = Hk::Math::VectorToSectorCoord(systemId, location.value().first);
+					std::wstring systemName = Hk::Message::GetWStringFromIdS(system->strid_name);
+					const std::wstring sector = Hk::Math::VectorToSectorCoord(systemId, location.value().first);
 					PrintUserCmdText(playerId,
-					    std::format(L"{} ({}) {} in {}, sector {}", Hk::Client::GetCharacterNameByID(client).value(), client, type, sysName, curLocation));
+					    std::format(L"{} ({}) {} in {}, sector {}", Hk::Client::GetCharacterNameByID(client).value(), client, type, systemName, sector));
 				}
 			}
 		}
@@ -216,14 +216,14 @@ namespace Plugins::SystemSensor
 	{
 		if (const auto client = Hk::Client::GetClientIdByShip(ship); client.has_value() && (response == PROCEED_DOCK || response == DOCK) && cancel >= 0)
 		{
-			auto spaceObjType = Hk::Solar::GetType(dockTarget);
-			if (spaceObjType.has_error())
+			auto objectType = Hk::Solar::GetType(dockTarget);
+			if (objectType.has_error())
 			{
-				Console::ConWarn(wstos(Hk::Err::ErrGetText(spaceObjType.error())));
+				Console::ConWarn(wstos(Hk::Err::ErrGetText(objectType.error())));
 				return 0;
 			}
 
-			global->networks[client.value()].inJumpGate = spaceObjType.value() == OBJ_JUMP_GATE;
+			global->networks[client.value()].inJumpGate = objectType.value() == OBJ_JUMP_GATE;
 		}
 
 		return 0;
@@ -252,9 +252,9 @@ namespace Plugins::SystemSensor
 	/**
 	 * @brief Called when a player enters a trade lane.
 	 * @param client The player.
-	 * @param xgt The trade lane.
+	 * @param tradelane The trade lane.
 	 */
-	void GoTradelane(ClientId& client, [[maybe_unused]] struct XGoTradelane const& xgt)
+	void GoTradelane(ClientId& client, [[maybe_unused]] struct XGoTradelane const& tradelane)
 	{
 		DumpSensorAccess(client, L"has entered a trade lane", Mode::TradeLane);
 	}
@@ -262,11 +262,12 @@ namespace Plugins::SystemSensor
 	/**
 	 * @brief Called when a player leaves a trade lane.
 	 * @param client The player.
-	 * @param p1 The ship.
-	 * @param p2 One of the rings.
-	 * @param p3 The other ring.
+	 * @param shipId The ship.
+	 * @param tradelaneRing1 One of the rings.
+	 * @param tradelaneRing2 The other ring.
 	 */
-	void StopTradelane(ClientId& client, [[maybe_unused]] const uint& p1, [[maybe_unused]] const uint& p2, [[maybe_unused]] const uint& p3)
+	void StopTradelane(
+	    ClientId& client, [[maybe_unused]] const uint& shipId, [[maybe_unused]] const uint& tradelaneRing1, [[maybe_unused]] const uint& tradelaneRing2)
 	{
 		DumpSensorAccess(client, L"has left a trade lane", Mode::TradeLane);
 	}
@@ -283,21 +284,21 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("System Sensor");
-	pi->shortName("system_sensor");
-	pi->description("Players with some equipment see who uses the trade lanes and jump gates of the system, and can look up what ship and cargo they had.");
-	pi->settings<Config>();
-	pi->commands(&commands);
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	pi->emplaceHook(HookedCall::IEngine__DockCall, &Dock_Call);
-	pi->emplaceHook(HookedCall::IServerImpl__GoTradelane, &GoTradelane);
-	pi->emplaceHook(HookedCall::IServerImpl__StopTradelane, &StopTradelane);
-	pi->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
-	pi->emplaceHook(HookedCall::IServerImpl__JumpInComplete, &JumpInComplete);
-	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->name("System Sensor");
+	info->shortName("system_sensor");
+	info->description("Players with some equipment see who uses the trade lanes and jump gates of the system, and can look up what ship and cargo they had.");
+	info->settings<Config>();
+	info->commands(&commands);
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->emplaceHook(HookedCall::IEngine__DockCall, &Dock_Call);
+	info->emplaceHook(HookedCall::IServerImpl__GoTradelane, &GoTradelane);
+	info->emplaceHook(HookedCall::IServerImpl__StopTradelane, &StopTradelane);
+	info->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
+	info->emplaceHook(HookedCall::IServerImpl__JumpInComplete, &JumpInComplete);
+	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 }

@@ -512,7 +512,7 @@ namespace Hk::Personalities
 		return pilot->second;
 	}
 
-	void SetPilot(uint spaceObj, const std::string& pilotNickname, const std::string& stateGraph)
+	void SetPilot(uint spaceId, const std::string& pilotNickname, const std::string& stateGraph)
 	{
 		const auto personality = GetPersonality(pilotNickname);
 		if (personality.has_error())
@@ -525,6 +525,6 @@ namespace Hk::Personalities
 		parameters.iStateGraph = pub::StateGraph::get_state_graph(stateGraph.c_str(), pub::StateGraph::TYPE_STANDARD);
 		parameters.bStateId = true;
 		parameters.personality = personality.value();
-		pub::AI::SubmitState(spaceObj, &parameters);
+		pub::AI::SubmitState(spaceId, &parameters);
 	}
 } // namespace Hk::Personalities

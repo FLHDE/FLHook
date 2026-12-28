@@ -33,11 +33,11 @@ namespace Plugins::MiningControl
 			if (zoneBonus.zone.empty())
 				continue;
 
-			ZoneStats zs;
-			zs.CurrentReserve = zoneBonus.currentReserve;
-			zs.Mined = zoneBonus.mined;
-			zs.Zone = zoneBonus.zone;
-			stats.Stats.emplace_back(zs);
+			ZoneStats zoneStats;
+			zoneStats.CurrentReserve = zoneBonus.currentReserve;
+			zoneStats.Mined = zoneBonus.mined;
+			zoneStats.Zone = zoneBonus.zone;
+			stats.Stats.emplace_back(zoneStats);
 		}
 		Serializer::SaveToJson(stats);
 	}
@@ -87,7 +87,7 @@ namespace Plugins::MiningControl
 		}
 		ReadStats();
 
-		global->Clients.clear();
+		global->clients.clear();
 	}
 
 	/**
@@ -96,7 +96,7 @@ namespace Plugins::MiningControl
 	 */
 	void ClearClientInfo(const uint& client)
 	{
-		global->Clients[client] = {};
+		global->clients[client] = {};
 	}
 
 	/**
@@ -111,12 +111,12 @@ namespace Plugins::MiningControl
 
 	/**
 	 * @brief The admin command "printminezones": shows all zones in which something can be mined.
-	 * @param cmds Who has typed the command.
+	 * @param admin Who has typed the command.
 	 */
-	void AdminCmd_PrintMineZones(CCmds* cmds)
+	void AdminCmd_PrintMineZones(CCmds* admin)
 	{
 		Hk::ZoneUtilities::PrintZones();
-		cmds->Print("OK, see the console of the server", "The zones are in the console of the server.");
+		admin->Print("OK, see the console of the server", "The zones are in the console of the server.");
 	}
 
 	const std::vector adminCommands = {
@@ -132,20 +132,20 @@ DefaultDllMainSettings(LoadSettingsAfterStartup);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Mining Control");
-	pi->shortName("mining_control");
-	pi->description("Changes how much players get from mining. It can depend on their ship, equipment and reputation, and fields can run out.");
-	pi->settings<Config>();
-	pi->timers(&timers);
-	pi->adminCommands(&adminCommands);
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::IServerImpl__Startup, &LoadSettingsAfterStartup, HookStep::After);
-	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	pi->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
-	pi->emplaceHook(HookedCall::IServerImpl__MineAsteroid, &MineAsteroid);
-	pi->emplaceHook(HookedCall::IServerImpl__SPMunitionCollision, &SPMunitionCollision);
+	info->name("Mining Control");
+	info->shortName("mining_control");
+	info->description("Changes how much players get from mining. It can depend on their ship, equipment and reputation, and fields can run out.");
+	info->settings<Config>();
+	info->timers(&timers);
+	info->adminCommands(&adminCommands);
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::IServerImpl__Startup, &LoadSettingsAfterStartup, HookStep::After);
+	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
+	info->emplaceHook(HookedCall::IServerImpl__MineAsteroid, &MineAsteroid);
+	info->emplaceHook(HookedCall::IServerImpl__SPMunitionCollision, &SPMunitionCollision);
 }

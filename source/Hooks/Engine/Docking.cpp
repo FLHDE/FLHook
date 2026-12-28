@@ -10,7 +10,7 @@ namespace IEngineHook
 		if (CallPluginsBefore(HookedCall::IEngine__DockCall, shipId, spaceId, dockPortIndex, response))
 			return 0;
 
-		int retVal = 0;
+		int result = 0;
 		TRY_HOOK
 		{
 			if (FLHookConfig::c()->messages.dockingMessages && response == PROCEED_DOCK)
@@ -18,26 +18,26 @@ namespace IEngineHook
 				const auto client = Hk::Client::GetClientIdByShip(shipId);
 				if (client.has_value())
 				{
-					std::wstring wscMsg = L"Traffic control alert: %player has requested to dock";
-					wscMsg = ReplaceStr(wscMsg, L"%player", ToWChar(Players.GetActiveCharacterName(client.value())));
-					PrintLocalUserCmdText(client.value(), wscMsg, 15000);
+					std::wstring message = L"Traffic control alert: %player has requested to dock";
+					message = ReplaceStr(message, L"%player", ToWChar(Players.GetActiveCharacterName(client.value())));
+					PrintLocalUserCmdText(client.value(), message, 15000);
 				}
 			}
-			retVal = pub::SpaceObj::Dock(shipId, spaceId, dockPortIndex, response);
+			result = pub::SpaceObj::Dock(shipId, spaceId, dockPortIndex, response);
 		}
 		CATCH_HOOK({})
 
 		CallPluginsAfter(HookedCall::IEngine__DockCall, shipId, spaceId, dockPortIndex, response);
 
-		return retVal;
+		return result;
 	}
 
 	bool __fastcall LaunchPosition(CEqObj& obj, void*, Vector& position, Matrix& orientation, int dock)
 	{
 		uint spaceId = obj.get_id();
-		auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IEngine__LaunchPosition, spaceId, obj, position, orientation, dock);
+		auto [result, skip] = CallPluginsBefore<bool>(HookedCall::IEngine__LaunchPosition, spaceId, obj, position, orientation, dock);
 		if (skip)
-			return retVal;
+			return result;
 
 		return obj.launch_pos(position, orientation, dock);
 	}

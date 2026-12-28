@@ -130,17 +130,17 @@ DefaultDllMain();
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("AFK");
-	pi->shortName("afk");
-	pi->description("Players can set themselves as away from the keyboard. Who writes to them is told that they are away.");
-	pi->commands(&commands);
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	pi->emplaceHook(HookedCall::IChat__SendChat, &SendChat);
-	pi->emplaceHook(HookedCall::FLHook__SendPrivateChat, &SendPrivateChat, HookStep::After);
-	pi->emplaceHook(HookedCall::IServerImpl__SubmitChat, &SubmitChat, HookStep::After);
+	info->name("AFK");
+	info->shortName("afk");
+	info->description("Players can set themselves as away from the keyboard. Who writes to them is told that they are away.");
+	info->commands(&commands);
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->emplaceHook(HookedCall::IChat__SendChat, &SendChat);
+	info->emplaceHook(HookedCall::FLHook__SendPrivateChat, &SendPrivateChat, HookStep::After);
+	info->emplaceHook(HookedCall::IServerImpl__SubmitChat, &SubmitChat, HookStep::After);
 }

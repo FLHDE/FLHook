@@ -81,17 +81,17 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Startup Solars");
-	pi->shortName("startup_solars");
-	pi->description("Creates stations and other objects in space when the server starts. It can choose one of several places at random. Needs Solar Control "
-	                "and NPC Control.");
-	pi->settings<Config>();
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::IServerImpl__Startup, &Startup, HookStep::After);
-	pi->emplaceHook(HookedCall::IServerImpl__Login, &Login);
-	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->name("Startup Solars");
+	info->shortName("startup_solars");
+	info->description("Creates stations and other objects in space when the server starts. It can choose one of several places at random. Needs Solar Control "
+	                  "and NPC Control.");
+	info->settings<Config>();
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::IServerImpl__Startup, &Startup, HookStep::After);
+	info->emplaceHook(HookedCall::IServerImpl__Login, &Login);
+	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 }

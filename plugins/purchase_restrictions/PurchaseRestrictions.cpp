@@ -7,16 +7,16 @@ namespace Plugins::PurchaseRestrictions
 	/**
 	 * @brief Writes to the log if a player has something that only cheaters would have.
 	 * @param client The player.
-	 * @param iGoodId The item.
+	 * @param goodId The item.
 	 * @param details Where it was seen.
 	 */
-	static void LogItemsOfInterest(ClientId& client, uint iGoodId, const std::string& details)
+	static void LogItemsOfInterest(ClientId& client, uint goodId, const std::string& details)
 	{
-		const auto iter = global->loggedItems.find(iGoodId);
+		const auto iter = global->loggedItems.find(goodId);
 		if (iter != global->loggedItems.end())
 		{
-			const auto charName = Hk::Client::GetCharacterNameByID(client);
-			AddLog(LogType::Normal, LogLevel::Info, std::format("Item '{}' found in cargo of {} - {}", iter->second, wstos(charName.value()), details));
+			const auto characterName = Hk::Client::GetCharacterNameByID(client);
+			AddLog(LogType::Normal, LogLevel::Info, std::format("Item '{}' found in cargo of {} - {}", iter->second, wstos(characterName.value()), details));
 		}
 	}
 
@@ -45,22 +45,22 @@ namespace Plugins::PurchaseRestrictions
 	/**
 	 * @brief Checks whether a player has mounted what they need to buy something.
 	 * @param client The player.
-	 * @param iGoodId The item or the ship.
+	 * @param goodId The item or the ship.
 	 * @param isShip Whether it is a ship.
 	 * @return True if that is the case.
 	 */
-	bool CheckIdEquipRestrictions(ClientId client, uint iGoodId, bool isShip)
+	bool CheckIdEquipRestrictions(ClientId client, uint goodId, bool isShip)
 	{
 		const auto& list = isShip ? global->shipRequirements : global->itemRequirements;
 
-		const auto validItem = list.find(iGoodId);
+		const auto validItem = list.find(goodId);
 		if (validItem == list.end())
 			return true;
 
 		int remainingHoldSize = 0;
 		const auto cargoList = Hk::Player::EnumCargo(client, remainingHoldSize);
 		return std::ranges::any_of(cargoList.value(),
-		    [validItem](const CARGO_INFO& cargo) { return cargo.bMounted && std::ranges::find(validItem->second, cargo.iArchId) != validItem->second.end(); });
+		    [validItem](const CARGO_INFO& cargo) { return cargo.isMounted && std::ranges::find(validItem->second, cargo.archId) != validItem->second.end(); });
 	}
 
 	/**
@@ -116,8 +116,8 @@ namespace Plugins::PurchaseRestrictions
 		if (CheckIdEquipRestrictions(client, id, isShip))
 			return;
 
-		const auto charName = Hk::Client::GetCharacterNameByID(client);
-		AddLog(LogType::Normal, LogLevel::Info, std::format("{} attempting to buy {} without correct Id", wstos(charName.value()), id));
+		const auto characterName = Hk::Client::GetCharacterNameByID(client);
+		AddLog(LogType::Normal, LogLevel::Info, std::format("{} attempting to buy {} without correct Id", wstos(characterName.value()), id));
 		if (global->config.enforceRequirements)
 			DenyPurchase(client, isShip ? global->config.shipMessage : global->config.itemMessage);
 	}
@@ -177,8 +177,8 @@ namespace Plugins::PurchaseRestrictions
 		if (cargoList.has_error())
 			return;
 
-		const auto item = std::ranges::find(cargoList.value(), jettison.iSlot, &CARGO_INFO::iId);
-		if (item == cargoList.value().end() || !IsBound(item->iArchId))
+		const auto item = std::ranges::find(cargoList.value(), jettison.iSlot, &CARGO_INFO::id);
+		if (item == cargoList.value().end() || !IsBound(item->archId))
 			return;
 
 		global->returnCode = ReturnCode::SkipAll;
@@ -187,23 +187,23 @@ namespace Plugins::PurchaseRestrictions
 
 	/**
 	 * @brief Called when a player wants to buy something.
-	 * @param gbi What is bought.
+	 * @param buyInfo What is bought.
 	 * @param client The player.
 	 */
-	void GFGoodBuy(struct SGFGoodBuyInfo const& gbi, ClientId& client)
+	void GFGoodBuy(struct SGFGoodBuyInfo const& buyInfo, ClientId& client)
 	{
 		global->clientSuppressBuy[client] = false;
-		LogItemsOfInterest(client, gbi.iGoodId, "good-buy");
+		LogItemsOfInterest(client, buyInfo.iGoodId, "good-buy");
 
-		if (std::ranges::find(global->unbuyableItems, gbi.iGoodId) != global->unbuyableItems.end())
+		if (std::ranges::find(global->unbuyableItems, buyInfo.iGoodId) != global->unbuyableItems.end())
 		{
 			DenyPurchase(client, global->config.itemMessage);
 			return;
 		}
 
-		if (global->itemRequirements.contains(gbi.iGoodId))
-			CheckRestrictions(client, gbi.iGoodId, false);
-		else if (const uint ship = GetShipOfGood(gbi.iGoodId))
+		if (global->itemRequirements.contains(buyInfo.iGoodId))
+			CheckRestrictions(client, buyInfo.iGoodId, false);
+		else if (const uint ship = GetShipOfGood(buyInfo.iGoodId))
 			CheckRestrictions(client, ship, true);
 	}
 
@@ -228,10 +228,10 @@ namespace Plugins::PurchaseRestrictions
 
 	/**
 	 * @brief Called when a client wants to pay. Refuses it if the purchase was refused.
-	 * @param moneyDiff The number of credits.
+	 * @param difference The number of credits.
 	 * @param client The player.
 	 */
-	void ReqChangeCash([[maybe_unused]] const int& moneyDiff, ClientId& client)
+	void ReqChangeCash([[maybe_unused]] const int& difference, ClientId& client)
 	{
 		if (global->clientSuppressBuy[client])
 		{
@@ -255,10 +255,10 @@ namespace Plugins::PurchaseRestrictions
 
 	/**
 	 * @brief Called when a client asks for the equipment of a new ship. Refuses it if the purchase was refused.
-	 * @param eqDesc The equipment.
+	 * @param equipment The equipment.
 	 * @param client The player.
 	 */
-	void ReqEquipment([[maybe_unused]] class EquipDescList const& eqDesc, ClientId& client)
+	void ReqEquipment([[maybe_unused]] class EquipDescList const& equipment, ClientId& client)
 	{
 		if (global->clientSuppressBuy[client])
 		{
@@ -300,27 +300,27 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Purchase Restrictions");
-	pi->shortName("purchase_restrictions");
-	pi->description(
+	info->name("Purchase Restrictions");
+	info->shortName("purchase_restrictions");
+	info->description(
 	    "Players need an item in their ship to buy some equipment, goods or ships. Items can also be bound to a player, so that they can not be given away.");
-	pi->settings<Config>();
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::IServerImpl__AddTradeEquip, &AddTradeEquip);
-	pi->emplaceHook(HookedCall::IServerImpl__JettisonCargo, &JettisonCargo);
-	pi->emplaceHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter);
-	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	pi->emplaceHook(HookedCall::IServerImpl__GFGoodBuy, &GFGoodBuy);
-	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	pi->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
-	pi->emplaceHook(HookedCall::IServerImpl__ReqAddItem, &ReqAddItem);
-	pi->emplaceHook(HookedCall::IServerImpl__ReqChangeCash, &ReqChangeCash);
-	pi->emplaceHook(HookedCall::IServerImpl__ReqEquipment, &ReqEquipment);
-	pi->emplaceHook(HookedCall::IServerImpl__ReqHullStatus, &ReqHullStatus);
-	pi->emplaceHook(HookedCall::IServerImpl__ReqSetCash, &ReqSetCash);
-	pi->emplaceHook(HookedCall::IServerImpl__ReqShipArch, &ReqShipArch);
+	info->settings<Config>();
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::IServerImpl__AddTradeEquip, &AddTradeEquip);
+	info->emplaceHook(HookedCall::IServerImpl__JettisonCargo, &JettisonCargo);
+	info->emplaceHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter);
+	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->emplaceHook(HookedCall::IServerImpl__GFGoodBuy, &GFGoodBuy);
+	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
+	info->emplaceHook(HookedCall::IServerImpl__ReqAddItem, &ReqAddItem);
+	info->emplaceHook(HookedCall::IServerImpl__ReqChangeCash, &ReqChangeCash);
+	info->emplaceHook(HookedCall::IServerImpl__ReqEquipment, &ReqEquipment);
+	info->emplaceHook(HookedCall::IServerImpl__ReqHullStatus, &ReqHullStatus);
+	info->emplaceHook(HookedCall::IServerImpl__ReqSetCash, &ReqSetCash);
+	info->emplaceHook(HookedCall::IServerImpl__ReqShipArch, &ReqShipArch);
 }

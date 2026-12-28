@@ -16,13 +16,13 @@ void TimerTempBanCheck()
  */
 static bool IsBeingKicked(ClientId client)
 {
-	if (!ClientInfo[client].tmKickTime)
+	if (!ClientInfo[client].kickTime)
 		return false;
 
-	if (Hk::Time::GetUnixMiliseconds() >= ClientInfo[client].tmKickTime)
+	if (Hk::Time::GetUnixMiliseconds() >= ClientInfo[client].kickTime)
 	{
 		Hk::Player::Kick(client);
-		ClientInfo[client].tmKickTime = 0;
+		ClientInfo[client].kickTime = 0;
 	}
 	return true;
 }
@@ -39,11 +39,11 @@ static void KickIfIdleInBase(ClientId client)
 
 	uint baseId = 0;
 	pub::Player::GetBase(client, baseId);
-	if (baseId && ClientInfo[client].iBaseEnterTime && (time(nullptr) - ClientInfo[client].iBaseEnterTime) >= limit)
+	if (baseId && ClientInfo[client].baseEnterTime && (time(nullptr) - ClientInfo[client].baseEnterTime) >= limit)
 	{
 		AddKickLog(client, "Base idling");
 		Hk::Player::MsgAndKick(client, L"Base idling", 10);
-		ClientInfo[client].iBaseEnterTime = 0;
+		ClientInfo[client].baseEnterTime = 0;
 	}
 }
 
@@ -57,7 +57,7 @@ static void KickIfIdleInCharMenu(ClientId client)
 	if (!limit)
 		return;
 
-	uint& enterTime = ClientInfo[client].iCharMenuEnterTime;
+	uint& enterTime = ClientInfo[client].characterMenuEnterTime;
 	if (!Hk::Client::IsInCharSelectMenu(client))
 	{
 		enterTime = 0;
@@ -100,18 +100,18 @@ void TimerNPCAndF1Check()
 	{
 		for (const ClientId client : Hk::Client::GetClients())
 		{
-			if (ClientInfo[client].tmF1Time && (Hk::Time::GetUnixMiliseconds() >= ClientInfo[client].tmF1Time))
+			if (ClientInfo[client].f1Time && (Hk::Time::GetUnixMiliseconds() >= ClientInfo[client].f1Time))
 			{ // they have pressed F1 in space, and the wait is over
 				Server.CharacterInfoReq(client, false);
-				ClientInfo[client].tmF1Time = 0;
+				ClientInfo[client].f1Time = 0;
 			}
-			else if (ClientInfo[client].tmF1TimeDisconnect && (Hk::Time::GetUnixMiliseconds() >= ClientInfo[client].tmF1TimeDisconnect))
+			else if (ClientInfo[client].f1DisconnectTime && (Hk::Time::GetUnixMiliseconds() >= ClientInfo[client].f1DisconnectTime))
 			{
 				std::array<ulong, 64> data {};
 				data[26] = client;
 				CallMember<void>(RC_ADDR(0x93E0), data.data());
 
-				ClientInfo[client].tmF1TimeDisconnect = 0;
+				ClientInfo[client].f1DisconnectTime = 0;
 				continue;
 			}
 		}

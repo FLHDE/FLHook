@@ -18,12 +18,12 @@ namespace IServerImplHook
 
 	/**
 	 * @brief Prepares what needs a running server.
-	 * @param si The settings of the server.
+	 * @param startupInfo The settings of the server.
 	 */
-	static void Startup__InnerAfter(const SStartupInfo& si)
+	static void Startup__InnerAfter(const SStartupInfo& startupInfo)
 	{
 		// How many players can join. FLHook has made room for more than that.
-		WriteProcMem(SRV_ADDR(0xB0264), &si.iMaxPlayers, sizeof(si.iMaxPlayers));
+		WriteProcMem(SRV_ADDR(0xB0264), &startupInfo.iMaxPlayers, sizeof(startupInfo.iMaxPlayers));
 
 		LoadBaseMarket();
 
@@ -36,18 +36,18 @@ namespace IServerImplHook
 		CoreGlobals::i()->flhookReady = true;
 	}
 
-	bool __stdcall Startup(SStartupInfo const& si)
+	bool __stdcall Startup(SStartupInfo const& startupInfo)
 	{
 		Startup__Inner();
-		auto [retVal, skip] = CallPluginsBefore<bool>(HookedCall::IServerImpl__Startup, si);
+		auto [result, skip] = CallPluginsBefore<bool>(HookedCall::IServerImpl__Startup, startupInfo);
 		if (!skip)
-			CALL_SERVER(retVal = Server.Startup(si));
-		Startup__InnerAfter(si);
-		CallPluginsAfter(HookedCall::IServerImpl__Startup, si);
-		return retVal;
+			CALL_SERVER(result = Server.Startup(startupInfo));
+		Startup__InnerAfter(startupInfo);
+		CallPluginsAfter(HookedCall::IServerImpl__Startup, startupInfo);
+		return result;
 	}
 
-	Timer g_Timers[] = {
+	Timer timers[] = {
 	    {ProcessPendingCommands, 50},
 	    {TimerCheckKick, 1000},
 	    {TimerNPCAndF1Check, 50},
@@ -68,13 +68,13 @@ namespace IServerImplHook
 		}
 
 		const auto currentTime = Hk::Time::GetUnixMiliseconds();
-		for (auto& timer : g_Timers)
+		for (auto& timer : timers)
 		{
 			// The intervals of these are in milliseconds, whatever the name says. Those of plugins are in seconds.
 			if ((currentTime - timer.lastTime) >= timer.intervalInSeconds)
 			{
 				timer.lastTime = currentTime;
-				timer.func();
+				timer.function();
 			}
 		}
 
@@ -91,7 +91,7 @@ namespace IServerImplHook
 				timer.lastTime = currentTime;
 				TRY_HOOK
 				{
-					timer.func();
+					timer.function();
 				}
 				CATCH_HOOK({ AddLog(LogType::Normal, LogLevel::Err, std::format("Exception in a timer of plugin '{}'", plugin->name)); })
 			}
@@ -99,19 +99,19 @@ namespace IServerImplHook
 
 		auto globals = CoreGlobals::i();
 		char* data = nullptr;
-		memcpy(&data, g_FLServerDataPtr + 0x40, 4);
+		memcpy(&data, flServerData + 0x40, 4);
 		memcpy(&globals->serverLoadInMs, data + 0x204, 4);
 		memcpy(&globals->playerCount, data + 0x208, 4);
 	}
 
 	int __stdcall Update()
 	{
-		auto [retVal, skip] = CallPluginsBefore<int>(HookedCall::IServerImpl__Update);
+		auto [result, skip] = CallPluginsBefore<int>(HookedCall::IServerImpl__Update);
 		Update__Inner();
 		if (!skip)
-			CALL_SERVER(retVal = Server.Update());
+			CALL_SERVER(result = Server.Update());
 		CallPluginsAfter(HookedCall::IServerImpl__Update);
-		return retVal;
+		return result;
 	}
 
 	/** @brief Removes FLHook after the server has stopped. */

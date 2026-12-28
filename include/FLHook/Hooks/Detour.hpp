@@ -9,7 +9,7 @@
 template<typename CallSig>
 class FunctionDetour final
 {
-	CallSig originalFunc;
+	CallSig originalFunction;
 	PBYTE data;
 	std::allocator<unsigned char> alloc;
 
@@ -21,34 +21,34 @@ class FunctionDetour final
 	 * @brief The function of the game that can be replaced.
 	 * @return The function.
 	 */
-	CallSig GetOriginalFunc() { return originalFunc; }
+	CallSig GetOriginalFunc() { return originalFunction; }
 
-	explicit FunctionDetour(CallSig origFunc) : originalFunc(origFunc) { data = alloc.allocate(5); }
+	explicit FunctionDetour(CallSig originalFunction) : originalFunction(originalFunction) { data = alloc.allocate(5); }
 	~FunctionDetour() { alloc.deallocate(data, 5); }
 
 	/**
 	 * @brief Lets every call of the function go to another one.
-	 * @param hookedFunc The other function.
+	 * @param hookedFunction The other function.
 	 */
-	void Detour(const CallSig hookedFunc)
+	void Detour(const CallSig hookedFunction)
 	{
-		DWORD dwOldProtection = 0;
-		std::array<byte, 5> bPatch {};
-		bPatch[0] = 0xE9; // the instruction jmp
-		VirtualProtect((void*)originalFunc, 5, PAGE_EXECUTE_READWRITE, &dwOldProtection);
-		DWORD dwRelativeAddress = (DWORD)hookedFunc - (DWORD)originalFunc - 5; // It needs the distance from its own end
-		memcpy(&bPatch[1], &dwRelativeAddress, 4);
-		memcpy(data, originalFunc, 5);
-		memcpy(originalFunc, bPatch.data(), 5);
-		VirtualProtect((void*)originalFunc, 5, dwOldProtection, nullptr);
+		DWORD oldProtection = 0;
+		std::array<byte, 5> patch {};
+		patch[0] = 0xE9; // the instruction jmp
+		VirtualProtect((void*)originalFunction, 5, PAGE_EXECUTE_READWRITE, &oldProtection);
+		DWORD relativeAddress = (DWORD)hookedFunction - (DWORD)originalFunction - 5; // It needs the distance from its own end
+		memcpy(&patch[1], &relativeAddress, 4);
+		memcpy(data, originalFunction, 5);
+		memcpy(originalFunction, patch.data(), 5);
+		VirtualProtect((void*)originalFunction, 5, oldProtection, nullptr);
 	}
 
 	/** @brief Puts the function back, for example to call it. */
 	void UnDetour()
 	{
-		DWORD dwOldProtection = 0;
-		VirtualProtect((void*)originalFunc, 5, PAGE_EXECUTE_READWRITE, &dwOldProtection);
-		memcpy(originalFunc, data, 5);
-		VirtualProtect((void*)originalFunc, 5, dwOldProtection, nullptr);
+		DWORD oldProtection = 0;
+		VirtualProtect((void*)originalFunction, 5, PAGE_EXECUTE_READWRITE, &oldProtection);
+		memcpy(originalFunction, data, 5);
+		VirtualProtect((void*)originalFunction, 5, oldProtection, nullptr);
 	}
 };

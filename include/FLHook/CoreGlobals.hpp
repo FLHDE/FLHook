@@ -19,7 +19,7 @@ struct DLL CoreGlobals : Singleton<CoreGlobals>
 	bool messageSystem = false;
 	bool messageUniverse = false;
 
-	std::string accPath;
+	std::string accountsPath;
 
 	uint serverLoadInMs = 0;
 	uint playerCount = 0;
@@ -41,5 +41,5 @@ namespace IServerImplHook
 	const DLL extern std::unique_ptr<SubmitData> chatData;
 } // namespace IServerImplHook
 
-DLL extern bool g_NonGunHitsBase;
-DLL extern float g_LastHitPts;
+DLL extern bool nonGunHitsBase;
+DLL extern float lastHitPoints;

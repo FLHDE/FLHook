@@ -4,15 +4,15 @@ namespace IServerImplHook
 {
 	/**
 	 * @brief Kicks players whose position can't be right, because it could crash the server.
-	 * @param ui The position and the speed.
+	 * @param updateInfo The position and the speed.
 	 * @param client The player.
 	 * @return False if the server must not get to know the position.
 	 */
-	static bool SPObjUpdate__Inner(const SSPObjUpdateInfo& ui, ClientId client)
+	static bool SPObjUpdate__Inner(const SSPObjUpdateInfo& updateInfo, ClientId client)
 	{
 		// A position that is no number
-		if (isnan(ui.vPos.x) || isnan(ui.vPos.y) || isnan(ui.vPos.z) || isnan(ui.vDir.w) || isnan(ui.vDir.x) || isnan(ui.vDir.y) || isnan(ui.vDir.z) ||
-		    isnan(ui.fThrottle))
+		if (isnan(updateInfo.vPos.x) || isnan(updateInfo.vPos.y) || isnan(updateInfo.vPos.z) || isnan(updateInfo.vDir.w) || isnan(updateInfo.vDir.x) ||
+		    isnan(updateInfo.vDir.y) || isnan(updateInfo.vDir.z) || isnan(updateInfo.fThrottle))
 		{
 			AddLog(LogType::Normal, LogLevel::Err, std::format("NAN found in SPObjUpdate for id={}", client));
 			Hk::Player::Kick(client);
@@ -20,7 +20,9 @@ namespace IServerImplHook
 		}
 
 		// A direction whose length is not about 1
-		if (float n = ui.vDir.w * ui.vDir.w + ui.vDir.x * ui.vDir.x + ui.vDir.y * ui.vDir.y + ui.vDir.z * ui.vDir.z; n > 1.21f || n < 0.81f)
+		if (float square = updateInfo.vDir.w * updateInfo.vDir.w + updateInfo.vDir.x * updateInfo.vDir.x + updateInfo.vDir.y * updateInfo.vDir.y +
+		        updateInfo.vDir.z * updateInfo.vDir.z;
+		    square > 1.21f || square < 0.81f)
 		{
 			AddLog(LogType::Normal, LogLevel::Err, std::format("Non-normalized quaternion found in SPObjUpdate for id={}", client));
 			Hk::Player::Kick(client);
@@ -28,7 +30,7 @@ namespace IServerImplHook
 		}
 
 		// A position far outside of every system
-		if (abs(ui.vPos.x) > 1e7f || abs(ui.vPos.y) > 1e7f || abs(ui.vPos.z) > 1e7f)
+		if (abs(updateInfo.vPos.x) > 1e7f || abs(updateInfo.vPos.y) > 1e7f || abs(updateInfo.vPos.z) > 1e7f)
 		{
 			AddLog(LogType::Normal, LogLevel::Err, std::format("Ship position out of bounds in SPObjUpdate for id={}", client));
 			Hk::Player::Kick(client);
@@ -38,41 +40,41 @@ namespace IServerImplHook
 		return true;
 	}
 
-	void __stdcall SPObjUpdate(SSPObjUpdateInfo const& ui, ClientId client)
+	void __stdcall SPObjUpdate(SSPObjUpdateInfo const& updateInfo, ClientId client)
 	{
-		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__SPObjUpdate, ui, client);
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__SPObjUpdate, updateInfo, client);
 		CHECK_FOR_DISCONNECT;
-		if (!SPObjUpdate__Inner(ui, client))
+		if (!SPObjUpdate__Inner(updateInfo, client))
 			return;
 		if (!skip)
-			CALL_SERVER(Server.SPObjUpdate(ui, client));
-		CallPluginsAfter(HookedCall::IServerImpl__SPObjUpdate, ui, client);
+			CALL_SERVER(Server.SPObjUpdate(updateInfo, client));
+		CallPluginsAfter(HookedCall::IServerImpl__SPObjUpdate, updateInfo, client);
 	}
 
 	/**
 	 * @brief Remembers whether the engine of a player is on.
 	 * @param client The player.
-	 * @param aq The piece of equipment.
+	 * @param equip The piece of equipment.
 	 */
-	static void ActivateEquip__Inner(ClientId client, const XActivateEquip& aq)
+	static void ActivateEquip__Inner(ClientId client, const XActivateEquip& equip)
 	{
 		TRY_HOOK
 		{
-			int _ = 0;
-			const auto lstCargo = Hk::Player::EnumCargo(client, _);
+			int remainingHoldSize = 0;
+			const auto cargoList = Hk::Player::EnumCargo(client, remainingHoldSize);
 
-			for (auto& cargo : lstCargo.value())
+			for (auto& cargo : cargoList.value())
 			{
-				if (cargo.iId == aq.sId)
+				if (cargo.id == equip.sId)
 				{
-					Archetype::Equipment* eq = Archetype::GetEquipment(cargo.iArchId);
-					EquipmentType eqType = Hk::Client::GetEqType(eq);
+					Archetype::Equipment* equipment = Archetype::GetEquipment(cargo.archId);
+					EquipmentType equipmentType = Hk::Client::GetEqType(equipment);
 
-					if (eqType == ET_ENGINE)
+					if (equipmentType == ET_ENGINE)
 					{
-						ClientInfo[client].bEngineKilled = !aq.bActivate;
-						if (!aq.bActivate)
-							ClientInfo[client].bCruiseActivated = false; // the ship drifts now
+						ClientInfo[client].isEngineKilled = !equip.bActivate;
+						if (!equip.bActivate)
+							ClientInfo[client].isCruiseActive = false; // the ship drifts now
 					}
 				}
 			}
@@ -80,65 +82,65 @@ namespace IServerImplHook
 		CATCH_HOOK({})
 	}
 
-	void __stdcall ActivateEquip(ClientId client, XActivateEquip const& aq)
+	void __stdcall ActivateEquip(ClientId client, XActivateEquip const& equip)
 	{
-		LOG_CALL(client, aq);
-		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__ActivateEquip, client, aq);
+		LOG_CALL(client, equip);
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__ActivateEquip, client, equip);
 		CHECK_FOR_DISCONNECT;
-		ActivateEquip__Inner(client, aq);
+		ActivateEquip__Inner(client, equip);
 		if (!skip)
-			CALL_SERVER(Server.ActivateEquip(client, aq));
-		CallPluginsAfter(HookedCall::IServerImpl__ActivateEquip, client, aq);
+			CALL_SERVER(Server.ActivateEquip(client, equip));
+		CallPluginsAfter(HookedCall::IServerImpl__ActivateEquip, client, equip);
 	}
 
 	/**
 	 * @brief Remembers whether a player uses cruise.
 	 * @param client The player.
-	 * @param ac Whether it is on.
+	 * @param cruise Whether it is on.
 	 */
-	static void ActivateCruise__Inner(ClientId client, const XActivateCruise& ac)
+	static void ActivateCruise__Inner(ClientId client, const XActivateCruise& cruise)
 	{
 		TRY_HOOK
 		{
-			ClientInfo[client].bCruiseActivated = ac.bActivate;
+			ClientInfo[client].isCruiseActive = cruise.bActivate;
 		}
 		CATCH_HOOK({})
 	}
 
-	void __stdcall ActivateCruise(ClientId client, XActivateCruise const& ac)
+	void __stdcall ActivateCruise(ClientId client, XActivateCruise const& cruise)
 	{
-		LOG_CALL(client, ac);
-		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__ActivateCruise, client, ac);
+		LOG_CALL(client, cruise);
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__ActivateCruise, client, cruise);
 		CHECK_FOR_DISCONNECT;
-		ActivateCruise__Inner(client, ac);
+		ActivateCruise__Inner(client, cruise);
 		if (!skip)
-			CALL_SERVER(Server.ActivateCruise(client, ac));
-		CallPluginsAfter(HookedCall::IServerImpl__ActivateCruise, client, ac);
+			CALL_SERVER(Server.ActivateCruise(client, cruise));
+		CallPluginsAfter(HookedCall::IServerImpl__ActivateCruise, client, cruise);
 	}
 
 	/**
 	 * @brief Remembers whether a player uses the thruster.
 	 * @param client The player.
-	 * @param at Whether it is on.
+	 * @param thrusters Whether it is on.
 	 */
-	static void ActivateThrusters__Inner(ClientId client, const XActivateThrusters& at)
+	static void ActivateThrusters__Inner(ClientId client, const XActivateThrusters& thrusters)
 	{
 		TRY_HOOK
 		{
-			ClientInfo[client].bThrusterActivated = at.bActivate;
+			ClientInfo[client].isThrusterActive = thrusters.bActivate;
 		}
 		CATCH_HOOK({})
 	}
 
-	void __stdcall ActivateThrusters(ClientId client, XActivateThrusters const& at)
+	void __stdcall ActivateThrusters(ClientId client, XActivateThrusters const& thrusters)
 	{
-		LOG_CALL(client, at);
-		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__ActivateThrusters, client, at);
+		LOG_CALL(client, thrusters);
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__ActivateThrusters, client, thrusters);
 		CHECK_FOR_DISCONNECT;
-		ActivateThrusters__Inner(client, at);
+		ActivateThrusters__Inner(client, thrusters);
 		if (!skip)
-			CALL_SERVER(Server.ActivateThrusters(client, at));
-		CallPluginsAfter(HookedCall::IServerImpl__ActivateThrusters, client, at);
+			CALL_SERVER(Server.ActivateThrusters(client, thrusters));
+		CallPluginsAfter(HookedCall::IServerImpl__ActivateThrusters, client, thrusters);
 	}
 
 	/**
@@ -147,16 +149,16 @@ namespace IServerImplHook
 	 */
 	static void GoTradelane__Inner(ClientId client)
 	{
-		if (client <= MaxClientId && client > 0)
-			ClientInfo[client].bTradelane = true;
+		if (client <= MAX_CLIENT_ID && client > 0)
+			ClientInfo[client].isInTradelane = true;
 	}
 
 	/**
 	 * @brief Writes to the log where a player was when a trade lane has crashed.
 	 * @param client The player.
-	 * @param gtl The rings.
+	 * @param tradelane The rings.
 	 */
-	static void GoTradelane__Catch(ClientId client, const XGoTradelane& gtl)
+	static void GoTradelane__Catch(ClientId client, const XGoTradelane& tradelane)
 	{
 		uint system = 0;
 		pub::Player::GetSystem(client, system);
@@ -165,18 +167,18 @@ namespace IServerImplHook
 		    wstos(std::format(L"Exception in IServerImpl::GoTradelane charname={} sys=0x{:08X} arch=0x{:08X} arch2=0x{:08X}",
 		        Hk::Client::GetCharacterNameByID(client).value_or(L""),
 		        system,
-		        gtl.iTradelaneSpaceObj1,
-		        gtl.iTradelaneSpaceObj2)));
+		        tradelane.iTradelaneSpaceObj1,
+		        tradelane.iTradelaneSpaceObj2)));
 	}
 
-	void __stdcall GoTradelane(ClientId client, XGoTradelane const& gt)
+	void __stdcall GoTradelane(ClientId client, XGoTradelane const& tradelane)
 	{
-		LOG_CALL(client, gt);
-		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__GoTradelane, client, gt);
+		LOG_CALL(client, tradelane);
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__GoTradelane, client, tradelane);
 		GoTradelane__Inner(client);
 		if (!skip)
-			CALL_SERVER_OR(GoTradelane__Catch(client, gt), Server.GoTradelane(client, gt));
-		CallPluginsAfter(HookedCall::IServerImpl__GoTradelane, client, gt);
+			CALL_SERVER_OR(GoTradelane__Catch(client, tradelane), Server.GoTradelane(client, tradelane));
+		CallPluginsAfter(HookedCall::IServerImpl__GoTradelane, client, tradelane);
 	}
 
 	/**
@@ -185,8 +187,8 @@ namespace IServerImplHook
 	 */
 	static void StopTradelane__Inner(ClientId client, uint, uint, uint)
 	{
-		if (client <= MaxClientId && client > 0)
-			ClientInfo[client].bTradelane = false;
+		if (client <= MAX_CLIENT_ID && client > 0)
+			ClientInfo[client].isInTradelane = false;
 	}
 
 	void __stdcall StopTradelane(ClientId client, uint shipId, uint tradelaneRing1, uint tradelaneRing2)
@@ -252,49 +254,49 @@ namespace IServerImplHook
 		CallPluginsAfter(HookedCall::IServerImpl__JumpInComplete, systemId, shipId);
 	}
 
-	void __stdcall FireWeapon(ClientId client, XFireWeaponInfo const& fwi)
+	void __stdcall FireWeapon(ClientId client, XFireWeaponInfo const& weaponInfo)
 	{
-		LOG_CALL(client, fwi);
-		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__FireWeapon, client, fwi);
+		LOG_CALL(client, weaponInfo);
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__FireWeapon, client, weaponInfo);
 		CHECK_FOR_DISCONNECT;
 		if (!skip)
-			CALL_SERVER(Server.FireWeapon(client, fwi));
-		CallPluginsAfter(HookedCall::IServerImpl__FireWeapon, client, fwi);
+			CALL_SERVER(Server.FireWeapon(client, weaponInfo));
+		CallPluginsAfter(HookedCall::IServerImpl__FireWeapon, client, weaponInfo);
 	}
 
 	/**
 	 * @brief Remembers which player was hit, because the function for the damage does not get to know that.
-	 * @param mci What was hit by what.
+	 * @param collisionInfo What was hit by what.
 	 */
-	static void SPMunitionCollision__Inner(const SSPMunitionCollisionInfo& mci, uint)
+	static void SPMunitionCollision__Inner(const SSPMunitionCollisionInfo& collisionInfo, uint)
 	{
 		TRY_HOOK
 		{
-			const auto isClient = Hk::Client::GetClientIdByShip(mci.dwTargetShip);
+			const auto isClient = Hk::Client::GetClientIdByShip(collisionInfo.dwTargetShip);
 			if (isClient.has_value())
 				CoreGlobals::i()->damageToClientId = isClient.value();
 		}
 		CATCH_HOOK({})
 	}
 
-	void __stdcall SPMunitionCollision(SSPMunitionCollisionInfo const& mci, ClientId client)
+	void __stdcall SPMunitionCollision(SSPMunitionCollisionInfo const& collisionInfo, ClientId client)
 	{
-		LOG_CALL(mci, client);
-		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__SPMunitionCollision, mci, client);
+		LOG_CALL(collisionInfo, client);
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__SPMunitionCollision, collisionInfo, client);
 		CHECK_FOR_DISCONNECT;
-		SPMunitionCollision__Inner(mci, client);
+		SPMunitionCollision__Inner(collisionInfo, client);
 		if (!skip)
-			CALL_SERVER(Server.SPMunitionCollision(mci, client));
-		CallPluginsAfter(HookedCall::IServerImpl__SPMunitionCollision, mci, client);
+			CALL_SERVER(Server.SPMunitionCollision(collisionInfo, client));
+		CallPluginsAfter(HookedCall::IServerImpl__SPMunitionCollision, collisionInfo, client);
 	}
 
-	void __stdcall SPObjCollision(SSPObjCollisionInfo const& oci, ClientId client)
+	void __stdcall SPObjCollision(SSPObjCollisionInfo const& collisionInfo, ClientId client)
 	{
-		LOG_CALL(oci, client);
-		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__SPObjCollision, oci, client);
+		LOG_CALL(collisionInfo, client);
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__SPObjCollision, collisionInfo, client);
 		CHECK_FOR_DISCONNECT;
 		if (!skip)
-			CALL_SERVER(Server.SPObjCollision(oci, client));
-		CallPluginsAfter(HookedCall::IServerImpl__SPObjCollision, oci, client);
+			CALL_SERVER(Server.SPObjCollision(collisionInfo, client));
+		CallPluginsAfter(HookedCall::IServerImpl__SPObjCollision, collisionInfo, client);
 	}
 } // namespace IServerImplHook

@@ -7,8 +7,8 @@ namespace Plugins::DeathPenalty
 	/** @brief What is known about a player. */
 	struct CLIENT_DATA
 	{
-		bool bDisplayDPOnLaunch = true;
-		uint DeathPenaltyCredits = 0;
+		bool showPenaltyOnLaunch = true;
+		uint deathPenaltyCredits = 0;
 	};
 
 	/** @brief The settings of the plugin. */
@@ -37,7 +37,7 @@ namespace Plugins::DeathPenalty
 		std::vector<uint> excludedSystems;
 		std::map<uint, float> shipPenalties;
 
-		std::map<uint, CLIENT_DATA> MapClients;
+		std::map<uint, CLIENT_DATA> clients;
 
 		Config config;
 

@@ -22,10 +22,10 @@ namespace Hk
 
 		/**
 		 * @brief Reads the values of the character that a player has selected.
-		 * @param charId The character.
+		 * @param characterId The character.
 		 * @param client The player.
 		 */
-		void CharacterSelect(CHARACTER_ID const charId, ClientId client);
+		void CharacterSelect(CHARACTER_ID const characterId, ClientId client);
 	} // namespace Ini
 
 	namespace Message

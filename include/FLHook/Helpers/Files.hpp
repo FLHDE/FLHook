@@ -8,113 +8,113 @@
 
 /**
  * @brief Checks whether there is a file. A folder does not count.
- * @param szPath The path of the file.
+ * @param path The path of the file.
  * @return True if that is the case.
  */
-DLL BOOL FileExists(LPCTSTR szPath);
+DLL BOOL FileExists(LPCTSTR path);
 
 /**
  * @brief Finds a file next to the file of a character.
  * @param player The player, as client ID or name of the character.
- * @param scExtension What comes after the name of the file of the character, e.g. ".ini".
+ * @param extension What comes after the name of the file of the character, e.g. ".ini".
  * @return The path, or an empty text if there is no such character.
  */
-DLL std::string GetUserFilePath(const std::variant<uint, std::wstring>& player, const std::string& scExtension);
+DLL std::string GetUserFilePath(const std::variant<uint, std::wstring>& player, const std::string& extension);
 
 /**
  * @brief Reads a text from an INI file.
- * @param scFile The file.
- * @param scApp The section.
- * @param scKey The name of the value.
- * @param scDefault What is returned if it is not there.
+ * @param file The file.
+ * @param section The section.
+ * @param key The name of the value.
+ * @param defaultValue What is returned if it is not there.
  * @return The value.
  */
-DLL std::string IniGetS(const std::string& scFile, const std::string& scApp, const std::string& scKey, const std::string& scDefault);
+DLL std::string IniGetS(const std::string& file, const std::string& section, const std::string& key, const std::string& defaultValue);
 
 /**
  * @brief Reads a whole number from an INI file.
- * @param scFile The file.
- * @param scApp The section.
- * @param scKey The name of the value.
- * @param iDefault What is returned if it is not there.
+ * @param file The file.
+ * @param section The section.
+ * @param key The name of the value.
+ * @param defaultValue What is returned if it is not there.
  * @return The value.
  */
-DLL int IniGetI(const std::string& scFile, const std::string& scApp, const std::string& scKey, int iDefault);
+DLL int IniGetI(const std::string& file, const std::string& section, const std::string& key, int defaultValue);
 
 /**
  * @brief Reads "yes" or "true" from an INI file.
- * @param scFile The file.
- * @param scApp The section.
- * @param scKey The name of the value.
- * @param bDefault What is returned if it is not there.
+ * @param file The file.
+ * @param section The section.
+ * @param key The name of the value.
+ * @param defaultValue What is returned if it is not there.
  * @return The value.
  */
-DLL bool IniGetB(const std::string& scFile, const std::string& scApp, const std::string& scKey, bool bDefault);
+DLL bool IniGetB(const std::string& file, const std::string& section, const std::string& key, bool defaultValue);
 
 /**
  * @brief Writes a value to an INI file.
- * @param scFile The file.
- * @param scApp The section.
- * @param scKey The name of the value.
- * @param scValue The value.
+ * @param file The file.
+ * @param section The section.
+ * @param key The name of the value.
+ * @param value The value.
  */
-DLL void IniWrite(const std::string& scFile, const std::string& scApp, const std::string& scKey, const std::string& scValue);
+DLL void IniWrite(const std::string& file, const std::string& section, const std::string& key, const std::string& value);
 
 /**
  * @brief Deletes a section of an INI file.
- * @param scFile The file.
- * @param scApp The section.
+ * @param file The file.
+ * @param section The section.
  */
-DLL void IniDelSection(const std::string& scFile, const std::string& scApp);
+DLL void IniDelSection(const std::string& file, const std::string& section);
 
 /**
  * @brief Deletes a value of an INI file.
- * @param scFile The file.
- * @param scApp The section.
- * @param scKey The name of the value.
+ * @param file The file.
+ * @param section The section.
+ * @param key The name of the value.
  */
-DLL void IniDelete(const std::string& scFile, const std::string& scApp, const std::string& scKey);
+DLL void IniDelete(const std::string& file, const std::string& section, const std::string& key);
 
 /**
  * @brief Writes a text to an INI file, encoded so that it can have any letters.
- * @param scFile The file.
- * @param scApp The section.
- * @param scKey The name of the value.
- * @param wscValue The value.
+ * @param file The file.
+ * @param section The section.
+ * @param key The name of the value.
+ * @param value The value.
  */
-DLL void IniWriteW(const std::string& scFile, const std::string& scApp, const std::string& scKey, const std::wstring& wscValue);
+DLL void IniWriteW(const std::string& file, const std::string& section, const std::string& key, const std::wstring& value);
 
 /**
  * @brief Reads a text that IniWriteW has written.
- * @param scFile The file.
- * @param scApp The section.
- * @param scKey The name of the value.
- * @param wscDefault What is returned if it is not there.
+ * @param file The file.
+ * @param section The section.
+ * @param key The name of the value.
+ * @param defaultValue What is returned if it is not there.
  * @return The value.
  */
-DLL std::wstring IniGetWS(const std::string& scFile, const std::string& scApp, const std::string& scKey, const std::wstring& wscDefault);
+DLL std::wstring IniGetWS(const std::string& file, const std::string& section, const std::string& key, const std::wstring& defaultValue);
 
 /**
  * @brief Reads a number from an INI file.
- * @param scFile The file.
- * @param scApp The section.
- * @param scKey The name of the value.
- * @param fDefault What is returned if it is not there.
+ * @param file The file.
+ * @param section The section.
+ * @param key The name of the value.
+ * @param defaultValue What is returned if it is not there.
  * @return The value.
  */
-DLL float IniGetF(const std::string& scFile, const std::string& scApp, const std::string& scKey, float fDefault);
+DLL float IniGetF(const std::string& file, const std::string& section, const std::string& key, float defaultValue);
 
 /**
  * @brief Writes a line to an INI file, encoded so that it can have any letters.
  * @param file The open file.
- * @param parmname The name of the value.
- * @param in The value.
+ * @param name The name of the value.
+ * @param value The value.
  */
-DLL void ini_write_wstring(FILE* file, const std::string& parmname, const std::wstring& in);
+DLL void ini_write_wstring(FILE* file, const std::string& name, const std::wstring& value);
 
 /**
  * @brief Reads a text that ini_write_wstring has written.
  * @param ini The open INI file.
- * @param wscValue Receives the value.
+ * @param value Receives the value.
  */
-DLL void ini_get_wstring(INI_Reader& ini, std::wstring& wscValue);
+DLL void ini_get_wstring(INI_Reader& ini, std::wstring& value);

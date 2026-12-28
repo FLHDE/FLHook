@@ -1,47 +1,47 @@
 #include "Features/ClientInfo.hpp"
 #include "Helpers/Helpers.hpp"
 
-std::array<CLIENT_INFO, MaxClientId + 1> ClientInfo;
+std::array<CLIENT_INFO, MAX_CLIENT_ID + 1> ClientInfo;
 
 void ClearClientInfo(ClientId client)
 {
 	auto* info = &ClientInfo[client];
 
-	info->dieMsg = DIEMSG_ALL;
+	info->deathMessages = DIEMSG_ALL;
 	info->ship = 0;
-	info->tmSpawnTime = 0;
-	info->lstMoneyFix.clear();
-	info->iTradePartner = 0;
-	info->iBaseEnterTime = 0;
-	info->iCharMenuEnterTime = 0;
-	info->bCruiseActivated = false;
-	info->tmKickTime = 0;
-	info->iLastExitedBaseId = 0;
-	info->bDisconnected = false;
-	info->bCharSelected = false;
-	info->tmF1Time = 0;
-	info->tmF1TimeDisconnect = 0;
+	info->spawnTime = 0;
+	info->moneyFixes.clear();
+	info->tradePartner = 0;
+	info->baseEnterTime = 0;
+	info->characterMenuEnterTime = 0;
+	info->isCruiseActive = false;
+	info->kickTime = 0;
+	info->lastExitedBaseId = 0;
+	info->isDisconnected = false;
+	info->wasInCharacterMenu = false;
+	info->f1Time = 0;
+	info->f1DisconnectTime = 0;
 
-	DamageList dmg;
-	info->dmgLast = dmg;
-	info->dieMsgSize = CS_DEFAULT;
+	DamageList damage;
+	info->lastDamage = damage;
+	info->deathMessageSize = CS_DEFAULT;
 	info->chatSize = CS_DEFAULT;
 	info->chatStyle = CST_DEFAULT;
 
-	info->lstIgnore.clear();
-	info->wscHostname = L"";
-	info->bEngineKilled = false;
-	info->bThrusterActivated = false;
-	info->bTradelane = false;
-	info->iGroupId = 0;
+	info->ignoreList.clear();
+	info->hostName = L"";
+	info->isEngineKilled = false;
+	info->isThrusterActive = false;
+	info->isInTradelane = false;
+	info->groupId = 0;
 
-	info->bSpawnProtected = false;
+	info->isSpawnProtected = false;
 
 	// The next player with this ID has not damaged anyone yet
 	for (auto& i : ClientInfo)
 	{
-		if (i.dmgLast.inflictorPlayerId == client)
-			i.dmgLast = dmg;
+		if (i.lastDamage.inflictorPlayerId == client)
+			i.lastDamage = damage;
 	}
 
 	Hk::Ini::CharacterClearClientInfo(client);
@@ -53,24 +53,24 @@ void LoadUserSettings(ClientId client)
 {
 	auto* info = &ClientInfo[client];
 
-	const std::string scUserFile = Hk::Client::GetSettingsFile(Players.FindAccountFromClientID(client));
+	const std::string settingsFile = Hk::Client::GetSettingsFile(Players.FindAccountFromClientID(client));
 
-	info->dieMsg = (DIEMSGTYPE)IniGetI(scUserFile, "settings", "DieMsg", DIEMSG_ALL);
-	info->dieMsgSize = (CHATSIZE)IniGetI(scUserFile, "settings", "DieMsgSize", CS_DEFAULT);
+	info->deathMessages = (DIEMSGTYPE)IniGetI(settingsFile, "settings", "DieMsg", DIEMSG_ALL);
+	info->deathMessageSize = (CHATSIZE)IniGetI(settingsFile, "settings", "DieMsgSize", CS_DEFAULT);
 
-	info->chatSize = (CHATSIZE)IniGetI(scUserFile, "settings", "ChatSize", CS_DEFAULT);
-	info->chatStyle = (CHATSTYLE)IniGetI(scUserFile, "settings", "ChatStyle", CST_DEFAULT);
+	info->chatSize = (CHATSIZE)IniGetI(settingsFile, "settings", "ChatSize", CS_DEFAULT);
+	info->chatStyle = (CHATSTYLE)IniGetI(settingsFile, "settings", "ChatStyle", CST_DEFAULT);
 
-	info->lstIgnore.clear();
+	info->ignoreList.clear();
 	for (int i = 1;; i++)
 	{
-		std::wstring wscIgnore = IniGetWS(scUserFile, "IgnoreList", std::to_string(i), L"");
-		if (wscIgnore.empty())
+		std::wstring entry = IniGetWS(settingsFile, "IgnoreList", std::to_string(i), L"");
+		if (entry.empty())
 			break;
 
-		IGNORE_INFO ii;
-		ii.character = GetParam(wscIgnore, ' ', 0);
-		ii.wscFlags = GetParam(wscIgnore, ' ', 1);
-		info->lstIgnore.push_back(ii);
+		IGNORE_INFO ignore;
+		ignore.character = GetParam(entry, ' ', 0);
+		ignore.flags = GetParam(entry, ' ', 1);
+		info->ignoreList.push_back(ignore);
 	}
 }

@@ -38,12 +38,12 @@ namespace Plugins::Depot
 		return global->sql.getLastInsertRowid();
 	}
 
-	int64 GetOrAddPlayer(int64 baseId, const CAccount* acc)
+	int64 GetOrAddPlayer(int64 baseId, const CAccount* account)
 	{
-		const std::string accName = wstos(acc->wszAccId);
+		const std::string accountName = wstos(account->wszAccId);
 		SQLite::Statement playerId(global->sql, "SELECT id FROM players WHERE baseId = ? AND accountId = ?;");
 		playerId.bind(1, baseId);
-		playerId.bind(2, accName);
+		playerId.bind(2, accountName);
 		if (playerId.executeStep())
 		{
 			return playerId.getColumn(0).getInt64();
@@ -51,7 +51,7 @@ namespace Plugins::Depot
 
 		SQLite::Statement query(global->sql, "INSERT INTO players (baseId, accountId) VALUES(?, ?);");
 		query.bind(1, baseId);
-		query.bind(2, accName);
+		query.bind(2, accountName);
 		query.exec();
 
 		return global->sql.getLastInsertRowid();
@@ -141,7 +141,7 @@ namespace Plugins::Depot
 		return itemList;
 	}
 
-	std::map<uint, std::vector<DepotItem>> GetAllBases(const CAccount* acc)
+	std::map<uint, std::vector<DepotItem>> GetAllBases(const CAccount* account)
 	{
 		std::map<uint, std::vector<DepotItem>> basesWithItems;
 
@@ -149,7 +149,7 @@ namespace Plugins::Depot
 		SQLite::Statement query(global->sql,
 		    "SELECT bases.baseId, bases.id, players.id FROM bases INNER JOIN "
 		    "players ON players.baseId = bases.id WHERE players.accountId = ?;");
-		query.bind(1, wstos(acc->wszAccId));
+		query.bind(1, wstos(account->wszAccId));
 
 		while (query.executeStep())
 		{

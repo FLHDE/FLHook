@@ -2,9 +2,9 @@
 
 namespace Hk::Err
 {
-	std::wstring ErrGetText(Error Err)
+	std::wstring ErrGetText(Error error)
 	{
-		switch (Err)
+		switch (error)
 		{
 			case Error::NicknameNotFound:
 				return L"There is nothing with this nickname.";

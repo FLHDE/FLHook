@@ -5,34 +5,34 @@ namespace IEngineHook
 {
 	/**
 	 * @brief Called by Naked__ShipDestroyed before a ship disappears.
-	 * @param dmgList The damage.
-	 * @param ecx The ship.
+	 * @param damageList The damage.
+	 * @param inspect The ship.
 	 * @param kill 1 if it was destroyed, and 0 if it disappears for another reason.
 	 */
-	void __stdcall ShipDestroyed(DamageList* dmgList, DWORD* ecx, uint kill)
+	void __stdcall ShipDestroyed(DamageList* damageList, DWORD* inspect, uint kill)
 	{
-		CallPluginsBefore(HookedCall::IEngine__ShipDestroyed, dmgList, ecx, kill);
+		CallPluginsBefore(HookedCall::IEngine__ShipDestroyed, damageList, inspect, kill);
 
 		TRY_HOOK
 		{
 			if (kill == 1)
 			{
-				auto* cship = GetObjectOf(ecx);
-				ClientId client = cship->GetOwnerPlayer();
+				auto* ship = GetObjectOf(inspect);
+				ClientId client = ship->GetOwnerPlayer();
 
 				if (client)
 				{
-					DamageList dmg;
+					DamageList damage;
 					try
 					{
-						dmg = *dmgList;
+						damage = *damageList;
 					}
 					catch (...)
 					{
 						return;
 					}
 
-					AnnounceDeath(client, dmg);
+					AnnounceDeath(client, damage);
 				}
 
 				ClientInfo[client].ship = 0;
@@ -41,7 +41,7 @@ namespace IEngineHook
 		CATCH_HOOK({})
 	}
 
-	FARPROC g_OldShipDestroyed;
+	FARPROC originalShipDestroyed;
 
 	__declspec(naked) void Naked__ShipDestroyed()
 	{
@@ -54,7 +54,7 @@ namespace IEngineHook
         push eax
         call ShipDestroyed
         pop ecx
-        mov eax, [g_OldShipDestroyed]
+        mov eax, [originalShipDestroyed]
         jmp eax
 		}
 	}

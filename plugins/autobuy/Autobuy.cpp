@@ -36,10 +36,10 @@ namespace Plugins::Autobuy
 	    {Item::Missiles, L"Missiles", &AutobuyInfo::missiles},
 	    {Item::Mines, L"Mines", &AutobuyInfo::mines},
 	    {Item::Shells, L"Shells", &AutobuyInfo::shells},
-	    {Item::Torps, L"Torpedos", &AutobuyInfo::torps},
-	    {Item::CD, L"Cruise Disruptors", &AutobuyInfo::cd},
-	    {Item::CM, L"Countermeasures", &AutobuyInfo::cm},
-	    {Item::BB, L"Nanobots/Shield Batteries", &AutobuyInfo::bb},
+	    {Item::Torps, L"Torpedos", &AutobuyInfo::torpedoes},
+	    {Item::CD, L"Cruise Disruptors", &AutobuyInfo::cruiseDisruptors},
+	    {Item::CM, L"Countermeasures", &AutobuyInfo::countermeasures},
+	    {Item::BB, L"Nanobots/Shield Batteries", &AutobuyInfo::botsAndBatteries},
 	    {Item::Repairs, L"Repairs", &AutobuyInfo::repairs},
 	};
 
@@ -53,9 +53,9 @@ namespace Plugins::Autobuy
 
 	const std::vector<AmmoType> ammoTypes = {
 	    {ET_MINE, L"Mines", &AutobuyInfo::mines},
-	    {ET_CM, L"Countermeasures", &AutobuyInfo::cm},
-	    {ET_TORPEDO, L"Torpedoes", &AutobuyInfo::torps},
-	    {ET_CD, L"Cruise Disrupters", &AutobuyInfo::cd},
+	    {ET_CM, L"Countermeasures", &AutobuyInfo::countermeasures},
+	    {ET_TORPEDO, L"Torpedoes", &AutobuyInfo::torpedoes},
+	    {ET_CD, L"Cruise Disrupters", &AutobuyInfo::cruiseDisruptors},
 	    {ET_MISSILE, L"Missiles", &AutobuyInfo::missiles},
 	    {ET_GUN, L"Shells", &AutobuyInfo::shells},
 	};
@@ -84,15 +84,15 @@ namespace Plugins::Autobuy
 	/**
 	 * @brief Counts how many of an item are in the cargo hold.
 	 * @param cargoList The cargo.
-	 * @param itemArchId The item.
+	 * @param itemArchetypeId The item.
 	 * @return The number.
 	 */
-	int PlayerGetAmmoCount(const std::list<CARGO_INFO>& cargoList, uint itemArchId)
+	int PlayerGetAmmoCount(const std::list<CARGO_INFO>& cargoList, uint itemArchetypeId)
 	{
-		if (auto foundCargo = std::ranges::find_if(cargoList, [itemArchId](const CARGO_INFO& cargo) { return cargo.iArchId == itemArchId; });
+		if (auto foundCargo = std::ranges::find_if(cargoList, [itemArchetypeId](const CARGO_INFO& cargo) { return cargo.archId == itemArchetypeId; });
 		    foundCargo != cargoList.end())
 		{
-			return foundCargo->iCount;
+			return foundCargo->count;
 		}
 
 		return 0;
@@ -141,7 +141,7 @@ namespace Plugins::Autobuy
 		auto& equip = Players[client].equipDescList.equip;
 
 		bool isDamaged = false;
-		st6::vector<EquipDesc> eqVector;
+		st6::vector<EquipDesc> repairedItems;
 		for (auto& item : equip)
 		{
 			if (item.bMounted && item.fHealth != 1)
@@ -149,7 +149,7 @@ namespace Plugins::Autobuy
 				isDamaged = true;
 				item.fHealth = 1.0f;
 			}
-			eqVector.push_back(item);
+			repairedItems.push_back(item);
 		}
 
 		if (!isDamaged)
@@ -158,7 +158,7 @@ namespace Plugins::Autobuy
 		if (&equip != &Players[client].lShadowEquipDescList.equip)
 			Players[client].lShadowEquipDescList.equip = equip;
 
-		HookClient->Send_FLPACKET_SERVER_SETEQUIPMENT(client, eqVector);
+		hookClient->Send_FLPACKET_SERVER_SETEQUIPMENT(client, repairedItems);
 	}
 
 	/**
@@ -171,13 +171,13 @@ namespace Plugins::Autobuy
 		if (playerCollision.empty())
 			return;
 
-		st6::list<XCollision> componentList;
+		st6::list<XCollision> collisionGroups;
 		for (auto& group : playerCollision)
 		{
 			group.health = 1.0f;
-			componentList.push_back({group.id, group.health});
+			collisionGroups.push_back({group.id, group.health});
 		}
-		HookClient->Send_FLPACKET_SERVER_SETCOLLISIONGROUPS(client, componentList);
+		hookClient->Send_FLPACKET_SERVER_SETCOLLISIONGROUPS(client, collisionGroups);
 	}
 
 	/**
@@ -206,7 +206,7 @@ namespace Plugins::Autobuy
 		if (Players[client].fRelativeHealth < 1.0f)
 		{
 			Players[client].fRelativeHealth = 1.0f;
-			HookClient->Send_FLPACKET_SERVER_SETHULLSTATUS(client, 1.0f);
+			hookClient->Send_FLPACKET_SERVER_SETHULLSTATUS(client, 1.0f);
 		}
 	}
 
@@ -250,25 +250,25 @@ namespace Plugins::Autobuy
 	{
 		std::list<AutobuyCartItem> cart;
 
-		if (clientInfo.bb)
+		if (clientInfo.botsAndBatteries)
 		{
 			const Archetype::Ship* ship = Archetype::GetShip(Players[client].shipArchetype);
 			uint nanobotsId = 0;
 			pub::GetGoodID(nanobotsId, global->config.nanobot.c_str());
-			uint shieldBatsId = 0;
-			pub::GetGoodID(shieldBatsId, global->config.shieldBattery.c_str());
+			uint shieldBatteriesId = 0;
+			pub::GetGoodID(shieldBatteriesId, global->config.shieldBattery.c_str());
 
 			AddToCart(cart, cargo, nanobotsId, ship->iMaxNanobots, L"Nanobots");
-			AddToCart(cart, cargo, shieldBatsId, ship->iMaxShieldBats, L"Shield Batteries");
+			AddToCart(cart, cargo, shieldBatteriesId, ship->iMaxShieldBats, L"Shield Batteries");
 		}
 
 		std::set<uint> ammoIds; // a ship can have several launchers with the same ammo
 		for (const auto& item : cargo)
 		{
-			if (!item.bMounted)
+			if (!item.isMounted)
 				continue;
 
-			Archetype::Equipment* equipment = Archetype::GetEquipment(item.iArchId);
+			Archetype::Equipment* equipment = Archetype::GetEquipment(item.archId);
 			const auto ammoType = std::ranges::find(ammoTypes, Hk::Client::GetEqType(equipment), &AmmoType::launcher);
 			if (ammoType == ammoTypes.end() || !(clientInfo.*ammoType->isOn))
 				continue;
@@ -293,16 +293,16 @@ namespace Plugins::Autobuy
 	 */
 	static bool CanBuy(ClientId client, const BaseInfo& base, uint archId)
 	{
-		const auto available = std::ranges::find_if(base.lstMarketMisc, [archId](const auto& good) { return good.iArchId == archId; });
-		if (available == base.lstMarketMisc.end())
+		const auto available = std::ranges::find_if(base.marketMisc, [archId](const auto& good) { return good.archId == archId; });
+		if (available == base.marketMisc.end())
 			return false;
 
-		const auto faction = Hk::Solar::GetAffiliation(base.iObjectId);
+		const auto faction = Hk::Solar::GetAffiliation(base.objectId);
 		if (faction.has_error()) // nobody owns the base, so it sells to everybody
 			return true;
 
 		const auto reputation = Hk::Player::GetRep(client, faction.value());
-		return reputation.has_value() && reputation.value() >= available->fRep;
+		return reputation.has_value() && reputation.value() >= available->reputation;
 	}
 
 	/**
@@ -311,9 +311,9 @@ namespace Plugins::Autobuy
 	 * @param base The base.
 	 * @param item The item.
 	 * @param cash The credits of the player. What it costs is subtracted.
-	 * @param remHoldSize The space in the cargo hold. What it needs is subtracted.
+	 * @param remainingHoldSize The space in the cargo hold. What it needs is subtracted.
 	 */
-	static void Buy(ClientId client, const BaseInfo& base, AutobuyCartItem& item, uint& cash, int& remHoldSize)
+	static void Buy(ClientId client, const BaseInfo& base, AutobuyCartItem& item, uint& cash, int& remainingHoldSize)
 	{
 		if (!item.count || !Arch2Good(item.archId) || !CanBuy(client, base, item.archId))
 			return;
@@ -323,9 +323,9 @@ namespace Plugins::Autobuy
 			return;
 
 		const float volume = Archetype::GetEquipment(item.archId)->fVolume;
-		if (static_cast<float>(remHoldSize) < std::ceil(volume * static_cast<float>(item.count))) // never the case if the volume is 0
+		if (static_cast<float>(remainingHoldSize) < std::ceil(volume * static_cast<float>(item.count))) // never the case if the volume is 0
 		{
-			item.count = static_cast<uint>(static_cast<float>(remHoldSize) / volume);
+			item.count = static_cast<uint>(static_cast<float>(remainingHoldSize) / volume);
 			if (!item.count)
 			{
 				PrintUserCmdText(client, std::format(L"Autobuy: there is no room for {}.", item.description));
@@ -342,7 +342,7 @@ namespace Plugins::Autobuy
 
 		Hk::Player::RemoveCash(client, cost);
 		cash -= cost;
-		remHoldSize -= static_cast<int>(std::ceil(volume * static_cast<float>(item.count)));
+		remainingHoldSize -= static_cast<int>(std::ceil(volume * static_cast<float>(item.count)));
 
 		Hk::Player::AddCargo(client, item.archId, item.count, false);
 
@@ -358,8 +358,8 @@ namespace Plugins::Autobuy
 	{
 		const AutobuyInfo& clientInfo = LoadAutobuyInfo(client);
 
-		int remHoldSize = 0;
-		const auto cargo = Hk::Player::EnumCargo(client, remHoldSize);
+		int remainingHoldSize = 0;
+		const auto cargo = Hk::Player::EnumCargo(client, remainingHoldSize);
 		if (cargo.has_error())
 			return;
 
@@ -379,7 +379,7 @@ namespace Plugins::Autobuy
 
 		uint cash = playerCash.value();
 		for (auto& item : cart)
-			Buy(client, *base, item, cash, remHoldSize);
+			Buy(client, *base, item, cash, remainingHoldSize);
 
 		Hk::Player::SaveChar(client);
 	}
@@ -514,18 +514,18 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Autobuy");
-	pi->shortName("autobuy");
-	pi->description("Buys ammo, nanobots, shield batteries and repairs when a player docks. Each player chooses what they want to have bought.");
-	pi->settings<Config>();
-	pi->commands(&commands);
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	pi->emplaceHook(HookedCall::FLHook__LoadCharacterSettings, &LoadPlayerAutobuy, HookStep::After);
-	pi->emplaceHook(HookedCall::IServerImpl__BaseEnter, &OnBaseEnter, HookStep::After);
+	info->name("Autobuy");
+	info->shortName("autobuy");
+	info->description("Buys ammo, nanobots, shield batteries and repairs when a player docks. Each player chooses what they want to have bought.");
+	info->settings<Config>();
+	info->commands(&commands);
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->emplaceHook(HookedCall::FLHook__LoadCharacterSettings, &LoadPlayerAutobuy, HookStep::After);
+	info->emplaceHook(HookedCall::IServerImpl__BaseEnter, &OnBaseEnter, HookStep::After);
 }

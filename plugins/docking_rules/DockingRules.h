@@ -76,6 +76,6 @@ namespace Plugins::DockingRules
 		Config config;
 		ReturnCode returnCode = ReturnCode::Default;
 		std::map<uint, const Rule*> rules; // by the base, or by the gate or hole
-		std::array<Toll, MaxClientId + 1> tolls;
+		std::array<Toll, MAX_CLIENT_ID + 1> tolls;
 	};
 } // namespace Plugins::DockingRules

@@ -19,5 +19,5 @@ using RepId = const ushort;
 using GoodId = const uint;
 using ArchId = const uint;
 
-constexpr int TimeUpdate = 50;
-constexpr int MaxClientId = 249;
+constexpr int TIME_UPDATE = 50;
+constexpr int MAX_CLIENT_ID = 249;

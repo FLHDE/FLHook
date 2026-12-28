@@ -8,11 +8,11 @@ namespace Plugins::SolarControl
 
 	/**
 	 * @brief The admin command "solarcreate": creates solars at the ship of the admin.
-	 * @param commands Who has typed the command.
+	 * @param admin Who has typed the command.
 	 * @param amount How many.
 	 * @param solarType The name of the solar in the settings.
 	 */
-	void AdminCommandSolarCreate(CCmds* commands, uint amount, const std::wstring& solarType)
+	void AdminCommandSolarCreate(CCmds* admin, uint amount, const std::wstring& solarType)
 	{
 		if (amount == 0)
 		{
@@ -21,59 +21,59 @@ namespace Plugins::SolarControl
 
 		if (!global->config.solars.contains(solarType))
 		{
-			commands->Fail(std::format("There is no solar {} in the settings.", wstos(solarType)));
+			admin->Fail(std::format("There is no solar {} in the settings.", wstos(solarType)));
 			return;
 		}
 
-		const auto ship = Hk::Player::GetShip(commands->GetAdminName());
-		if (commands->HasFailed(ship))
+		const auto ship = Hk::Player::GetShip(admin->GetAdminName());
+		if (admin->HasFailed(ship))
 			return;
 
-		const uint system = Hk::Player::GetSystem(commands->GetAdminName()).value();
+		const uint system = Hk::Player::GetSystem(admin->GetAdminName()).value();
 
-		Vector pos {};
-		Matrix rot {};
-		pub::SpaceObj::GetLocation(ship.value(), pos, rot);
+		Vector position {};
+		Matrix orientation {};
+		pub::SpaceObj::GetLocation(ship.value(), position, orientation);
 
 		for (uint i = 0; i < amount; i++)
 		{
-			CreateUserDefinedSolar(solarType, pos, rot, system, true, false);
+			CreateUserDefinedSolar(solarType, position, orientation, system, true, false);
 		}
-		commands->Print(std::format("Created {} x {}.", amount, wstos(solarType)));
+		admin->Print(std::format("Created {} x {}.", amount, wstos(solarType)));
 	}
 
 	/**
 	 * @brief The admin command "solarformationcreate": creates a formation of solars at the ship of the admin.
-	 * @param commands Who has typed the command.
+	 * @param admin Who has typed the command.
 	 * @param formationName The name of the formation in the settings.
 	 */
-	void AdminCommandSolarFormationCreate(CCmds* commands, const std::wstring& formationName)
+	void AdminCommandSolarFormationCreate(CCmds* admin, const std::wstring& formationName)
 	{
 		if (!global->config.formations.contains(formationName))
 		{
-			commands->Fail(std::format("There is no formation {} in the settings.", wstos(formationName)));
+			admin->Fail(std::format("There is no formation {} in the settings.", wstos(formationName)));
 			return;
 		}
 
-		const auto ship = Hk::Player::GetShip(commands->GetAdminName());
-		if (commands->HasFailed(ship))
+		const auto ship = Hk::Player::GetShip(admin->GetAdminName());
+		if (admin->HasFailed(ship))
 			return;
 
-		const uint system = Hk::Player::GetSystem(commands->GetAdminName()).value();
+		const uint system = Hk::Player::GetSystem(admin->GetAdminName()).value();
 
-		Vector pos {};
-		Matrix rot {};
-		pub::SpaceObj::GetLocation(ship.value(), pos, rot);
+		Vector position {};
+		Matrix orientation {};
+		pub::SpaceObj::GetLocation(ship.value(), position, orientation);
 
-		CreateUserDefinedSolarFormation(formationName, pos, system);
-		commands->Print(std::format("Created the formation {}.", wstos(formationName)));
+		CreateUserDefinedSolarFormation(formationName, position, system);
+		admin->Print(std::format("Created the formation {}.", wstos(formationName)));
 	}
 
 	/**
 	 * @brief The admin command "solardestroy": destroys all solars that this plugin has created.
-	 * @param commands Who has typed the command.
+	 * @param admin Who has typed the command.
 	 */
-	void AdminCommandSolarKill(CCmds* commands)
+	void AdminCommandSolarKill(CCmds* admin)
 	{
 		for (auto const& [id, name] : global->spawnedSolars)
 		{
@@ -82,7 +82,7 @@ namespace Plugins::SolarControl
 
 		const auto count = global->spawnedSolars.size();
 		global->spawnedSolars.clear();
-		commands->Print("OK", count ? std::format("Destroyed {} solar{}.", count, count == 1 ? "" : "s") : "There are no solars to destroy.");
+		admin->Print("OK", count ? std::format("Destroyed {} solar{}.", count, count == 1 ? "" : "s") : "There are no solars to destroy.");
 	}
 
 	const std::vector adminCommands = {

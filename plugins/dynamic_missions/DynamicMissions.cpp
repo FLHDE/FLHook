@@ -174,15 +174,15 @@ namespace Plugins::DynamicMissions
 
 	/**
 	 * @brief The admin command "startmission": starts a mission in the same way as the single player story does.
-	 * @param cmds Who has typed the command.
+	 * @param admin Who has typed the command.
 	 * @param player The character who gets the mission.
 	 * @param mission The mission.
 	 */
-	void AdminCmdStartMission(CCmds* cmds, const CharacterName& player, StoryMission mission)
+	void AdminCmdStartMission(CCmds* admin, const CharacterName& player, StoryMission mission)
 	{
 		if (global->controllerId)
 		{
-			cmds->Fail(
+			admin->Fail(
 			    std::format("{} is running for {}. End it with endmission first.", magic_enum::enum_name(global->mission), wstos(global->characterName)));
 			return;
 		}
@@ -190,7 +190,7 @@ namespace Plugins::DynamicMissions
 		const auto client = Hk::Client::GetClientIdFromCharName(player);
 		if (client.has_error() || Hk::Client::IsInCharSelectMenu(client.value()))
 		{
-			cmds->PrintError(Error::PlayerNotLoggedIn);
+			admin->PrintError(Error::PlayerNotLoggedIn);
 			return;
 		}
 
@@ -208,30 +208,30 @@ namespace Plugins::DynamicMissions
 		    pub::Controller::Create("Content.dll", std::string(magic_enum::enum_name(mission)).c_str(), &params, static_cast<pub::Controller::PRIORITY>(1));
 		if (!global->controllerId)
 		{
-			cmds->Fail("The mission could not be created.");
+			admin->Fail("The mission could not be created.");
 			return;
 		}
 
 		// This activates the first triggers of the mission.
 		pub::Controller::_SendMessage(global->controllerId, 0x1000, nullptr);
-		cmds->Print("OK", std::format("Started {} for {}.", magic_enum::enum_name(mission), wstos(player)));
+		admin->Print("OK", std::format("Started {} for {}.", magic_enum::enum_name(mission), wstos(player)));
 	}
 
 	/**
 	 * @brief The admin command "endmission": ends the mission that is running.
-	 * @param cmds Who has typed the command.
+	 * @param admin Who has typed the command.
 	 */
-	void AdminCmdEndMission(CCmds* cmds)
+	void AdminCmdEndMission(CCmds* admin)
 	{
 		if (!global->controllerId)
 		{
-			cmds->Fail("No mission is running.");
+			admin->Fail("No mission is running.");
 			return;
 		}
 
 		const auto ended = std::format("Ended {} for {}.", magic_enum::enum_name(global->mission), wstos(global->characterName));
 		DestroyController(global->controllerId);
-		cmds->Print("OK", ended);
+		admin->Print("OK", ended);
 	}
 
 	const std::vector adminCommands = {
@@ -253,16 +253,16 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Dynamic Missions");
-	pi->shortName("dynamic_missions");
-	pi->description("Admins can start a mission of the single player story for a player.");
-	pi->settings<Config>();
-	pi->adminCommands(&adminCommands);
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->name("Dynamic Missions");
+	info->shortName("dynamic_missions");
+	info->description("Admins can start a mission of the single player story for a player.");
+	info->settings<Config>();
+	info->adminCommands(&adminCommands);
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
 }

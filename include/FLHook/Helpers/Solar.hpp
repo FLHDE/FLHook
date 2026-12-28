@@ -21,10 +21,10 @@ namespace Hk::Solar
 {
 	/**
 	 * @brief Finds the system of an object in space.
-	 * @param spaceObjId The object in space.
+	 * @param spaceId The object in space.
 	 * @return The system, or an error.
 	 */
-	DLL cpp::result<const SystemId, Error> GetSystemBySpaceId(uint spaceObjId);
+	DLL cpp::result<const SystemId, Error> GetSystemBySpaceId(uint spaceId);
 
 	/**
 	 * @brief Finds where something is.
@@ -36,24 +36,24 @@ namespace Hk::Solar
 
 	/**
 	 * @brief Finds the mass of an object in space.
-	 * @param spaceObjId The object in space.
+	 * @param spaceId The object in space.
 	 * @return The mass, or an error.
 	 */
-	DLL cpp::result<float, Error> GetMass(uint spaceObjId);
+	DLL cpp::result<float, Error> GetMass(uint spaceId);
 
 	/**
 	 * @brief Finds how an object in space moves.
-	 * @param spaceObjId The object in space.
+	 * @param spaceId The object in space.
 	 * @return The velocity, and how fast it turns, or an error.
 	 */
-	DLL cpp::result<std::pair<Vector, Vector>, Error> GetMotion(uint spaceObjId);
+	DLL cpp::result<std::pair<Vector, Vector>, Error> GetMotion(uint spaceId);
 
 	/**
 	 * @brief Finds the type of an object in space.
-	 * @param spaceObjId The object in space.
+	 * @param spaceId The object in space.
 	 * @return One of the values that start with OBJ_, or an error.
 	 */
-	DLL cpp::result<uint, Error> GetType(uint spaceObjId);
+	DLL cpp::result<uint, Error> GetType(uint spaceId);
 
 	/**
 	 * @brief Finds a base by its nickname, or by its name or a part of it.

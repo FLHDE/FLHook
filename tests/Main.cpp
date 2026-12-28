@@ -137,8 +137,8 @@ static void StartServer()
 	fakes.Jump(&Hk::Time::GetUnixSeconds, +[] { return static_cast<uint>(GetTime() / 1000); });
 	FakeNetwork::Install();
 
-	hProcFL = LoadLibraryExA("FLServer.exe", nullptr, DONT_RESOLVE_DLL_REFERENCES);
-	Check(hProcFL, "Loading FLServer.exe");
+	flServerExe = LoadLibraryExA("FLServer.exe", nullptr, DONT_RESOLVE_DLL_REFERENCES);
+	Check(flServerExe, "Loading FLServer.exe");
 	FakeFLServer();
 	InstallHooksWhenLoaded();
 

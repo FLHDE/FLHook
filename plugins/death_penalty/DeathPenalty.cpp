@@ -33,7 +33,7 @@ namespace Plugins::DeathPenalty
 	 */
 	void ClearClientInfo(ClientId& client)
 	{
-		global->MapClients.erase(client);
+		global->clients.erase(client);
 	}
 
 	/**
@@ -43,8 +43,8 @@ namespace Plugins::DeathPenalty
 	 */
 	bool IsInExcludedSystem(ClientId client)
 	{
-		SystemId iSystemId = Hk::Player::GetSystem(client).value();
-		return std::ranges::find(global->excludedSystems, iSystemId) != global->excludedSystems.end();
+		SystemId systemId = Hk::Player::GetSystem(client).value();
+		return std::ranges::find(global->excludedSystems, systemId) != global->excludedSystems.end();
 	}
 
 	/**
@@ -83,19 +83,19 @@ namespace Plugins::DeathPenalty
 					return;
 				}
 
-				auto dpCredits = static_cast<uint>(static_cast<float>(shipValue.value()) * GetPenalty(client));
-				if (cash < dpCredits)
-					dpCredits = cash.value();
+				auto penalty = static_cast<uint>(static_cast<float>(shipValue.value()) * GetPenalty(client));
+				if (cash < penalty)
+					penalty = cash.value();
 
-				global->MapClients[client].DeathPenaltyCredits = dpCredits;
+				global->clients[client].deathPenaltyCredits = penalty;
 
-				if (global->MapClients[client].bDisplayDPOnLaunch)
+				if (global->clients[client].showPenaltyOnLaunch)
 					PrintUserCmdText(client,
 					    std::format(L"Notice: the death penalty for your ship will be {} credits. Type /dp for more information.",
-					        ToMoneyStr(global->MapClients[client].DeathPenaltyCredits)));
+					        ToMoneyStr(global->clients[client].deathPenaltyCredits)));
 			}
 			else
-				global->MapClients[client].DeathPenaltyCredits = 0;
+				global->clients[client].deathPenaltyCredits = 0;
 		}
 	}
 
@@ -105,15 +105,15 @@ namespace Plugins::DeathPenalty
 	 */
 	void LoadUserCharSettings(ClientId& client)
 	{
-		global->MapClients[client] = {!Hk::Ini::GetCharacterIniBool(client, HIDE_NOTICE)};
+		global->clients[client] = {!Hk::Ini::GetCharacterIniBool(client, HIDE_NOTICE)};
 	}
 
 	/**
 	 * @brief Takes the credits from a player who has died.
 	 * @param client The player.
-	 * @param iKillerId The player who has killed them, who can get a part of it.
+	 * @param killerId The player who has killed them, who can get a part of it.
 	 */
-	void PenalizeDeath(ClientId client, uint iKillerId)
+	void PenalizeDeath(ClientId client, uint killerId)
 	{
 		if (!HasPenalty())
 			return;
@@ -127,18 +127,18 @@ namespace Plugins::DeathPenalty
 				return;
 			}
 
-			uint cashOwed = global->MapClients[client].DeathPenaltyCredits;
+			uint cashOwed = global->clients[client].deathPenaltyCredits;
 
 			// Nobody can lose more than they have
 			cashOwed = std::min(cashOwed, cash.value());
 
-			if (iKillerId && global->config.killerShare > 0.0f)
+			if (killerId && global->config.killerShare > 0.0f)
 			{
 				auto killerReward = static_cast<uint>(static_cast<float>(cashOwed) * global->config.killerShare / 100.0f);
 				if (killerReward)
 				{
-					Hk::Player::AddCash(iKillerId, killerReward);
-					PrintUserCmdText(iKillerId,
+					Hk::Player::AddCash(killerId, killerReward);
+					PrintUserCmdText(killerId,
 					    std::format(L"Death penalty: given {} credits from {}'s death penalty.",
 					        ToMoneyStr(killerReward),
 					        Hk::Client::GetCharacterNameByID(client).value()));
@@ -156,12 +156,12 @@ namespace Plugins::DeathPenalty
 	/**
 	 * @brief Called when a ship was destroyed.
 	 * @param damage The damage that has destroyed the ship.
-	 * @param ecx The ship.
+	 * @param inspect The ship.
 	 * @param kill 1 if the ship was destroyed, and 0 if it disappears for another reason.
 	 */
-	void ShipDestroyed(DamageList** damage, const DWORD** ecx, const uint& kill)
+	void ShipDestroyed(DamageList** damage, const DWORD** inspect, const uint& kill)
 	{
-		const CShip* ship = Hk::Player::CShipFromShipDestroyed(ecx);
+		const CShip* ship = Hk::Player::CShipFromShipDestroyed(inspect);
 		if (const ClientId victim = ship->GetOwnerPlayer(); victim && kill)
 			PenalizeDeath(victim, Hk::Player::GetKiller(*damage, ship));
 	}
@@ -181,7 +181,7 @@ namespace Plugins::DeathPenalty
 
 		if (showNotices)
 		{
-			global->MapClients[client].bDisplayDPOnLaunch = *showNotices;
+			global->clients[client].showPenaltyOnLaunch = *showNotices;
 			Hk::Ini::SetCharacterIni(client, HIDE_NOTICE, *showNotices ? L"false" : L"true");
 			PrintUserCmdText(client, *showNotices ? L"Death penalty notices enabled." : L"Death penalty notices disabled.");
 			return;
@@ -219,19 +219,19 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Death Penalty");
-	pi->shortName("death_penalty");
-	pi->description("Players lose credits when they die, depending on what their ship is worth. Their killer can get a part of it.");
-	pi->settings<Config>();
-	pi->commands(&commands);
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	pi->emplaceHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
-	pi->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
-	pi->emplaceHook(HookedCall::FLHook__LoadCharacterSettings, &LoadUserCharSettings, HookStep::After);
-	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->name("Death Penalty");
+	info->shortName("death_penalty");
+	info->description("Players lose credits when they die, depending on what their ship is worth. Their killer can get a part of it.");
+	info->settings<Config>();
+	info->commands(&commands);
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->emplaceHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
+	info->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
+	info->emplaceHook(HookedCall::FLHook__LoadCharacterSettings, &LoadUserCharSettings, HookStep::After);
+	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
 }

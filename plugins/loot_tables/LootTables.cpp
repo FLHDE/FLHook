@@ -31,13 +31,13 @@ namespace Plugins::LootTables
 
 	/**
 	 * @brief Called when a ship was destroyed. Drops one of the items from each table that fits.
-	 * @param dmgList The damage that has destroyed the ship.
-	 * @param ecx The ship.
+	 * @param damageList The damage that has destroyed the ship.
+	 * @param inspect The ship.
 	 * @param kill 1 if the ship was destroyed, and 0 if it disappears for another reason.
 	 */
-	void ShipDestroyed([[maybe_unused]] DamageList** dmgList, const DWORD** ecx, [[maybe_unused]] const uint& kill)
+	void ShipDestroyed([[maybe_unused]] DamageList** damageList, const DWORD** inspect, [[maybe_unused]] const uint& kill)
 	{
-		CShip* ship = Hk::Player::CShipFromShipDestroyed(ecx);
+		CShip* ship = Hk::Player::CShipFromShipDestroyed(inspect);
 		for (const auto& table : global->config.tables)
 		{
 			if (!(ship->is_player() ? table.fromPlayers : table.fromNpcs) || table.drops.empty())
@@ -77,15 +77,15 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Loot Tables");
-	pi->shortName("loot_tables");
-	pi->description("Decides what destroyed ships leave behind, and how likely each item is.");
-	pi->settings<Config>();
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	pi->emplaceHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
+	info->name("Loot Tables");
+	info->shortName("loot_tables");
+	info->description("Decides what destroyed ships leave behind, and how likely each item is.");
+	info->settings<Config>();
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->emplaceHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
 }

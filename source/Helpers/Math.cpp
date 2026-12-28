@@ -5,24 +5,24 @@ namespace Hk::Math
 {
 	float Distance3D(Vector v1, Vector v2)
 	{
-		const float sq1 = v1.x - v2.x;
-		const float sq2 = v1.y - v2.y;
-		const float sq3 = v1.z - v2.z;
-		return sqrt(sq1 * sq1 + sq2 * sq2 + sq3 * sq3);
+		const float differenceX = v1.x - v2.x;
+		const float differenceY = v1.y - v2.y;
+		const float differenceZ = v1.z - v2.z;
+		return sqrt(differenceX * differenceX + differenceY * differenceY + differenceZ * differenceZ);
 	}
 
 	cpp::result<float, Error> Distance3DByShip(uint ship1, uint ship2)
 	{
 		Vector v1 {};
-		Matrix m1 {};
-		pub::SpaceObj::GetLocation(ship1, v1, m1);
+		Matrix orientation1 {};
+		pub::SpaceObj::GetLocation(ship1, v1, orientation1);
 
 		if (v1.x == 0.f && v1.y == 0.f && v1.z == 0.f)
 			return cpp::fail(Error::InvalidShip);
 
 		Vector v2 {};
-		Matrix m2 {};
-		pub::SpaceObj::GetLocation(ship2, v2, m2);
+		Matrix orientation2 {};
+		pub::SpaceObj::GetLocation(ship2, v2, orientation2);
 
 		if (v2.x == 0.f && v2.y == 0.f && v2.z == 0.f)
 			return cpp::fail(Error::InvalidShip);
@@ -43,69 +43,69 @@ namespace Hk::Math
 		return quaternion;
 	}
 
-	std::wstring VectorToSectorCoord(uint systemId, Vector vPos)
+	std::wstring VectorToSectorCoord(uint systemId, Vector position)
 	{
 		float scale = 1.0;
-		if (const Universe::ISystem* iSystem = Universe::get_system(systemId))
-			scale = iSystem->NavMapScale;
+		if (const Universe::ISystem* system = Universe::get_system(systemId))
+			scale = system->NavMapScale;
 
-		const float fGridSize = 34000.0f / scale;
-		int gridRefX = (int)((vPos.x + (fGridSize * 5)) / fGridSize) - 1;
-		int gridRefZ = (int)((vPos.z + (fGridSize * 5)) / fGridSize) - 1;
+		const float gridSize = 34000.0f / scale;
+		int gridRefX = (int)((position.x + (gridSize * 5)) / gridSize) - 1;
+		int gridRefZ = (int)((position.z + (gridSize * 5)) / gridSize) - 1;
 
 		gridRefX = std::min(std::max(gridRefX, 0), 7);
-		const wchar_t xPos = static_cast<wchar_t>(L'A' + gridRefX);
+		const wchar_t column = static_cast<wchar_t>(L'A' + gridRefX);
 
 		gridRefZ = std::min(std::max(gridRefZ, 0), 7);
-		const wchar_t zPos = static_cast<wchar_t>(L'1' + gridRefZ);
+		const wchar_t row = static_cast<wchar_t>(L'1' + gridRefZ);
 
-		return std::format(L"{}-{}", xPos, zPos);
+		return std::format(L"{}-{}", column, row);
 	}
 
 	constexpr float PI = std::numbers::pi_v<float>;
 
-	float Degrees(float rad)
+	float Degrees(float radians)
 	{
-		rad *= 180 / PI;
+		radians *= 180 / PI;
 
 		// 180 instead of -180, and 0 instead of -0
-		if (rad < 0)
+		if (radians < 0)
 		{
-			if (rad > -0.005f)
-				rad = 0;
-			else if (rad <= -179.995f)
-				rad = 180;
+			if (radians > -0.005f)
+				radians = 0;
+			else if (radians <= -179.995f)
+				radians = 180;
 		}
 
 		// %g leaves out decimals that are 0, so this is rounded to two of them
-		if (const float frac = modff(rad * 100, &rad); frac >= 0.5f)
-			++rad;
+		if (const float frac = modff(radians * 100, &radians); frac >= 0.5f)
+			++radians;
 		else if (frac <= -0.5f)
-			--rad;
+			--radians;
 
-		return rad / 100;
+		return radians / 100;
 	}
 
-	Vector MatrixToEuler(const Matrix& mat)
+	Vector MatrixToEuler(const Matrix& matrix)
 	{
-		const Vector x = {mat.data[0][0], mat.data[1][0], mat.data[2][0]};
-		const Vector y = {mat.data[0][1], mat.data[1][1], mat.data[2][1]};
-		const Vector z = {mat.data[0][2], mat.data[1][2], mat.data[2][2]};
+		const Vector x = {matrix.data[0][0], matrix.data[1][0], matrix.data[2][0]};
+		const Vector y = {matrix.data[0][1], matrix.data[1][1], matrix.data[2][1]};
+		const Vector z = {matrix.data[0][2], matrix.data[1][2], matrix.data[2][2]};
 
-		Vector vec {};
+		Vector angles {};
 		if (const auto h = static_cast<float>(_hypot(x.x, x.y)); h > 1 / 524288.0f)
 		{
-			vec.x = Degrees(atan2f(y.z, z.z));
-			vec.y = Degrees(atan2f(-x.z, h));
-			vec.z = Degrees(atan2f(x.y, x.x));
+			angles.x = Degrees(atan2f(y.z, z.z));
+			angles.y = Degrees(atan2f(-x.z, h));
+			angles.z = Degrees(atan2f(x.y, x.x));
 		}
 		else
 		{
-			vec.x = Degrees(atan2f(-z.y, y.y));
-			vec.y = Degrees(atan2f(-x.z, h));
-			vec.z = 0;
+			angles.x = Degrees(atan2f(-z.y, y.y));
+			angles.y = Degrees(atan2f(-x.z, h));
+			angles.z = 0;
 		}
-		return vec;
+		return angles;
 	}
 
 	uint RgbToBgr(uint color)

@@ -39,11 +39,11 @@ void __stdcall IEngineHook::SendChat(ClientId client, ClientId clientTo, uint si
 			else if (isSpecialChat || toSystem)
 				traDataColor = L"E6C684"; // to the system
 
-			std::wstringstream wos;
-			wos << L"<TRA data=\"0x" << traDataSenderColor + traDataFormat << L"\" mask=\"-1\"/><TEXT>" << XMLText(sender) << L": </TEXT>" << L"<TRA data =\"0x"
-			    << traDataColor + traDataFormat << L"\" mask=\"-1\"/>" << "<TEXT>" << XMLText(text) + L"</TEXT>";
+			std::wstringstream stream;
+			stream << L"<TRA data=\"0x" << traDataSenderColor + traDataFormat << L"\" mask=\"-1\"/><TEXT>" << XMLText(sender) << L": </TEXT>"
+			       << L"<TRA data =\"0x" << traDataColor + traDataFormat << L"\" mask=\"-1\"/>" << "<TEXT>" << XMLText(text) + L"</TEXT>";
 
-			Hk::Message::FMsg(client, wos.str());
+			Hk::Message::FMsg(client, stream.str());
 		}
 		else
 		{

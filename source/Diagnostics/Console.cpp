@@ -21,28 +21,28 @@ static void Log(Color color, const std::string& text, void* caller)
 	AdminConsole::Write(color, source + text);
 }
 
-void Console::ConPrint(const std::string& str)
+void Console::ConPrint(const std::string& text)
 {
-	Log(Color::StrongWhite, str, _ReturnAddress());
+	Log(Color::StrongWhite, text, _ReturnAddress());
 }
 
-void Console::ConErr(const std::string& str)
+void Console::ConErr(const std::string& text)
 {
-	Log(Color::StrongRed, "ERR: " + str, _ReturnAddress());
+	Log(Color::StrongRed, "ERR: " + text, _ReturnAddress());
 }
 
-void Console::ConWarn(const std::string& str)
+void Console::ConWarn(const std::string& text)
 {
-	Log(Color::StrongYellow, "WARN: " + str, _ReturnAddress());
+	Log(Color::StrongYellow, "WARN: " + text, _ReturnAddress());
 }
 
-void Console::ConInfo(const std::string& str)
+void Console::ConInfo(const std::string& text)
 {
-	Log(Color::StrongCyan, "INFO: " + str, _ReturnAddress());
+	Log(Color::StrongCyan, "INFO: " + text, _ReturnAddress());
 }
 
-void Console::ConDebug(const std::string& str)
+void Console::ConDebug(const std::string& text)
 {
 	if (FLHookConfig::i()->general.debugMode)
-		Log(Color::StrongGreen, "DEBUG: " + str, _ReturnAddress());
+		Log(Color::StrongGreen, "DEBUG: " + text, _ReturnAddress());
 }

@@ -85,21 +85,21 @@ namespace Plugins::SolarControl
 
 	/**
 	 * @brief Creates the name and the faction of a solar.
-	 * @param arch The solar from the settings.
+	 * @param archetype The solar from the settings.
 	 * @return The ID of the reputation.
 	 */
-	static int CreateReputation(const Solar& arch)
+	static int CreateReputation(const Solar& archetype)
 	{
-		FmtStr name(arch.nameId, nullptr);
-		name.begin_mad_lib(arch.nameId);
+		FmtStr name(archetype.nameId, nullptr);
+		name.begin_mad_lib(archetype.nameId);
 		name.end_mad_lib();
 
 		int reputation = 0;
 		pub::Reputation::Alloc(reputation, name, name);
-		if (!arch.faction.empty())
+		if (!archetype.faction.empty())
 		{
 			uint faction = 0;
-			pub::Reputation::GetReputationGroup(faction, arch.faction.c_str());
+			pub::Reputation::GetReputationGroup(faction, archetype.faction.c_str());
 			pub::Reputation::SetAffiliation(reputation, faction);
 		}
 		return reputation;
@@ -111,48 +111,48 @@ namespace Plugins::SolarControl
 			return 0;
 
 		Console::ConDebug(std::format("Spawning solar '{}'", wstos(name)));
-		const Solar& arch = global->config.solars[name];
+		const Solar& archetype = global->config.solars[name];
 
-		pub::SpaceObj::SolarInfo si {};
-		si.iFlag = 4;
+		pub::SpaceObj::SolarInfo solarInfo {};
+		solarInfo.iFlag = 4;
 
-		si.iArchId = CreateID(arch.archetype.c_str());
-		if (!arch.loadout.empty())
-			si.iLoadoutId = CreateID(arch.loadout.c_str());
-		si.iHitPointsLeft = 1000;
-		si.systemId = system;
-		si.mOrientation = rotation;
-		si.Costume.head = CreateID("benchmark_male_head");
-		si.Costume.body = CreateID("benchmark_male_body");
-		si.iVoiceId = CreateID("atc_leg_m01");
+		solarInfo.iArchId = CreateID(archetype.archetype.c_str());
+		if (!archetype.loadout.empty())
+			solarInfo.iLoadoutId = CreateID(archetype.loadout.c_str());
+		solarInfo.iHitPointsLeft = 1000;
+		solarInfo.systemId = system;
+		solarInfo.mOrientation = rotation;
+		solarInfo.Costume.head = CreateID("benchmark_male_head");
+		solarInfo.Costume.body = CreateID("benchmark_male_body");
+		solarInfo.iVoiceId = CreateID("atc_leg_m01");
 		// No other solar may ever have had this name, because destroyed ones still exist
 		const auto number = std::to_string(++global->createdSolars);
-		strcpy_s(si.cNickName, (wstos(name).substr(0, sizeof(si.cNickName) - 1 - number.size()) + number).c_str());
+		strcpy_s(solarInfo.cNickName, (wstos(name).substr(0, sizeof(solarInfo.cNickName) - 1 - number.size()) + number).c_str());
 
-		si.vPos = varyPosition ? Hk::Math::RandomPlaceNear(position) : position;
+		solarInfo.vPos = varyPosition ? Hk::Math::RandomPlaceNear(position) : position;
 
-		if (!arch.base.empty())
-			si.baseId = CreateID(arch.base.c_str());
+		if (!archetype.base.empty())
+			solarInfo.baseId = CreateID(archetype.base.c_str());
 
 		if (mission)
-			si.mission = 1;
+			solarInfo.mission = 1;
 
-		si.iRep = CreateReputation(arch);
+		solarInfo.iRep = CreateReputation(archetype);
 
 		// Make sure the system is loaded. FLHook loads every system that has a base when the server starts; a system with no base stays unloaded until a
 		// ship enters it, and until then it has no physics. A solar created there gets no collision body, and one whose model has several parts throws in
 		// server.dll while it is being created. This does nothing when the system is already loaded
-		pub::System::LoadSystem(si.systemId);
+		pub::System::LoadSystem(solarInfo.systemId);
 
 		uint spaceId = 0;
-		CreateSolar(spaceId, si);
+		CreateSolar(spaceId, solarInfo);
 
-		if (!arch.pilot.empty())
-			Hk::Personalities::SetPilot(spaceId, arch.pilot, "NOTHING");
+		if (!archetype.pilot.empty())
+			Hk::Personalities::SetPilot(spaceId, archetype.pilot, "NOTHING");
 
 		pub::SpaceObj::SetRelativeHealth(spaceId, 1);
 
-		global->spawnedSolars[spaceId] = si;
+		global->spawnedSolars[spaceId] = solarInfo;
 
 		return spaceId;
 	}

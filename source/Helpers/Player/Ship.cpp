@@ -28,9 +28,9 @@ namespace Hk::Player
 		return shipId;
 	}
 
-	CShip* CShipFromShipDestroyed(const DWORD** ecx)
+	CShip* CShipFromShipDestroyed(const DWORD** inspect)
 	{
-		return reinterpret_cast<CShip*>((*ecx)[4]); // NOLINT(performance-no-int-to-ptr)
+		return reinterpret_cast<CShip*>((*inspect)[4]); // NOLINT(performance-no-int-to-ptr)
 	}
 
 	ClientId GetKiller(const DamageList* damage, const CShip* ship)
@@ -38,7 +38,7 @@ namespace Hk::Player
 		// The last damage is only known for players
 		const ClientId victim = ship->GetOwnerPlayer();
 		const bool useLastDamage = victim && damage->get_cause() == DamageCause::Unknown;
-		const ShipId killerShip = useLastDamage ? ClientInfo[victim].dmgLast.get_inflictor_id() : damage->get_inflictor_id();
+		const ShipId killerShip = useLastDamage ? ClientInfo[victim].lastDamage.get_inflictor_id() : damage->get_inflictor_id();
 
 		const ClientId killer = killerShip ? Hk::Client::GetClientIdByShip(killerShip).value_or(0) : 0;
 		return killer == victim ? 0 : killer;
@@ -72,11 +72,11 @@ namespace Hk::Player
 		return targetClientId;
 	}
 
-	cpp::result<void, Error> MarkObj(const std::variant<uint, std::wstring>& player, uint objId, int markStatus)
+	cpp::result<void, Error> MarkObj(const std::variant<uint, std::wstring>& player, uint objectId, int markStatus)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
-		pub::Player::MarkObj(client, objId, markStatus);
+		pub::Player::MarkObj(client, objectId, markStatus);
 
 		return {};
 	}

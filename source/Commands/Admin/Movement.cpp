@@ -42,18 +42,18 @@ static void Chase(CCmds* admin, const CharacterName& player)
 		return;
 	}
 
-	if (target.value().iSystem != adminInfo.value().iSystem)
+	if (target.value().systemId != adminInfo.value().systemId)
 	{
 		admin->Fail("The player has to be in the same system as you.");
 		return;
 	}
 
-	Vector pos {};
-	Matrix ornt {};
-	pub::SpaceObj::GetLocation(target.value().ship, pos, ornt);
-	pos.y += 100;
+	Vector position {};
+	Matrix orientation {};
+	pub::SpaceObj::GetLocation(target.value().ship, position, orientation);
+	position.y += 100;
 
-	Hk::Player::RelocateClient(adminInfo.value().client, pos, ornt);
+	Hk::Player::RelocateClient(adminInfo.value().client, position, orientation);
 	admin->Print(std::format("Moved you to {}.", wstos(player)));
 }
 
@@ -81,18 +81,18 @@ static void Pull(CCmds* admin, const CharacterName& player)
 		return;
 	}
 
-	if (target.value().iSystem != adminInfo.value().iSystem)
+	if (target.value().systemId != adminInfo.value().systemId)
 	{
 		admin->Fail("The player has to be in the same system as you.");
 		return;
 	}
 
-	Vector pos {};
-	Matrix ornt {};
-	pub::SpaceObj::GetLocation(adminInfo.value().ship, pos, ornt);
-	pos.y += 400;
+	Vector position {};
+	Matrix orientation {};
+	pub::SpaceObj::GetLocation(adminInfo.value().ship, position, orientation);
+	position.y += 400;
 
-	Hk::Player::RelocateClient(target.value().client, pos, ornt);
+	Hk::Player::RelocateClient(target.value().client, position, orientation);
 	admin->Print(std::format("Moved {} to you.", wstos(player)));
 }
 
@@ -109,14 +109,14 @@ static void Move(CCmds* admin, float x, float y, float z)
 	if (admin->HasFailed(adminInfo))
 		return;
 
-	Vector pos {};
-	Matrix rot {};
-	pub::SpaceObj::GetLocation(adminInfo.value().ship, pos, rot);
-	pos.x = x;
-	pos.y = y;
-	pos.z = z;
-	Hk::Player::RelocateClient(adminInfo.value().client, pos, rot);
-	admin->Print(std::format("Moved you to {:.0f} {:.0f} {:.0f}.", pos.x, pos.y, pos.z));
+	Vector position {};
+	Matrix orientation {};
+	pub::SpaceObj::GetLocation(adminInfo.value().ship, position, orientation);
+	position.x = x;
+	position.y = y;
+	position.z = z;
+	Hk::Player::RelocateClient(adminInfo.value().client, position, orientation);
+	admin->Print(std::format("Moved you to {:.0f} {:.0f} {:.0f}.", position.x, position.y, position.z));
 }
 
 std::vector<Command> AdminCommands::Movement()

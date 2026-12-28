@@ -5,16 +5,16 @@
 #include "spdlog/sinks/msvc_sink.h"
 #include "spdlog/spdlog.h"
 
-std::shared_ptr<spdlog::logger> FLHookLog = nullptr;
-std::shared_ptr<spdlog::logger> CheaterLog = nullptr;
-std::shared_ptr<spdlog::logger> KickLog = nullptr;
-std::shared_ptr<spdlog::logger> ConnectsLog = nullptr;
-std::shared_ptr<spdlog::logger> AdminCmdsLog = nullptr;
-std::shared_ptr<spdlog::logger> SocketCmdsLog = nullptr;
-std::shared_ptr<spdlog::logger> UserCmdsLog = nullptr;
-std::shared_ptr<spdlog::logger> PerfTimersLog = nullptr;
-std::shared_ptr<spdlog::logger> FLHookDebugLog = nullptr;
-std::shared_ptr<spdlog::logger> WinDebugLog = nullptr;
+std::shared_ptr<spdlog::logger> flhookLog = nullptr;
+std::shared_ptr<spdlog::logger> cheaterLog = nullptr;
+std::shared_ptr<spdlog::logger> kickLog = nullptr;
+std::shared_ptr<spdlog::logger> connectsLog = nullptr;
+std::shared_ptr<spdlog::logger> adminCommandsLog = nullptr;
+std::shared_ptr<spdlog::logger> socketCommandsLog = nullptr;
+std::shared_ptr<spdlog::logger> userCommandsLog = nullptr;
+std::shared_ptr<spdlog::logger> performanceTimersLog = nullptr;
+std::shared_ptr<spdlog::logger> flhookDebugLog = nullptr;
+std::shared_ptr<spdlog::logger> windowsDebugLog = nullptr;
 
 namespace
 {
@@ -25,12 +25,12 @@ namespace
 	 */
 	bool EnsureDirectory(const std::filesystem::path& path)
 	{
-		std::error_code ec;
-		std::filesystem::create_directories(path, ec);
+		std::error_code error;
+		std::filesystem::create_directories(path, error);
 		if (std::filesystem::exists(path))
 			return true;
 
-		Console::ConWarn(std::format("Unable to create the directory {} ({}).", path.string(), ec.message()));
+		Console::ConWarn(std::format("Unable to create the directory {} ({}).", path.string(), error.message()));
 		return false;
 	}
 
@@ -58,12 +58,12 @@ namespace
 	 * @brief Writes a line to a log, if there is one.
 	 * @param logger The log, or null.
 	 * @param level How important it is.
-	 * @param str The line.
+	 * @param text The line.
 	 */
-	void LogTo(const std::shared_ptr<spdlog::logger>& logger, spdlog::level::level_enum level, const std::string& str)
+	void LogTo(const std::shared_ptr<spdlog::logger>& logger, spdlog::level::level_enum level, const std::string& text)
 	{
 		if (logger)
-			logger->log(level, str);
+			logger->log(level, text);
 	}
 } // namespace
 
@@ -71,16 +71,16 @@ bool InitLogs()
 {
 	bool allLogsOpened = EnsureDirectory("logs");
 
-	FLHookLog = CreateFileLogger("FLHook", "logs/FLHook.log");
-	CheaterLog = CreateFileLogger("flhook_cheaters", "logs/flhook_cheaters.log");
-	KickLog = CreateFileLogger("flhook_kicks", "logs/flhook_kicks.log");
-	ConnectsLog = CreateFileLogger("flhook_connects", "logs/flhook_connects.log");
-	AdminCmdsLog = CreateFileLogger("flhook_admincmds", "logs/flhook_admincmds.log");
-	SocketCmdsLog = CreateFileLogger("flhook_socketcmds", "logs/flhook_socketcmds.log");
-	UserCmdsLog = CreateFileLogger("flhook_usercmds", "logs/flhook_usercmds.log");
-	PerfTimersLog = CreateFileLogger("flhook_perftimers", "logs/flhook_perftimers.log");
+	flhookLog = CreateFileLogger("FLHook", "logs/FLHook.log");
+	cheaterLog = CreateFileLogger("flhook_cheaters", "logs/flhook_cheaters.log");
+	kickLog = CreateFileLogger("flhook_kicks", "logs/flhook_kicks.log");
+	connectsLog = CreateFileLogger("flhook_connects", "logs/flhook_connects.log");
+	adminCommandsLog = CreateFileLogger("flhook_admincmds", "logs/flhook_admincmds.log");
+	socketCommandsLog = CreateFileLogger("flhook_socketcmds", "logs/flhook_socketcmds.log");
+	userCommandsLog = CreateFileLogger("flhook_usercmds", "logs/flhook_usercmds.log");
+	performanceTimersLog = CreateFileLogger("flhook_perftimers", "logs/flhook_perftimers.log");
 
-	if (!FLHookLog || !CheaterLog || !KickLog || !ConnectsLog || !AdminCmdsLog || !SocketCmdsLog || !UserCmdsLog || !PerfTimersLog)
+	if (!flhookLog || !cheaterLog || !kickLog || !connectsLog || !adminCommandsLog || !socketCommandsLog || !userCommandsLog || !performanceTimersLog)
 		allLogsOpened = false;
 
 	try
@@ -90,9 +90,9 @@ bool InitLogs()
 
 		if (IsDebuggerPresent())
 		{
-			WinDebugLog = spdlog::create_async<spdlog::sinks::msvc_sink_mt>("windows_debug");
-			if (WinDebugLog)
-				WinDebugLog->set_level(spdlog::level::debug);
+			windowsDebugLog = spdlog::create_async<spdlog::sinks::msvc_sink_mt>("windows_debug");
+			if (windowsDebugLog)
+				windowsDebugLog->set_level(spdlog::level::debug);
 		}
 	}
 	catch (const std::exception& ex)
@@ -102,14 +102,14 @@ bool InitLogs()
 
 	if (FLHookConfig::c()->general.debugMode)
 	{
-		char szDate[64];
-		time_t tNow = time(nullptr);
-		tm t;
-		localtime_s(&t, &tNow);
-		strftime(szDate, sizeof szDate, "%d.%m.%Y_%H.%M", &t);
+		char date[64];
+		time_t now = time(nullptr);
+		tm time;
+		localtime_s(&time, &now);
+		strftime(date, sizeof date, "%d.%m.%Y_%H.%M", &time);
 
-		std::string sDebugLog = std::string("./logs/debug/FLHookDebug_") + szDate;
-		sDebugLog += ".log";
+		std::string debugLogPath = std::string("./logs/debug/FLHookDebug_") + date;
+		debugLogPath += ".log";
 
 		if (!EnsureDirectory("./logs/debug"))
 		{
@@ -117,9 +117,9 @@ bool InitLogs()
 		}
 		else
 		{
-			FLHookDebugLog = CreateFileLogger("async_file_logger", sDebugLog);
-			if (FLHookDebugLog)
-				FLHookDebugLog->set_level(spdlog::level::debug);
+			flhookDebugLog = CreateFileLogger("async_file_logger", debugLogPath);
+			if (flhookDebugLog)
+				flhookDebugLog->set_level(spdlog::level::debug);
 			else
 				allLogsOpened = false;
 		}
@@ -130,7 +130,7 @@ bool InitLogs()
 
 bool IsDebugLogUsed()
 {
-	return FLHookConfig::i()->general.debugMode || FLHookDebugLog || IsDebuggerPresent();
+	return FLHookConfig::i()->general.debugMode || flhookDebugLog || IsDebuggerPresent();
 }
 
 /**
@@ -143,75 +143,75 @@ static const std::shared_ptr<spdlog::logger>& GetLogger(LogType logType)
 	switch (logType)
 	{
 		case LogType::Cheater:
-			return CheaterLog;
+			return cheaterLog;
 		case LogType::Kick:
-			return KickLog;
+			return kickLog;
 		case LogType::Connects:
-			return ConnectsLog;
+			return connectsLog;
 		case LogType::AdminCmds:
-			return AdminCmdsLog;
+			return adminCommandsLog;
 		case LogType::UserLogCmds:
-			return UserCmdsLog;
+			return userCommandsLog;
 		case LogType::SocketCmds:
-			return SocketCmdsLog;
+			return socketCommandsLog;
 		case LogType::PerfTimers:
-			return PerfTimersLog;
+			return performanceTimersLog;
 		default:
-			return FLHookLog;
+			return flhookLog;
 	}
 }
 
 /**
  * @brief Writes a line to the console, in the color for its importance.
  * @param level How important it is.
- * @param str The line.
+ * @param text The line.
  */
-static void PrintToConsole(LogLevel level, const std::string& str)
+static void PrintToConsole(LogLevel level, const std::string& text)
 {
 	switch (level)
 	{
 		case LogLevel::Debug:
-			Console::ConDebug(str);
+			Console::ConDebug(text);
 			break;
 		case LogLevel::Info:
-			Console::ConInfo(str);
+			Console::ConInfo(text);
 			break;
 		case LogLevel::Warn:
-			Console::ConWarn(str);
+			Console::ConWarn(text);
 			break;
 		case LogLevel::Critical:
 		case LogLevel::Err:
-			Console::ConErr(str);
+			Console::ConErr(text);
 			break;
 		default:
 			break;
 	}
 }
 
-void AddLog(LogType logType, LogLevel lvl, const std::string& str)
+void AddLog(LogType logType, LogLevel level, const std::string& text)
 {
 	if (logType == LogType::Normal)
-		PrintToConsole(lvl, str);
+		PrintToConsole(level, text);
 
-	LogTo(GetLogger(logType), static_cast<spdlog::level::level_enum>(lvl), str);
+	LogTo(GetLogger(logType), static_cast<spdlog::level::level_enum>(level), text);
 
-	if (lvl == LogLevel::Debug && FLHookDebugLog)
+	if (level == LogLevel::Debug && flhookDebugLog)
 	{
-		FLHookDebugLog->debug(str);
+		flhookDebugLog->debug(text);
 	}
 
-	if (IsDebuggerPresent() && WinDebugLog)
+	if (IsDebuggerPresent() && windowsDebugLog)
 	{
-		WinDebugLog->debug(str);
+		windowsDebugLog->debug(text);
 	}
 
-	if (lvl == LogLevel::Critical)
+	if (level == LogLevel::Critical)
 	{
 		spdlog::shutdown();
 	}
 }
 
-void HandleCheater(ClientId client, bool bBan, const std::string& reason)
+void HandleCheater(ClientId client, bool ban, const std::string& reason)
 {
 	AddCheaterLog(client, reason);
 
@@ -221,66 +221,65 @@ void HandleCheater(ClientId client, bool bBan, const std::string& reason)
 		Hk::Message::MsgU(std::format(L"Possible cheating detected: {}", character));
 	}
 
-	if (bBan)
+	if (ban)
 		Hk::Player::Ban(client, true);
 	if (reason[0] != '#')
 		Hk::Player::Kick(client);
 }
 
-bool AddCheaterLog(const std::variant<uint, std::wstring>& player, const std::string& wscReason)
+bool AddCheaterLog(const std::variant<uint, std::wstring>& player, const std::string& reason)
 {
 	ClientId client = Hk::Client::ExtractClientID(player);
 
-	CAccount* acc = Players.FindAccountFromClientID(client);
-	std::wstring wscAccountDir = L"???";
-	std::wstring wscAccountId = L"???";
-	if (acc)
+	CAccount* account = Players.FindAccountFromClientID(client);
+	std::wstring accountFolder = L"???";
+	std::wstring accountId = L"???";
+	if (account)
 	{
-		wscAccountDir = Hk::Client::GetAccountDirName(acc);
-		wscAccountId = Hk::Client::GetAccountID(acc).value_or(L"???");
+		accountFolder = Hk::Client::GetAccountDirName(account);
+		accountId = Hk::Client::GetAccountID(account).value_or(L"???");
 	}
 
-	std::wstring wscHostName = L"???";
-	std::wstring wscIp = L"???";
+	std::wstring hostName = L"???";
+	std::wstring ip = L"???";
 
-	wscHostName = ClientInfo[client].wscHostname;
-	wscIp = Hk::Admin::GetPlayerIP(client);
+	hostName = ClientInfo[client].hostName;
+	ip = Hk::Admin::GetPlayerIP(client);
 
-	const std::wstring wscCharacterName = Hk::Client::GetCharacterNameByID(client).value_or(L"???");
+	const std::wstring characterName = Hk::Client::GetCharacterNameByID(client).value_or(L"???");
 
 	AddLog(LogType::Cheater,
 	    LogLevel::Info,
-	    wstos(std::format(
-	        L"Possible cheating detected ({}) by {}({})({}) [{} {}]", stows(wscReason), wscCharacterName, wscAccountDir, wscAccountId, wscHostName, wscIp)));
+	    wstos(std::format(L"Possible cheating detected ({}) by {}({})({}) [{} {}]", stows(reason), characterName, accountFolder, accountId, hostName, ip)));
 	return true;
 }
 
-bool AddKickLog(ClientId client, const std::string& wscReason)
+bool AddKickLog(ClientId client, const std::string& reason)
 {
-	const wchar_t* wszCharname = ToWChar(Players.GetActiveCharacterName(client));
-	if (!wszCharname)
-		wszCharname = L"";
+	const wchar_t* characterName = ToWChar(Players.GetActiveCharacterName(client));
+	if (!characterName)
+		characterName = L"";
 
-	CAccount* acc = Players.FindAccountFromClientID(client);
-	std::wstring wscAccountDir = Hk::Client::GetAccountDirName(acc);
+	CAccount* account = Players.FindAccountFromClientID(client);
+	std::wstring accountFolder = Hk::Client::GetAccountDirName(account);
 
 	AddLog(LogType::Kick,
 	    LogLevel::Info,
-	    wstos(std::format(L"Kick ({}): {}({})({})\n", stows(wscReason), wszCharname, wscAccountDir, Hk::Client::GetAccountID(acc).value_or(L"???"))));
+	    wstos(std::format(L"Kick ({}): {}({})({})\n", stows(reason), characterName, accountFolder, Hk::Client::GetAccountID(account).value_or(L"???"))));
 	return true;
 }
 
-bool AddConnectLog(ClientId client, const std::string& wscReason)
+bool AddConnectLog(ClientId client, const std::string& reason)
 {
-	const wchar_t* wszCharname = ToWChar(Players.GetActiveCharacterName(client));
-	if (!wszCharname)
-		wszCharname = L"";
+	const wchar_t* characterName = ToWChar(Players.GetActiveCharacterName(client));
+	if (!characterName)
+		characterName = L"";
 
-	CAccount* acc = Players.FindAccountFromClientID(client);
-	std::wstring wscAccountDir = Hk::Client::GetAccountDirName(acc);
+	CAccount* account = Players.FindAccountFromClientID(client);
+	std::wstring accountFolder = Hk::Client::GetAccountDirName(account);
 
 	AddLog(LogType::Connects,
 	    LogLevel::Info,
-	    wstos(std::format(L"Connect ({}): {}({})({})\n", stows(wscReason), wszCharname, wscAccountDir, Hk::Client::GetAccountID(acc).value_or(L"???"))));
+	    wstos(std::format(L"Connect ({}): {}({})({})\n", stows(reason), characterName, accountFolder, Hk::Client::GetAccountID(account).value_or(L"???"))));
 	return true;
 }

@@ -2,8 +2,8 @@
 
 namespace Plugins::Mark
 {
-	constexpr uint AddSound = 2460046221;    // ui_select_add
-	constexpr uint RemoveSound = 2939827141; // ui_select_remove
+	constexpr uint ADD_SOUND = 2460046221;    // ui_select_add
+	constexpr uint REMOVE_SOUND = 2939827141; // ui_select_remove
 
 	const std::wstring IGNORE_GROUP = L"mark.ignore_group"; // in the file of the character
 
@@ -38,7 +38,7 @@ namespace Plugins::Mark
 			Hk::Player::MarkObj(client, object, 1);
 
 		objects.push_back(object);
-		Hk::Client::PlaySoundEffect(client, AddSound);
+		Hk::Client::PlaySoundEffect(client, ADD_SOUND);
 		return true;
 	}
 
@@ -56,7 +56,7 @@ namespace Plugins::Mark
 		else if (!std::erase(marks.objectsElsewhere, object))
 			return false;
 
-		Hk::Client::PlaySoundEffect(client, RemoveSound);
+		Hk::Client::PlaySoundEffect(client, REMOVE_SOUND);
 		return true;
 	}
 
@@ -172,7 +172,7 @@ namespace Plugins::Mark
 			Hk::Player::MarkObj(client, object, 0);
 		marks.objects.clear();
 		marks.objectsElsewhere.clear();
-		Hk::Client::PlaySoundEffect(client, RemoveSound);
+		Hk::Client::PlaySoundEffect(client, REMOVE_SOUND);
 		PrintUserCmdText(client, L"Nothing is marked now.");
 	}
 
@@ -255,18 +255,18 @@ DefaultDllMain();
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Mark");
-	pi->shortName("mark");
-	pi->description("Players can mark objects in space for themselves or for their group, so that they stand out on the screen.");
-	pi->mayUnload(false);
-	pi->commands(&commands);
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::IServerImpl__JumpInComplete, &JumpInComplete);
-	pi->emplaceHook(HookedCall::IServerImpl__LaunchComplete, &LaunchComplete);
-	pi->emplaceHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
-	pi->emplaceHook(HookedCall::FLHook__LoadCharacterSettings, &LoadUserCharSettings, HookStep::After);
+	info->name("Mark");
+	info->shortName("mark");
+	info->description("Players can mark objects in space for themselves or for their group, so that they stand out on the screen.");
+	info->mayUnload(false);
+	info->commands(&commands);
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::IServerImpl__JumpInComplete, &JumpInComplete);
+	info->emplaceHook(HookedCall::IServerImpl__LaunchComplete, &LaunchComplete);
+	info->emplaceHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
+	info->emplaceHook(HookedCall::FLHook__LoadCharacterSettings, &LoadUserCharSettings, HookStep::After);
 }

@@ -16,9 +16,9 @@ namespace Hk::Personalities
 
 	/**
 	 * @brief Gives an NPC or a solar a pilot. If there is no such pilot, that is only written to the log.
-	 * @param spaceObj The NPC or the solar.
+	 * @param spaceId The NPC or the solar.
 	 * @param pilotNickname The nickname of the pilot, in upper or lower case.
 	 * @param stateGraph Decides how it behaves, for example "FIGHTER".
 	 */
-	DLL void SetPilot(uint spaceObj, const std::string& pilotNickname, const std::string& stateGraph);
+	DLL void SetPilot(uint spaceId, const std::string& pilotNickname, const std::string& stateGraph);
 } // namespace Hk::Personalities

@@ -4,9 +4,9 @@ namespace Plugins::Chat
 {
 	void LoadMsgs(ClientId client)
 	{
-		for (int msgSlot = 0; msgSlot < NumberOfSlots; msgSlot++)
+		for (int slot = 0; slot < NUMBER_OF_SLOTS; slot++)
 		{
-			global->info[client].slots[msgSlot] = Hk::Ini::GetCharacterIniString(client, L"msg." + std::to_wstring(msgSlot));
+			global->info[client].slots[slot] = Hk::Ini::GetCharacterIniString(client, L"msg." + std::to_wstring(slot));
 		}
 
 		global->info[client].showChatTime = Hk::Ini::GetCharacterIniBool(client, L"msg.chat_time");
@@ -16,12 +16,12 @@ namespace Plugins::Chat
 	 * @brief Replaces #t with the name of the target, and #c with the position of the ship.
 	 * @param client The player.
 	 * @param clientData What is known about the player.
-	 * @param msg The message.
+	 * @param message The message.
 	 * @return False if one of them is not known.
 	 */
-	static bool ReplaceMessageTags(ClientId client, const ClientInfo& clientData, std::wstring& msg)
+	static bool ReplaceMessageTags(ClientId client, const ClientInfo& clientData, std::wstring& message)
 	{
-		if (msg.find(L"#t") != -1)
+		if (message.find(L"#t") != -1)
 		{
 			if (clientData.targetClientId == UINT_MAX)
 			{
@@ -30,10 +30,10 @@ namespace Plugins::Chat
 			}
 
 			const auto targetName = Hk::Client::GetCharacterNameByID(clientData.targetClientId);
-			msg = ReplaceStr(msg, L"#t", targetName.value());
+			message = ReplaceStr(message, L"#t", targetName.value());
 		}
 
-		if (msg.find(L"#c") != -1)
+		if (message.find(L"#c") != -1)
 		{
 			const auto location = Hk::Solar::GetLocation(client, IdType::Client);
 			const auto system = Hk::Player::GetSystem(client);
@@ -43,7 +43,7 @@ namespace Plugins::Chat
 				return false;
 			}
 
-			msg = ReplaceStr(msg, L"#c", Hk::Math::VectorToSectorCoord(system.value(), location.value().first));
+			message = ReplaceStr(message, L"#c", Hk::Math::VectorToSectorCoord(system.value(), location.value().first));
 		}
 
 		return true;
@@ -57,7 +57,7 @@ namespace Plugins::Chat
 	 */
 	static std::wstring GetPresetMessage(ClientId client, uint slot)
 	{
-		if (slot >= NumberOfSlots)
+		if (slot >= NUMBER_OF_SLOTS)
 		{
 			PrintUserCmdText(client, L"The number has to be from 0 to 9.");
 			return L"";
@@ -70,11 +70,11 @@ namespace Plugins::Chat
 			return L"";
 		}
 
-		std::wstring msg = iter->second.slots[slot];
-		if (!ReplaceMessageTags(client, iter->second, msg))
+		std::wstring message = iter->second.slots[slot];
+		if (!ReplaceMessageTags(client, iter->second, message))
 			return L"";
 
-		return msg;
+		return message;
 	}
 
 	/**
@@ -86,13 +86,13 @@ namespace Plugins::Chat
 		bool hasMessages = false;
 		if (const auto info = global->info.find(client); info != global->info.end())
 		{
-			for (int slot = 0; slot < NumberOfSlots; slot++)
+			for (int slot = 0; slot < NUMBER_OF_SLOTS; slot++)
 			{
-				const auto& msg = info->second.slots[slot];
-				if (msg.empty())
+				const auto& message = info->second.slots[slot];
+				if (message.empty())
 					continue;
 
-				PrintUserCmdText(client, std::format(L"/{} {}", slot, msg));
+				PrintUserCmdText(client, std::format(L"/{} {}", slot, message));
 				hasMessages = true;
 			}
 		}
@@ -100,7 +100,7 @@ namespace Plugins::Chat
 			PrintUserCmdText(client, L"You have no saved messages. Type for example /setmsg 5 Hello, and then /5 to send it.");
 	}
 
-	void UserCmd_SetMsg(ClientId client, std::optional<uint> slot, const std::optional<Text>& msg)
+	void UserCmd_SetMsg(ClientId client, std::optional<uint> slot, const std::optional<Text>& message)
 	{
 		if (!slot)
 		{
@@ -108,15 +108,15 @@ namespace Plugins::Chat
 			return;
 		}
 
-		if (*slot >= NumberOfSlots || !msg)
+		if (*slot >= NUMBER_OF_SLOTS || !message)
 		{
 			PrintUserCmdText(client, L"Type a number from 0 to 9 and then the message, for example /setmsg 5 Hello.");
 			return;
 		}
 
-		Hk::Ini::SetCharacterIni(client, L"msg." + std::to_wstring(*slot), *msg);
+		Hk::Ini::SetCharacterIni(client, L"msg." + std::to_wstring(*slot), *message);
 
-		global->info[client].slots[*slot] = *msg;
+		global->info[client].slots[*slot] = *message;
 		PrintUserCmdText(client, std::format(L"Saved. Type /{} to send it.", *slot));
 		PrintUserCmdText(
 		    client, std::format(L"/s{0} sends it to the system, /l{0} to players nearby, /g{0} to your group, /t{0} to your target, /r{0} as a reply.", *slot));
@@ -124,14 +124,14 @@ namespace Plugins::Chat
 
 	void UserCmd_SMsg(ClientId client, uint slot)
 	{
-		if (const auto msg = GetPresetMessage(client, slot); !msg.empty())
-			Hk::Message::SendSystemChat(client, msg);
+		if (const auto message = GetPresetMessage(client, slot); !message.empty())
+			Hk::Message::SendSystemChat(client, message);
 	}
 
 	void UserCmd_LMsg(ClientId client, uint slot)
 	{
-		if (const auto msg = GetPresetMessage(client, slot); !msg.empty())
-			Hk::Message::SendLocalSystemChat(client, msg);
+		if (const auto message = GetPresetMessage(client, slot); !message.empty())
+			Hk::Message::SendLocalSystemChat(client, message);
 	}
 
 	void UserCmd_Msg(ClientId client, uint slot)
@@ -144,19 +144,19 @@ namespace Plugins::Chat
 
 	void UserCmd_RMsg(ClientId client, uint slot)
 	{
-		if (const auto msg = GetPresetMessage(client, slot); !msg.empty())
-			UserCmd_ReplyToLastPMSender(client, Text {msg});
+		if (const auto message = GetPresetMessage(client, slot); !message.empty())
+			UserCmd_ReplyToLastPMSender(client, Text {message});
 	}
 
 	void UserCmd_GMsg(ClientId client, uint slot)
 	{
-		if (const auto msg = GetPresetMessage(client, slot); !msg.empty())
-			Hk::Message::SendGroupChat(client, msg);
+		if (const auto message = GetPresetMessage(client, slot); !message.empty())
+			Hk::Message::SendGroupChat(client, message);
 	}
 
 	void UserCmd_TMsg(ClientId client, uint slot)
 	{
-		if (const auto msg = GetPresetMessage(client, slot); !msg.empty())
-			UserCmd_SendToLastTarget(client, Text {msg});
+		if (const auto message = GetPresetMessage(client, slot); !message.empty())
+			UserCmd_SendToLastTarget(client, Text {message});
 	}
 } // namespace Plugins::Chat

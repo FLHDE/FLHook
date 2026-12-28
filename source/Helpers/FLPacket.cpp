@@ -28,10 +28,10 @@ FLPACKET* FLPACKET::Create(uint size, ClientPacket kind)
 
 bool FLPACKET::SendTo(ClientId client)
 {
-	CDPClientProxy* cdpClient = clientProxyArray[client - 1];
+	CDPClientProxy* directPlayClient = clientProxyArray[client - 1];
 
 	// The size at the start of the object is not sent
-	const bool result = cdpClient->Send(&kind, Size);
+	const bool result = directPlayClient->Send(&kind, Size);
 
 	// Create has reserved this memory
 	operator delete(this);

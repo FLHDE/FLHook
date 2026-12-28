@@ -61,32 +61,32 @@ Return CallVirtual(DWORD offset, const void* object, Arguments... arguments)
 
 /**
  * @brief Changes the memory of the server, also where it is write-protected.
- * @param pAddress The address.
- * @param pMem The new bytes.
- * @param iSize The number of bytes.
+ * @param address The address.
+ * @param memory The new bytes.
+ * @param size The number of bytes.
  */
-inline void WriteProcMem(void* pAddress, const void* pMem, int iSize)
+inline void WriteProcMem(void* address, const void* memory, int size)
 {
-	HANDLE hProc = OpenProcess(PROCESS_VM_OPERATION | PROCESS_VM_WRITE | PROCESS_VM_READ, FALSE, GetCurrentProcessId());
-	DWORD dwOld = 0;
-	VirtualProtectEx(hProc, pAddress, iSize, PAGE_EXECUTE_READWRITE, &dwOld);
-	WriteProcessMemory(hProc, pAddress, pMem, iSize, nullptr);
-	CloseHandle(hProc);
+	HANDLE process = OpenProcess(PROCESS_VM_OPERATION | PROCESS_VM_WRITE | PROCESS_VM_READ, FALSE, GetCurrentProcessId());
+	DWORD oldProtection = 0;
+	VirtualProtectEx(process, address, size, PAGE_EXECUTE_READWRITE, &oldProtection);
+	WriteProcessMemory(process, address, memory, size, nullptr);
+	CloseHandle(process);
 }
 
 /**
  * @brief Reads the memory of the server.
- * @param pAddress The address.
- * @param pMem Receives the bytes.
- * @param iSize The number of bytes.
+ * @param address The address.
+ * @param memory Receives the bytes.
+ * @param size The number of bytes.
  */
-inline void ReadProcMem(void* pAddress, void* pMem, int iSize)
+inline void ReadProcMem(void* address, void* memory, int size)
 {
-	HANDLE hProc = OpenProcess(PROCESS_VM_OPERATION | PROCESS_VM_WRITE | PROCESS_VM_READ, FALSE, GetCurrentProcessId());
-	DWORD dwOld = 0;
-	VirtualProtectEx(hProc, pAddress, iSize, PAGE_EXECUTE_READWRITE, &dwOld);
-	ReadProcessMemory(hProc, pAddress, pMem, iSize, nullptr);
-	CloseHandle(hProc);
+	HANDLE process = OpenProcess(PROCESS_VM_OPERATION | PROCESS_VM_WRITE | PROCESS_VM_READ, FALSE, GetCurrentProcessId());
+	DWORD oldProtection = 0;
+	VirtualProtectEx(process, address, size, PAGE_EXECUTE_READWRITE, &oldProtection);
+	ReadProcessMemory(process, address, memory, size, nullptr);
+	CloseHandle(process);
 }
 
 /**

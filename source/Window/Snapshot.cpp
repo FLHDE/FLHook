@@ -108,7 +108,7 @@ namespace Window
 				AddCommands(*catalog, plugin->name, *plugin->adminCommands);
 			if (plugin->commands)
 				AddPlayerCommands(*catalog, *plugin->commands);
-			if (const auto& info = *plugin->pInfo; !info.settingsFile_.empty())
+			if (const auto& info = *plugin->info; !info.settingsFile_.empty())
 			{
 				catalog->settings.push_back(
 				    std::make_shared<const SettingsView>(SettingsView {plugin->name, plugin->shortName, info.settingsFile_, info.settings_}));
@@ -139,7 +139,7 @@ namespace Window
 			{
 				view.name = plugin->name;
 				view.shortName = plugin->shortName;
-				view.description = plugin->pInfo->description_;
+				view.description = plugin->info->description_;
 				view.isLoaded = true;
 				view.mayUnload = plugin->mayUnload;
 			}
@@ -184,8 +184,7 @@ namespace Window
 		snapshot->plugins = GetPlugins();
 		for (const auto& player : Hk::Admin::GetPlayers())
 		{
-			snapshot->players.push_back(
-			    {player.client, player.character, player.wscSystem, player.wscBase, player.wscIP, player.connectionInfo.dwRoundTripLatencyMS});
+			snapshot->players.push_back({player.client, player.character, player.system, player.base, player.ip, player.connectionInfo.dwRoundTripLatencyMS});
 		}
 		return snapshot;
 	}

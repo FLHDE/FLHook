@@ -18,18 +18,18 @@ namespace Hk::Player
 			return cpp::fail(Error::MpNewCharacterFileNotFoundOrInvalid);
 		}
 
-		int iPlayerRep = 0;
-		pub::Player::GetRep(client, iPlayerRep);
+		int playerReputation = 0;
+		pub::Player::GetRep(client, playerReputation);
 		while (ini.read_value())
 		{
 			if (ini.is_value("house"))
 			{
-				float fRep = ini.get_value_float(0);
-				const char* szRepGroupName = ini.get_value_string(1);
+				float reputation = ini.get_value_float(0);
+				const char* repGroupName = ini.get_value_string(1);
 
-				uint iRepGroupId = 0;
-				pub::Reputation::GetReputationGroup(iRepGroupId, szRepGroupName);
-				pub::Reputation::SetReputation(iPlayerRep, iRepGroupId, fRep);
+				uint repGroupId = 0;
+				pub::Reputation::GetReputationGroup(repGroupId, repGroupName);
+				pub::Reputation::SetReputation(playerReputation, repGroupId, reputation);
 			}
 		}
 
@@ -37,19 +37,19 @@ namespace Hk::Player
 		return {};
 	}
 
-	cpp::result<void, Error> SetRep(const std::variant<uint, std::wstring>& player, const std::wstring& wscRepGroup, float fValue)
+	cpp::result<void, Error> SetRep(const std::variant<uint, std::wstring>& player, const std::wstring& repGroup, float value)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
 
-		uint iRepGroupId = 0;
-		pub::Reputation::GetReputationGroup(iRepGroupId, wstos(wscRepGroup).c_str());
-		if (iRepGroupId == -1)
+		uint repGroupId = 0;
+		pub::Reputation::GetReputationGroup(repGroupId, wstos(repGroup).c_str());
+		if (repGroupId == -1)
 			return cpp::fail(Error::InvalidRepGroup);
 
-		int iPlayerRep = 0;
-		pub::Player::GetRep(client, iPlayerRep);
-		pub::Reputation::SetReputation(iPlayerRep, iRepGroupId, fValue);
+		int playerReputation = 0;
+		pub::Player::GetRep(client, playerReputation);
+		pub::Reputation::SetReputation(playerReputation, repGroupId, value);
 		return {};
 	}
 
@@ -70,11 +70,11 @@ namespace Hk::Player
 			repGroupId = std::get<uint>(repGroup);
 		}
 
-		int playerRep = 0;
-		pub::Player::GetRep(client, playerRep);
-		float playerFactionRep = 0;
-		pub::Reputation::GetGroupFeelingsTowards(playerRep, repGroupId, playerFactionRep);
-		return playerFactionRep;
+		int playerReputation = 0;
+		pub::Player::GetRep(client, playerReputation);
+		float playerFactionReputation = 0;
+		pub::Reputation::GetGroupFeelingsTowards(playerReputation, repGroupId, playerFactionReputation);
+		return playerFactionReputation;
 	}
 
 	cpp::result<std::wstring, Error> GetAffiliation(const std::variant<uint, std::wstring>& player)
@@ -82,13 +82,13 @@ namespace Hk::Player
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
 
-		int playerRep = 0;
-		pub::Player::GetRep(client, playerRep);
+		int playerReputation = 0;
+		pub::Player::GetRep(client, playerReputation);
 
 		// pub::Reputation::GetAffiliation does the same for NPCs, but never returns a faction for players.
 		uint affiliation = 0;
 		TString<16> nickname;
-		if (Reputation::Vibe::GetAffiliation(playerRep, affiliation, false) != 0 || Reputation::get_nickname(nickname, affiliation) != 0)
+		if (Reputation::Vibe::GetAffiliation(playerReputation, affiliation, false) != 0 || Reputation::get_nickname(nickname, affiliation) != 0)
 			return cpp::fail(Error::InvalidRepGroup);
 
 		return stows(nickname.data);

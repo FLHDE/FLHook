@@ -49,15 +49,15 @@ class CCmds
 #ifdef FLHOOK
 	/**
 	 * @brief Runs a command, and writes to the log who has typed it.
-	 * @param wscCmd The command with its arguments.
+	 * @param text The command with its arguments.
 	 */
-	void ExecuteCommandString(const std::wstring& wscCmd);
+	void ExecuteCommandString(const std::wstring& text);
 
 	/**
 	 * @brief Sets what this admin may do.
-	 * @param scRightStr The names of the rights, e.g. "cash, kickban".
+	 * @param rightsText The names of the rights, e.g. "cash, kickban".
 	 */
-	void SetRightsByString(const std::string& scRightStr);
+	void SetRightsByString(const std::string& rightsText);
 #endif
 
 	/**
@@ -148,14 +148,14 @@ class CInGame final : public CCmds
 {
   public:
 	uint client = 0;
-	std::wstring wscAdminName;
+	std::wstring adminName;
 	DLL void DoPrint(const std::string& text) override;
 
 	/**
 	 * @brief Reads what this admin may do.
-	 * @param scIniFile The file "flhookadmin.ini" of the account.
+	 * @param adminFile The file "flhookadmin.ini" of the account.
 	 */
-	DLL void ReadRights(const std::string& scIniFile);
+	DLL void ReadRights(const std::string& adminFile);
 	DLL std::wstring GetAdminName() override;
 	DLL bool IsPlayer() override { return true; }
 };
@@ -164,20 +164,20 @@ class CInGame final : public CCmds
 class CSocket final : public CCmds
 {
   public:
-	SOCKET s {};
-	std::shared_ptr<BLOWFISH_CTX> bfc;
-	bool bAuthed;
-	bool bEventMode;
-	bool bUnicode;
-	bool bEncrypted = false;
-	std::string sIP;
-	ushort iPort = 0;
+	SOCKET socket {};
+	std::shared_ptr<BLOWFISH_CTX> blowfish;
+	bool isAuthed;
+	bool isEventMode;
+	bool isUnicode;
+	bool isEncrypted = false;
+	std::string ip;
+	ushort port = 0;
 
 	CSocket()
 	{
-		bAuthed = false;
-		bEventMode = false;
-		bUnicode = false;
+		isAuthed = false;
+		isEventMode = false;
+		isUnicode = false;
 	}
 	DLL void DoPrint(const std::string& text) override;
 	DLL std::wstring GetAdminName() override;

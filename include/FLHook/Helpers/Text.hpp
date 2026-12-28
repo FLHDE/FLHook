@@ -16,36 +16,36 @@
 
 /**
  * @brief Reads a whole number.
- * @param wscStr The text.
+ * @param text The text.
  * @return The number, or 0 if there is none.
  */
-inline int ToInt(const std::wstring& wscStr)
+inline int ToInt(const std::wstring& text)
 {
-	return wcstol(wscStr.c_str(), nullptr, 10);
+	return wcstol(text.c_str(), nullptr, 10);
 }
 
 /**
  * @brief Reads a whole number.
- * @param str The text.
+ * @param text The text.
  * @return The number, or 0 if there is none.
  */
-inline int64 ToInt64(const std::wstring& str)
+inline int64 ToInt64(const std::wstring& text)
 {
-	return str.empty() ? 0 : wcstoll(str.c_str(), nullptr, 10);
+	return text.empty() ? 0 : wcstoll(text.c_str(), nullptr, 10);
 }
 
 /**
  * @brief Reads a whole number.
- * @param wscStr The text.
+ * @param text The text.
  * @return The number, or 0 if there is none or it is negative.
  */
-inline uint ToUInt(const std::wstring& wscStr)
+inline uint ToUInt(const std::wstring& text)
 {
-	if (wscStr.find(L'-') != std::wstring::npos)
+	if (text.find(L'-') != std::wstring::npos)
 	{
 		return 0;
 	}
-	return wcstoul(wscStr.c_str(), nullptr, 10);
+	return wcstoul(text.c_str(), nullptr, 10);
 }
 
 /**
@@ -71,20 +71,20 @@ inline uint MultiplyUIntBySuffix(const std::wstring& valueString)
  */
 inline std::wstring XMLText(const std::wstring& text)
 {
-	std::wstring wscRet;
+	std::wstring result;
 	for (uint i = 0; (i < text.length()); i++)
 	{
 		if (text[i] == '<')
-			wscRet.append(L"&#60;");
+			result.append(L"&#60;");
 		else if (text[i] == '>')
-			wscRet.append(L"&#62;");
+			result.append(L"&#62;");
 		else if (text[i] == '&')
-			wscRet.append(L"&#38;");
+			result.append(L"&#38;");
 		else
-			wscRet.append(1, text[i]);
+			result.append(1, text[i]);
 	}
 
-	return wscRet;
+	return result;
 }
 
 /**
@@ -125,8 +125,8 @@ TString ExpandEnvironmentVariables(const TString& input)
 
 	for (uint i = 0; i < input.length(); i++)
 	{
-		const auto ch = input[i];
-		if (ch == '%')
+		const auto letter = input[i];
+		if (letter == '%')
 		{
 			if (percentFound || (input[i + 1] != '%'))
 			{
@@ -135,8 +135,8 @@ TString ExpandEnvironmentVariables(const TString& input)
 					accumulator.clear();
 				else
 				{
-					auto var = std::getenv(accumulator.c_str());
-					accumulator = var ? var : accumulator;
+					auto variable = std::getenv(accumulator.c_str());
+					accumulator = variable ? variable : accumulator;
 					output += accumulator;
 				}
 			}
@@ -148,44 +148,44 @@ TString ExpandEnvironmentVariables(const TString& input)
 		else
 		{
 			if (percentFound)
-				accumulator += ch;
+				accumulator += letter;
 			else
-				output += ch;
+				output += letter;
 		}
 	}
 
-	TString ret = Trim(output);
-	return ret;
+	TString result = Trim(output);
+	return result;
 }
 
 /**
  * @brief Finds one part of a line. Several of the same separator in a row count as one.
  * @param line The line.
- * @param splitChar The character between the parts.
- * @param pos Which part, starting with 0.
+ * @param separator The character between the parts.
+ * @param index Which part, starting with 0.
  * @return The part, or an empty text.
  */
 template<typename TStr>
-inline TStr GetParam(const TStr& line, typename TStr::value_type splitChar, uint pos)
+inline TStr GetParam(const TStr& line, typename TStr::value_type separator, uint index)
     requires StringRestriction<TStr>
 {
 	uint i = 0;
-	uint j = 0;
+	uint position = 0;
 
 	TStr result;
-	for (i = 0, j = 0; (i <= pos) && (j < line.length()); j++)
+	for (i = 0, position = 0; (i <= index) && (position < line.length()); position++)
 	{
-		if (line[j] == splitChar)
+		if (line[position] == separator)
 		{
-			while (((j + 1) < line.length()) && (line[j + 1] == splitChar))
-				j++; // the separator
+			while (((position + 1) < line.length()) && (line[position + 1] == separator))
+				position++; // the separator
 
 			i++;
 			continue;
 		}
 
-		if (i == pos)
-			result += line[j];
+		if (i == index)
+			result += line[position];
 	}
 	return result;
 }
@@ -193,26 +193,26 @@ inline TStr GetParam(const TStr& line, typename TStr::value_type splitChar, uint
 /**
  * @brief Finds one part of a line and everything after it.
  * @param line The line.
- * @param splitChar The character between the parts.
- * @param pos Which part, starting with 0.
+ * @param separator The character between the parts.
+ * @param index Which part, starting with 0.
  * @return The rest of the line, or an empty text.
  */
 template<typename TString>
-TString GetParamToEnd(const TString& line, typename TString::value_type splitChar, uint pos)
+TString GetParamToEnd(const TString& line, typename TString::value_type separator, uint index)
     requires StringRestriction<TString>
 {
-	for (uint i = 0, j = 0; (i <= pos) && (j < line.length()); j++)
+	for (uint i = 0, position = 0; (i <= index) && (position < line.length()); position++)
 	{
-		if (line[j] == splitChar)
+		if (line[position] == separator)
 		{
-			while (((j + 1) < line.length()) && (line[j + 1] == splitChar))
-				j++; // the separator
+			while (((position + 1) < line.length()) && (line[position + 1] == separator))
+				position++; // the separator
 			i++;
 			continue;
 		}
-		if (i == pos)
+		if (i == index)
 		{
-			return line.substr(j);
+			return line.substr(position);
 		}
 	}
 
@@ -222,21 +222,21 @@ TString GetParamToEnd(const TString& line, typename TString::value_type splitCha
 /**
  * @brief Splits a text into its parts.
  * @param input The text.
- * @param splitCharacter What is between the parts.
+ * @param separator What is between the parts.
  * @return The parts. There are none if the text has only one.
  */
 template<typename TString>
-auto Split(const TString& input, const TString& splitCharacter)
+auto Split(const TString& input, const TString& separator)
     requires StringRestriction<TString>
 {
 	auto inputCopy = input;
-	size_t pos = 0;
+	size_t position = 0;
 	std::vector<TString> tokens;
-	while ((pos = inputCopy.find(splitCharacter)) != TString::npos)
+	while ((position = inputCopy.find(separator)) != TString::npos)
 	{
-		TString token = inputCopy.substr(0, pos);
+		TString token = inputCopy.substr(0, position);
 		tokens.emplace_back(token);
-		inputCopy.erase(0, pos + splitCharacter.length());
+		inputCopy.erase(0, position + separator.length());
 	}
 
 	if (!inputCopy.empty() && inputCopy.size() != input.size())
@@ -249,14 +249,14 @@ auto Split(const TString& input, const TString& splitCharacter)
 /**
  * @brief Splits a text into its parts.
  * @param input The text.
- * @param splitCharacter The character between the parts.
+ * @param separator The character between the parts.
  * @return The parts. There are none if the text has only one.
  */
 template<typename TString, typename TChar>
-auto Split(const TString& input, const TChar& splitCharacter)
+auto Split(const TString& input, const TChar& separator)
     requires StringRestriction<TString>
 {
-	return Split(input, TString(1, splitCharacter));
+	return Split(input, TString(1, separator));
 }
 
 /**
@@ -273,13 +273,13 @@ TString ReplaceStr(const TString& source, const TTStr& searchForRaw, const TTTSt
 	const TString searchFor = searchForRaw;
 	const TString replaceWith = replaceWithRaw;
 
-	uint lPos = 0, sPos = 0;
+	uint foundPosition = 0, startPosition = 0;
 
 	TString result = source;
-	while ((lPos = static_cast<uint>(result.find(searchFor, sPos))) != UINT_MAX)
+	while ((foundPosition = static_cast<uint>(result.find(searchFor, startPosition))) != UINT_MAX)
 	{
-		result.replace(lPos, searchFor.length(), replaceWith);
-		sPos = lPos + replaceWith.length();
+		result.replace(foundPosition, searchFor.length(), replaceWith);
+		startPosition = foundPosition + replaceWith.length();
 	}
 
 	return result;
@@ -293,10 +293,10 @@ TString ReplaceStr(const TString& source, const TTStr& searchForRaw, const TTTSt
 template<typename T>
 std::wstring ToMoneyStr(T cash)
 {
-	std::wstringstream ss;
-	ss.imbue(std::locale(""));
-	ss << std::fixed << cash;
-	return ss.str();
+	std::wstringstream stream;
+	stream.imbue(std::locale(""));
+	stream << std::fixed << cash;
+	return stream.str();
 }
 
 /**
@@ -361,9 +361,9 @@ inline std::wstring stows(const std::string& text)
 	int size = MultiByteToWideChar(CP_ACP, 0, text.c_str(), -1, nullptr, 0);
 	auto wideText = new wchar_t[size];
 	MultiByteToWideChar(CP_ACP, 0, text.c_str(), -1, wideText, size);
-	std::wstring wscRet = wideText;
+	std::wstring result = wideText;
 	delete[] wideText;
-	return wscRet;
+	return result;
 }
 
 /**
@@ -373,12 +373,12 @@ inline std::wstring stows(const std::string& text)
  */
 inline std::string wstos(const std::wstring& text)
 {
-	const int iLen = static_cast<int>(text.length()) + 1;
-	auto szBuf = new char[iLen];
-	WideCharToMultiByte(CP_ACP, 0, text.c_str(), -1, szBuf, iLen, nullptr, nullptr);
-	std::string scRet = szBuf;
-	delete[] szBuf;
-	return scRet;
+	const int size = static_cast<int>(text.length()) + 1;
+	auto buffer = new char[size];
+	WideCharToMultiByte(CP_ACP, 0, text.c_str(), -1, buffer, size, nullptr, nullptr);
+	std::string result = buffer;
+	delete[] buffer;
+	return result;
 }
 
 // stows and wstos use the code page of the computer. These two are for text that is always UTF-8, such as JSON files.
@@ -411,20 +411,20 @@ inline std::string WStringToUtf8(const std::wstring& text)
 
 /**
  * @brief Converts a text to the other of the two types.
- * @param str The text.
+ * @param text The text.
  * @return The converted text.
  */
 template<typename TStr>
-auto strswa(TStr str)
+auto strswa(TStr text)
     requires StringRestriction<TStr>
 {
 	if constexpr (std::is_same_v<TStr, std::string>)
 	{
-		return stows(str);
+		return stows(text);
 	}
 	else
 	{
-		return wstos(str);
+		return wstos(text);
 	}
 }
 
@@ -432,53 +432,53 @@ auto strswa(TStr str)
 
 /**
  * @brief Converts a text of the game, without copying it.
- * @param val The text.
+ * @param text The text.
  * @return The same text.
  */
-inline const wchar_t* ToWChar(const ushort* val)
+inline const wchar_t* ToWChar(const ushort* text)
 {
-	return reinterpret_cast<const wchar_t*>(val);
+	return reinterpret_cast<const wchar_t*>(text);
 }
 
 /**
  * @brief Converts a text of the game, without copying it.
- * @param val The text.
+ * @param text The text.
  * @return The same text.
  */
-inline wchar_t* ToWChar(ushort* val)
+inline wchar_t* ToWChar(ushort* text)
 {
-	return reinterpret_cast<wchar_t*>(val);
+	return reinterpret_cast<wchar_t*>(text);
 }
 
 /**
  * @brief Converts a text for the game, without copying it.
- * @param val The text.
+ * @param text The text.
  * @return The same text.
  */
-inline const ushort* ToUShort(const wchar_t* val)
+inline const ushort* ToUShort(const wchar_t* text)
 {
-	return reinterpret_cast<const ushort*>(val);
+	return reinterpret_cast<const ushort*>(text);
 }
 
 /**
  * @brief Converts a text for the game, without copying it.
- * @param val The text.
+ * @param text The text.
  * @return The same text.
  */
-inline ushort* ToUShort(wchar_t* val)
+inline ushort* ToUShort(wchar_t* text)
 {
-	return reinterpret_cast<ushort*>(val);
+	return reinterpret_cast<ushort*>(text);
 }
 
 /**
  * @brief Converts a text of the game for std::format, which can't handle a null. Players.GetActiveCharacterName returns one for a client with no character
  * selected, which happens around connect and disconnect.
- * @param val The text, or null.
+ * @param text The text, or null.
  * @return The same text, or "unknown".
  */
-inline const wchar_t* ToWCharSafe(const ushort* val)
+inline const wchar_t* ToWCharSafe(const ushort* text)
 {
-	return val ? ToWChar(val) : L"unknown";
+	return text ? ToWChar(text) : L"unknown";
 }
 
 /**
@@ -489,7 +489,7 @@ inline const wchar_t* ToWCharSafe(const ushort* val)
 template<typename... Ts>
 std::string cat(Ts&&... args)
 {
-	std::ostringstream oss;
-	(oss << ... << std::forward<Ts>(args));
-	return oss.str();
+	std::ostringstream stream;
+	(stream << ... << std::forward<Ts>(args));
+	return stream.str();
 }

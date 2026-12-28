@@ -142,7 +142,7 @@ namespace Plugins::Crafting
 		}
 
 		// The parts could be in the offer of the player
-		if (ClientInfo[client].iTradePartner)
+		if (ClientInfo[client].tradePartner)
 		{
 			PrintUserCmdText(client, L"You can't make anything while you are trading.");
 			return;
@@ -180,15 +180,15 @@ DefaultDllMainSettings(LoadSettingsAfterStartup);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Crafting");
-	pi->shortName("crafting");
-	pi->description("Players can turn cargo into equipment, ammo or other cargo. You write the recipes.");
-	pi->settings<Config>();
-	pi->commands(&commands);
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::IServerImpl__Startup, &LoadSettingsAfterStartup, HookStep::After);
+	info->name("Crafting");
+	info->shortName("crafting");
+	info->description("Players can turn cargo into equipment, ammo or other cargo. You write the recipes.");
+	info->settings<Config>();
+	info->commands(&commands);
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::IServerImpl__Startup, &LoadSettingsAfterStartup, HookStep::After);
 }

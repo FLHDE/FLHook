@@ -30,16 +30,16 @@ namespace Plugins::NPCControl
 
 	/**
 	 * @brief Called when a ship was destroyed.
-	 * @param _dmg The damage that has destroyed it.
-	 * @param ecx The ship.
+	 * @param damage The damage that has destroyed it.
+	 * @param inspect The ship.
 	 * @param kill 1 if the ship was destroyed, and 0 if it disappears for another reason.
 	 */
-	void ShipDestroyed([[maybe_unused]] DamageList** _dmg, [[maybe_unused]] const DWORD** ecx, const uint& kill)
+	void ShipDestroyed([[maybe_unused]] DamageList** damage, [[maybe_unused]] const DWORD** inspect, const uint& kill)
 	{
 		if (kill)
 		{
-			CShip* cShip = Hk::Player::CShipFromShipDestroyed(ecx);
-			IsHookNPC(cShip);
+			CShip* ship = Hk::Player::CShipFromShipDestroyed(inspect);
+			IsHookNPC(ship);
 		}
 	}
 
@@ -107,37 +107,37 @@ namespace Plugins::NPCControl
 
 	/**
 	 * @brief Creates the names and the faction of an NPC.
-	 * @param arch The NPC from the settings.
+	 * @param archetype The NPC from the settings.
 	 * @return The ID of the reputation.
 	 */
-	static int CreateReputation(const Npc& arch)
+	static int CreateReputation(const Npc& archetype)
 	{
 		// If this is empty, the scanner shows the name of the pilot
-		FmtStr scanner_name(0, nullptr);
-		scanner_name.begin_mad_lib(0);
-		scanner_name.end_mad_lib();
+		FmtStr scannerName(0, nullptr);
+		scannerName.begin_mad_lib(0);
+		scannerName.end_mad_lib();
 
-		FmtStr pilot_name(0, nullptr);
-		pilot_name.begin_mad_lib(16163); // the text "%s0 %s1"
-		if (arch.nameId != 0)
+		FmtStr pilotName(0, nullptr);
+		pilotName.begin_mad_lib(16163); // the text "%s0 %s1"
+		if (archetype.nameId != 0)
 		{
-			pilot_name.append_string(arch.nameId);
-			if (arch.secondNameId != 0)
+			pilotName.append_string(archetype.nameId);
+			if (archetype.secondNameId != 0)
 			{
-				pilot_name.append_string(arch.secondNameId);
+				pilotName.append_string(archetype.secondNameId);
 			}
 		}
 		else
 		{
-			pilot_name.append_string(RandomInfocardID()); // the first name
-			pilot_name.append_string(RandomInfocardID()); // the last name
+			pilotName.append_string(RandomInfocardID()); // the first name
+			pilotName.append_string(RandomInfocardID()); // the last name
 		}
-		pilot_name.end_mad_lib();
+		pilotName.end_mad_lib();
 
 		int reputation = 0;
-		pub::Reputation::Alloc(reputation, scanner_name, pilot_name);
+		pub::Reputation::Alloc(reputation, scannerName, pilotName);
 		uint faction = 0;
-		pub::Reputation::GetReputationGroup(faction, arch.faction.c_str());
+		pub::Reputation::GetReputationGroup(faction, archetype.faction.c_str());
 		pub::Reputation::SetAffiliation(reputation, faction);
 		return reputation;
 	}
@@ -157,32 +157,32 @@ namespace Plugins::NPCControl
 			return 0;
 
 		Console::ConDebug(std::format("Spawning npc '{}'", wstos(name)));
-		const Npc& arch = global->config.npcs[name];
+		const Npc& archetype = global->config.npcs[name];
 
-		pub::SpaceObj::ShipInfo si;
-		memset(&si, 0, sizeof(si));
-		si.iFlag = 1;
-		si.iSystem = systemId;
-		si.shipArchetype = CreateID(arch.ship.c_str());
-		si.mOrientation = rotation;
-		si.iLoadout = CreateID(arch.loadout.c_str());
-		si.costume = CreateCostume(arch);
-		si.iPilotVoice = CreateID(arch.voice.c_str());
-		si.iHealth = UINT_MAX; // the maximum of the ship
-		si.iLevel = 19;
+		pub::SpaceObj::ShipInfo shipInfo;
+		memset(&shipInfo, 0, sizeof(shipInfo));
+		shipInfo.iFlag = 1;
+		shipInfo.iSystem = systemId;
+		shipInfo.shipArchetype = CreateID(archetype.ship.c_str());
+		shipInfo.mOrientation = rotation;
+		shipInfo.iLoadout = CreateID(archetype.loadout.c_str());
+		shipInfo.costume = CreateCostume(archetype);
+		shipInfo.iPilotVoice = CreateID(archetype.voice.c_str());
+		shipInfo.iHealth = UINT_MAX; // the maximum of the ship
+		shipInfo.iLevel = 19;
 
-		si.vPos = varyPosition ? Hk::Math::RandomPlaceNear(position) : position;
-		si.iRep = CreateReputation(arch);
+		shipInfo.vPos = varyPosition ? Hk::Math::RandomPlaceNear(position) : position;
+		shipInfo.iRep = CreateReputation(archetype);
 
-		uint spaceObj = 0;
-		pub::SpaceObj::Create(spaceObj, si);
-		Hk::Personalities::SetPilot(spaceObj, arch.pilot, arch.behaviour);
+		uint spaceId = 0;
+		pub::SpaceObj::Create(spaceId, shipInfo);
+		Hk::Personalities::SetPilot(spaceId, archetype.pilot, archetype.behaviour);
 
-		global->spawnedNpcs[spaceObj] = arch;
+		global->spawnedNpcs[spaceId] = archetype;
 		if (global->log)
 			global->log->log(spdlog::level::info, "Created " + wstos(name));
 
-		return spaceObj;
+		return spaceId;
 	}
 
 	/** @brief Opens the log of the NPCs. It must not be asynchronous, because the DLL can't be unloaded while a thread of it is running. */
@@ -240,24 +240,24 @@ namespace Plugins::NPCControl
 
 	/**
 	 * @brief Creates NPCs at the ship of an admin, and tells the admin if it does not work.
-	 * @param cmds The admin.
+	 * @param admin The admin.
 	 * @param amount How many.
 	 * @param npc The name of the NPC in the settings.
 	 * @return True if it has worked.
 	 */
-	static bool CreateNextToAdmin(CCmds* cmds, uint amount, const std::wstring& npc)
+	static bool CreateNextToAdmin(CCmds* admin, uint amount, const std::wstring& npc)
 	{
 		if (!global->config.npcs.contains(npc))
 		{
-			cmds->Fail(std::format("There is no NPC {}. npclist shows them all.", wstos(npc)));
+			admin->Fail(std::format("There is no NPC {}. npclist shows them all.", wstos(npc)));
 			return false;
 		}
 
-		const auto ship = Hk::Player::GetShip(cmds->GetAdminName());
-		if (cmds->HasFailed(ship))
+		const auto ship = Hk::Player::GetShip(admin->GetAdminName());
+		if (admin->HasFailed(ship))
 			return false;
 
-		const SystemId system = Hk::Player::GetSystem(cmds->GetAdminName()).value();
+		const SystemId system = Hk::Player::GetSystem(admin->GetAdminName()).value();
 		const auto [position, rotation] = Hk::Solar::GetLocation(ship.value(), IdType::Ship).value();
 		for (uint i = 0; i < std::max(amount, 1u); i++)
 			CreateNPC(npc, position, rotation, system, true);
@@ -266,14 +266,14 @@ namespace Plugins::NPCControl
 
 	/**
 	 * @brief The admin command "aicreate": creates NPCs at the ship of the admin.
-	 * @param cmds Who has typed the command.
+	 * @param admin Who has typed the command.
 	 * @param amount How many.
-	 * @param NpcType The name of the NPC in the settings.
+	 * @param npcType The name of the NPC in the settings.
 	 */
-	void AdminCmdAIMake(CCmds* cmds, uint amount, const std::wstring& NpcType)
+	void AdminCmdAIMake(CCmds* admin, uint amount, const std::wstring& npcType)
 	{
-		if (CreateNextToAdmin(cmds, amount, NpcType))
-			cmds->Print(std::format("Created {} x {}.", std::max(amount, 1u), wstos(NpcType)));
+		if (CreateNextToAdmin(admin, amount, npcType))
+			admin->Print(std::format("Created {} x {}.", std::max(amount, 1u), wstos(npcType)));
 	}
 
 	/**
@@ -310,46 +310,46 @@ namespace Plugins::NPCControl
 
 	/**
 	 * @brief The admin command "aidestroy": destroys the targeted NPC, or all that were created.
-	 * @param commands Who has typed the command.
+	 * @param admin Who has typed the command.
 	 */
-	void AdminCmdAIKill(CCmds* commands)
+	void AdminCmdAIKill(CCmds* admin)
 	{
-		const auto npcs = GetNpcsToOrder(commands->GetAdminName()); // a copy, because the ShipDestroy hook modifies the list
+		const auto npcs = GetNpcsToOrder(admin->GetAdminName()); // a copy, because the ShipDestroy hook modifies the list
 		for (const auto& npc : npcs)
 			pub::SpaceObj::Destroy(npc, DestroyType::FUSE);
 
-		AnswerForNpcs(commands, npcs.size(), "Destroyed");
+		AnswerForNpcs(admin, npcs.size(), "Destroyed");
 	}
 
 	/**
 	 * @brief The admin command "aicome": lets the NPCs come to the ship of the admin.
-	 * @param commands Who has typed the command.
+	 * @param admin Who has typed the command.
 	 */
-	void AdminCmdAICome(CCmds* commands)
+	void AdminCmdAICome(CCmds* admin)
 	{
-		const auto ship = Hk::Player::GetShip(commands->GetAdminName());
-		if (commands->HasFailed(ship))
+		const auto ship = Hk::Player::GetShip(admin->GetAdminName());
+		if (admin->HasFailed(ship))
 			return;
 
-		auto [pos, rot] = Hk::Solar::GetLocation(ship.value(), IdType::Ship).value();
+		auto [position, orientation] = Hk::Solar::GetLocation(ship.value(), IdType::Ship).value();
 
-		const auto npcs = GetNpcsToSend(commands->GetAdminName(), ship.value());
+		const auto npcs = GetNpcsToSend(admin->GetAdminName(), ship.value());
 		for (const auto& npc : npcs)
 		{
-			pub::AI::DirectiveCancelOp cancelOP;
-			pub::AI::SubmitDirective(npc, &cancelOP);
+			pub::AI::DirectiveCancelOp cancelOp;
+			pub::AI::SubmitDirective(npc, &cancelOp);
 
 			pub::AI::DirectiveGotoOp go;
 			go.iGotoType = 1;
-			go.vPos = pos;
-			go.vPos.x = pos.x + Hk::Math::RandomFloat(0, 500);
-			go.vPos.y = pos.y + Hk::Math::RandomFloat(0, 500);
-			go.vPos.z = pos.z + Hk::Math::RandomFloat(0, 500);
+			go.vPos = position;
+			go.vPos.x = position.x + Hk::Math::RandomFloat(0, 500);
+			go.vPos.y = position.y + Hk::Math::RandomFloat(0, 500);
+			go.vPos.z = position.z + Hk::Math::RandomFloat(0, 500);
 			go.fRange = 0;
 			pub::AI::SubmitDirective(npc, &go);
 		}
 
-		AnswerForNpcs(commands, npcs.size(), "Ordered", " to come to you.");
+		AnswerForNpcs(admin, npcs.size(), "Ordered", " to come to you.");
 	}
 
 	/**
@@ -359,93 +359,93 @@ namespace Plugins::NPCControl
 	 */
 	void AiFollow(uint ship, uint npc)
 	{
-		pub::AI::DirectiveCancelOp cancelOP;
-		pub::AI::SubmitDirective(npc, &cancelOP);
-		pub::AI::DirectiveFollowOp testOP;
-		testOP.iFollowSpaceObj = ship;
-		testOP.fMaxDistance = 100;
-		pub::AI::SubmitDirective(npc, &testOP);
+		pub::AI::DirectiveCancelOp cancelOp;
+		pub::AI::SubmitDirective(npc, &cancelOp);
+		pub::AI::DirectiveFollowOp followOp;
+		followOp.iFollowSpaceObj = ship;
+		followOp.fMaxDistance = 100;
+		pub::AI::SubmitDirective(npc, &followOp);
 	}
 
 	/**
 	 * @brief The admin command "aifollow": lets the NPCs follow a player.
-	 * @param commands Who has typed the command.
+	 * @param admin Who has typed the command.
 	 * @param player The player that the NPCs follow. Without one, it is the admin.
 	 */
-	void AdminCmdAIFollow(CCmds* commands, const std::optional<CharacterName>& player)
+	void AdminCmdAIFollow(CCmds* admin, const std::optional<CharacterName>& player)
 	{
-		const std::wstring characterName = player.value_or(CharacterName {commands->GetAdminName()});
+		const std::wstring characterName = player.value_or(CharacterName {admin->GetAdminName()});
 		const auto ship = Hk::Player::GetShip(characterName);
-		if (commands->HasFailed(ship))
+		if (admin->HasFailed(ship))
 			return;
 
-		const auto npcs = GetNpcsToSend(commands->GetAdminName(), ship.value());
+		const auto npcs = GetNpcsToSend(admin->GetAdminName(), ship.value());
 		for (const auto& npc : npcs)
 			AiFollow(ship.value(), npc);
 
-		AnswerForNpcs(commands, npcs.size(), "Ordered", std::format(" to follow {}.", wstos(characterName)));
+		AnswerForNpcs(admin, npcs.size(), "Ordered", std::format(" to follow {}.", wstos(characterName)));
 	}
 
 	/**
 	 * @brief The admin command "aicancel": lets the NPCs forget their orders.
-	 * @param commands Who has typed the command.
+	 * @param admin Who has typed the command.
 	 */
-	void AdminCmdAICancel(CCmds* commands)
+	void AdminCmdAICancel(CCmds* admin)
 	{
-		const auto npcs = GetNpcsToOrder(commands->GetAdminName());
+		const auto npcs = GetNpcsToOrder(admin->GetAdminName());
 		for (const auto& npc : npcs)
 		{
 			pub::AI::DirectiveCancelOp cancelOp;
 			pub::AI::SubmitDirective(npc, &cancelOp);
 		}
 
-		AnswerForNpcs(commands, npcs.size(), "Cancelled the orders of");
+		AnswerForNpcs(admin, npcs.size(), "Cancelled the orders of");
 	}
 
 	/**
 	 * @brief The admin command "npclist": lists the NPCs that can be created.
-	 * @param commands Who has typed the command.
+	 * @param admin Who has typed the command.
 	 */
-	void AdminCmdListNPCs(CCmds* commands)
+	void AdminCmdListNPCs(CCmds* admin)
 	{
-		commands->Print(std::format("Available NPCs: {}", global->config.npcs.size()));
+		admin->Print(std::format("Available NPCs: {}", global->config.npcs.size()));
 
 		for (auto const& [name, npc] : global->config.npcs)
-			commands->Print(std::format("|{}", wstos(name)));
+			admin->Print(std::format("|{}", wstos(name)));
 	}
 
 	/**
 	 * @brief The admin command "fleetlist": lists the fleets that can be created.
-	 * @param cmds Who has typed the command.
+	 * @param admin Who has typed the command.
 	 */
-	void AdminCmdListNPCFleets(CCmds* cmds)
+	void AdminCmdListNPCFleets(CCmds* admin)
 	{
-		cmds->Print(std::format("Available fleets: {}", global->config.fleets.size()));
+		admin->Print(std::format("Available fleets: {}", global->config.fleets.size()));
 
 		for (auto const& [name, npc] : global->config.fleets)
-			cmds->Print(std::format("|{}", wstos(name)));
+			admin->Print(std::format("|{}", wstos(name)));
 	}
 
 	/**
 	 * @brief The admin command "aifleet": creates all NPCs of a fleet.
-	 * @param commands Who has typed the command.
+	 * @param admin Who has typed the command.
 	 * @param fleetName The name of the fleet in the settings.
 	 */
-	void AdminCmdAIFleet(CCmds* commands, const std::wstring& fleetName)
+	void AdminCmdAIFleet(CCmds* admin, const std::wstring& fleetName)
 	{
 		const auto fleet = global->config.fleets.find(fleetName);
 		if (fleet == global->config.fleets.end())
 		{
-			commands->Fail(std::format("There is no fleet {}. fleetlist shows them all.", wstos(fleetName)));
+			admin->Fail(std::format("There is no fleet {}. fleetlist shows them all.", wstos(fleetName)));
 			return;
 		}
 
 		for (const auto& [name, amount] : fleet->second.npcs)
 		{
-			if (!CreateNextToAdmin(commands, static_cast<uint>(std::max(amount, 1)), name))
+			if (!CreateNextToAdmin(admin, static_cast<uint>(std::max(amount, 1)), name))
 				return;
 		}
-		commands->Print(std::format("Created the fleet {}.", wstos(fleetName)));
+		admin->Print(std::format("Created the fleet {}.", wstos(fleetName)));
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -616,21 +616,21 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name(NpcCommunicator::pluginName);
-	pi->shortName("npc_control");
-	pi->description("Admins can create ships of NPCs and tell them what to do, for example for events.");
-	pi->settings<Config>();
-	pi->adminCommands(&adminCommands);
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	pi->emplaceHook(HookedCall::IServerImpl__Startup, &AfterStartup, HookStep::After);
-	pi->emplaceHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
-	pi->emplaceHook(HookedCall::IServerImpl__Hail, &Hail);
-	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->name(NpcCommunicator::pluginName);
+	info->shortName("npc_control");
+	info->description("Admins can create ships of NPCs and tell them what to do, for example for events.");
+	info->settings<Config>();
+	info->adminCommands(&adminCommands);
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->emplaceHook(HookedCall::IServerImpl__Startup, &AfterStartup, HookStep::After);
+	info->emplaceHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
+	info->emplaceHook(HookedCall::IServerImpl__Hail, &Hail);
+	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
 
 	global->communicator = new NpcCommunicator(NpcCommunicator::pluginName);
 	PluginCommunicator::ExportPluginCommunicator(global->communicator);

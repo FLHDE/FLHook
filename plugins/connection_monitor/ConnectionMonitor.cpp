@@ -2,7 +2,7 @@
 
 namespace Plugins::ConnectionMonitor
 {
-	constexpr int KickTimer = 10;
+	constexpr int KICK_DELAY = 10;
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
 	/**
@@ -49,22 +49,22 @@ namespace Plugins::ConnectionMonitor
 			for (const ClientId client : Hk::Client::GetClients())
 			{
 				const auto& config = global->config;
-				const auto& con = global->connections[client];
-				KickIfAbove(client, config.maximumLoss, con.averageLoss, "High loss");
-				KickIfAbove(client, config.maximumPing, con.averagePing, "High ping");
-				KickIfAbove(client, config.maximumFluctuation, con.pingFluctuation, "High ping fluctuation");
-				KickIfAbove(client, config.maximumLag, con.lags, "High lag");
+				const auto& connection = global->connections[client];
+				KickIfAbove(client, config.maximumLoss, connection.averageLoss, "High loss");
+				KickIfAbove(client, config.maximumPing, connection.averagePing, "High ping");
+				KickIfAbove(client, config.maximumFluctuation, connection.pingFluctuation, "High ping fluctuation");
+				KickIfAbove(client, config.maximumLag, connection.lags, "High lag");
 			}
 		}
 
 		// The server can give out IDs above the number of players that can join. With one of these, a player can't select a character.
-		for (uint client = Players.GetMaxPlayerCount() + 1; client <= MaxClientId; client++)
+		for (uint client = Players.GetMaxPlayerCount() + 1; client <= MAX_CLIENT_ID; client++)
 		{
 			if (Players[client].iOnlineId)
 			{
-				if (CAccount* acc = Players.FindAccountFromClientID(client))
+				if (CAccount* account = Players.FindAccountFromClientID(client))
 				{
-					acc->ForceLogout();
+					account->ForceLogout();
 					Players.logout(client);
 				}
 			}
@@ -77,34 +77,34 @@ namespace Plugins::ConnectionMonitor
 		for (const ClientId client : Hk::Client::GetClients())
 		{
 			const auto connectionInfo = Hk::Admin::GetConnectionStats(client);
-			if (ClientInfo[client].tmF1TimeDisconnect || connectionInfo.has_error())
+			if (ClientInfo[client].f1DisconnectTime || connectionInfo.has_error())
 				continue;
 
-			auto& con = global->connections[client];
+			auto& connection = global->connections[client];
 
-			if (con.pingList.size() >= global->config.pingTime)
+			if (connection.pingList.size() >= global->config.pingTime)
 			{
 				unsigned int lastPing = 0;
-				con.averagePing = 0;
-				con.pingFluctuation = 0;
-				for (const auto& ping : con.pingList)
+				connection.averagePing = 0;
+				connection.pingFluctuation = 0;
+				for (const auto& ping : connection.pingList)
 				{
-					con.averagePing += ping;
+					connection.averagePing += ping;
 					if (lastPing != 0)
 					{
-						con.pingFluctuation += std::max(ping, lastPing) - std::min(ping, lastPing);
+						connection.pingFluctuation += std::max(ping, lastPing) - std::min(ping, lastPing);
 					}
 					lastPing = ping;
 				}
 
-				con.pingFluctuation /= con.pingList.size();
-				con.averagePing /= con.pingList.size();
+				connection.pingFluctuation /= connection.pingList.size();
+				connection.averagePing /= connection.pingList.size();
 			}
 
-			while (con.pingList.size() >= global->config.pingTime)
-				con.pingList.pop_back();
+			while (connection.pingList.size() >= global->config.pingTime)
+				connection.pingList.pop_back();
 
-			con.pingList.push_front(connectionInfo->dwRoundTripLatencyMS);
+			connection.pingList.push_front(connectionInfo->dwRoundTripLatencyMS);
 		}
 	}
 
@@ -114,42 +114,42 @@ namespace Plugins::ConnectionMonitor
 		float lossPercentage = 0;
 		for (const ClientId client : Hk::Client::GetClients())
 		{
-			if (ClientInfo[client].tmF1TimeDisconnect)
+			if (ClientInfo[client].f1DisconnectTime)
 				continue;
 
 			const auto connectionInfo = Hk::Admin::GetConnectionStats(client);
 			if (connectionInfo.has_error())
 				continue;
-			const auto& connInfo = connectionInfo.value();
+			const auto& info = connectionInfo.value();
 
-			auto& con = global->connections[client];
+			auto& connection = global->connections[client];
 
-			if (con.lossList.size() >= (global->config.lossTime / LossInterval))
+			if (connection.losses.size() >= (global->config.lossTime / LOSS_INTERVAL))
 			{
-				con.averageLoss = 0;
-				for (const auto& loss : con.lossList)
-					con.averageLoss += loss;
+				connection.averageLoss = 0;
+				for (const auto& loss : connection.losses)
+					connection.averageLoss += loss;
 
-				con.averageLoss /= con.lossList.size();
+				connection.averageLoss /= connection.losses.size();
 			}
 
-			while (con.lossList.size() >= (global->config.lossTime / LossInterval))
-				con.lossList.pop_back();
+			while (connection.losses.size() >= (global->config.lossTime / LOSS_INTERVAL))
+				connection.losses.pop_back();
 
-			const uint newDrops = (connInfo.dwPacketsRetried + connInfo.dwPacketsDropped) - con.lastPacketsDropped;
+			const uint newDrops = (info.dwPacketsRetried + info.dwPacketsDropped) - connection.lastPacketsDropped;
 
-			if (const uint newSent = (connInfo.dwPacketsSentGuaranteed + connInfo.dwPacketsSentNonGuaranteed) - con.lastPacketsSent; newSent > 0)
+			if (const uint newSent = (info.dwPacketsSentGuaranteed + info.dwPacketsSentNonGuaranteed) - connection.lastPacketsSent; newSent > 0)
 				lossPercentage = static_cast<float>(newDrops) / static_cast<float>(newSent) * 100.0f;
 			else
 				lossPercentage = 0.0;
 
 			lossPercentage = std::min<float>(lossPercentage, 100);
 
-			con.lossList.push_front(con.lastLoss);
-			con.lastLoss = static_cast<uint>(lossPercentage);
+			connection.losses.push_front(connection.lastLoss);
+			connection.lastLoss = static_cast<uint>(lossPercentage);
 
-			con.lastPacketsSent = connInfo.dwPacketsSentGuaranteed + connInfo.dwPacketsSentNonGuaranteed;
-			con.lastPacketsDropped = connInfo.dwPacketsRetried + connInfo.dwPacketsDropped;
+			connection.lastPacketsSent = info.dwPacketsSentGuaranteed + info.dwPacketsSentNonGuaranteed;
+			connection.lastPacketsDropped = info.dwPacketsRetried + info.dwPacketsDropped;
 		}
 	}
 
@@ -160,50 +160,52 @@ namespace Plugins::ConnectionMonitor
 	 */
 	void PlayerLaunch([[maybe_unused]] ShipId& ship, ClientId& client)
 	{
-		global->connections[client].lastObjUpdate = 0;
+		global->connections[client].lastObjectUpdate = 0;
 	}
 
 	/**
 	 * @brief Finds out from the positions that a client sends whether it lags.
-	 * @param ui The position and the speed of the ship.
+	 * @param updateInfo The position and the speed of the ship.
 	 * @param client The player.
 	 */
-	void SPObjUpdate(struct SSPObjUpdateInfo const& ui, ClientId& client)
+	void SPObjUpdate(struct SSPObjUpdateInfo const& updateInfo, ClientId& client)
 	{
 		if (Hk::Client::GetInspect(client).has_error())
 			return;
 
 		const mstime timeNow = Hk::Time::GetUnixMiliseconds();
-		const auto timestamp = static_cast<mstime>(ui.dTimestamp * 1000);
+		const auto timestamp = static_cast<mstime>(updateInfo.dTimestamp * 1000);
 
-		auto& con = global->connections[client];
+		auto& connection = global->connections[client];
 
-		if (global->config.lagUpdates && con.lastObjUpdate && (Hk::Client::GetEngineState(client) != ES_TRADELANE) && (ui.cState != 7))
+		if (global->config.lagUpdates && connection.lastObjectUpdate && (Hk::Client::GetEngineState(client) != ES_TRADELANE) && (updateInfo.cState != 7))
 		{
-			const auto timeDiff = static_cast<uint>(timeNow - con.lastObjUpdate);
-			const auto timestampDiff = static_cast<uint>(timestamp - con.lastObjTimestamp);
-			const int diff = std::max(std::abs(static_cast<int>(timeDiff - timestampDiff)) - static_cast<int>(CoreGlobals::c()->serverLoadInMs), 0);
-			const uint perc = timestampDiff ? static_cast<uint>(static_cast<float>(diff) / static_cast<float>(timestampDiff) * 100.0f) : 0;
+			const auto timeDifference = static_cast<uint>(timeNow - connection.lastObjectUpdate);
+			const auto timestampDifference = static_cast<uint>(timestamp - connection.lastObjectTimestamp);
+			const int difference =
+			    std::max(std::abs(static_cast<int>(timeDifference - timestampDifference)) - static_cast<int>(CoreGlobals::c()->serverLoadInMs), 0);
+			const uint percentage =
+			    timestampDifference ? static_cast<uint>(static_cast<float>(difference) / static_cast<float>(timestampDifference) * 100.0f) : 0;
 
-			if (con.objUpdateIntervalsList.size() >= global->config.lagUpdates)
+			if (connection.updateIntervals.size() >= global->config.lagUpdates)
 			{
 				uint lags = 0;
-				for (const auto& iv : con.objUpdateIntervalsList)
+				for (const auto& interval : connection.updateIntervals)
 				{
-					if (iv > global->config.lagThreshold)
+					if (interval > global->config.lagThreshold)
 						lags++;
 				}
 
-				con.lags = (lags * 100) / global->config.lagUpdates;
-				while (con.objUpdateIntervalsList.size() >= global->config.lagUpdates)
-					con.objUpdateIntervalsList.pop_front();
+				connection.lags = (lags * 100) / global->config.lagUpdates;
+				while (connection.updateIntervals.size() >= global->config.lagUpdates)
+					connection.updateIntervals.pop_front();
 			}
 
-			con.objUpdateIntervalsList.push_back(perc);
+			connection.updateIntervals.push_back(percentage);
 		}
 
-		con.lastObjUpdate = timeNow;
-		con.lastObjTimestamp = timestamp;
+		connection.lastObjectUpdate = timeNow;
+		connection.lastObjectTimestamp = timestamp;
 	}
 
 	/**
@@ -229,17 +231,17 @@ namespace Plugins::ConnectionMonitor
 	void UserCmdPing(ClientId client)
 	{
 		const auto target = Hk::Player::GetTargetClientID(client);
-		const auto& con = global->connections[target.value_or(client)];
+		const auto& connection = global->connections[target.value_or(client)];
 		const auto& config = global->config;
-		const bool hasPing = con.pingList.size() >= config.pingTime;
-		const bool hasLoss = con.lossList.size() >= config.lossTime / LossInterval;
-		const bool hasLag = con.objUpdateIntervalsList.size() >= config.lagUpdates;
+		const bool hasPing = connection.pingList.size() >= config.pingTime;
+		const bool hasLoss = connection.losses.size() >= config.lossTime / LOSS_INTERVAL;
+		const bool hasLag = connection.updateIntervals.size() >= config.lagUpdates;
 		PrintUserCmdText(client,
 		    std::format(L"{} {} {} {}",
-		        DescribeValue(target.has_value() ? L"Ping (target)" : L"Ping", con.averagePing, config.maximumPing, L"ms", hasPing),
-		        DescribeValue(L"Fluct", con.pingFluctuation, config.maximumFluctuation, L"ms", hasPing),
-		        DescribeValue(L"Loss", con.averageLoss, config.maximumLoss, L"%", hasLoss),
-		        DescribeValue(L"Lag", con.lags, config.maximumLag, L"%", hasLag)));
+		        DescribeValue(target.has_value() ? L"Ping (target)" : L"Ping", connection.averagePing, config.maximumPing, L"ms", hasPing),
+		        DescribeValue(L"Fluct", connection.pingFluctuation, config.maximumFluctuation, L"ms", hasPing),
+		        DescribeValue(L"Loss", connection.averageLoss, config.maximumLoss, L"%", hasLoss),
+		        DescribeValue(L"Lag", connection.lags, config.maximumLag, L"%", hasLag)));
 	}
 
 	const std::vector commands = {
@@ -248,14 +250,14 @@ namespace Plugins::ConnectionMonitor
 
 	/**
 	 * @brief Tells another plugin about the connection of a player.
-	 * @param cd The player, and what receives the values.
+	 * @param data The player, and what receives the values.
 	 */
-	void ReceiveConnectionData(ConnectionData& cd)
+	void ReceiveConnectionData(ConnectionData& data)
 	{
-		cd.averageLoss = global->connections[cd.client].averageLoss;
-		cd.averagePing = global->connections[cd.client].averagePing;
-		cd.lags = global->connections[cd.client].lags;
-		cd.pingFluctuation = global->connections[cd.client].pingFluctuation;
+		data.averageLoss = global->connections[data.client].averageLoss;
+		data.averagePing = global->connections[data.client].averagePing;
+		data.lags = global->connections[data.client].lags;
+		data.pingFluctuation = global->connections[data.client].pingFluctuation;
 	}
 
 	/**
@@ -269,31 +271,31 @@ namespace Plugins::ConnectionMonitor
 			if (Hk::Client::IsInCharSelectMenu(client))
 				continue;
 
-			CDPClientProxy* cdpClient = clientProxyArray[client - 1];
-			if (!cdpClient)
+			CDPClientProxy* directPlayClient = clientProxyArray[client - 1];
+			if (!directPlayClient)
 				continue;
 
-			auto& con = global->connections[client];
+			auto& connection = global->connections[client];
 
-			auto saturation = static_cast<int>(cdpClient->GetLinkSaturation() * 100);
-			int txqueue = cdpClient->GetSendQSize();
+			auto saturation = static_cast<int>(directPlayClient->GetLinkSaturation() * 100);
+			int sendQueue = directPlayClient->GetSendQSize();
 			const auto name = wstos(Hk::Client::GetCharacterNameByID(client).value());
 			admin->Print(std::format("charname={} clientid={} loss={} lag={} pingfluct={} saturation={} txqueue={}\n",
 			                 name,
 			                 client,
-			                 con.averageLoss,
-			                 con.lags,
-			                 con.pingFluctuation,
+			                 connection.averageLoss,
+			                 connection.lags,
+			                 connection.pingFluctuation,
 			                 saturation,
-			                 txqueue),
+			                 sendQueue),
 			    std::format("{} ({}): {}% loss, {}% lag, {} ms ping fluctuation, {}% saturation, {} packets waiting",
 			        name,
 			        client,
-			        con.averageLoss,
-			        con.lags,
-			        con.pingFluctuation,
+			        connection.averageLoss,
+			        connection.lags,
+			        connection.pingFluctuation,
 			        saturation,
-			        txqueue));
+			        sendQueue));
 		}
 		admin->Ok();
 	}
@@ -345,7 +347,7 @@ namespace Plugins::ConnectionMonitor
 
 	const std::vector<Timer> timers = {
 	    {TimerUpdatePingData, 1, 0},
-	    {TimerUpdateLossData, LossInterval, 0},
+	    {TimerUpdateLossData, LOSS_INTERVAL, 0},
 	};
 
 } // namespace Plugins::ConnectionMonitor
@@ -356,23 +358,23 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name(ConnectionMonitorCommunicator::pluginName);
-	pi->shortName("connection_monitor");
-	pi->description("Measures the ping, the lost packets and the lag of all players. Can kick those with a bad connection.");
-	pi->settings<Config>();
-	pi->commands(&commands);
-	pi->adminCommands(&adminCommands);
-	pi->timers(&timers);
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	pi->emplaceHook(HookedCall::FLHook__TimerCheckKick, &TimerCheckKick);
-	pi->emplaceHook(HookedCall::IServerImpl__SPObjUpdate, &SPObjUpdate);
-	pi->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
+	info->name(ConnectionMonitorCommunicator::pluginName);
+	info->shortName("connection_monitor");
+	info->description("Measures the ping, the lost packets and the lag of all players. Can kick those with a bad connection.");
+	info->settings<Config>();
+	info->commands(&commands);
+	info->adminCommands(&adminCommands);
+	info->timers(&timers);
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->emplaceHook(HookedCall::FLHook__TimerCheckKick, &TimerCheckKick);
+	info->emplaceHook(HookedCall::IServerImpl__SPObjUpdate, &SPObjUpdate);
+	info->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
 
 	global->communicator = new ConnectionMonitorCommunicator(ConnectionMonitorCommunicator::pluginName);
 	PluginCommunicator::ExportPluginCommunicator(global->communicator);

@@ -6,8 +6,8 @@ namespace Plugins::Chat
 	{
 		for (auto& [_, info] : global->info)
 		{
-			if (info.lastPmClientId == client)
-				info.lastPmClientId = UINT_MAX;
+			if (info.lastSenderId == client)
+				info.lastSenderId = UINT_MAX;
 			if (info.targetClientId == client)
 				info.targetClientId = UINT_MAX;
 		}
@@ -20,26 +20,26 @@ namespace Plugins::Chat
 			info->second.targetClientId = targetClient.value();
 	}
 
-	void UserCmd_ReplyToLastPMSender(ClientId client, const std::optional<Text>& msg)
+	void UserCmd_ReplyToLastPMSender(ClientId client, const std::optional<Text>& message)
 	{
-		const uint sender = global->info[client].lastPmClientId;
+		const uint sender = global->info[client].lastSenderId;
 		if (sender == UINT_MAX)
 		{
 			PrintUserCmdText(client, L"Nobody who is online has sent you a private message.");
 			return;
 		}
 
-		if (!msg)
+		if (!message)
 		{
 			PrintUserCmdText(client, std::format(L"The last private message is from {}.", ToWChar(Players.GetActiveCharacterName(sender))));
 			return;
 		}
 
-		global->info[sender].lastPmClientId = client;
-		Hk::Message::SendPrivateChat(client, sender, *msg);
+		global->info[sender].lastSenderId = client;
+		Hk::Message::SendPrivateChat(client, sender, *message);
 	}
 
-	void UserCmd_SendToLastTarget(ClientId client, const Text& msg)
+	void UserCmd_SendToLastTarget(ClientId client, const Text& message)
 	{
 		const uint target = global->info[client].targetClientId;
 		if (target == UINT_MAX)
@@ -48,64 +48,64 @@ namespace Plugins::Chat
 			return;
 		}
 
-		global->info[target].lastPmClientId = client;
-		Hk::Message::SendPrivateChat(client, target, msg);
+		global->info[target].lastSenderId = client;
+		Hk::Message::SendPrivateChat(client, target, message);
 	}
 
-	void UserCmd_PrivateMsg(ClientId client, const CharacterName& targetCharname, const Text& msg)
+	void UserCmd_PrivateMsg(ClientId client, const CharacterName& targetCharacterName, const Text& message)
 	{
-		const std::wstring charname = ToWChar(Players.GetActiveCharacterName(client));
+		const std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
 
-		if (!Hk::Client::GetAccountByCharName(targetCharname))
+		if (!Hk::Client::GetAccountByCharName(targetCharacterName))
 		{
-			PrintUserCmdText(client, std::format(L"There is no player {}.", targetCharname));
+			PrintUserCmdText(client, std::format(L"There is no player {}.", targetCharacterName));
 			return;
 		}
 
-		const auto clientId = Hk::Client::GetClientIdFromCharName(targetCharname);
+		const auto clientId = Hk::Client::GetClientIdFromCharName(targetCharacterName);
 		if (clientId.has_error())
 		{
 			MailManager::MailItem item;
-			item.author = wstos(charname);
+			item.author = wstos(characterName);
 			item.subject = "Private Message";
-			item.body = wstos(msg);
-			MailManager::i()->SendNewMail(targetCharname, item);
-			MailManager::i()->SendMailNotification(targetCharname);
-			PrintUserCmdText(client, std::format(L"{} is not online, and gets the message as mail.", targetCharname));
+			item.body = wstos(message);
+			MailManager::i()->SendNewMail(targetCharacterName, item);
+			MailManager::i()->SendMailNotification(targetCharacterName);
+			PrintUserCmdText(client, std::format(L"{} is not online, and gets the message as mail.", targetCharacterName));
 		}
 		else
 		{
-			global->info[clientId.value()].lastPmClientId = client;
-			Hk::Message::SendPrivateChat(client, clientId.value(), msg);
+			global->info[clientId.value()].lastSenderId = client;
+			Hk::Message::SendPrivateChat(client, clientId.value(), message);
 		}
 	}
 
-	void UserCmd_FactionMsg(ClientId client, const std::wstring& charnamePrefix, const Text& msg)
+	void UserCmd_FactionMsg(ClientId client, const std::wstring& namePrefix, const Text& message)
 	{
-		if (charnamePrefix.size() < 3)
+		if (namePrefix.size() < 3)
 		{
 			PrintUserCmdText(client, L"The tag has to have at least 3 characters.");
 			return;
 		}
 
 		std::wstring sender = ToWChar(Players.GetActiveCharacterName(client));
-		bool bSenderReceived = false;
-		bool bMsgSent = false;
+		bool hasSenderReceived = false;
+		bool isSent = false;
 		for (const auto& player : Hk::Admin::GetPlayers())
 		{
-			if (ToLower(player.character).find(ToLower(charnamePrefix)) == std::string::npos)
+			if (ToLower(player.character).find(ToLower(namePrefix)) == std::string::npos)
 				continue;
 
 			if (player.client == client)
-				bSenderReceived = true;
+				hasSenderReceived = true;
 
-			Hk::Message::FormatSendChat(player.client, sender, msg, L"FF7BFF");
-			bMsgSent = true;
+			Hk::Message::FormatSendChat(player.client, sender, message, L"FF7BFF");
+			isSent = true;
 		}
-		if (!bSenderReceived)
-			Hk::Message::FormatSendChat(client, sender, msg, L"FF7BFF");
+		if (!hasSenderReceived)
+			Hk::Message::FormatSendChat(client, sender, message, L"FF7BFF");
 
-		if (!bMsgSent)
+		if (!isSent)
 			PrintUserCmdText(client, L"Nobody who is online has this in their name.");
 	}
 } // namespace Plugins::Chat

@@ -2,14 +2,14 @@
 
 #include <FLHook.hpp>
 
-constexpr int LossInterval = 4;
+constexpr int LOSS_INTERVAL = 4;
 
 namespace Plugins::ConnectionMonitor
 {
 	/** @brief What was measured for a player. */
 	struct ConnectionData
 	{
-		std::list<uint> lossList;
+		std::list<uint> losses;
 		uint lastLoss = 0;
 		uint averageLoss = 0;
 		std::list<uint> pingList;
@@ -19,9 +19,9 @@ namespace Plugins::ConnectionMonitor
 		uint lastPacketsSent = 0;
 		uint lastPacketsDropped = 0;
 		uint lags = 0;
-		std::list<uint> objUpdateIntervalsList;
-		mstime lastObjUpdate = 0;
-		mstime lastObjTimestamp = 0;
+		std::list<uint> updateIntervals;
+		mstime lastObjectUpdate = 0;
+		mstime lastObjectTimestamp = 0;
 
 		// When another plugin asks: about whom
 		uint client = 0;
@@ -56,7 +56,7 @@ namespace Plugins::ConnectionMonitor
 		SETTING(maximumLoss, "Players who lose more than this percentage of their data are kicked, for example 10. 0 switches it off.");
 
 		uint lossTime = 120;
-		SETTING(lossTime, "Over how many seconds the lost data is measured.", Min(LossInterval));
+		SETTING(lossTime, "Over how many seconds the lost data is measured.", Min(LOSS_INTERVAL));
 
 		uint maximumLag = 0;
 		SETTING(maximumLag, "Players are kicked if more than this percentage of their updates come late, for example 50. 0 switches it off.");
@@ -78,7 +78,7 @@ namespace Plugins::ConnectionMonitor
 
 		ReturnCode returnCode = ReturnCode::Default;
 
-		ConnectionData connections[MaxClientId + 1];
+		ConnectionData connections[MAX_CLIENT_ID + 1];
 
 		ConnectionMonitorCommunicator* communicator = nullptr;
 	};

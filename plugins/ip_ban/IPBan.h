@@ -36,5 +36,5 @@ struct Global final
 	ReturnCode returnCode = ReturnCode::Default;
 	Config config;
 
-	std::map<uint, bool> IPChecked;
+	std::map<uint, bool> checkedClients;
 };

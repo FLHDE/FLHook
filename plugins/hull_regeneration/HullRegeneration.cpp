@@ -1,7 +1,7 @@
 #include "HullRegeneration.h"
 
-IMPORT uint g_DmgTo;
-IMPORT uint g_DmgToSpaceId;
+IMPORT uint damagedClientId;
+IMPORT uint damagedSpaceId;
 
 namespace Plugins::HullRegeneration
 {
@@ -105,22 +105,22 @@ namespace Plugins::HullRegeneration
 	/**
 	 * @brief Called when something is damaged. Remembers the NPCs and stations that have to be repaired, so that the timer does not have to look for them.
 	 * @param damageList The damage.
-	 * @param subObjId The part that was hit.
+	 * @param subObjectId The part that was hit.
 	 * @param newHitPoints What is left of it.
 	 * @param fate Whether this part breaks off or explodes.
 	 */
-	void AddDamageEntry([[maybe_unused]] const DamageList* const& damageList, const ushort& subObjId, const float& newHitPoints,
+	void AddDamageEntry([[maybe_unused]] const DamageList* const& damageList, const ushort& subObjectId, const float& newHitPoints,
 	    [[maybe_unused]] const DamageEntry::SubObjFate& fate)
 	{
 		constexpr ushort HULL = 1;
-		if (g_DmgTo || subObjId != HULL || newHitPoints <= 0 || global->objectSpeeds.empty())
+		if (damagedClientId || subObjectId != HULL || newHitPoints <= 0 || global->objectSpeeds.empty())
 			return;
 
 		// This function has solar in its name, but it is for ships as well
 		uint archetype = 0;
-		pub::SpaceObj::GetSolarArchetypeID(g_DmgToSpaceId, archetype);
+		pub::SpaceObj::GetSolarArchetypeID(damagedSpaceId, archetype);
 		if (const auto speed = global->objectSpeeds.find(archetype); speed != global->objectSpeeds.end())
-			global->damagedObjects[g_DmgToSpaceId] = speed->second;
+			global->damagedObjects[damagedSpaceId] = speed->second;
 	}
 
 	/**
@@ -149,18 +149,18 @@ DefaultDllMainSettings(LoadSettings);
 
 /**
  * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
- * @param pi What FLHook gets to know about the plugin.
+ * @param info What FLHook gets to know about the plugin.
  */
-extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
+extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	pi->name("Hull Regeneration");
-	pi->shortName("hull_regeneration");
-	pi->description("Slowly repairs the hull of ships that have some equipment, and of the NPCs and stations that you choose.");
-	pi->settings<Config>();
-	pi->timers(&timers);
-	pi->returnCode(&global->returnCode);
-	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	pi->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch, HookStep::After);
-	pi->emplaceHook(HookedCall::IEngine__AddDamageEntry, &AddDamageEntry, HookStep::After);
+	info->name("Hull Regeneration");
+	info->shortName("hull_regeneration");
+	info->description("Slowly repairs the hull of ships that have some equipment, and of the NPCs and stations that you choose.");
+	info->settings<Config>();
+	info->timers(&timers);
+	info->returnCode(&global->returnCode);
+	info->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	info->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	info->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch, HookStep::After);
+	info->emplaceHook(HookedCall::IEngine__AddDamageEntry, &AddDamageEntry, HookStep::After);
 }
