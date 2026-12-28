@@ -55,6 +55,7 @@ std::string ReadFile(const char* input)
 	return content;
 }
 
+/** @brief Decrypts the content of a file of a character. */
 std::string FlcDecode(std::string& input)
 {
 	if (!input.starts_with("FLS1"))
@@ -81,6 +82,7 @@ std::string FlcDecode(std::string& input)
 	return output;
 }
 
+/** @brief Encrypts the content of a file of a character. */
 std::string FlcEncode(std::string& input)
 {
 	// Create our output vector, start with the magic string.
@@ -104,6 +106,7 @@ std::string FlcEncode(std::string& input)
 	return output;
 }
 
+/** @brief Encrypts or decrypts the file of a character. */
 bool EncodeDecode(const char* input, const char* output, bool encode)
 {
 	auto undecodedBytes = ReadFile(input);
@@ -128,11 +131,13 @@ bool EncodeDecode(const char* input, const char* output, bool encode)
 	return !outputFile.fail();
 }
 
+/** @brief Decrypts the file of a character. */
 bool FlcDecodeFile(const char* input, const char* outputFile)
 {
 	return EncodeDecode(input, outputFile, false);
 }
 
+/** @brief Encrypts the file of a character. */
 bool FlcEncodeFile(const char* input, const char* outputFile)
 {
 	return EncodeDecode(input, outputFile, true);

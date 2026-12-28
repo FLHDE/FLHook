@@ -1,5 +1,6 @@
 #include "Data/Bases.hpp"
 
+/** @brief Finds all bases, and loads the systems that they are in. */
 void LoadBases()
 {
 	CoreGlobals::Get()->allBases.clear();
@@ -18,6 +19,7 @@ void LoadBases()
 	}
 }
 
+/** @brief Reads which goods the bases sell and buy, and at which price. */
 bool LoadBaseMarket()
 {
 	INI_Reader ini;

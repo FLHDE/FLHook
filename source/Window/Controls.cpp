@@ -16,6 +16,7 @@ namespace Window
 		return GetModuleHandleW(L"FLHook.dll");
 	}
 
+	/** @brief Makes a size larger if Windows is set to show everything larger. */
 	int Scale(int size)
 	{
 		static const int dpi = [] {
@@ -27,6 +28,7 @@ namespace Window
 		return MulDiv(size, dpi, 96);
 	}
 
+	/** @brief The font of Windows for texts. */
 	HFONT GetFont()
 	{
 		static HFONT font = [] {
@@ -37,6 +39,7 @@ namespace Window
 		return font;
 	}
 
+	/** @brief The font for titles. */
 	HFONT GetTitleFont()
 	{
 		static HFONT font = [] {
@@ -48,6 +51,7 @@ namespace Window
 		return font;
 	}
 
+	/** @brief The font for the console. */
 	HFONT GetConsoleFont()
 	{
 		static HFONT font = [] {
@@ -62,6 +66,7 @@ namespace Window
 		return font;
 	}
 
+	/** @brief Reads the text of a control. */
 	std::wstring GetText(HWND control)
 	{
 		std::wstring text(GetWindowTextLengthW(control) + 1, L'\0');
@@ -69,6 +74,7 @@ namespace Window
 		return text;
 	}
 
+	/** @brief Changes the text of a control. */
 	void SetText(HWND control, const std::wstring& text)
 	{
 		// Setting the same text again would make it flicker
@@ -76,6 +82,7 @@ namespace Window
 			SetWindowTextW(control, text.c_str());
 	}
 
+	/** @brief Finds how high a control has to be to show all of its text. */
 	int GetTextHeight(HWND control, int width)
 	{
 		const auto text = GetText(control);
@@ -92,6 +99,7 @@ namespace Window
 	// Panel
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+	/** @brief Tells Windows about the class of our windows. */
 	void Panel::RegisterClasses()
 	{
 		WNDCLASSEXW type {sizeof(type)};
@@ -103,6 +111,7 @@ namespace Window
 		RegisterClassExW(&type);
 	}
 
+	/** @brief Called by Windows for everything that happens to a panel. */
 	LRESULT CALLBACK Panel::Procedure(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
 	{
 		if (message == WM_NCCREATE)
@@ -169,12 +178,14 @@ namespace Window
 		return DefWindowProcW(window, message, wParam, lParam);
 	}
 
+	/** @brief Creates the window of the panel. */
 	void Panel::Create(HWND parent, const wchar_t* title, DWORD style, DWORD exStyle, SIZE size)
 	{
 		const int position = style & WS_CHILD ? 0 : CW_USEDEFAULT;
 		CreateWindowExW(exStyle, PANEL_CLASS, title, style, position, position, size.cx, size.cy, parent, nullptr, GetInstance(), this);
 	}
 
+	/** @brief Creates a control in this panel. */
 	HWND Panel::Add(const wchar_t* type, const std::wstring& text, DWORD style, DWORD exStyle)
 	{
 		HWND control = CreateWindowExW(exStyle, type, text.c_str(), WS_CHILD | WS_VISIBLE | style, 0, 0, 0, 0, window_, nullptr, GetInstance(), nullptr);
@@ -182,11 +193,13 @@ namespace Window
 		return control;
 	}
 
+	/** @brief Creates a text that can't be changed. */
 	HWND Panel::AddLabel(const std::wstring& text)
 	{
 		return Add(L"STATIC", text, SS_NOPREFIX);
 	}
 
+	/** @brief Creates a title. */
 	HWND Panel::AddTitle(const std::wstring& text)
 	{
 		HWND title = AddLabel(text);
@@ -194,6 +207,7 @@ namespace Window
 		return title;
 	}
 
+	/** @brief Creates a button. */
 	HWND Panel::AddButton(const std::wstring& text, std::function<void()> onClick)
 	{
 		HWND button = Add(L"BUTTON", text, WS_TABSTOP | BS_PUSHBUTTON);
@@ -204,11 +218,13 @@ namespace Window
 		return button;
 	}
 
+	/** @brief Creates a field for text. */
 	HWND Panel::AddTextField(DWORD style)
 	{
 		return Add(L"EDIT", L"", WS_TABSTOP | style, WS_EX_CLIENTEDGE);
 	}
 
+	/** @brief Removes a control. */
 	void Panel::Remove(HWND control)
 	{
 		commandHandlers_.erase(control);
@@ -217,16 +233,19 @@ namespace Window
 		DestroyWindow(control);
 	}
 
+	/** @brief Calls a function for what a control reports with WM_COMMAND, such as EN_CHANGE. */
 	void Panel::OnCommand(HWND control, std::function<void(UINT event)> handler)
 	{
 		commandHandlers_[control] = std::move(handler);
 	}
 
+	/** @brief Calls a function for what a control reports with WM_NOTIFY, such as LVN_ITEMCHANGED. */
 	void Panel::OnNotify(HWND control, std::function<LRESULT(NMHDR& message)> handler)
 	{
 		notifyHandlers_[control] = std::move(handler);
 	}
 
+	/** @brief Calls a function for each row that has to be drawn, if a control does not draw them itself. */
 	void Panel::OnDraw(HWND control, std::function<void(const DRAWITEMSTRUCT& item)> handler)
 	{
 		drawHandlers_[control] = std::move(handler);
@@ -263,6 +282,7 @@ namespace Window
 		message.hwnd = target;
 	}
 
+	/** @brief Passes a message on to the control that it is for. */
 	void HandleMessage(Panel& main, MSG& message)
 	{
 		if (message.message == WM_KEYDOWN && main.OnKey(message.hwnd, message.wParam))
@@ -303,6 +323,7 @@ namespace Window
 		return _wcsicmp(left.c_str(), right.c_str()) < 0;
 	}
 
+	/** @brief Creates the table. */
 	void List::Create(Panel& parent, const std::vector<Column>& columns)
 	{
 		// LVS_OWNERDATA: the control does not keep the rows, but asks for those that it shows
@@ -312,6 +333,7 @@ namespace Window
 		parent.OnNotify(control_, [this](NMHDR& message) { return Handle(message); });
 	}
 
+	/** @brief Replaces the columns. */
 	void List::SetColumns(const std::vector<Column>& columns)
 	{
 		while (SendMessageW(control_, LVM_DELETECOLUMN, 0, 0))
@@ -330,6 +352,7 @@ namespace Window
 		isDescending_ = false;
 	}
 
+	/** @brief Moves the table, and stretches the column that gets the room that is left. */
 	void List::Move(int x, int y, int width, int height)
 	{
 		MoveWindow(control_, x, y, width, height, TRUE);
@@ -344,6 +367,7 @@ namespace Window
 		SendMessageW(control_, LVM_SETCOLUMNWIDTH, stretched - columns_.begin(), std::max(left, Scale(stretched->width)));
 	}
 
+	/** @brief Handles what the table reports. */
 	LRESULT List::Handle(NMHDR& message)
 	{
 		switch (message.code)
@@ -386,6 +410,7 @@ namespace Window
 		}
 	}
 
+	/** @brief Sorts rows by the column that was clicked last. */
 	void List::Sort(std::vector<Row>& rows) const
 	{
 		std::ranges::stable_sort(rows, [this](const Row& left, const Row& right) {
@@ -395,6 +420,7 @@ namespace Window
 		});
 	}
 
+	/** @brief Replaces the rows. */
 	void List::SetRows(std::vector<Row> rows)
 	{
 		Sort(rows);
@@ -419,6 +445,7 @@ namespace Window
 		}
 	}
 
+	/** @brief Marks the selected row in the control. */
 	bool List::ShowSelected() const
 	{
 		LVITEMW state {};
@@ -433,6 +460,7 @@ namespace Window
 		return true;
 	}
 
+	/** @brief Selects the row with this key, or none. */
 	void List::Select(const std::wstring& key)
 	{
 		selected_ = key;
@@ -442,11 +470,13 @@ namespace Window
 		isChanging_ = false;
 	}
 
+	/** @brief Selects the first row. */
 	void List::SelectFirst()
 	{
 		Select(rows_.empty() ? L"" : rows_.front().key);
 	}
 
+	/** @brief Finds the selected row. */
 	const Row* List::GetSelected() const
 	{
 		const auto selected = std::ranges::find(rows_, selected_, &Row::key);
@@ -457,6 +487,7 @@ namespace Window
 	// LineView
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+	/** @brief Creates the control. */
 	void LineView::Create(Panel& parent, HFONT font, COLORREF background)
 	{
 		// The control does not exist without this DLL
@@ -471,6 +502,7 @@ namespace Window
 		SendMessageW(control_, EM_EXLIMITTEXT, 0, 0x2000000);
 	}
 
+	/** @brief Checks whether the newest lines are visible. */
 	bool LineView::IsAtEnd() const
 	{
 		SCROLLINFO scroll {sizeof(scroll), SIF_ALL};
@@ -478,6 +510,7 @@ namespace Window
 		return scroll.nPos + static_cast<int>(scroll.nPage) >= scroll.nMax - Scale(ROW);
 	}
 
+	/** @brief Moves the control. */
 	void LineView::Move(int x, int y, int width, int height) const
 	{
 		const bool atEnd = IsAtEnd();
@@ -488,6 +521,7 @@ namespace Window
 			SendMessageW(control_, WM_VSCROLL, SB_BOTTOM, 0);
 	}
 
+	/** @brief Adds lines at the end, and removes the oldest ones if there are too many. */
 	void LineView::Append(const std::vector<Line>& lines) const
 	{
 		constexpr int MOST_LINES = 4000;

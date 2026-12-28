@@ -1,5 +1,6 @@
 #include "Global.hpp"
 
+/** @brief Kicks some characters, and makes a change after all of them have left. */
 void OfflineChanges::Add(
     const std::string& description, const std::vector<std::wstring>& characters, const std::wstring& kickMessage, const std::function<void()>& change)
 {
@@ -9,6 +10,7 @@ void OfflineChanges::Add(
 		Hk::Player::KickReason(character, kickMessage);
 }
 
+/** @brief Makes the changes to the characters that are offline by now. */
 void OfflineChanges::Process()
 {
 	const auto isOnline = [](const std::wstring& character) {
@@ -38,6 +40,7 @@ void OfflineChanges::Process()
 	}
 }
 
+/** @brief Decrypts the file of a character for a change, and encrypts it again unless the server is set up not to. */
 void OfflineChanges::EditCharFile(const std::string& path, const std::function<void()>& edit)
 {
 	if (!std::filesystem::exists(path))

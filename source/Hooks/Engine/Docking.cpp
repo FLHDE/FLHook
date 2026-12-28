@@ -3,6 +3,7 @@
 
 namespace IEngineHook
 {
+	/** @brief Replaces the function that answers a ship that wants to dock, or that docks it. */
 	int __cdecl DockCall(const uint& shipId, const uint& spaceId, int dockPortIndex, DOCK_HOST_RESPONSE response)
 	{
 		// If dockPortIndex is -1, the response is 2 (denied), 3 (somebody else is docking there) or 5 (the ship is not docking anymore, for example because the
@@ -35,6 +36,7 @@ namespace IEngineHook
 		return result;
 	}
 
+	/** @brief Replaces the function that finds where a ship starts when it leaves a base. */
 	bool __fastcall LaunchPosition(CEqObj& obj, void*, Vector& position, Matrix& orientation, int dock)
 	{
 		uint spaceId = obj.get_id();

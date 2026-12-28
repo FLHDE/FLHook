@@ -2,6 +2,7 @@
 
 namespace Plugins::Hangar
 {
+	/** @brief Creates the table for the ships if there is none yet. */
 	void CreateSqlTable()
 	{
 		global->sql.exec("CREATE TABLE IF NOT EXISTS ships ("
@@ -95,6 +96,7 @@ namespace Plugins::Hangar
 		return GetFile(Hk::Client::GetCharacterNameByID(client).value());
 	}
 
+	/** @brief Finds all ships that a player can take, at all bases. */
 	std::vector<Ship> GetShips(ClientId client)
 	{
 		SQLite::Statement query(
@@ -115,6 +117,7 @@ namespace Plugins::Hangar
 		return ships;
 	}
 
+	/** @brief Puts one ship into the hangar and removes another one, or does nothing if this fails. */
 	void ChangeShips(ClientId client, const Ship* stored, const Ship* taken)
 	{
 		SQLite::Transaction transaction(global->sql);
@@ -138,6 +141,7 @@ namespace Plugins::Hangar
 		transaction.commit();
 	}
 
+	/** @brief Called when a character is renamed or moved to another account. */
 	void MoveCharacter(CAccount* const& oldAccount, const std::wstring& oldName, CAccount* const& newAccount, const std::wstring& newName)
 	{
 		// If the ships belong to the account, they stay there.

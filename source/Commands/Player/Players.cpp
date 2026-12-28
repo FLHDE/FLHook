@@ -158,6 +158,7 @@ static void UserCmdGiveCash(ClientId client, const OnlinePlayer& target, Credits
 	PrintUserCmdText(target.client, std::format(L"{} has given you {} credits.", Hk::Client::GetCharacterNameByID(client).value_or(L""), amount));
 }
 
+/** @brief The commands about players. */
 std::vector<Command> PlayerCommands::Players()
 {
 	return {

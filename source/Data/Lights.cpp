@@ -75,6 +75,7 @@ static Light ReadLight(INI_Reader& ini, const std::map<EquipId, Light>& lights)
 	return light;
 }
 
+/** @brief Reads all lights of the game. */
 void DataManager::LoadLights()
 {
 	INI_Reader ini;
@@ -110,11 +111,13 @@ void DataManager::LoadLights()
 	Console::ConInfo(std::format("Loaded {} Lights.", lights.size()));
 }
 
+/** @brief All lights of the game. */
 const std::map<EquipId, Light>& DataManager::GetLights() const
 {
 	return lights;
 }
 
+/** @brief Finds a light. */
 cpp::result<const Light&, Error> DataManager::FindLightByHash(EquipId hash) const
 {
 	const auto light = lights.find(hash);

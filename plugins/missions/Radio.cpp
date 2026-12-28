@@ -18,6 +18,7 @@ namespace Plugins::Missions
 		comm.isGlobal = values.ReadFlag();
 	}
 
+	/** @brief Reads a message on the radio from somebody in space. */
 	Comm ReadComm(Values& values)
 	{
 		Comm comm;
@@ -28,6 +29,7 @@ namespace Plugins::Missions
 		return comm;
 	}
 
+	/** @brief Reads a message on the radio from somebody who is not in space. */
 	Comm ReadEtherComm(Values& values)
 	{
 		Comm comm;
@@ -54,6 +56,7 @@ namespace Plugins::Missions
 		return *reinterpret_cast<const Costume*>(reinterpret_cast<const char*>(&object) + COSTUME);
 	}
 
+	/** @brief Lets somebody say something on the radio. */
 	void SendComm(Mission& mission, const Comm& comm, const Member& activator)
 	{
 		constexpr mstime LONGEST_TIME = 10'000;
@@ -101,6 +104,7 @@ namespace Plugins::Missions
 		SendComm(mission, comm, dialog.activator);
 	}
 
+	/** @brief Starts a dialog. */
 	void StartDialog(Mission& mission, uint name, const Member& activator)
 	{
 		const auto& comms = mission.definition->dialogs.at(name);
@@ -108,6 +112,7 @@ namespace Plugins::Missions
 			SendNext(mission, mission.dialogs.emplace_back(RunningDialog {.comms = &comms, .activator = activator}));
 	}
 
+	/** @brief Lets dialogs go on after a message is over, and ends messages that nobody has heard. */
 	void ContinueDialogs(Mission& mission, uint completed)
 	{
 		if (completed)

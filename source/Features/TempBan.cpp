@@ -1,5 +1,6 @@
 #include "Global.hpp"
 
+/** @brief Forgets the bans whose time is over. */
 void TempBanManager::ClearFinishedTempBans()
 {
 	auto timeNow = Hk::Time::GetUnixMiliseconds();
@@ -17,6 +18,7 @@ void TempBanManager::ClearFinishedTempBans()
 	}
 }
 
+/** @brief Bans a player for some time. */
 void TempBanManager::AddTempBan(ClientId client, uint durationInMinutes, const std::wstring& banReason)
 {
 	if (!FLHookConfig::Get()->general.tempBansEnabled)
@@ -47,11 +49,13 @@ void TempBanManager::AddTempBan(ClientId client, uint durationInMinutes, const s
 	bans.push_back(banInfo);
 }
 
+/** @brief Bans a player for some time. */
 void TempBanManager::AddTempBan(ClientId client, uint durationInMinutes)
 {
 	AddTempBan(client, durationInMinutes, L"");
 }
 
+/** @brief Checks whether a player is banned for some time. */
 bool TempBanManager::CheckIfTempBanned(ClientId client)
 {
 	if (!FLHookConfig::Get()->general.tempBansEnabled)

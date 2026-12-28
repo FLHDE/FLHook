@@ -3,6 +3,7 @@
 
 namespace Hk::Math
 {
+	/** @brief Measures how far two points are away from each other. */
 	float Distance3D(Vector v1, Vector v2)
 	{
 		const float differenceX = v1.x - v2.x;
@@ -11,6 +12,7 @@ namespace Hk::Math
 		return sqrt(differenceX * differenceX + differenceY * differenceY + differenceZ * differenceZ);
 	}
 
+	/** @brief Measures how far two ships are away from each other. */
 	cpp::result<float, Error> Distance3DByShip(uint ship1, uint ship2)
 	{
 		Vector v1 {};
@@ -30,6 +32,7 @@ namespace Hk::Math
 		return Distance3D(v1, v2);
 	}
 
+	/** @brief Converts a rotation. */
 	Quaternion MatrixToQuaternion(const Matrix& m)
 	{
 		Quaternion quaternion {};
@@ -43,6 +46,7 @@ namespace Hk::Math
 		return quaternion;
 	}
 
+	/** @brief Finds the sector of the navigation map. */
 	std::wstring VectorToSectorCoord(uint systemId, Vector position)
 	{
 		float scale = 1.0;
@@ -59,6 +63,7 @@ namespace Hk::Math
 
 	constexpr float PI = std::numbers::pi_v<float>;
 
+	/** @brief Converts radians to degrees, rounded to two decimal places. */
 	float Degrees(float radians)
 	{
 		radians *= 180 / PI;
@@ -81,6 +86,7 @@ namespace Hk::Math
 		return radians / 100;
 	}
 
+	/** @brief Converts a rotation the same way as the game does for its files. */
 	Vector MatrixToEuler(const Matrix& matrix)
 	{
 		const Vector x = {matrix.data[0][0], matrix.data[1][0], matrix.data[2][0]};
@@ -103,11 +109,13 @@ namespace Hk::Math
 		return angles;
 	}
 
+	/** @brief Swaps red and blue, because the game stores some colors the other way around. */
 	uint RgbToBgr(uint color)
 	{
 		return (color & 0xFF000000) | ((color & 0xFF0000) >> 16) | (color & 0x00FF00) | ((color & 0x0000FF) << 16);
 	};
 
+	/** @brief Writes a number in the hexadecimal system. */
 	std::wstring UintToHexString(uint number, uint width, bool addPrefix)
 	{
 		return std::format(L"{}{:0{}x}", addPrefix ? L"0x" : L"", number, width);
@@ -123,21 +131,25 @@ namespace Hk::Math
 		return engine;
 	}
 
+	/** @brief Chooses a random whole number. */
 	int RandomInt(int min, int max)
 	{
 		return max > min ? std::uniform_int_distribution(min, max)(RandomEngine()) : min;
 	}
 
+	/** @brief Chooses a random number. */
 	float RandomFloat(float min, float max)
 	{
 		return max > min ? std::uniform_real_distribution(min, max)(RandomEngine()) : min;
 	}
 
+	/** @brief Chooses a random place up to about 2 km away, so that several objects can be created at once. */
 	Vector RandomPlaceNear(const Vector& position)
 	{
 		return {position.x + RandomFloat(0, 1000), position.y + RandomFloat(0, 1000), position.z + RandomFloat(0, 2000)};
 	}
 
+	/** @brief Chooses a random position in a list. */
 	size_t RandomIndex(const std::vector<int>& weights)
 	{
 		return std::discrete_distribution<size_t>(weights.begin(), weights.end())(RandomEngine());

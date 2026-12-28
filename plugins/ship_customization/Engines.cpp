@@ -2,6 +2,7 @@
 
 namespace Plugins::ShipCustomization
 {
+	/** @brief Prepares the settings of the engines. */
 	void LoadEngines(const Engines& engines)
 	{
 		global->engineGroups.clear();
@@ -43,6 +44,7 @@ namespace Plugins::ShipCustomization
 		return std::nullopt;
 	}
 
+	/** @brief The command /engine: shows the engine of the ship, and what it can be changed to. */
 	void UserCmdShowEngines(ClientId client)
 	{
 		const auto engine = GetEngine(client);
@@ -59,6 +61,7 @@ namespace Plugins::ShipCustomization
 		    client, L"Type /engine change and a number to change it." + (cost > 0 ? std::format(L" This costs {} credits.", ToMoneyStr(cost)) : L""));
 	}
 
+	/** @brief The command /engine change: changes the engine of the ship. */
 	void UserCmdChangeEngine(ClientId client, uint number)
 	{
 		if (!CanChangeShip(client))

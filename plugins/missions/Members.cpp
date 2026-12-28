@@ -8,6 +8,7 @@ namespace Plugins::Missions
 	const uint ANYBODY = CreateID("any");
 	const uint ALL = CreateID("all");
 
+	/** @brief Finds the ship of a player, or the object itself. */
 	uint GetSpaceId(const Member& member)
 	{
 		uint object = member.id;
@@ -20,11 +21,13 @@ namespace Plugins::Missions
 		return Exists(object) ? object : 0;
 	}
 
+	/** @brief Checks whether a player is online and has selected a character. */
 	bool IsPlaying(ClientId client)
 	{
 		return Hk::Client::IsValidClientID(client) && !Hk::Client::IsInCharSelectMenu(client);
 	}
 
+	/** @brief Finds who has a name or a label. */
 	std::vector<Member> FindMembers(const Mission& mission, uint name, const Member& activator)
 	{
 		std::vector<Member> members;
@@ -57,6 +60,7 @@ namespace Plugins::Missions
 		return members;
 	}
 
+	/** @brief Checks whether a name or a label means somebody. */
 	bool IsMeant(const Mission& mission, uint name, const Member& member)
 	{
 		if (!member.id)
@@ -72,6 +76,7 @@ namespace Plugins::Missions
 		return member == Member {false, name};
 	}
 
+	/** @brief Finds an object by its name, or the ship of the first player with a label. */
 	uint FindObject(const Mission& mission, uint name)
 	{
 		for (const auto& member : FindMembers(mission, name))
@@ -82,6 +87,7 @@ namespace Plugins::Missions
 		return 0;
 	}
 
+	/** @brief Finds items in the cargo hold of a player. */
 	std::vector<CargoInfo> FindCargo(ClientId client, uint good)
 	{
 		int space = 0;
@@ -91,12 +97,14 @@ namespace Plugins::Missions
 		return found;
 	}
 
+	/** @brief Finds something that a mission has created. */
 	std::pair<const uint, SpaceObject>* FindCreatedObject(Mission& mission, uint id)
 	{
 		const auto found = std::ranges::find_if(mission.objects, [id](const auto& entry) { return entry.second.id == id; });
 		return found != mission.objects.end() ? &*found : nullptr;
 	}
 
+	/** @brief Gives a label to somebody. */
 	void AddLabel(Mission& mission, const Member& member, uint label)
 	{
 		if (!label || !member.id || (member.isPlayer && !IsPlaying(member.id)))
@@ -176,6 +184,7 @@ namespace Plugins::Missions
 		}
 	}
 
+	/** @brief Lets a player leave the mission. */
 	void RemovePlayer(Mission& mission, ClientId client)
 	{
 		const auto player = mission.players.find(client);
@@ -194,6 +203,7 @@ namespace Plugins::Missions
 		Raise(std::move(event));
 	}
 
+	/** @brief Takes a label from somebody. */
 	void RemoveLabel(Mission& mission, const Member& member, uint label)
 	{
 		if (!member.isPlayer)
@@ -210,6 +220,7 @@ namespace Plugins::Missions
 			TakeLabel(mission, member, label);
 	}
 
+	/** @brief Lets a mission forget an object that does not exist any more. */
 	void RemoveObject(Mission& mission, uint object)
 	{
 		const Member member {false, object};

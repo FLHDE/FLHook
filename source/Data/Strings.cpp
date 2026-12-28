@@ -6,6 +6,7 @@ namespace Hk::Message
 {
 	static std::vector<HINSTANCE> dlls;
 
+	/** @brief Frees the DLLs with the texts of the game. */
 	void UnloadStringDLLs()
 	{
 		for (auto* dll : dlls)
@@ -13,6 +14,7 @@ namespace Hk::Message
 		dlls.clear();
 	}
 
+	/** @brief Loads the DLLs with the texts of the game. */
 	void LoadStringDLLs()
 	{
 		UnloadStringDLLs();
@@ -44,6 +46,7 @@ namespace Hk::Message
 		}
 	}
 
+	/** @brief Finds a text of the game. */
 	std::wstring GetWStringFromIdS(uint stringId)
 	{
 		if (wchar_t buffer[1024]; stringId >> 16 < dlls.size() && LoadStringW(dlls[stringId >> 16], stringId & 0xFFFF, buffer, 1024))
@@ -51,12 +54,14 @@ namespace Hk::Message
 		return L"";
 	}
 
+	/** @brief Finds what players call a good or a piece of equipment. */
 	std::wstring GetItemName(uint archId)
 	{
 		const auto* item = Archetype::GetEquipment(archId);
 		return item ? GetWStringFromIdS(item->iIdsName) : L"";
 	}
 
+	/** @brief Finds what players call a faction. */
 	std::wstring GetFactionName(const std::wstring& nickname)
 	{
 		uint faction = 0;
@@ -67,6 +72,7 @@ namespace Hk::Message
 		return text.empty() ? nickname : text;
 	}
 
+	/** @brief Finds what players call a system. */
 	std::wstring GetSystemName(const std::wstring& nickname)
 	{
 		uint systemId = 0;
@@ -76,6 +82,7 @@ namespace Hk::Message
 		return text.empty() ? nickname : text;
 	}
 
+	/** @brief Calls a function for each text of the game. */
 	void ForEachString(const std::function<void(uint id, const std::wstring& text)>& function)
 	{
 		// The texts are stored in blocks, whose names are numbers starting with 1

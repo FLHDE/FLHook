@@ -4,6 +4,7 @@
 
 namespace Hk::Client
 {
+	/** @brief Finds the account of a character, who does not have to be online. */
 	cpp::result<CAccount*, Error> GetAccountByCharName(const std::wstring& character)
 	{
 		st6::wstring gameString(ToUShort(character.c_str()));
@@ -15,6 +16,7 @@ namespace Hk::Client
 		return account;
 	}
 
+	/** @brief Finds the ID of an account. */
 	cpp::result<const std::wstring, Error> GetAccountID(CAccount* account)
 	{
 		if (account && account->wszAccId)
@@ -23,6 +25,7 @@ namespace Hk::Client
 		return cpp::fail(Error::CannotGetAccount);
 	}
 
+	/** @brief Checks whether the file of a character is encrypted. */
 	bool IsEncoded(const std::string& fileName)
 	{
 		bool isEncoded = false;
@@ -41,6 +44,7 @@ namespace Hk::Client
 		return isEncoded;
 	}
 
+	/** @brief Finds the folder of an account. */
 	std::wstring GetAccountDirName(const CAccount* account)
 	{
 		if (!account || !account->wszAccId)
@@ -53,16 +57,19 @@ namespace Hk::Client
 		return ToWide(folder);
 	}
 
+	/** @brief Finds the folder with the files of an account. */
 	std::string GetAccountFolder(const CAccount* account)
 	{
 		return CoreGlobals::GetConst()->accountsPath + ToNarrow(GetAccountDirName(account)) + "\\";
 	}
 
+	/** @brief Finds the file with what the players of an account have set with commands. */
 	std::string GetSettingsFile(const CAccount* account)
 	{
 		return GetAccountFolder(account) + "flhookuser.ini";
 	}
 
+	/** @brief Finds how the file of a character is called, whether it exists or not. */
 	std::wstring GetFileNameByCharName(const std::wstring& character)
 	{
 		static const auto GetFLName = reinterpret_cast<GetFLNameFunction>(SRV_ADDR(0x66370));
@@ -72,6 +79,7 @@ namespace Hk::Client
 		return ToWide(fileName);
 	}
 
+	/** @brief Finds the file of a character. */
 	cpp::result<const std::wstring, Error> GetCharFileName(const PlayerRef& player)
 	{
 		if (const ClientId client = ExtractClientID(player); client != UINT_MAX)
@@ -90,11 +98,13 @@ namespace Hk::Client
 		return GetFileNameByCharName(*character);
 	}
 
+	/** @brief Finds the file of a character, whether it exists or not. */
 	std::string GetCharFilePath(const CAccount* account, const std::wstring& character)
 	{
 		return GetAccountFolder(account) + ToNarrow(GetFileNameByCharName(character)) + ".fl";
 	}
 
+	/** @brief Stops anyone from logging in to an account. */
 	cpp::result<void, Error> LockAccountAccess(CAccount* account, bool kick)
 	{
 		const auto accountId = GetAccountID(account);
@@ -111,6 +121,7 @@ namespace Hk::Client
 		return {};
 	}
 
+	/** @brief Allows to log in to an account again. */
 	cpp::result<void, Error> UnlockAccountAccess(CAccount* account)
 	{
 		const auto accountId = GetAccountID(account);
@@ -122,6 +133,7 @@ namespace Hk::Client
 		return {};
 	}
 
+	/** @brief Finds the account of a character. */
 	cpp::result<CAccount*, Error> ExtractAccount(const PlayerRef& player)
 	{
 		if (ClientId client = Hk::Client::ExtractClientID(player); client != UINT_MAX)
@@ -139,6 +151,7 @@ namespace Hk::Client
 		return account.value();
 	}
 
+	/** @brief Finds the account of a player. */
 	CAccount* GetAccountByClientID(ClientId client)
 	{
 		if (!Hk::Client::IsValidClientID(client))
@@ -147,6 +160,7 @@ namespace Hk::Client
 		return Players.FindAccountFromClientID(client);
 	}
 
+	/** @brief Finds the account of a player. */
 	std::wstring GetAccountIdByClientID(ClientId client)
 	{
 		if (Hk::Client::IsValidClientID(client))

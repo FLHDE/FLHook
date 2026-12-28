@@ -33,6 +33,7 @@ static void UserCmdFLHookInfo(ClientId client)
 		PrintUserCmdText(client, L"- none -");
 }
 
+/** @brief The commands about the server. */
 std::vector<Command> PlayerCommands::Server()
 {
 	return {

@@ -2,6 +2,7 @@
 
 namespace Fixes
 {
+	/** @brief Called when a ship may dock. */
 	void EndCruiseAtGate(uint shipId, uint target)
 	{
 		TRY_HOOK
@@ -22,6 +23,7 @@ namespace Fixes
 		CATCH_HOOK({})
 	}
 
+	/** @brief Stops a ship that has come out of a jump gate or jump hole. */
 	void StopAfterJump(uint shipId)
 	{
 		TRY_HOOK

@@ -1205,6 +1205,7 @@ void Decrypt64(BLOWFISH_CTX* ctx, unsigned long* xl, unsigned long* xr)
 	*xr = Xr;
 }
 
+/** @brief Encrypts data, which is replaced by the result. */
 char Blowfish_Encrypt(BLOWFISH_CTX* ctx, void* ptr, unsigned long dataLen)
 {
 	unsigned long i;
@@ -1220,6 +1221,7 @@ char Blowfish_Encrypt(BLOWFISH_CTX* ctx, void* ptr, unsigned long dataLen)
 	return 1;
 }
 
+/** @brief Decrypts data, which is replaced by the result. */
 char Blowfish_Decrypt(BLOWFISH_CTX* ctx, void* ptr, unsigned long dataLen)
 {
 	unsigned long i;
@@ -1235,6 +1237,7 @@ char Blowfish_Decrypt(BLOWFISH_CTX* ctx, void* ptr, unsigned long dataLen)
 	return 1;
 }
 
+/** @brief Prepares a key, so that it can be used by the other functions. */
 void Blowfish_Init(BLOWFISH_CTX* ctx, unsigned char* key, int keyLen)
 {
 	int i, j, k;

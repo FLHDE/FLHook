@@ -36,6 +36,7 @@ namespace Window
 		HWND gameTitle_ = nullptr;
 		std::vector<HWND> gameButtons_;
 
+		/** @brief Creates the controls of the panel. */
 		void OnCreate() override
 		{
 			shutdownTitle_ = AddTitle(L"Shut down");
@@ -51,6 +52,7 @@ namespace Window
 			Refresh();
 		}
 
+		/** @brief Moves the controls when the size of the panel has changed. */
 		void OnSize(int width, int /*height*/) override
 		{
 			const int gap = Scale(GAP);
@@ -74,6 +76,7 @@ namespace Window
 	  public:
 		const wchar_t* GetTitle() const override { return L"Server"; }
 
+		/** @brief Shows new information. */
 		void Refresh() override
 		{
 			const auto& snapshot = GetSnapshot();
@@ -91,6 +94,7 @@ namespace Window
 		}
 	};
 
+	/** @brief Creates the page about the server. */
 	std::unique_ptr<Page> CreateServerPage()
 	{
 		return std::make_unique<ServerPage>();

@@ -32,6 +32,7 @@ namespace Plugins::Missions
 		return place;
 	}
 
+	/** @brief Sets the waypoints of a player, like the player can do it on the map. */
 	void SetWaypoints(const Mission& mission, ClientId client, const Objective& target)
 	{
 		const auto player = mission.players.find(client);
@@ -217,6 +218,7 @@ namespace Plugins::Missions
 		pub::Player::SetMissionObjectives(client, mission.id, parts.data(), parts.size(), CreateText(offer.title), 0, description);
 	}
 
+	/** @brief Shows a player what to do and where to fly to. */
 	void SetObjective(Mission& mission, ClientId client, const Objective& objective)
 	{
 		const auto player = mission.players.find(client);
@@ -228,11 +230,13 @@ namespace Plugins::Missions
 		SendObjective(mission, client, player->second);
 	}
 
+	/** @brief Takes the objective from a player. */
 	void ClearObjective(const Mission& mission, ClientId client)
 	{
 		pub::Player::SetMissionObjectives(client, mission.id, nullptr, 0, FmtStr(1, nullptr), 0, FmtStr(1, nullptr));
 	}
 
+	/** @brief Shows players the way again if it has changed, for example because they have flown somewhere else or have got to another system. */
 	void UpdateObjectives(Mission& mission)
 	{
 		constexpr mstime INTERVAL = 1000;
@@ -257,6 +261,7 @@ namespace Plugins::Missions
 		}
 	}
 
+	/** @brief Called when a player enters a trade lane. */
 	void EnterTradelane(Mission& mission, ClientId client, uint ring)
 	{
 		const auto player = mission.players.find(client);

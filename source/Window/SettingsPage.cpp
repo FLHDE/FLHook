@@ -346,6 +346,7 @@ namespace Window
 			InvalidateRect(note_, nullptr, TRUE);
 		}
 
+		/** @brief Handles any other message of Windows. */
 		std::optional<LRESULT> OnMessage(UINT message, WPARAM wParam, LPARAM lParam) override
 		{
 			constexpr COLORREF RED = RGB(200, 0, 0);
@@ -466,6 +467,7 @@ namespace Window
 			return 0;
 		}
 
+		/** @brief Creates the controls of the panel. */
 		void OnCreate() override
 		{
 			tree_ = Add(WC_TREEVIEWW, L"", WS_TABSTOP | TVS_HASBUTTONS | TVS_LINESATROOT | TVS_SHOWSELALWAYS | TVS_DISABLEDRAGDROP, WS_EX_CLIENTEDGE);
@@ -488,6 +490,7 @@ namespace Window
 			ShowCurrent();
 		}
 
+		/** @brief Moves the controls when the size of the panel has changed. */
 		void OnSize(int width, int height) override
 		{
 			const int gap = Scale(GAP);
@@ -515,6 +518,7 @@ namespace Window
 	  public:
 		const wchar_t* GetTitle() const override { return L"Settings"; }
 
+		/** @brief Shows new information. */
 		void Refresh() override
 		{
 			// The files are read again each time the page is opened, and if plugins were loaded or unloaded
@@ -524,6 +528,7 @@ namespace Window
 		}
 	};
 
+	/** @brief Creates the page with the settings. */
 	std::unique_ptr<Page> CreateSettingsPage()
 	{
 		return std::make_unique<SettingsPage>();

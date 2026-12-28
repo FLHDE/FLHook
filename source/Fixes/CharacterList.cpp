@@ -9,6 +9,7 @@ namespace Fixes
 {
 	const void* leaveCharacterList;
 
+	/** @brief Replaces "jbe" and "mov [ebx+0Ch], 16h" in RemoteClient.dll. */
 	__declspec(naked) void NakedCheckSpaceForText()
 	{
 		__asm {

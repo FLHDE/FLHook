@@ -82,6 +82,7 @@ static void FMsgU(CCmds* admin, const Text& xml)
 	admin->Answer(Hk::Message::FMsgU(xml), "Sent the message to everyone.");
 }
 
+/** @brief The commands to send messages. */
 std::vector<Command> AdminCommands::Messages()
 {
 	return {

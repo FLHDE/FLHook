@@ -3,16 +3,19 @@
 
 #include <mutex>
 
+/** @brief Sends an answer as it is. */
 void CConsole::DoPrint(const std::string& text)
 {
 	Console::ConPrint(text);
 }
 
+/** @brief Sends the reason why a command did not work. */
 void CConsole::DoPrintError(const std::string& text)
 {
 	Console::ConErr(text);
 }
 
+/** @brief Who this is, for the log. */
 std::wstring CConsole::GetAdminName()
 {
 	return L"Admin console";
@@ -135,6 +138,7 @@ namespace AdminConsole
 		SetConsoleTextAttribute(output, static_cast<WORD>(Color::White));
 	}
 
+	/** @brief Shows a line. */
 	void Write(Color color, const std::string& text)
 	{
 		const std::scoped_lock guard(outputLock);
@@ -144,6 +148,7 @@ namespace AdminConsole
 			WriteLine(color, text);
 	}
 
+	/** @brief Opens the window of FLHook or the text console, and shows the lines that have waited for it. */
 	void Open()
 	{
 		// https://patorjk.com/software/taag/#p=display&f=Big&t=FLHook%3A%20HDE%201.0, without the empty column on the left, so that it fits into 80 columns
@@ -168,6 +173,7 @@ namespace AdminConsole
 		waitingLines.clear();
 	}
 
+	/** @brief Closes the window or the text console. */
 	void Close()
 	{
 		State previous = State::Closed;
@@ -186,17 +192,20 @@ namespace AdminConsole
 	// Commands
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+	/** @brief Runs something on the thread of the game, after the commands that are already waiting. */
 	void RunLater(std::function<void()> action)
 	{
 		const std::scoped_lock guard(lock);
 		actions.push_back(std::move(action));
 	}
 
+	/** @brief Runs a command as if it was typed. */
 	void Execute(const std::wstring& command)
 	{
 		RunLater([command] { admin.ExecuteCommandString(command); });
 	}
 
+	/** @brief Runs what is waiting. */
 	void ProcessCommands()
 	{
 		std::list<std::function<void()>> newActions;

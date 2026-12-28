@@ -67,6 +67,7 @@ namespace Plugins::Missions
 		});
 	}
 
+	/** @brief Reads how difficult an NPC is. */
 	std::optional<int> ReadLevel(std::string_view text)
 	{
 		if (text.starts_with('d') || text.starts_with('D'))
@@ -117,6 +118,7 @@ namespace Plugins::Missions
 		});
 	}
 
+	/** @brief Reads the files of the game that the functions below need, if this has not happened yet. */
 	void ReadGameFiles()
 	{
 		if (files.areRead)
@@ -141,17 +143,20 @@ namespace Plugins::Missions
 		return found != all.end() ? found->second : nothing;
 	}
 
+	/** @brief Finds the places of the ships in a formation of the game. */
 	const std::vector<Vector>& GetFormation(uint formation)
 	{
 		return Find(files.formations, formation);
 	}
 
+	/** @brief Finds a kind of NPC of the game. */
 	const ShipDefinition* GetShipOfGame(uint name)
 	{
 		const auto ship = files.ships.find(name);
 		return ship != files.ships.end() ? &ship->second : nullptr;
 	}
 
+	/** @brief Finds how much an event changes the reputation with a faction in the game. */
 	float GetReputationChange(const std::string& faction, const std::string& event)
 	{
 		const auto& events = Find(files.empathies, CreateID(faction.c_str())).events;
@@ -159,6 +164,7 @@ namespace Plugins::Missions
 		return change != events.end() ? change->second : 0;
 	}
 
+	/** @brief Changes the reputation of a player with a faction, and with its friends and enemies as well. */
 	void ChangeReputation(ClientId client, const std::string& faction, float change)
 	{
 		// A mission can't make a player a better friend or a worse enemy than this, but it does not touch what is beyond it already

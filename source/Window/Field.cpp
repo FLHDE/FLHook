@@ -26,12 +26,14 @@ namespace Window
 		return item == items.end() || _stricmp(item->nickname.c_str(), name.c_str()) != 0 ? nullptr : &*item;
 	}
 
+	/** @brief Adds the name that players see to a nickname, if there is one. */
 	std::wstring AddName(GameList list, const std::wstring& nickname)
 	{
 		const auto* item = list == GameList::PlayerCommands ? nullptr : FindItem(list, nickname); // The command itself says enough
 		return !item || item->name.empty() ? nickname : std::format(L"{} ({})", item->name, nickname);
 	}
 
+	/** @brief Checks whether a nickname is in a list. */
 	bool IsKnown(GameList list, const std::wstring& nickname)
 	{
 		return nickname.empty() || GetSnapshot().GetList(list).empty() || FindItem(list, nickname);
@@ -74,6 +76,7 @@ namespace Window
 		return result;
 	}
 
+	/** @brief Creates the controls of the field. */
 	Field::Field(Panel& panel, FieldInfo info) : panel_(panel), info_(std::move(info))
 	{
 		label_ = panel.AddLabel(info_.isOptional ? info_.name + L" (optional)" : info_.name);
@@ -132,6 +135,7 @@ namespace Window
 		}
 	}
 
+	/** @brief Checks whether the field offers a list to choose from. */
 	bool Field::HasDropDown() const
 	{
 		if (info_.kind != FieldInfo::Kind::Text && info_.kind != FieldInfo::Kind::Number)
@@ -140,6 +144,7 @@ namespace Window
 		return info_.isPlayer || !info_.choices.empty() || (info_.list != GameList::None && info_.list != GameList::Texts);
 	}
 
+	/** @brief Adds the button that opens a window to search in the list of the game. */
 	void Field::AddSearchButton()
 	{
 		const bool isList = info_.kind == FieldInfo::Kind::Lines;
@@ -155,6 +160,7 @@ namespace Window
 		});
 	}
 
+	/** @brief Opens the window of Windows to choose a color. */
 	void Field::ChooseColor() const
 	{
 		static COLORREF ownColors[16] {};
@@ -171,6 +177,7 @@ namespace Window
 			SetText(control_, std::format(L"#{:06X}", swap(dialog.rgbResult)));
 	}
 
+	/** @brief Opens the window of Windows to choose where a file is saved. */
 	void Field::ChooseFile() const
 	{
 		namespace fs = std::filesystem;
@@ -226,6 +233,7 @@ namespace Window
 		SetText(control_, relative.empty() || *relative.begin() == L".." ? chosen.wstring() : relative.generic_wstring());
 	}
 
+	/** @brief Removes the controls of the field. */
 	Field::~Field()
 	{
 		panel_.Remove(label_);
@@ -234,6 +242,7 @@ namespace Window
 			panel_.Remove(search_);
 	}
 
+	/** @brief Fills the list to choose from. */
 	void Field::FillList()
 	{
 		const auto text = GetText(control_);
@@ -263,6 +272,7 @@ namespace Window
 		SetWindowTextW(control_, text.c_str());
 	}
 
+	/** @brief Fills the list to choose from with things of the game. */
 	void Field::FillGameList()
 	{
 		rows_.clear();
@@ -302,6 +312,7 @@ namespace Window
 		SendMessageW(control_, CB_SETDROPPEDWIDTH, nameWidth_ + std::min(nicknameWidth, Scale(300)) + gaps + GetSystemMetrics(SM_CXVSCROLL), 0);
 	}
 
+	/** @brief Draws a thing of the game in the list to choose from. */
 	void Field::DrawRow(const DRAWITEMSTRUCT& item) const
 	{
 		const bool isSelected = item.itemState & ODS_SELECTED;
@@ -322,6 +333,7 @@ namespace Window
 		draw(cells[1], second, item.rcItem.right, nameWidth_ ? COLOR_GRAYTEXT : COLOR_WINDOWTEXT);
 	}
 
+	/** @brief Finds the width that fits to what is entered. */
 	int Field::GetWidth() const
 	{
 		const bool isNumber = info_.kind == FieldInfo::Kind::Number && info_.list == GameList::None;
@@ -336,6 +348,7 @@ namespace Window
 		return info_.isOneWord || info_.isPlayer || !info_.choices.empty() ? 220 : 420;
 	}
 
+	/** @brief Moves the controls of the field. */
 	void Field::Move(int x, int y, int width, int labelWidth) const
 	{
 		const int label = Scale(HEIGHT - ROW);
@@ -350,6 +363,7 @@ namespace Window
 			MoveWindow(search_, x + width - button + gap, y + label, button - gap, Scale(ROW), TRUE);
 	}
 
+	/** @brief Reads what was entered. */
 	std::wstring Field::GetValue() const
 	{
 		if (info_.kind == FieldInfo::Kind::Switch)
@@ -361,6 +375,7 @@ namespace Window
 		return info_.list == GameList::None ? Trim(text) : RemoveName(info_.list, Trim(text));
 	}
 
+	/** @brief Shows a value. */
 	void Field::SetValue(const std::wstring& value) const
 	{
 		if (info_.kind == FieldInfo::Kind::Switch)
@@ -373,6 +388,7 @@ namespace Window
 			SetText(control_, AddName(info_.list, value));
 	}
 
+	/** @brief Checks what was entered. */
 	std::wstring Field::GetMistake() const
 	{
 		const auto value = GetValue();

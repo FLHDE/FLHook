@@ -3,6 +3,7 @@
 /** @brief What triggers can do. */
 namespace Plugins::Missions
 {
+	/** @brief Creates an action that does something for players. */
 	Action ForPlayers(uint label, const std::function<void(Mission&, ClientId)>& action)
 	{
 		return [label, action](Mission& mission, const Member& activator) {
@@ -14,6 +15,7 @@ namespace Plugins::Missions
 		};
 	}
 
+	/** @brief Creates an action that does something with things in space. */
 	Action ForObjects(uint name, bool withPlayers, const std::function<void(Mission&, uint)>& action)
 	{
 		return [name, withPlayers, action](Mission& mission, const Member& activator) {
@@ -26,6 +28,7 @@ namespace Plugins::Missions
 		};
 	}
 
+	/** @brief Reads the ID of something that has to exist in the game. */
 	uint ReadId(Values& values, const char* what, const std::function<bool(uint)>& exists)
 	{
 		const std::string name = values.ReadText();
@@ -34,6 +37,7 @@ namespace Plugins::Missions
 		return id;
 	}
 
+	/** @brief Reads an action. */
 	Action ReadAction(const std::string& name, Values& values)
 	{
 		for (const auto* readers : {&GetTriggerActions(), &GetPlayerActions(), &GetMessageActions(), &GetSpaceActions()})

@@ -96,6 +96,7 @@ namespace StartupCache
 		cache.clear();
 	}
 
+	/** @brief Makes the start of the server faster. */
 	void Init()
 	{
 		// Skip the search for the files that mark admins and banned accounts: pop the registers, restore esp, ret 4
@@ -107,6 +108,7 @@ namespace StartupCache
 		LoadCache();
 	}
 
+	/** @brief Undoes this after the start of the server, and saves the cache. */
 	void Done()
 	{
 		SaveCache();

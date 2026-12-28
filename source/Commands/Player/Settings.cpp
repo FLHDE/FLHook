@@ -63,6 +63,7 @@ static void UserCmdSetChatFont(ClientId client, ChatSize size, ChatStyle style)
 	PrintUserCmdText(client, L"Saved.");
 }
 
+/** @brief The commands for the settings of a player. */
 std::vector<Command> PlayerCommands::Settings()
 {
 	return {

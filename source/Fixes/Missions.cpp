@@ -2,6 +2,7 @@
 
 namespace Fixes
 {
+	/** @brief Ends the mission of a player, if there is one. */
 	void AbortMission(ClientId client)
 	{
 		TRY_HOOK

@@ -2,6 +2,7 @@
 
 namespace Plugins::SolarControl
 {
+	/** @brief Called when a player selects a target. */
 	void SetTarget(const ClientId& client, struct XSetTarget const& target)
 	{
 		uint type = 0;
@@ -36,6 +37,7 @@ namespace Plugins::SolarControl
 		pub::SpaceObj::DockRequest(ship.value(), target.iSpaceId);
 	}
 
+	/** @brief Repairs the solars that players can dock at, because docking at them does not work otherwise. */
 	void RelativeHealthTimer()
 	{
 		for (const auto& [spaceId, solar] : global->spawnedSolars)
@@ -45,11 +47,13 @@ namespace Plugins::SolarControl
 		}
 	}
 
+	/** @brief Lets players ask again for permission to dock. */
 	void ClearDockingRequestsTimer()
 	{
 		global->pendingDockingRequests.clear();
 	}
 
+	/** @brief Called when a player has undocked. */
 	void PlayerLaunch([[maybe_unused]] ShipId& shipId, ClientId& client)
 	{
 		// Only players who docked at a base with a redirect have an entry, see BaseEnter
@@ -73,6 +77,7 @@ namespace Plugins::SolarControl
 		}
 	}
 
+	/** @brief Called when a player has docked. */
 	void BaseEnter(const uint& baseId, ClientId& client)
 	{
 		// The next launch is a normal one if the base has no redirect, or if a redirect has just brought the player here
@@ -83,6 +88,7 @@ namespace Plugins::SolarControl
 			global->pendingRedirects[client] = redirect->second;
 	}
 
+	/** @brief Forgets a player who leaves. */
 	void ClearClientInfo(ClientId& client)
 	{
 		global->pendingRedirects.erase(client);

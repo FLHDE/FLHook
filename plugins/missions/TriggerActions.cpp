@@ -145,6 +145,7 @@ namespace Plugins::Missions
 		};
 	}
 
+	/** @brief The actions for triggers and missions. */
 	const ActionReaders& GetTriggerActions()
 	{
 		static const ActionReaders readers = {

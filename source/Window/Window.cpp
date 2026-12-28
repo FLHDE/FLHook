@@ -30,6 +30,7 @@ namespace Window
 
 	static std::shared_ptr<const Snapshot> currentSnapshot = std::make_shared<Snapshot>();
 
+	/** @brief The newest copy of what is shown about the server. */
 	const Snapshot& GetSnapshot()
 	{
 		return *currentSnapshot;
@@ -83,6 +84,7 @@ namespace Window
 			SendMessageW(input_, EM_SETSEL, 0x7FFF, 0x7FFF);
 		}
 
+		/** @brief Creates the controls of the panel. */
 		void OnCreate() override
 		{
 			lines_.Create(*this, GetConsoleFont(), RGB(12, 12, 12));
@@ -91,6 +93,7 @@ namespace Window
 			run_ = AddButton(L"Run", [this] { Run(); });
 		}
 
+		/** @brief Moves the controls when the size of the panel has changed. */
 		void OnSize(int width, int height) override
 		{
 			const int row = Scale(ROW);
@@ -111,6 +114,7 @@ namespace Window
 		/** @brief Lets the admin type a command. */
 		void Focus() const { SetFocus(input_); }
 
+		/** @brief Sees the keys before the controls do. */
 		bool OnKey(HWND control, WPARAM key) override
 		{
 			if (control != input_)
@@ -144,6 +148,7 @@ namespace Window
 		return std::format(L"{} min", minutes);
 	}
 
+	/** @brief Writes how much time is left. */
 	std::wstring GetTimeLeft(uint seconds)
 	{
 		return std::format(L"{}:{:02}", seconds / 60, seconds % 60);
@@ -161,6 +166,7 @@ namespace Window
 		int borderTop_ = 0;          // where the gap between the pages and the console starts
 		int grabbedAt_ = 0;          // how far below that the mouse has grabbed it
 
+		/** @brief Creates the controls of the panel. */
 		void OnCreate() override
 		{
 			status_ = AddLabel(L"The server is starting...");
@@ -206,6 +212,7 @@ namespace Window
 			SetWindowPos(pages_[index]->Handle(), HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
 		}
 
+		/** @brief Moves the controls when the size of the panel has changed. */
 		void OnSize(int width, int height) override
 		{
 			const int gap = Scale(GAP);
@@ -287,6 +294,7 @@ namespace Window
 			OnSize(area.right, area.bottom);
 		}
 
+		/** @brief Handles any other message of Windows. */
 		std::optional<LRESULT> OnMessage(UINT message, WPARAM wParam, LPARAM lParam) override
 		{
 			switch (message)
@@ -426,6 +434,7 @@ namespace Window
 	// For the other threads
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+	/** @brief Opens the window, and waits until it is there. */
 	bool Open()
 	{
 		HANDLE opened = CreateEventW(nullptr, TRUE, FALSE, nullptr);
@@ -440,6 +449,7 @@ namespace Window
 		return window != nullptr;
 	}
 
+	/** @brief Closes the window. */
 	void Close()
 	{
 		if (HWND current = window.exchange(nullptr))
@@ -470,11 +480,13 @@ namespace Window
 			PostMessageW(window, message, 0, 0);
 	}
 
+	/** @brief Shows a line in the console of the window. */
 	void Print(COLORREF color, const std::wstring& text)
 	{
 		Leave(newLines, {color, text}, SHOW_LINES);
 	}
 
+	/** @brief Shows a chat message in the window. */
 	void ShowChat(ChatMessage message)
 	{
 		if (!window)
@@ -484,6 +496,7 @@ namespace Window
 		Leave(newMessages, std::move(message), SHOW_CHAT);
 	}
 
+	/** @brief Copies what the window shows. */
 	void Update()
 	{
 		static mstime lastTime = 0;

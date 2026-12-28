@@ -3,6 +3,7 @@
 
 std::array<ClientData, MAX_CLIENT_ID + 1> ClientInfo;
 
+/** @brief Forgets everything about a player, because the next one gets the same client ID. */
 void ClearClientInfo(ClientId client)
 {
 	ClientInfo[client] = {.connects = ClientInfo[client].connects};
@@ -32,6 +33,7 @@ static T ReadChoice(const std::string& settingsFile, const std::string& key, T d
 	return static_cast<T>(IniGetI(settingsFile, "settings", key, static_cast<int>(defaultValue)));
 }
 
+/** @brief Loads what a player has set with commands like /set and /ignore. */
 void LoadUserSettings(ClientId client)
 {
 	auto* info = &ClientInfo[client];

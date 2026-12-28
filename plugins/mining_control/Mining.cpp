@@ -250,6 +250,7 @@ namespace Plugins::MiningControl
 			GiveLoot(client, bonus ? GetReceiver(client, ship) : client, lootId, lootCount);
 	}
 
+	/** @brief Called when a gun hits something. */
 	void SPMunitionCollision(struct SSPMunitionCollisionInfo const& collisionInfo, ClientId& client)
 	{
 		if (collisionInfo.dwTargetShip != 0)
@@ -270,6 +271,7 @@ namespace Plugins::MiningControl
 			Mine(client, ship.value(), position, *zone, collisionInfo.iProjectileArchId);
 	}
 
+	/** @brief Called when an asteroid is mined. */
 	void MineAsteroid([[maybe_unused]] SystemId& clientSystemId, [[maybe_unused]] const class Vector& position, [[maybe_unused]] const uint& crateId,
 	    [[maybe_unused]] const uint& lootId, [[maybe_unused]] const uint& count, ClientId& client)
 	{

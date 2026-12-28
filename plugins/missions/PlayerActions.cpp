@@ -122,6 +122,7 @@ namespace Plugins::Missions
 			group->DelMember(client);
 	}
 
+	/** @brief The actions for what players own. */
 	const ActionReaders& GetPlayerActions()
 	{
 		static const ActionReaders readers = {

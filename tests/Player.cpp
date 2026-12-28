@@ -1,5 +1,6 @@
 #include "Test.hpp"
 
+/** @brief Finds the server. */
 IServerImpl& GetServer()
 {
 	static IServerImpl* volatile server = &Server;
@@ -32,6 +33,7 @@ static std::wstring GetNewAccount()
 	return std::format(L"00000000-00000000-00000000-{:08x}", ++accounts);
 }
 
+/** @brief Connects a new player to the server, and selects their character. */
 Player::Player(const std::wstring& name) : name(name), account(GetNewAccount())
 {
 	client = Login(account);
@@ -47,6 +49,7 @@ Player::~Player()
 	Players.DeleteAccount(id); // with all characters
 }
 
+/** @brief Plays with a character. */
 void Player::Select(const std::wstring& character) const
 {
 	CHARACTER_ID file {};
@@ -56,6 +59,7 @@ void Player::Select(const std::wstring& character) const
 		GetServer().BaseEnter(base, client);
 }
 
+/** @brief Adds another character to the account. */
 void Player::CreateCharacter(const std::wstring& character) const
 {
 	SCreateCharacterInfo info {};
@@ -67,11 +71,13 @@ void Player::CreateCharacter(const std::wstring& character) const
 	GetServer().CreateNewCharacter(info, client);
 }
 
+/** @brief Leaves the game to select another character. */
 void Player::GoToCharacterList() const
 {
 	GetServer().CharacterInfoReq(client, false);
 }
 
+/** @brief Buys goods on the base. */
 Lines Player::Buy(const std::string& good, int count) const
 {
 	(void)Read();
@@ -83,6 +89,7 @@ Lines Player::Buy(const std::string& good, int count) const
 	return Read();
 }
 
+/** @brief Sells goods on the base. */
 Lines Player::Sell(const std::string& good, int count) const
 {
 	(void)Read();
@@ -90,6 +97,7 @@ Lines Player::Sell(const std::string& good, int count) const
 	return Read();
 }
 
+/** @brief Undocks. */
 void Player::Launch() const
 {
 	const auto& data = Players[client];
@@ -100,18 +108,21 @@ void Player::Launch() const
 	GetServer().LaunchComplete(base, data.shipId);
 }
 
+/** @brief Arrives at a base to which the server has moved the player. */
 void Player::Land(const std::string& base) const
 {
 	Wait(1); // the server takes the ship out of space
 	GetServer().BaseEnter(CreateID(base.c_str()), client);
 }
 
+/** @brief Tells the server where the ship is. */
 void Player::SendPosition() const
 {
 	const auto [position, rotation] = Hk::Solar::GetLocation(GetShip(*this), IdType::Ship).value();
 	SendPosition(position, rotation);
 }
 
+/** @brief Flies to another place. */
 void Player::SendPosition(const Vector& position, const Matrix& rotation) const
 {
 	SSPObjUpdateInfo info {};
@@ -122,17 +133,20 @@ void Player::SendPosition(const Vector& position, const Matrix& rotation) const
 	GetServer().SPObjUpdate(info, client);
 }
 
+/** @brief Selects the ship of another player. */
 void Player::Target(const Player& other) const
 {
 	Target(GetShip(other));
 }
 
+/** @brief Selects something in space. */
 void Player::Target(uint object) const
 {
 	const uint ship = Players[client].shipId;
 	GetServer().SetTarget(client, {ship, 0, object, 0});
 }
 
+/** @brief Asks for permission to dock at an object in space. */
 Lines Player::AskToDock(const std::string& object) const
 {
 	(void)Read();
@@ -140,6 +154,7 @@ Lines Player::AskToDock(const std::string& object) const
 	return Read();
 }
 
+/** @brief Does not want to dock after all. */
 Lines Player::CancelDocking() const
 {
 	(void)Read();
@@ -168,6 +183,7 @@ static void DestroyShip(IObjInspectImpl* object, uint killerShip, const DamageLi
 	}
 }
 
+/** @brief Hits the hull of a ship. */
 DamageList Player::Shoot(uint ship, float damage) const
 {
 	constexpr DWORD HULL_WAS_HIT = 0x872CC;
@@ -184,6 +200,7 @@ DamageList Player::Shoot(uint ship, float damage) const
 	return list;
 }
 
+/** @brief Destroys the ship of a player, without anyone who has shot at it. */
 void DestroyShip(const Player& player, DamageCause cause)
 {
 	DamageList damage;
@@ -191,6 +208,7 @@ void DestroyShip(const Player& player, DamageCause cause)
 	DestroyShip(GetInspect(GetShip(player)), 0, &damage);
 }
 
+/** @brief Joins the group of another player. */
 void Player::JoinGroup(const Player& other) const
 {
 	other.Say(L"/invite " + name);
@@ -199,16 +217,19 @@ void Player::JoinGroup(const Player& other) const
 	REQUIRE(group->AddMember(client));
 }
 
+/** @brief Leaves the server. */
 void Player::Leave() const
 {
 	FakeNetwork::Disconnect(client);
 }
 
+/** @brief Connects to the server again, after they have left or were kicked. */
 void Player::ComeBack()
 {
 	client = Login(account);
 }
 
+/** @brief Writes in the chat. */
 Lines Player::Say(const std::wstring& text, uint to) const
 {
 	std::array<char, 0x1000> data {};
@@ -222,6 +243,7 @@ Lines Player::Say(const std::wstring& text, uint to) const
 	return answer;
 }
 
+/** @brief Finds what was in the chat since the last time. */
 Lines Player::Read() const
 {
 	constexpr ushort CHAT = 0x105;
@@ -260,21 +282,25 @@ Lines Player::Read() const
 	return lines;
 }
 
+/** @brief Checks whether a player is on the server. */
 bool IsOnline(const Player& player)
 {
 	return Hk::Client::IsValidClientID(player.client);
 }
 
+/** @brief Finds the ship of a player. */
 uint GetShip(const Player& player)
 {
 	return Players[player.client].shipId;
 }
 
+/** @brief Finds the credits of a player. */
 uint GetCash(const Player& player)
 {
 	return Hk::Player::GetCash(player.client).value();
 }
 
+/** @brief Finds how much of the hull of a ship is left. */
 float GetHull(uint ship)
 {
 	float hull = 0;
@@ -283,6 +309,7 @@ float GetHull(uint ship)
 	return hull;
 }
 
+/** @brief Creates a ship of a faction in New York. */
 uint CreateNpc(const std::string& faction, const std::string& ship, const std::string& loadout)
 {
 	pub::SpaceObj::ShipInfo info {};
@@ -306,6 +333,7 @@ uint CreateNpc(const std::string& faction, const std::string& ship, const std::s
 	return id;
 }
 
+/** @brief Finds the object that the server has for a ship. */
 IObjInspectImpl* GetInspect(uint ship)
 {
 	IObjInspectImpl* object = nullptr;
@@ -320,6 +348,7 @@ NewLoot::NewLoot()
 		old_.insert(static_cast<const CSimple*>(object)->get_id());
 }
 
+/** @brief Counts the items. */
 std::map<uint, uint> NewLoot::Count() const
 {
 	std::map<uint, uint> count;
@@ -354,6 +383,7 @@ NewObjects::NewObjects() : old_(FindShipsAndSolars())
 {
 }
 
+/** @brief Finds the new ones that still exist. */
 std::vector<uint> NewObjects::Get() const
 {
 	std::vector<uint> ids;
@@ -361,6 +391,7 @@ std::vector<uint> NewObjects::Get() const
 	return ids;
 }
 
+/** @brief Counts what the server has sent to a player about some things since the last time. */
 int CountPackets(const Player& player, const std::vector<std::string>& nicknames)
 {
 	return static_cast<int>(std::ranges::count_if(FakeNetwork::TakePackets(player.client), [&nicknames](const auto& packet) {
@@ -371,6 +402,7 @@ int CountPackets(const Player& player, const std::vector<std::string>& nicknames
 	}));
 }
 
+/** @brief Counts the ships or the solars in all systems. */
 int CountObjects(CObject::Class kind)
 {
 	// A destroyed object remains for a while, and a new one can already have its ID

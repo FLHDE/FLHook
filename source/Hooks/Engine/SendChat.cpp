@@ -3,11 +3,13 @@
 
 SendChatMsgFunction RCSendChatMsg;
 
+/** @brief Sends a text to a player without looking at it again. */
 void IEngineHook::SendChatPacket(ClientId client, ClientId clientTo, uint size, const void* rdl)
 {
 	CallMember<void>(RCSendChatMsg, reinterpret_cast<char*>(&Client) + 4, client, clientTo, size, rdl);
 }
 
+/** @brief Replaces the function that sends a chat message to a player. */
 void __stdcall IEngineHook::SendChat(ClientId client, ClientId clientTo, uint size, void* rdl)
 {
 	CallPluginsBefore(HookedCall::IChat__SendChat, client, clientTo, size, rdl);

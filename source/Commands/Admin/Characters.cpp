@@ -280,6 +280,7 @@ static void SetReservedSlot(CCmds* admin, const CharacterName& player, uint valu
 	    value ? std::format("Reserved a slot for {}.", ToNarrow(player)) : std::format("{} no longer has a reserved slot.", ToNarrow(player)));
 }
 
+/** @brief The commands about characters. */
 std::vector<Command> AdminCommands::Characters()
 {
 	return {

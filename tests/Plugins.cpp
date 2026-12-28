@@ -15,6 +15,7 @@ class Admin final : public CCmds
 	explicit Admin(bool isProgram) : isProgram_(isProgram) { SetRightsByString("superadmin"); }
 };
 
+/** @brief Runs an admin command. */
 Lines RunAsAdmin(const std::wstring& command)
 {
 	Admin admin(false);
@@ -22,6 +23,7 @@ Lines RunAsAdmin(const std::wstring& command)
 	return admin.lines;
 }
 
+/** @brief Runs an admin command for a program on the admin socket. */
 Lines RunAsProgram(const std::wstring& command)
 {
 	Admin admin(true);
@@ -31,6 +33,7 @@ Lines RunAsProgram(const std::wstring& command)
 
 static int loadedPlugins = 0;
 
+/** @brief Loads a plugin. */
 LoadedPlugin::LoadedPlugin(const std::string& name, const std::string& settings) : name_(name)
 {
 	if (loadedPlugins++ == 0)
@@ -46,6 +49,7 @@ LoadedPlugin::LoadedPlugin(const std::string& name, const std::string& settings)
 	CallPluginsAfter(HookedCall::FLHook__LoadSettings);
 }
 
+/** @brief Changes the settings, and lets the plugin read them again. */
 Lines LoadedPlugin::ChangeSettings(const std::string& settings) const
 {
 	std::ofstream("config/" + name_ + ".json") << settings;

@@ -99,6 +99,7 @@ static void DelAdmin(CCmds* admin, const CharacterName& player)
 	admin->Answer(Hk::Admin::DelAdmin(player), std::format("Took all rights from {}.", ToNarrow(player)));
 }
 
+/** @brief The commands to kick, ban and kill players, and to make them admins. */
 std::vector<Command> AdminCommands::Moderation()
 {
 	return {

@@ -132,6 +132,7 @@ static void UserCmdUnignoreAll(ClientId client)
 	PrintUserCmdText(client, L"You ignore nobody now.");
 }
 
+/** @brief The commands to ignore others. */
 std::vector<Command> PlayerCommands::Ignore()
 {
 	return {

@@ -33,6 +33,7 @@ static HMODULE FindModule(const std::string& name)
 	return dll;
 }
 
+/** @brief Finds the DLLs and objects of the game. */
 void FindGame()
 {
 	serverDll = FindModule("server");
@@ -51,6 +52,7 @@ void FindGame()
 	GetShipInspect = reinterpret_cast<GetShipInspectFunction>(SRV_ADDR(0x206C0));
 }
 
+/** @brief Finds the functions with which the game allocates memory. */
 void FindMemoryFunctions()
 {
 	const HMODULE library = FindModule("msvcrt");
@@ -58,6 +60,7 @@ void FindMemoryFunctions()
 	st6_free = reinterpret_cast<st6_free_t>(GetProcAddress(library, "free"));
 }
 
+/** @brief Finds a faction. */
 std::optional<uint> FindFaction(const std::string& nickname)
 {
 	uint faction = UINT_MAX;
@@ -65,6 +68,7 @@ std::optional<uint> FindFaction(const std::string& nickname)
 	return faction != UINT_MAX ? std::optional(faction) : std::nullopt;
 }
 
+/** @brief Checks whether there is a loadout. */
 bool IsLoadout(const std::string& nickname)
 {
 	EquipDescVector loadout; // pub::GetLoadoutID also finds those that do not exist
@@ -72,6 +76,7 @@ bool IsLoadout(const std::string& nickname)
 	return !loadout.equip.empty();
 }
 
+/** @brief Finds the object of a ship or a solar, for what the functions of pub do not offer. */
 CEqObj* FindObject(uint spaceId)
 {
 	IObjInspectImpl* inspect = nullptr;
@@ -83,6 +88,7 @@ CEqObj* FindObject(uint spaceId)
 	return hasEquipment ? static_cast<CEqObj*>(object) : nullptr;
 }
 
+/** @brief Finds the object of a ship. */
 CShip* FindShip(uint spaceId)
 {
 	auto* object = FindObject(spaceId);

@@ -186,6 +186,7 @@ namespace Plugins::Missions
 		};
 	}
 
+	/** @brief The actions for what players see and hear. */
 	const ActionReaders& GetMessageActions()
 	{
 		static const ActionReaders readers = {

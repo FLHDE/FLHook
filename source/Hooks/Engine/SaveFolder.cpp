@@ -2,12 +2,14 @@
 
 static std::string saveFolder;
 
+/** @brief Replaces the function of the game that finds the folder with the accounts. */
 bool IEngineHook::GetSaveFolder(char* path)
 {
 	memcpy(path, saveFolder.c_str(), saveFolder.size() + 1);
 	return true;
 }
 
+/** @brief Finds the folder with the accounts, which can be chosen in dacom.ini. */
 void IEngineHook::FindSaveFolder()
 {
 	INI_Reader ini;

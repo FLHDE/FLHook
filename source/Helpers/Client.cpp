@@ -4,6 +4,7 @@
 
 namespace Hk::Client
 {
+	/** @brief Finds the player who is logged in to an account. */
 	cpp::result<const uint, Error> GetClientIdFromAccount(const CAccount* account)
 	{
 		PlayerData* playerData = nullptr;
@@ -18,6 +19,7 @@ namespace Hk::Client
 		return cpp::fail(Error::PlayerNotLoggedIn);
 	}
 
+	/** @brief Finds the player who is playing a character. */
 	cpp::result<const uint, Error> GetClientIdFromCharName(const std::wstring& character)
 	{
 		const auto account = GetAccountByCharName(character);
@@ -38,6 +40,7 @@ namespace Hk::Client
 		return client;
 	}
 
+	/** @brief Checks whether a player has not chosen a character yet. */
 	bool IsInCharSelectMenu(const uint& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -51,6 +54,7 @@ namespace Hk::Client
 		return !baseId && !systemId;
 	}
 
+	/** @brief Checks whether there is a player with this ID. */
 	bool IsValidClientID(ClientId client)
 	{
 		PlayerData* playerData = nullptr;
@@ -63,6 +67,7 @@ namespace Hk::Client
 		return false;
 	}
 
+	/** @brief Finds the character of a player. */
 	cpp::result<const std::wstring, Error> GetCharacterNameByID(ClientId& client)
 	{
 		if (!IsValidClientID(client))
@@ -75,6 +80,7 @@ namespace Hk::Client
 		return name;
 	}
 
+	/** @brief Finds the player for a text like "id 5". */
 	cpp::result<const uint, Error> ResolveID(const std::wstring& character)
 	{
 		if (const std::wstring characterLower = ToLower(character); characterLower.starts_with(L"id "))
@@ -90,6 +96,7 @@ namespace Hk::Client
 		return cpp::fail(Error::InvalidIdString);
 	}
 
+	/** @brief Finds the player for a text like "sc Bob", if there is only one whose name contains this. */
 	cpp::result<ClientId, Error> ResolveShortCut(const std::wstring& shortcut)
 	{
 		std::wstring lowerShortcut = ToLower(shortcut);
@@ -120,6 +127,7 @@ namespace Hk::Client
 		return clientFound;
 	}
 
+	/** @brief Finds the player who is flying a ship. */
 	cpp::result<ClientId, Error> GetClientIdByShip(const ShipId ship)
 	{
 		// 0 is no ship. All players who are not in space have it.
@@ -129,6 +137,7 @@ namespace Hk::Client
 		return cpp::fail(Error::InvalidShip);
 	}
 
+	/** @brief Finds the nickname of a base. */
 	cpp::result<const std::wstring, Error> GetBaseNickByID(uint baseId)
 	{
 		char nickname[1024] = "";
@@ -139,6 +148,7 @@ namespace Hk::Client
 		return ToWide(nickname);
 	}
 
+	/** @brief Finds the nickname of a system. */
 	cpp::result<const std::wstring, Error> GetSystemNickByID(uint systemId)
 	{
 		char nickname[1024] = "";
@@ -149,6 +159,7 @@ namespace Hk::Client
 		return ToWide(nickname);
 	}
 
+	/** @brief Finds in which system a player is. */
 	cpp::result<const std::wstring, Error> GetPlayerSystem(ClientId client)
 	{
 		if (!IsValidClientID(client))
@@ -159,6 +170,7 @@ namespace Hk::Client
 		return GetSystemNickByID(systemId);
 	}
 
+	/** @brief Finds what a base sells, with ships and equipment. */
 	void GetItemsForSale(uint baseId, std::list<uint>& items)
 	{
 		items.clear();
@@ -176,6 +188,7 @@ namespace Hk::Client
 			items.push_back(goodIds[i]);
 	}
 
+	/** @brief Finds the ship of a player as an object of the game, which knows more than the functions in pub. */
 	cpp::result<IObjInspectImpl*, Error> GetInspect(ClientId client)
 	{
 		uint ship = 0;
@@ -188,6 +201,7 @@ namespace Hk::Client
 			return inspect;
 	}
 
+	/** @brief Finds what the engine of a player is doing. */
 	EngineState GetEngineState(ClientId client)
 	{
 		if (ClientInfo[client].isInTradelane)
@@ -220,6 +234,7 @@ namespace Hk::Client
 		return isMissile ? EquipmentType::Missile : EquipmentType::Gun;
 	}
 
+	/** @brief Finds what kind of equipment an item is. */
 	EquipmentType GetEqType(Archetype::Equipment* equipment)
 	{
 		// Each type is a class of its own in common.dll, so it can be told by the address of the table with its functions
@@ -254,6 +269,7 @@ namespace Hk::Client
 		}
 	}
 
+	/** @brief Finds a player. */
 	uint ExtractClientID(const PlayerRef& player)
 	{
 		if (std::holds_alternative<uint>(player))
@@ -285,6 +301,7 @@ namespace Hk::Client
 		return client.value();
 	}
 
+	/** @brief Plays a sound for a player. */
 	cpp::result<void, Error> PlaySoundEffect(ClientId client, uint soundId)
 	{
 		if (Hk::Client::IsValidClientID(client))
@@ -295,6 +312,7 @@ namespace Hk::Client
 		return cpp::fail(Error::PlayerNotLoggedIn);
 	}
 
+	/** @brief Finds everyone who is connected, also those who have not chosen a character yet. */
 	std::vector<uint> GetClients()
 	{
 		std::vector<uint> clients;
@@ -308,6 +326,7 @@ namespace Hk::Client
 		return clients;
 	}
 
+	/** @brief Finds everyone who is in a system. */
 	std::vector<uint> GetClientsInSystem(SystemId system)
 	{
 		auto clients = GetClients();

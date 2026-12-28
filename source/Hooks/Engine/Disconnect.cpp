@@ -27,6 +27,7 @@ namespace IEngineHook
 
 	FARPROC originalDisconnectPacketSent;
 
+	/** @brief Calls DisconnectPacketSent before the function of the game, and leaves that out if the player must not disappear yet. */
 	__declspec(naked) void NakedDisconnectPacketSent()
 	{
 		__asm {

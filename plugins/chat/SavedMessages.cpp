@@ -2,6 +2,7 @@
 
 namespace Plugins::Chat
 {
+	/** @brief Reads the saved messages of a player from the character file. */
 	void LoadMsgs(ClientId client)
 	{
 		for (int slot = 0; slot < NUMBER_OF_SLOTS; slot++)
@@ -100,6 +101,7 @@ namespace Plugins::Chat
 			PrintUserCmdText(client, L"You have no saved messages. Type for example /setmsg 5 Hello, and then /5 to send it.");
 	}
 
+	/** @brief The command /setmsg: saves a message, or lists the saved ones. */
 	void UserCmdSetMsg(ClientId client, std::optional<uint> slot, const std::optional<Text>& message)
 	{
 		if (!slot)
@@ -122,18 +124,21 @@ namespace Plugins::Chat
 		    client, std::format(L"/s{0} sends it to the system, /l{0} to players nearby, /g{0} to your group, /t{0} to your target, /r{0} as a reply.", *slot));
 	}
 
+	/** @brief The command /s<0-9>: sends a saved message to the system. */
 	void UserCmdSMsg(ClientId client, uint slot)
 	{
 		if (const auto message = GetPresetMessage(client, slot); !message.empty())
 			Hk::Message::SendSystemChat(client, message);
 	}
 
+	/** @brief The command /l<0-9>: sends a saved message to the players nearby. */
 	void UserCmdLMsg(ClientId client, uint slot)
 	{
 		if (const auto message = GetPresetMessage(client, slot); !message.empty())
 			Hk::Message::SendLocalSystemChat(client, message);
 	}
 
+	/** @brief The command /<0-9>: sends a saved message to the system or to the players nearby, the same as when a player types something. */
 	void UserCmdMsg(ClientId client, uint slot)
 	{
 		if (FLHookConfig::GetConst()->messages.defaultLocalChat)
@@ -142,18 +147,21 @@ namespace Plugins::Chat
 			UserCmdSMsg(client, slot);
 	}
 
+	/** @brief The command /r<0-9>: sends a saved message to whoever has sent the last private message. */
 	void UserCmdRMsg(ClientId client, uint slot)
 	{
 		if (const auto message = GetPresetMessage(client, slot); !message.empty())
 			UserCmdReplyToLastPMSender(client, Text {message});
 	}
 
+	/** @brief The command /g<0-9>: sends a saved message to the group. */
 	void UserCmdGMsg(ClientId client, uint slot)
 	{
 		if (const auto message = GetPresetMessage(client, slot); !message.empty())
 			Hk::Message::SendGroupChat(client, message);
 	}
 
+	/** @brief The command /t<0-9>: sends a saved message to the last target. */
 	void UserCmdTMsg(ClientId client, uint slot)
 	{
 		if (const auto message = GetPresetMessage(client, slot); !message.empty())

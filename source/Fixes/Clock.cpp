@@ -2,6 +2,7 @@
 
 namespace Fixes
 {
+	/** @brief Replaces Timing::seconds of the game. */
 	double __cdecl GetSeconds(int64& ticks)
 	{
 		double seconds = Timing::seconds(ticks);

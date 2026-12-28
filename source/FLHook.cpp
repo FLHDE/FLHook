@@ -77,6 +77,7 @@ static void OpenConsole()
 	AdminConsole::Open();
 }
 
+/** @brief Prepares FLHook before the server starts. */
 void InitFLHookBeforeStartup()
 {
 	char dataPath[MAX_PATH];
@@ -124,6 +125,7 @@ void InitFLHookBeforeStartup()
 	}
 }
 
+/** @brief Finishes the preparation when the server is running. */
 void InitFLHookBeforeFirstUpdate()
 {
 	try
@@ -166,6 +168,7 @@ static DWORD WINAPI FLHookUnload(LPVOID /*unused*/)
 	FreeLibraryAndExitThread(GetModuleHandle("FLHook"), 0);
 }
 
+/** @brief Removes everything that FLHook has changed when the server stops. */
 void FLHookShutdown()
 {
 	AddressBans::Stop();
@@ -178,6 +181,7 @@ void FLHookShutdown()
 	CreateThread(nullptr, 0, FLHookUnload, nullptr, 0, nullptr);
 }
 
+/** @brief Runs the commands that wait in the console and on the admin socket, and updates the window. */
 void ProcessPendingCommands()
 {
 	TRY_HOOK

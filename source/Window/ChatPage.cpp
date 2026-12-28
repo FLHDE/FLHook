@@ -83,6 +83,7 @@ namespace Window
 			SetText(text_, L"");
 		}
 
+		/** @brief Creates the controls of the panel. */
 		void OnCreate() override
 		{
 			lines_.Create(*this, GetFont(), GetSysColor(COLOR_WINDOW));
@@ -98,6 +99,7 @@ namespace Window
 			FillRecipients();
 		}
 
+		/** @brief Moves the controls when the size of the panel has changed. */
 		void OnSize(int width, int height) override
 		{
 			const int gap = Scale(GAP);
@@ -111,6 +113,7 @@ namespace Window
 			MoveWindow(send_, width - button, height - row, button, row, TRUE);
 		}
 
+		/** @brief Sees the keys before the controls do. */
 		bool OnKey(HWND control, WPARAM key) override
 		{
 			if (control != text_ || key != VK_RETURN)
@@ -123,6 +126,7 @@ namespace Window
 	  public:
 		const wchar_t* GetTitle() const override { return L"Chat"; }
 
+		/** @brief Shows what was written in the chat. */
 		void Show(const std::vector<ChatMessage>& messages) override
 		{
 			const bool showAll = SendMessageW(showAll_, BM_GETCHECK, 0, 0) == BST_CHECKED;
@@ -137,6 +141,7 @@ namespace Window
 		}
 	};
 
+	/** @brief Creates the page with the chat. */
 	std::unique_ptr<Page> CreateChatPage()
 	{
 		return std::make_unique<ChatPage>();

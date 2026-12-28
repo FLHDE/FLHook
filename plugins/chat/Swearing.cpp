@@ -25,6 +25,7 @@ namespace Plugins::Chat
 		}
 	}
 
+	/** @brief Warns players who swear, and bans them the third time. */
 	bool CheckSwearing(ClientId client, const std::wstring& message)
 	{
 		const auto isInMessage = [&message](const std::wstring& word) {

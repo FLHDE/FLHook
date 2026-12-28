@@ -455,6 +455,7 @@ namespace Hk::Personalities
 			blocks<T>[nickname] = data;
 	}
 
+	/** @brief Reads the pilots of the game, which are how NPCs fly and fight. */
 	void LoadPersonalities()
 	{
 		static const std::pair<const char*, void (*)(INI_Reader&)> readers[] = {
@@ -501,6 +502,7 @@ namespace Hk::Personalities
 		Console::ConInfo(std::format("Parsed Pilot Population: {} personalities", blocks<Pilot>.size()));
 	}
 
+	/** @brief Finds a pilot of the game, which is how an NPC flies and fights. */
 	cpp::result<Pilot, Error> GetPersonality(const std::string& pilotNickname)
 	{
 		const auto pilot = blocks<Pilot>.find(ToLower(pilotNickname));
@@ -512,6 +514,7 @@ namespace Hk::Personalities
 		return pilot->second;
 	}
 
+	/** @brief Finds what a pilot does, for example whom it attacks first. */
 	cpp::result<Pilot::JobStruct, Error> GetJob(const std::string& nickname)
 	{
 		const auto job = blocks<Job>.find(ToLower(nickname));
@@ -521,6 +524,7 @@ namespace Hk::Personalities
 		return job->second; // NOLINT(cppcoreguidelines-slicing): only the loader needs the counter in Job
 	}
 
+	/** @brief Gives an NPC or a solar a pilot. */
 	void SetPilot(uint spaceId, const std::string& pilotNickname, const std::string& stateGraph)
 	{
 		const auto personality = GetPersonality(pilotNickname);
@@ -533,6 +537,7 @@ namespace Hk::Personalities
 		SetPersonality(spaceId, personality.value(), stateGraph);
 	}
 
+	/** @brief Decides how an NPC or a solar behaves. */
 	void SetPersonality(uint spaceId, const pub::AI::Personality& personality, const std::string& stateGraph, pub::StateGraph::Type type)
 	{
 		pub::AI::SetPersonalityParams parameters;

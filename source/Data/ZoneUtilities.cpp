@@ -87,6 +87,7 @@ namespace Hk::ZoneUtilities
 		return {ini.get_value_float(0), ini.get_value_float(1), ini.get_value_float(2)};
 	}
 
+	/** @brief Reads the zones with something to mine from the file of an asteroid field. */
 	void ReadLootableZone(LootableZones& zones, const std::string& systemNickname, const std::string& defaultZoneNickname, const std::string& file)
 	{
 		ForEachSection(file, [&](INI_Reader& ini) {
@@ -124,6 +125,7 @@ namespace Hk::ZoneUtilities
 		});
 	}
 
+	/** @brief Reads all zones of a system with something to mine. */
 	void ReadSystemLootableZones(LootableZones& zones, const std::string& systemNickname, const std::string& file)
 	{
 		ForEachSection("universe\\" + file, [&](INI_Reader& ini) {
@@ -210,6 +212,7 @@ namespace Hk::ZoneUtilities
 		return jump;
 	}
 
+	/** @brief Reads the zones and jump points of a system. */
 	void ReadSystemZones(LootableZones& zones, const std::string& systemNickname, const std::string& file)
 	{
 		ForEachSection("universe\\" + file, [&](INI_Reader& ini) {
@@ -234,6 +237,7 @@ namespace Hk::ZoneUtilities
 		});
 	}
 
+	/** @brief Reads the systems of the game with their zones and jump points. */
 	void ReadUniverse(LootableZones* zones)
 	{
 		systems.clear();
@@ -304,22 +308,26 @@ namespace Hk::ZoneUtilities
 		return true;
 	}
 
+	/** @brief Checks whether a position is in a zone. */
 	bool InZone(uint systemId, const Vector& position, Zone& zone)
 	{
 		return FindZone(systemId, position, zone, false);
 	}
 
+	/** @brief Checks whether a position is in a zone that damages ships. */
 	bool InDeathZone(uint systemId, const Vector& position, Zone& zone)
 	{
 		return FindZone(systemId, position, zone, true);
 	}
 
+	/** @brief Finds what is known about a system. */
 	SystemInfo* GetSystemInfo(uint systemId)
 	{
 		const auto system = systems.find(systemId);
 		return system == systems.end() ? nullptr : &system->second;
 	}
 
+	/** @brief Shows all zones with something to mine in the console. */
 	void PrintZones()
 	{
 		LootableZones zones;

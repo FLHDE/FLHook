@@ -13,6 +13,7 @@ namespace IServerImplHook
 			ClientInfo[client].saveTime = Hk::Time::GetUnixMiliseconds() + 60000;
 	}
 
+	/** @brief Called when a player picks up something in space. */
 	void __stdcall TractorObjects(ClientId client, XTractorObjects const& objects)
 	{
 		LOG_CALL(client, objects);
@@ -24,6 +25,7 @@ namespace IServerImplHook
 		CallPluginsAfter(HookedCall::IServerImpl__TractorObjects, client, objects);
 	}
 
+	/** @brief Called when a player drops cargo. */
 	void __stdcall JettisonCargo(ClientId client, XJettisonCargo const& cargo)
 	{
 		LOG_CALL(client, cargo);
@@ -35,6 +37,7 @@ namespace IServerImplHook
 		CallPluginsAfter(HookedCall::IServerImpl__JettisonCargo, client, cargo);
 	}
 
+	/** @brief Called when the equipment of a player changes, for example because they have bought a ship. */
 	void __stdcall ReqEquipment(EquipDescList const& equipment, ClientId client)
 	{
 		LOG_CALL(equipment, client);
@@ -46,6 +49,7 @@ namespace IServerImplHook
 		CallPluginsAfter(HookedCall::IServerImpl__ReqEquipment, equipment, client);
 	}
 
+	/** @brief Called when a player buys something. */
 	void __stdcall GFGoodBuy(SGFGoodBuyInfo const& purchase, ClientId client)
 	{
 		LOG_CALL(purchase, client);
@@ -110,6 +114,7 @@ namespace IServerImplHook
 		return true;
 	}
 
+	/** @brief Called when a player sells something. */
 	void __stdcall GFGoodSell(SGFGoodSellInfo const& sellInfo, ClientId client)
 	{
 		LOG_CALL(sellInfo, client);
@@ -136,6 +141,7 @@ namespace IServerImplHook
 		}
 	}
 
+	/** @brief Called when two players start to trade. */
 	void __stdcall InitiateTrade(ClientId client1, ClientId client2)
 	{
 		LOG_CALL(client1, client2);
@@ -169,6 +175,7 @@ namespace IServerImplHook
 		CATCH_HOOK({})
 	}
 
+	/** @brief Called when two players finish their trade. */
 	void __stdcall TerminateTrade(ClientId client, int accepted)
 	{
 		LOG_CALL(client, accepted);

@@ -1,6 +1,7 @@
 #include "Global.hpp"
 #include "Helpers/Helpers.hpp"
 
+/** @brief Finds the name under which mail is stored. */
 std::string MailManager::GetCharacterName(const PlayerRef& character)
 {
 	if (std::holds_alternative<uint>(character))
@@ -18,6 +19,7 @@ std::string MailManager::GetCharacterName(const PlayerRef& character)
 	return ToNarrow(std::get<std::wstring>(character));
 }
 
+/** @brief Opens the database, and creates the table if there is none. */
 MailManager::MailManager()
 {
 	// Nothing catches exceptions here, so they would end the server. A database on a disk that can't be written to can be opened, and only fails now. Later,
@@ -46,6 +48,7 @@ MailManager::MailManager()
 	}
 }
 
+/** @brief Sends a mail to a character. */
 cpp::result<void, std::string> MailManager::SendNewMail(const PlayerRef& character, const MailItem& item) const
 {
 	const auto characterName = GetCharacterName(character);
@@ -91,6 +94,7 @@ cpp::result<void, std::string> MailManager::SendNewMail(const PlayerRef& charact
 
 using namespace std::string_literals;
 
+/** @brief Reads the mail of a character, the newest first. */
 cpp::result<std::vector<MailManager::MailItem>, std::string> MailManager::GetMail(const PlayerRef& character, const bool& ignoreRead, const int& page)
 {
 	const auto characterName = GetCharacterName(character);
@@ -146,6 +150,7 @@ cpp::result<std::vector<MailManager::MailItem>, std::string> MailManager::GetMai
 	}
 }
 
+/** @brief Reads one mail, which counts as read after that. */
 cpp::result<MailManager::MailItem, std::string> MailManager::GetMailById(const PlayerRef& character, const int64& index)
 {
 	const auto characterName = GetCharacterName(character);
@@ -185,6 +190,7 @@ cpp::result<MailManager::MailItem, std::string> MailManager::GetMailById(const P
 	}
 }
 
+/** @brief Deletes one mail. */
 cpp::result<void, std::string> MailManager::DeleteMail(const PlayerRef& character, const int64& index) const
 {
 	const auto characterName = GetCharacterName(character);
@@ -212,6 +218,7 @@ cpp::result<void, std::string> MailManager::DeleteMail(const PlayerRef& characte
 	return {};
 }
 
+/** @brief Deletes all mail of a character. */
 cpp::result<int64, std::string> MailManager::PurgeAllMail(const PlayerRef& character, const bool& readMailOnly)
 {
 	const auto characterName = GetCharacterName(character);
@@ -240,6 +247,7 @@ cpp::result<int64, std::string> MailManager::PurgeAllMail(const PlayerRef& chara
 	}
 }
 
+/** @brief Gives the mail of a character to the new name. */
 cpp::result<int64, std::string> MailManager::UpdateCharacterName(const std::string& oldCharacterName, const std::string& newCharacterName)
 {
 	if (const auto account = Hk::Client::GetAccountByCharName(ToWide(newCharacterName)); account.has_error())
@@ -267,6 +275,7 @@ cpp::result<int64, std::string> MailManager::UpdateCharacterName(const std::stri
 	}
 }
 
+/** @brief Counts the mail that a character has not read. */
 cpp::result<int64, std::string> MailManager::GetUnreadMail(const PlayerRef& character)
 {
 	const auto characterName = GetCharacterName(character);
@@ -294,6 +303,7 @@ cpp::result<int64, std::string> MailManager::GetUnreadMail(const PlayerRef& char
 	return 0;
 }
 
+/** @brief Tells a player if there is mail that they have not read. */
 void MailManager::SendMailNotification(const PlayerRef& character)
 {
 	const auto client = Hk::Client::ExtractClientID(character);
@@ -313,6 +323,7 @@ void MailManager::SendMailNotification(const PlayerRef& character)
 	}
 }
 
+/** @brief Deletes the mail of characters that no longer exist. */
 void MailManager::CleanUpOldMail()
 {
 	try

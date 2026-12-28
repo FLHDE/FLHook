@@ -2,6 +2,7 @@
 
 namespace Fixes
 {
+	/** @brief Writes a crash that was prevented to logs\crashes.log. */
 	void AddCrashLog(const char* format, ...)
 	{
 		char text[1024];
@@ -24,6 +25,7 @@ namespace Fixes
 		fclose(file);
 	}
 
+	/** @brief Writes the details of a crash to the normal log. */
 	int LogDetails(EXCEPTION_POINTERS* crash)
 	{
 		SEHException ex(crash->ExceptionRecord->ExceptionCode, crash);

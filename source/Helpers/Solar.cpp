@@ -4,11 +4,13 @@
 
 namespace Hk::Solar
 {
+	/** @brief Checks whether something is in space. */
 	bool Exists(uint spaceId)
 	{
 		return spaceId && pub::SpaceObj::ExistsAndAlive(spaceId) == 0;
 	}
 
+	/** @brief Finds the system of an object in space. */
 	cpp::result<const SystemId, Error> GetSystemBySpaceId(uint spaceId)
 	{
 		uint system = 0;
@@ -19,6 +21,7 @@ namespace Hk::Solar
 		return system;
 	}
 
+	/** @brief Finds where something is. */
 	cpp::result<std::pair<Vector, Matrix>, Error> GetLocation(uint id, IdType type)
 	{
 		if (type != IdType::Client && type != IdType::Ship && type != IdType::Solar)
@@ -65,6 +68,7 @@ namespace Hk::Solar
 		return jumps;
 	}
 
+	/** @brief Finds the next jump gate or jump hole on the shortest way to another system. */
 	uint FindNextJump(SystemId from, SystemId to)
 	{
 		static const std::vector<Jump> jumps = FindJumps();
@@ -114,6 +118,7 @@ namespace Hk::Solar
 		}
 	}
 
+	/** @brief Creates a solar, and tells the players about it. */
 	uint Create(pub::SpaceObj::SolarInfo& info)
 	{
 		// Make sure the system is loaded. FLHook loads every system that has a base when the server starts; a system with no base stays unloaded until a
@@ -132,6 +137,7 @@ namespace Hk::Solar
 		return spaceId;
 	}
 
+	/** @brief Creates the names and the faction that an NPC or a solar is created with. */
 	int CreateReputation(const FmtStr& name, const FmtStr& pilot, const std::string& faction)
 	{
 		int reputation = 0;
@@ -141,6 +147,7 @@ namespace Hk::Solar
 		return reputation;
 	}
 
+	/** @brief Finds the mass of an object in space. */
 	cpp::result<float, Error> GetMass(uint spaceId)
 	{
 		uint system = 0;
@@ -155,6 +162,7 @@ namespace Hk::Solar
 		return mass;
 	}
 
+	/** @brief Finds how an object in space moves. */
 	cpp::result<std::pair<Vector, Vector>, Error> GetMotion(uint spaceId)
 	{
 		uint system = 0;
@@ -169,6 +177,7 @@ namespace Hk::Solar
 		return std::make_pair(v1, v2);
 	}
 
+	/** @brief Finds the type of an object in space. */
 	cpp::result<uint, Error> GetType(uint spaceId)
 	{
 		uint system = 0;
@@ -182,6 +191,7 @@ namespace Hk::Solar
 		return type;
 	}
 
+	/** @brief Finds a base by its nickname, or by its name or a part of it. */
 	cpp::result<Universe::IBase*, Error> GetBaseByWildcard(const std::wstring& targetBaseName)
 	{
 		const std::wstring wanted = ToLower(targetBaseName);
@@ -212,6 +222,7 @@ namespace Hk::Solar
 		return best;
 	}
 
+	/** @brief Finds the faction that a base belongs to. */
 	cpp::result<uint, Error> GetAffiliation(BaseId solarId)
 	{
 		int solarReputation = 0;
@@ -230,6 +241,7 @@ namespace Hk::Solar
 		return factionId;
 	}
 
+	/** @brief Finds what a good costs at a base. */
 	cpp::result<float, Error> GetCommodityPrice(BaseId baseId, GoodId goodId)
 	{
 		float nominalPrice = 0;

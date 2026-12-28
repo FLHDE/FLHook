@@ -16,6 +16,7 @@ using namespace IEngineHook;
 static PatchList patches;
 static PatchList settingPatches;
 
+/** @brief Installs the hooks that are needed before the server starts. */
 void InstallHooksWhenLoaded()
 {
 	// GetUserDataPath returns the SavePath of dacom.ini, if there is one
@@ -27,6 +28,7 @@ void InstallHooksWhenLoaded()
 	patches.ReplacePointer(FLSERVER_ADDR(0x1BABC), IServerImplHook::Startup);
 }
 
+/** @brief Installs the hooks that are needed while the server starts. */
 void InstallHooksBeforeStartup()
 {
 #ifndef DISABLE_EXTENDED_EXCEPTION_LOGGING
@@ -115,6 +117,7 @@ static void CorrectMistakes()
 	patches.Write(SRV_ADDR(0x173DA), {0xEB});
 }
 
+/** @brief Installs all other hooks. */
 void InstallHooksBeforeFirstUpdate()
 {
 	// What the server gets from a client: the table of functions of the object Server
@@ -158,6 +161,7 @@ void InstallHooksBeforeFirstUpdate()
 	WriteSettingsToGame();
 }
 
+/** @brief Writes those settings to the game that are values in its code. */
 void WriteSettingsToGame()
 {
 	const auto* config = FLHookConfig::GetConst();
@@ -185,6 +189,7 @@ void WriteSettingsToGame()
 		settingPatches.WriteValue(CONTENT_ADDR(0x58F46), npcs.spawnDistance);
 }
 
+/** @brief Removes all hooks. */
 void RemoveHooks()
 {
 	Hk::Admin::ChangeNPCSpawn(false);

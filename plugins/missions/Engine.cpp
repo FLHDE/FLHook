@@ -3,11 +3,13 @@
 /** @brief Runs the missions: finds out what has happened, and lets the triggers react to it. */
 namespace Plugins::Missions
 {
+	/** @brief Finds the time. */
 	mstime GetNow()
 	{
 		return Hk::Time::GetUnixMiliseconds();
 	}
 
+	/** @brief Writes down that something has happened. */
 	void Raise(Event event)
 	{
 		global->events.push_back(std::move(event));
@@ -29,12 +31,14 @@ namespace Plugins::Missions
 		return CreateID(object.nickname.c_str()) == name;
 	}
 
+	/** @brief Finds a mission in the files. */
 	const Definition* FindDefinition(uint name)
 	{
 		const auto found = std::ranges::find_if(global->definitions, [name](const auto& definition) { return HasName(definition, name); });
 		return found != global->definitions.end() ? &*found : nullptr;
 	}
 
+	/** @brief Finds a running mission. */
 	Mission* FindMission(uint name)
 	{
 		const auto found =
@@ -53,6 +57,7 @@ namespace Plugins::Missions
 			Console::ConInfo(std::format("Mission {}: {}", mission.definition->nickname, text));
 	}
 
+	/** @brief Starts a mission. */
 	Mission* StartMission(const Definition& definition)
 	{
 		if (FindMission(CreateID(definition.nickname.c_str())))
@@ -70,6 +75,7 @@ namespace Plugins::Missions
 		return &mission;
 	}
 
+	/** @brief Ends a mission at once. */
 	void EndMission(Mission& mission)
 	{
 		Log(mission, "is over.");
@@ -87,6 +93,7 @@ namespace Plugins::Missions
 		std::erase_if(global->missions, [&mission](const auto& other) { return &other == &mission; });
 	}
 
+	/** @brief Activates a trigger. */
 	void ActivateTrigger(Mission& mission, uint name, const Member& branch)
 	{
 		const auto found = mission.definition->triggers.find(name);
@@ -106,6 +113,7 @@ namespace Plugins::Missions
 		mission.triggers.push_back({.trigger = &trigger, .branch = branch});
 	}
 
+	/** @brief Switches off a trigger. */
 	void DeactivateTrigger(Mission& mission, uint name, const Member& branch)
 	{
 		for (auto& active : mission.triggers)
@@ -386,6 +394,7 @@ namespace Plugins::Missions
 			Console::ConInfo(std::format("Loaded {}, {} of them started.", CountOf(global->definitions.size(), "mission"), global->missions.size()));
 	}
 
+	/** @brief Called for each update of the server. */
 	void Update()
 	{
 		if (std::exchange(global->mustLoad, false))

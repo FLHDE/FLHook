@@ -36,6 +36,7 @@ namespace IServerImplHook
 		CoreGlobals::Get()->flhookReady = true;
 	}
 
+	/** @brief Called when the server starts. */
 	bool __stdcall Startup(SStartupInfo const& startupInfo)
 	{
 		BeforeStartup();
@@ -105,6 +106,7 @@ namespace IServerImplHook
 		memcpy(&globals->playerCount, data + 0x208, 4);
 	}
 
+	/** @brief Called again and again while the server runs. */
 	int __stdcall Update()
 	{
 		auto [result, skip] = CallPluginsBefore<int>(HookedCall::IServerImpl__Update);
@@ -121,6 +123,7 @@ namespace IServerImplHook
 		FLHookShutdown();
 	}
 
+	/** @brief Called when the server stops. */
 	void __stdcall Shutdown()
 	{
 		AddLog(LogType::Normal, LogLevel::Debug, "Shutdown()");

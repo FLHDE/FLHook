@@ -26,6 +26,7 @@ static bool IsInNoPVPSystem(ClientId client)
 	return std::ranges::find(systems, systemId) != systems.end();
 }
 
+/** @brief Checks whether one player may damage another one now. */
 bool AllowPlayerDamage(ClientId client, ClientId clientTarget)
 {
 	auto [result, skip] = CallPluginsBefore<bool>(HookedCall::IEngine__AllowPlayerDamage, client, clientTarget);

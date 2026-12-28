@@ -2,6 +2,7 @@
 
 namespace Hk::Player
 {
+	/** @brief Counts the credits of a character, who does not have to be online. */
 	cpp::result<const uint, Error> GetCash(const PlayerRef& player)
 	{
 		if (ClientId client = Hk::Client::ExtractClientID(player); client != UINT_MAX)
@@ -20,6 +21,7 @@ namespace Hk::Player
 		return ReadFromCharFile(player, [](const std::string& file) { return static_cast<uint>(IniGetI(file, "Player", "money", -1)); });
 	}
 
+	/** @brief Gives credits to a character or takes them away. */
 	cpp::result<void, Error> AdjustCash(const PlayerRef& player, int amount)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -63,6 +65,7 @@ namespace Hk::Player
 		return {};
 	}
 
+	/** @brief Gives a character credits, all of them or none if the character would have more than the server allows. */
 	cpp::result<void, Error> AddCash(const PlayerRef& player, uint amount)
 	{
 		const auto cashBefore = GetCash(player);
@@ -85,11 +88,13 @@ namespace Hk::Player
 		return {};
 	}
 
+	/** @brief Takes credits from a character. */
 	cpp::result<void, Error> RemoveCash(const PlayerRef& player, uint amount)
 	{
 		return AdjustCash(player, -static_cast<int>(amount));
 	}
 
+	/** @brief Checks whether a player has this many credits, and tells them if not. */
 	bool CanPay(ClientId client, uint amount)
 	{
 		const auto cash = GetCash(client);
@@ -102,6 +107,7 @@ namespace Hk::Player
 		return false;
 	}
 
+	/** @brief Moves credits from one player to another, and saves both. */
 	cpp::result<void, Error> GiveCash(ClientId from, ClientId to, uint amount)
 	{
 		if (ClientInfo[from].tradePartner || ClientInfo[to].tradePartner)

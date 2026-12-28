@@ -27,6 +27,7 @@ namespace ShutdownTimer
 		return static_cast<uint>(std::lround(warning.minutes * 60));
 	}
 
+	/** @brief Describes a duration. */
 	std::wstring DescribeTime(uint seconds)
 	{
 		const auto count = [](uint number, const wchar_t* unit) {
@@ -122,6 +123,7 @@ namespace ShutdownTimer
 		return next;
 	}
 
+	/** @brief Shuts the server down, after saving and kicking all players. */
 	void ShutDownNow()
 	{
 		shutdownTime = 0;
@@ -135,6 +137,7 @@ namespace ShutdownTimer
 		PostMessageA(GetFLServerHwnd(), WM_CLOSE, 0, 0);
 	}
 
+	/** @brief Starts the countdown until the server shuts down. */
 	void Start(uint minutes)
 	{
 		shutdownTime = Hk::Time::GetUnixMiliseconds() + static_cast<mstime>(minutes) * 60'000;
@@ -145,6 +148,7 @@ namespace ShutdownTimer
 		Announce(minutes * 60);
 	}
 
+	/** @brief Stops the countdown. */
 	bool Cancel()
 	{
 		if (!shutdownTime)
@@ -156,6 +160,7 @@ namespace ShutdownTimer
 		return true;
 	}
 
+	/** @brief Finds how long it is until the server shuts down. */
 	std::optional<uint> GetSecondsLeft()
 	{
 		if (!shutdownTime)
@@ -165,6 +170,7 @@ namespace ShutdownTimer
 		return shutdownTime > time ? static_cast<uint>((shutdownTime - time + 999) / 1000) : 0;
 	}
 
+	/** @brief Finds how long it is until the server restarts, also if the players have not been warned yet. */
 	std::optional<uint> GetSecondsUntilRestart()
 	{
 		if (shutdownTime && isRestart)
@@ -236,6 +242,7 @@ namespace ShutdownTimer
 		Warn(static_cast<uint>(secondsLeft));
 	}
 
+	/** @brief Warns the players or shuts the server down when it is time. */
 	void Check()
 	{
 		const auto secondsLeft = GetSecondsLeft();

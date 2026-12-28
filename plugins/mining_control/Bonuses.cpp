@@ -30,6 +30,7 @@ namespace Plugins::MiningControl
 		return Archetype::GetSimple(id) != nullptr;
 	}
 
+	/** @brief Finds the IDs for the names in a bonus for players. */
 	bool ReadPlayerBonus(PlayerBonus& bonus)
 	{
 		bonus.lootId = CreateID(bonus.loot.c_str());
@@ -81,6 +82,7 @@ namespace Plugins::MiningControl
 		return true;
 	}
 
+	/** @brief Checks a bonus for a zone, and replaces values that make no sense. */
 	bool ReadZoneBonus(ZoneBonus& bonus)
 	{
 		if (bonus.zone.empty())

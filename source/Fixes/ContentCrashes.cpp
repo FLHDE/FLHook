@@ -8,6 +8,7 @@ namespace Fixes
 	decltype(&CallC71A0) originalC71A0;
 	decltype(&CallC4800) originalC4800;
 
+	/** @brief Stops a crash at 0xEB4B5 in content.dll. */
 	char __fastcall CallEB330(void* object, void* unused, int argument)
 	{
 		__try
@@ -21,6 +22,7 @@ namespace Fixes
 		}
 	}
 
+	/** @brief Stops a crash at 0xD8E14 in content.dll. */
 	void __fastcall CallD8DD0(void* object, void* unused, int argument1, int argument2)
 	{
 		__try
@@ -33,6 +35,7 @@ namespace Fixes
 		}
 	}
 
+	/** @brief Stops a crash at 0xC71AE in content.dll. */
 	void __cdecl CallC71A0(int argument)
 	{
 		__try
@@ -45,6 +48,7 @@ namespace Fixes
 		}
 	}
 
+	/** @brief Stops a crash at 0xC608D in content.dll. */
 	int __cdecl CallC4800(const int* argument1, const int* argument2, const int* zone, const double* argument4, int argument5, int argument6)
 	{
 		__try
@@ -67,6 +71,7 @@ namespace Fixes
 		exit(-1);
 	}
 
+	/** @brief Replaces "mov edi, eax; mov edx, [edi]; mov ecx, edi" in content.dll. */
 	__declspec(naked) void NakedCheckFormation()
 	{
 		__asm {

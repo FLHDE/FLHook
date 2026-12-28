@@ -2,6 +2,7 @@
 
 namespace IEngineHook
 {
+	/** @brief Replaces the function that moves the clock of the game. */
 	void __cdecl UpdateTime(double interval)
 	{
 		CallPluginsBefore(HookedCall::IEngine__UpdateTime, interval);
@@ -13,6 +14,7 @@ namespace IEngineHook
 
 	static uint lastTicks = 0;
 
+	/** @brief Replaces the function that lets the server do its work. */
 	void __stdcall ElapseTime(float interval)
 	{
 		CallPluginsBefore(HookedCall::IEngine__ElapseTime, interval);

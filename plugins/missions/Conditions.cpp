@@ -358,6 +358,7 @@ namespace Plugins::Missions
 		};
 	}
 
+	/** @brief Reads the button of a dialog. */
 	uint ReadButton(Values& values)
 	{
 		return values.ReadOneOf<uint>({{"close", CENTER_OK}, {"yes", LEFT_YES}, {"no", CENTER_NO}, {"later", RIGHT_LATER}}, CENTER_OK);
@@ -482,6 +483,7 @@ namespace Plugins::Missions
 		};
 	}
 
+	/** @brief Reads a condition. */
 	Condition ReadCondition(const std::string& name, Values& values)
 	{
 		static const std::map<std::string, std::function<Condition(Values&)>> readers = {

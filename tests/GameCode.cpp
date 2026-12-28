@@ -72,6 +72,7 @@ static bool IsUnchanged(const std::string& name)
 	return isUnchanged;
 }
 
+/** @brief Compares the code of the game in memory with its files, and prints where it is different. */
 bool IsGameCodeUnchanged()
 {
 	bool isUnchanged = true;

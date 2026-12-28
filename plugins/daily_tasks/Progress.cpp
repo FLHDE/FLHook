@@ -90,6 +90,7 @@ namespace Plugins::DailyTasks
 		}
 	}
 
+	/** @brief Called when a ship was destroyed. */
 	void ShipDestroyed(DamageList** damage, const DWORD** inspect, const uint& kill)
 	{
 		if (kill != 1)
@@ -113,6 +114,7 @@ namespace Plugins::DailyTasks
 		CountKill(killer, TaskType::KillNpc, affiliation);
 	}
 
+	/** @brief Called when a player sells something. */
 	void ItemSold(const struct SGFGoodSellInfo& sellInfo, ClientId& client)
 	{
 		auto base = Hk::Player::GetCurrentBase(client);
@@ -139,6 +141,7 @@ namespace Plugins::DailyTasks
 		}
 	}
 
+	/** @brief Called when a player buys something. */
 	void ItemPurchased(SGFGoodBuyInfo const& buyInfo, ClientId& client)
 	{
 		auto base = Hk::Player::GetCurrentBase(client);

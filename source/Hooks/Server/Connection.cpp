@@ -48,6 +48,7 @@ namespace IServerImplHook
 		CATCH_HOOK({})
 	}
 
+	/** @brief Called when somebody connects to the server. */
 	void __stdcall OnConnect(ClientId client)
 	{
 		LOG_CALL(client);
@@ -126,6 +127,7 @@ namespace IServerImplHook
 		})
 	}
 
+	/** @brief Called when a player logs in to an account. */
 	void __stdcall Login(SLoginInfo const& loginInfo, ClientId client)
 	{
 		LOG_CALL(loginInfo, client);
@@ -161,6 +163,7 @@ namespace IServerImplHook
 		}
 	}
 
+	/** @brief Called when a player leaves the server. */
 	void __stdcall DisConnect(ClientId client, EFLConnection connection)
 	{
 		LOG_CALL(client, connection);

@@ -140,6 +140,7 @@ namespace Plugins::SolarControl
 
 	const std::vector<Timer> timers = {{RelativeHealthTimer, 5}, {ClearDockingRequestsTimer, 5}};
 
+	/** @brief Lets other plugins use the functions of this one. */
 	SolarCommunicator::SolarCommunicator(const std::string& plug) : PluginCommunicator(plug)
 	{
 		this->CreateSolar = CreateUserDefinedSolar;

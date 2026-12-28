@@ -4,6 +4,7 @@
 
 namespace Hk::Message
 {
+	/** @brief Sends a private message from the server to a player. */
 	cpp::result<void, Error> Msg(const PlayerRef& player, const std::wstring& message)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -37,6 +38,7 @@ namespace Hk::Message
 		return Hk::Player::GetSystemByNickname(std::get<std::wstring>(system));
 	}
 
+	/** @brief Sends a message from the server to everyone in a system. */
 	cpp::result<void, Error> MsgS(const IdOrName& system, const std::wstring& message)
 	{
 		const auto systemId = GetSystemId(system);
@@ -62,6 +64,7 @@ namespace Hk::Message
 		return {};
 	}
 
+	/** @brief Sends a message from the server to everyone. */
 	cpp::result<void, Error> MsgU(const std::wstring& message)
 	{
 		const CHAT_ID from = {0};
@@ -79,6 +82,7 @@ namespace Hk::Message
 		return {};
 	}
 
+	/** @brief Turns a message with its format into what the game sends. */
 	cpp::result<void, Error> FMsgEncodeXML(const std::wstring& xmlString, char* buffer, uint size, uint& usedSize)
 	{
 		XMLReader reader;
@@ -94,11 +98,13 @@ namespace Hk::Message
 		return {};
 	}
 
+	/** @brief Sends a message that FMsgEncodeXML has made. */
 	void FMsgSendChat(ClientId client, const char* buffer, uint size)
 	{
 		IEngineHook::SendChatPacket(client, 0x10000, size, buffer);
 	}
 
+	/** @brief Sends a message with a format to a player. */
 	cpp::result<void, Error> FMsg(ClientId client, const std::wstring& xmlString)
 	{
 		char buffer[0xFFFF];
@@ -110,6 +116,7 @@ namespace Hk::Message
 		return {};
 	}
 
+	/** @brief Sends a message with a format to a player. */
 	cpp::result<void, Error> FMsg(const PlayerRef& player, const std::wstring& xmlString)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -120,6 +127,7 @@ namespace Hk::Message
 		return FMsg(client, xmlString);
 	}
 
+	/** @brief Sends a message with a format to everyone in a system. */
 	cpp::result<void, Error> FMsgS(const IdOrName& system, const std::wstring& xmlString)
 	{
 		const auto systemId = GetSystemId(system);
@@ -139,6 +147,7 @@ namespace Hk::Message
 		return {};
 	}
 
+	/** @brief Sends a message with a format to everyone. */
 	cpp::result<void, Error> FMsgU(const std::wstring& xmlString)
 	{
 		char buffer[0xFFFF];
@@ -152,6 +161,7 @@ namespace Hk::Message
 		return {};
 	}
 
+	/** @brief Reads the text of a chat packet, as the hooks SubmitChat and SendChat get it. */
 	std::wstring ReadChatText(const void* rdl, uint size)
 	{
 		BinaryRDLReader reader;
@@ -162,6 +172,7 @@ namespace Hk::Message
 		return text;
 	}
 
+	/** @brief Checks whether a player ignores somebody with /ignore. */
 	bool IsIgnored(ClientId client, const std::wstring& sender, bool isPrivate)
 	{
 		const std::wstring name = ToLower(sender);
@@ -174,6 +185,7 @@ namespace Hk::Message
 		});
 	}
 
+	/** @brief Finds the font that a player has chosen with /set chatfont. */
 	std::wstring GetChatFormat(ClientId client)
 	{
 		uint format = 0;
@@ -192,6 +204,7 @@ namespace Hk::Message
 		return std::format(L"{:02X}", format);
 	}
 
+	/** @brief Sends a chat message in the font that the receiver has chosen. */
 	cpp::result<void, Error> FormatSendChat(uint toClientId, const std::wstring& sender, const std::wstring& text, const std::wstring& textColor)
 	{
 		if (IsIgnored(toClientId, sender, false))
@@ -209,6 +222,7 @@ namespace Hk::Message
 		return {};
 	}
 
+	/** @brief Sends a private chat message, which the sender sees too. */
 	cpp::result<void, Error> SendPrivateChat(uint fromClientId, uint toClientId, const std::wstring& text)
 	{
 		const auto sender = Client::GetCharacterNameByID(fromClientId);
@@ -230,6 +244,7 @@ namespace Hk::Message
 		return sent;
 	}
 
+	/** @brief Sends a chat message to the system of a player. */
 	void SendSystemChat(uint fromClientId, const std::wstring& text)
 	{
 		const std::wstring sender = ToWChar(Players.GetActiveCharacterName(fromClientId));
@@ -243,6 +258,7 @@ namespace Hk::Message
 		}
 	}
 
+	/** @brief Sends a chat message to everyone who is near a player. */
 	void SendLocalSystemChat(uint fromClientId, const std::wstring& text)
 	{
 		if (text.empty())
@@ -284,6 +300,7 @@ namespace Hk::Message
 		}
 	}
 
+	/** @brief Sends a chat message to the group of a player. */
 	void SendGroupChat(uint fromClientId, const std::wstring& text)
 	{
 		auto sender = ToWChar(Players.GetActiveCharacterName(fromClientId));
@@ -299,6 +316,7 @@ namespace Hk::Message
 		}
 	}
 
+	/** @brief Gives a message a format. */
 	std::wstring FormatMsg(MessageColor color, MessageFormat format, const std::wstring& message)
 	{
 		const uint bgrColor = Math::RgbToBgr(static_cast<uint>(color));
@@ -307,11 +325,13 @@ namespace Hk::Message
 		return L"<TRA data=\"" + traData + L"\" mask=\"-1\"/><TEXT>" + XMLText(message) + L"</TEXT>";
 	}
 
+	/** @brief Prepares a text of the game for those functions of the game that show one, for example pub::Player::DisplayMissionMessage. */
 	FmtStr CreateText(uint text)
 	{
 		return JoinTexts(text, {});
 	}
 
+	/** @brief Puts texts of the game together. */
 	FmtStr JoinTexts(uint format, const std::vector<uint>& texts)
 	{
 		FmtStr result(format, nullptr);
@@ -323,6 +343,7 @@ namespace Hk::Message
 	}
 } // namespace Hk::Message
 
+/** @brief Sends a player the answer to a command. */
 void PrintUserCmdText(ClientId client, const std::wstring& text)
 {
 	auto lineEnd = text.find(L'\n');
@@ -338,6 +359,7 @@ void PrintUserCmdText(ClientId client, const std::wstring& text)
 	}
 }
 
+/** @brief Sends a message to everyone near a player, and to the player as well. */
 void PrintLocalUserCmdText(ClientId client, const std::wstring& message, float distance)
 {
 	uint ship = 0;

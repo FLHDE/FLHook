@@ -10,6 +10,7 @@ namespace HashLog
 	static std::set<std::string> loggedTexts;
 	static std::shared_ptr<spdlog::logger> logger;
 
+	/** @brief Replaces CreateID of the game, and logs each text once with its hash. */
 	uint CreateIdAndLog(const char* text)
 	{
 		if (!text)
@@ -25,6 +26,7 @@ namespace HashLog
 		return hash;
 	}
 
+	/** @brief Opens the log for hashes, which only exists in debug mode. */
 	bool Open()
 	{
 		if (!FLHookConfig::GetConst()->general.debugMode)

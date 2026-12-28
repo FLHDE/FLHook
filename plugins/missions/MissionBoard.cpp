@@ -53,11 +53,13 @@ namespace Plugins::Missions
 		}
 	}
 
+	/** @brief Offers a mission on the boards of its bases. */
 	void OfferMission(const Definition& definition, float delay)
 	{
 		global->offers[&definition] = GetNow() + static_cast<mstime>(1000 * std::max(0.0f, delay));
 	}
 
+	/** @brief Offers a mission again after it is over, if it should be. */
 	void OfferAgain(const Mission& mission)
 	{
 		const Offer& offer = mission.definition->offer;
@@ -169,6 +171,7 @@ namespace Plugins::Missions
 		hookClient->Send_FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER(client, packet.data(), packet.size());
 	}
 
+	/** @brief Called when the server has sent a mission of the game for the mission board. */
 	void AfterSendOffer(ClientId&, void*& offer, uint& size)
 	{
 		if (global->definitions.empty() || !offer || size < sizeof(OfferPacket))
@@ -180,6 +183,7 @@ namespace Plugins::Missions
 			global->lastNumbers[packet.base] = std::max(global->lastNumbers[packet.base], packet.number);
 	}
 
+	/** @brief Called before the list of a mission board is complete. */
 	void CompleteBoard(ClientId& client, uint& base)
 	{
 		if (global->definitions.empty() || !IsPlaying(client))
@@ -246,6 +250,7 @@ namespace Plugins::Missions
 		return number > last && number <= last + static_cast<uint>(count);
 	}
 
+	/** @brief Called when a player answers to an offer. */
 	void MissionResponse(uint& number, ulong& origin, bool& isAccepted, ClientId& client)
 	{
 		constexpr ulong MISSION_BOARD = 2;
@@ -281,6 +286,7 @@ namespace Plugins::Missions
 		}
 	}
 
+	/** @brief Called when a player gives up their mission. */
 	void AbortMission(ClientId& client, uint&)
 	{
 		for (auto& mission : global->missions)

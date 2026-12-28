@@ -45,6 +45,7 @@ namespace Window
 				list_.Select(row->key);
 		}
 
+		/** @brief Creates the controls of the panel. */
 		void OnCreate() override
 		{
 			searchLabel_ = AddLabel(L"Search");
@@ -59,6 +60,7 @@ namespace Window
 			ShowWindow(form_.Handle(), SW_SHOW);
 		}
 
+		/** @brief Moves the controls when the size of the panel has changed. */
 		void OnSize(int width, int height) override
 		{
 			const int gap = Scale(GAP);
@@ -73,9 +75,11 @@ namespace Window
 
 	  public:
 		const wchar_t* GetTitle() const override { return L"Commands"; }
+		/** @brief Shows new information. */
 		void Refresh() override { ShowMatches(); }
 	};
 
+	/** @brief Creates the page with the admin commands. */
 	std::unique_ptr<Page> CreateCommandsPage()
 	{
 		return std::make_unique<CommandsPage>();

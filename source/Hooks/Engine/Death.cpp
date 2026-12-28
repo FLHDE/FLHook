@@ -47,6 +47,7 @@ namespace IEngineHook
 
 	FARPROC originalShipDestroyed;
 
+	/** @brief Calls ShipDestroyed before the function of the game. */
 	__declspec(naked) void NakedShipDestroyed()
 	{
 		__asm {
@@ -63,6 +64,7 @@ namespace IEngineHook
 		}
 	}
 
+	/** @brief Called when a base is destroyed. */
 	void BaseDestroyed(uint objectId, ClientId clientBy)
 	{
 		CallPluginsBefore(HookedCall::IEngine__BaseDestroyed, objectId, clientBy);

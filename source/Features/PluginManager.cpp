@@ -5,11 +5,13 @@ using ExportPluginInfoT = void (*)(PluginInfo*);
 
 // By the name of the plugin
 static std::map<std::string, PluginCommunicator*> pluginCommunicators;
+/** @brief Offers functions to other plugins. */
 void PluginCommunicator::ExportPluginCommunicator(PluginCommunicator* communicator)
 {
 	pluginCommunicators[communicator->plugin] = communicator;
 }
 
+/** @brief Tells all listeners that something has happened. */
 void PluginCommunicator::Dispatch(int id, void* data) const
 {
 	for (const auto& i : listeners)
@@ -18,11 +20,13 @@ void PluginCommunicator::Dispatch(int id, void* data) const
 	}
 }
 
+/** @brief Adds a function that is called for each event. */
 void PluginCommunicator::AddListener(const std::string& listener, EventSubscription event)
 {
 	listeners[listener] = event;
 }
 
+/** @brief Finds the functions that another plugin offers. */
 PluginCommunicator* PluginCommunicator::ImportPluginCommunicator(const std::string& plugin, PluginCommunicator::EventSubscription subscription)
 {
 	const auto el = pluginCommunicators.find(plugin);
@@ -36,6 +40,7 @@ PluginCommunicator* PluginCommunicator::ImportPluginCommunicator(const std::stri
 	return el->second;
 }
 
+/** @brief Forgets all plugins. */
 void PluginManager::ClearData(bool free)
 {
 	if (free)
@@ -93,16 +98,19 @@ static bool HasStep(HookedCall call, HookStep step)
 	return std::ranges::find(hooksWithoutBefore, call) == std::end(hooksWithoutBefore);
 }
 
+/** @brief Starts without any plugins. */
 PluginManager::PluginManager()
 {
 	ClearData(false);
 }
 
+/** @brief Forgets all plugins. */
 PluginManager::~PluginManager()
 {
 	ClearData(false);
 }
 
+/** @brief Unloads a plugin. */
 cpp::result<std::wstring, Error> PluginManager::Unload(const std::string& name)
 {
 	const auto pluginIterator = std::ranges::find_if(plugins_, [&name](const std::shared_ptr<PluginData>& data) { return name == data->shortName; });
@@ -136,6 +144,7 @@ cpp::result<std::wstring, Error> PluginManager::Unload(const std::string& name)
 	return dllName;
 }
 
+/** @brief Lets a plugin read its settings again. */
 cpp::result<void, Error> PluginManager::Reload(const std::string& name, CCmds* adminInterface)
 {
 	const auto plugin = std::ranges::find_if(plugins_, [&name](const auto& data) { return name == data->shortName; });
@@ -158,6 +167,7 @@ cpp::result<void, Error> PluginManager::Reload(const std::string& name, CCmds* a
 	return {};
 }
 
+/** @brief Unloads all plugins. */
 void PluginManager::UnloadAll()
 {
 	ClearData(true);
@@ -210,6 +220,7 @@ static std::string GetProblemWithPlugin(const PluginInfo& info, const std::strin
 	return "";
 }
 
+/** @brief Adds the hooks of a plugin, except those that can't work. */
 void PluginManager::AddHooks(const std::shared_ptr<PluginData>& plugin, CCmds* adminInterface)
 {
 	for (const auto& hook : plugin->info->hooks_)
@@ -234,6 +245,7 @@ void PluginManager::AddHooks(const std::shared_ptr<PluginData>& plugin, CCmds* a
 	}
 }
 
+/** @brief Loads a plugin. */
 void PluginManager::Load(const std::wstring& fileName, CCmds* adminInterface, bool startup)
 {
 	std::wstring dllName = fileName;
@@ -335,12 +347,14 @@ static bool IsInSettings(const std::wstring& fileName)
 	return std::ranges::any_of(FLHookConfig::GetConst()->plugins.plugins, [&](const auto& plugin) { return ToPluginName(plugin) == ToPluginName(fileName); });
 }
 
+/** @brief Checks whether a plugin is loaded when the server starts. */
 bool PluginManager::IsLoadedOnStart(const std::wstring& fileName)
 {
 	// If all plugins are loaded, those in the settings are the exceptions
 	return IsInSettings(fileName) != FLHookConfig::GetConst()->plugins.loadAllPlugins;
 }
 
+/** @brief Decides whether a plugin is loaded when the server starts, and saves the settings. */
 void PluginManager::SetLoadedOnStart(const std::wstring& fileName, bool isLoaded)
 {
 	if (IsLoadedOnStart(fileName) == isLoaded)
@@ -354,12 +368,14 @@ void PluginManager::SetLoadedOnStart(const std::wstring& fileName, bool isLoaded
 	SaveSettings();
 }
 
+/** @brief Finds a plugin. */
 std::shared_ptr<const PluginData> PluginManager::Find(const std::wstring& fileName) const
 {
 	const auto plugin = std::ranges::find_if(plugins_, [&](const auto& data) { return ToPluginName(data->dllName) == ToPluginName(fileName); });
 	return plugin == plugins_.end() ? nullptr : *plugin;
 }
 
+/** @brief Loads all plugins in the folder that are not loaded yet. */
 void PluginManager::LoadAll(bool startup, CCmds* adminInterface)
 {
 	WIN32_FIND_DATAW findData;
@@ -378,56 +394,67 @@ void PluginManager::LoadAll(bool startup, CCmds* adminInterface)
 	} while (FindNextFileW(findPluginsHandle, &findData));
 }
 
+/** @brief Sets the name of the plugin. */
 void PluginInfo::SetName(const char* name)
 {
 	name_ = name;
 }
 
+/** @brief Sets the short name of the plugin. */
 void PluginInfo::SetShortName(const char* shortName)
 {
 	shortName_ = shortName;
 }
 
+/** @brief Describes what the plugin does, for the admins of the server. */
 void PluginInfo::SetDescription(const char* description)
 {
 	description_ = description;
 }
 
+/** @brief Decides whether the plugin can be loaded and unloaded while the server is running. */
 void PluginInfo::SetMayUnload(bool unload)
 {
 	mayUnload_ = unload;
 }
 
+/** @brief Decides whether FLHook sets the return code to its default before each call. */
 void PluginInfo::SetAutoResetCode(bool reset)
 {
 	resetCode_ = reset;
 }
 
+/** @brief Tells FLHook where the plugin has its return code. */
 void PluginInfo::SetReturnCode(ReturnCode* returnCode)
 {
 	returnCode_ = returnCode;
 }
 
+/** @brief Lets FLHook call a function of the plugin. */
 void PluginInfo::AddHook(const PluginHook& hook)
 {
 	hooks_.push_back(hook);
 }
 
+/** @brief Adds commands for players. */
 void PluginInfo::SetCommands(const std::vector<Command>* newCommands)
 {
 	commands_ = newCommands;
 }
 
+/** @brief Adds commands for admins. */
 void PluginInfo::SetAdminCommands(const std::vector<Command>* newCommands)
 {
 	adminCommands_ = newCommands;
 }
 
+/** @brief Adds functions that are called again and again. */
 void PluginInfo::SetTimers(const std::vector<Timer>* timers)
 {
 	timers_ = const_cast<std::vector<Timer>*>(timers);
 }
 
+/** @brief Lets the admins of the server change the settings in the window. */
 void PluginInfo::SetSettings(const std::string& file, SettingInfo info)
 {
 	settingsFile_ = file;

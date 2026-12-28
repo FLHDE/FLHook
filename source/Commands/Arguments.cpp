@@ -37,16 +37,19 @@ static std::optional<std::wstring> RemoveThousandsSeparators(const std::wstring&
 	return result;
 }
 
+/** @brief Reads one word of the input, or rejects the input. */
 void ReadArgument(CommandInput& input, size_t index, std::wstring& value)
 {
 	value = input.words[index];
 }
 
+/** @brief Reads the rest of the line. */
 void ReadArgument(CommandInput& input, size_t index, Text& value)
 {
 	value = Text {input.words[index]};
 }
 
+/** @brief Reads a whole number. */
 void ReadArgument(CommandInput& input, size_t index, uint& value)
 {
 	const auto& word = input.words[index];
@@ -57,6 +60,7 @@ void ReadArgument(CommandInput& input, size_t index, uint& value)
 	value = static_cast<uint>(number);
 }
 
+/** @brief Reads a whole number, which can be negative. */
 void ReadArgument(CommandInput& input, size_t index, int& value)
 {
 	const auto& word = input.words[index];
@@ -67,6 +71,7 @@ void ReadArgument(CommandInput& input, size_t index, int& value)
 	value = static_cast<int>(number);
 }
 
+/** @brief Reads a number. */
 void ReadArgument(CommandInput& input, size_t index, float& value)
 {
 	const auto& word = input.words[index];
@@ -76,6 +81,7 @@ void ReadArgument(CommandInput& input, size_t index, float& value)
 		input.Reject(std::format(L"'{}' is not a number.", word));
 }
 
+/** @brief Reads an amount of credits, e.g. 5000, 5,000, 5k or 1.5m. */
 void ReadArgument(CommandInput& input, size_t index, Credits& value)
 {
 	const auto& word = input.words[index];
@@ -103,6 +109,7 @@ void ReadArgument(CommandInput& input, size_t index, Credits& value)
 	input.Reject(std::format(L"'{}' is not an amount of credits.", word));
 }
 
+/** @brief Reads "on" or "off". */
 void ReadArgument(CommandInput& input, size_t index, bool& value)
 {
 	const auto word = ToLower(input.words[index]);
@@ -230,6 +237,7 @@ static void RejectAsOffline(CommandInput& input, const std::wstring& word)
 	input.Reject(IsNumber(word) ? std::format(L"There is no player with the ID {}.", word) : std::format(L"{} is not online.", word));
 }
 
+/** @brief Finds a player who is online. */
 void ReadArgument(CommandInput& input, size_t index, OnlinePlayer& value)
 {
 	const auto& word = input.words[index];
@@ -239,6 +247,7 @@ void ReadArgument(CommandInput& input, size_t index, OnlinePlayer& value)
 		RejectAsOffline(input, word);
 }
 
+/** @brief Reads the name of a character, who does not have to be online. */
 void ReadArgument(CommandInput& input, size_t index, CharacterName& value)
 {
 	const auto& word = input.words[index];

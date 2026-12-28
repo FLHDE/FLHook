@@ -42,6 +42,7 @@ namespace Watcher
 		return text;
 	}
 
+	/** @brief Opens the file that Log writes to. */
 	bool OpenLog(const std::filesystem::path& file)
 	{
 		std::error_code error;
@@ -50,6 +51,7 @@ namespace Watcher
 		return logFile.is_open();
 	}
 
+	/** @brief Writes a line with the time to the console and the log. */
 	void Log(const std::string& text)
 	{
 		const auto line = GetTime("[%Y-%m-%d %H:%M:%S] ") + text;
@@ -58,6 +60,7 @@ namespace Watcher
 			logFile << line << "\n" << std::flush;
 	}
 
+	/** @brief Adds FLHook.dll to the libraries that the server loads, if it isn't in dacomsrv.ini yet. */
 	void AddFLHook(const std::filesystem::path& folder)
 	{
 		std::error_code error;
@@ -190,6 +193,7 @@ namespace Watcher
 		}
 	}
 
+	/** @brief Starts a server, or takes over the one that already runs, and waits until it has ended. */
 	End Watch(const std::filesystem::path& server, const std::wstring& arguments, const Limits& limits)
 	{
 		auto process = FindRunning(server);
@@ -243,6 +247,7 @@ namespace Watcher
 		return isReady ? End::Hung : End::NotReady;
 	}
 
+	/** @brief Finds how long to wait before the server is started again. */
 	std::chrono::seconds GetPause(std::chrono::seconds lastPause, std::chrono::seconds runtime)
 	{
 		constexpr std::chrono::seconds SHORTEST = 10s;

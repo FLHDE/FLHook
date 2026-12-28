@@ -2,15 +2,18 @@
 
 namespace Hk::Time
 {
+	/** @brief The current time. */
 	uint GetUnixSeconds()
 	{
 		return static_cast<uint>(duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count());
 	}
+	/** @brief The current time. */
 	mstime GetUnixMiliseconds()
 	{
 		return static_cast<mstime>(duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count());
 	}
 
+	/** @brief Finds how long the server has been running. */
 	uint GetUptimeInSeconds()
 	{
 		FILETIME created;
@@ -26,6 +29,7 @@ namespace Hk::Time
 	}
 } // namespace Hk::Time
 
+/** @brief Writes the current time as a text. */
 std::wstring GetTimeString(bool localTime)
 {
 	SYSTEMTIME time;

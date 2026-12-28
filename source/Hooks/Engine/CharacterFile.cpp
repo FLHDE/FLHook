@@ -6,6 +6,7 @@ namespace IEngineHook
 {
 	FARPROC originalUpdateFile;
 
+	/** @brief Replaces the function that saves a character. */
 	int __fastcall UpdateFile(PlayerData* player, void*, char* filename, const wchar_t* saveTime, int unknown)
 	{
 		if (!player || !filename || !originalUpdateFile)

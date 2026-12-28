@@ -591,6 +591,7 @@ namespace Plugins::NPCControl
 	    AdminCommand(RIGHT_SUPERADMIN, L"npclist", L"", AdminCmdListNPCs, L"Lists the NPCs that can be created."),
 	};
 
+	/** @brief Lets other plugins use the functions of this one. */
 	NpcCommunicator::NpcCommunicator(const std::string& plug) : PluginCommunicator(plug)
 	{
 		this->CreateNpc = CreateNPC;

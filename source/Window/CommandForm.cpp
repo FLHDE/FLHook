@@ -3,6 +3,11 @@
 
 namespace Window
 {
+	/**
+	 * @brief Describes the field of a form for an argument of a command.
+	 * @param argument The argument.
+	 * @return The field.
+	 */
 	static FieldInfo ToField(const ArgumentView& argument)
 	{
 		using Kind = ArgumentInfo::Kind;
@@ -25,6 +30,7 @@ namespace Window
 		return field;
 	}
 
+	/** @brief Creates the controls of the panel. */
 	void CommandForm::OnCreate()
 	{
 		description_ = AddLabel(L"");
@@ -33,6 +39,7 @@ namespace Window
 		Clear();
 	}
 
+	/** @brief Removes the fields. */
 	void CommandForm::Clear()
 	{
 		command_ = {};
@@ -42,6 +49,7 @@ namespace Window
 		ShowWindow(run_, SW_HIDE);
 	}
 
+	/** @brief Shows the fields for the arguments of a command. */
 	void CommandForm::Show(const CommandView& command, const std::wstring& character)
 	{
 		// What was already typed stays if only the character is another one
@@ -67,11 +75,13 @@ namespace Window
 		Arrange(area.right);
 	}
 
+	/** @brief Moves the controls when the size of the panel has changed. */
 	void CommandForm::OnSize(int width, int /*height*/)
 	{
 		Arrange(width);
 	}
 
+	/** @brief Places the fields next to each other, and below if there is not enough room. */
 	int CommandForm::Arrange(int width)
 	{
 		const int gap = Scale(GAP);
@@ -109,6 +119,7 @@ namespace Window
 		return command_.name.empty() ? 0 : bottom + gap / 2 + row;
 	}
 
+	/** @brief Runs the command, or tells what is wrong with what was entered. */
 	void CommandForm::Run()
 	{
 		auto line = command_.name;

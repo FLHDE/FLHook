@@ -312,6 +312,7 @@ namespace Plugins::Missions
 		});
 	}
 
+	/** @brief The actions for things in space. */
 	const ActionReaders& GetSpaceActions()
 	{
 		static const ActionReaders readers = {

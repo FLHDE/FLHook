@@ -4,6 +4,7 @@ namespace IEngineHook
 {
 	FARPROC originalInitCShip;
 
+	/** @brief Replaces the function that creates a ship. */
 	int __fastcall InitCShip(CShip* ship, void*, const void* parameters)
 	{
 		const int result = CallMember<int>(originalInitCShip, ship, parameters);
@@ -13,6 +14,7 @@ namespace IEngineHook
 
 	FARPROC originalDestroyCShip;
 
+	/** @brief Replaces the function that removes a ship. */
 	void* __fastcall DestroyCShip(CShip* ship, void*, uint flags)
 	{
 		CallPluginsBefore(HookedCall::IEngine__CShip__Destroy, ship);

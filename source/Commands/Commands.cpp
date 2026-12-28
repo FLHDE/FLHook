@@ -2,6 +2,7 @@
 
 #include <iterator>
 
+/** @brief Makes one table out of several. */
 std::vector<Command> JoinTables(std::initializer_list<std::vector<Command>> tables)
 {
 	std::vector<Command> all;
@@ -47,6 +48,7 @@ static bool IsDisabled(const Command& command)
 	});
 }
 
+/** @brief Finds all commands for players, without those that are switched off in the settings. */
 CommandList GetPlayerCommands()
 {
 	auto commands = GetCommands(&PluginData::commands, GetCorePlayerCommands());
@@ -54,6 +56,7 @@ CommandList GetPlayerCommands()
 	return commands;
 }
 
+/** @brief Finds all commands for admins. */
 CommandList GetAdminCommands()
 {
 	return GetCommands(&PluginData::adminCommands, GetCoreAdminCommands());
@@ -82,6 +85,7 @@ static size_t GetNameLength(const std::wstring& name, const std::wstring& text)
 	return end == text.size() || text[end] == L' ' ? length : 0;
 }
 
+/** @brief Finds the command that a text starts with. */
 FoundCommand FindCommand(const CommandList& commands, const std::wstring& text)
 {
 	const auto lowerText = ToLower(text);
@@ -99,6 +103,7 @@ FoundCommand FindCommand(const CommandList& commands, const std::wstring& text)
 	return found;
 }
 
+/** @brief Finds the commands that start with the first word of a text, e.g. "/bank deposit" and "/bank withdraw" for "/bank". */
 CommandList FindSubCommands(const CommandList& commands, const std::wstring& text)
 {
 	const auto group = ToLower(text.substr(0, text.find(L' '))) + L' ';
@@ -107,6 +112,7 @@ CommandList FindSubCommands(const CommandList& commands, const std::wstring& tex
 	return found;
 }
 
+/** @brief Tells an admin about mistakes in a table of commands. */
 void CheckCommands(const std::string& owner, const std::vector<Command>& commands, CCmds* admin)
 {
 	for (const auto& command : commands)
@@ -146,6 +152,7 @@ static std::vector<std::wstring> SplitIntoWords(const Command& command, const st
 	return words;
 }
 
+/** @brief Reads the arguments of a command, and runs it if there is nothing wrong with them. */
 std::wstring RunCommand(const Command& command, const std::wstring& arguments, uint client, CCmds* admin, PlayerSearch search)
 {
 	CommandInput input {client, admin, SplitIntoWords(command, arguments), search, command.canBeUndone};

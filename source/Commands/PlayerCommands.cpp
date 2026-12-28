@@ -1,5 +1,6 @@
 #include "Commands/Commands.hpp"
 
+/** @brief Finds the commands of FLHook itself for players. */
 const std::vector<Command>& GetCorePlayerCommands()
 {
 	static const auto commands = JoinTables({PlayerCommands::Settings(),
@@ -11,6 +12,7 @@ const std::vector<Command>& GetCorePlayerCommands()
 	return commands;
 }
 
+/** @brief Shows a player e.g. "/bank deposit" and "/bank withdraw" for "/bank". */
 bool ListSubCommands(ClientId client, const CommandList& allCommands, const std::wstring& text)
 {
 	const auto commands = FindSubCommands(allCommands, text);
@@ -20,6 +22,7 @@ bool ListSubCommands(ClientId client, const CommandList& allCommands, const std:
 	return !commands.empty();
 }
 
+/** @brief Runs the command that a player has typed. */
 bool UserCmdProcess(ClientId client, const std::wstring& text)
 {
 	auto [pluginRet, pluginSkip] = CallPluginsBefore<bool>(HookedCall::FLHook__UserCommand__Process, client, text);

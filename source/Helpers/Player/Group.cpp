@@ -2,6 +2,7 @@
 
 namespace Hk::Player
 {
+	/** @brief Adds a player to a group. */
 	cpp::result<void, Error> AddToGroup(ClientId client, uint groupId)
 	{
 		if (!Client::IsValidClientID(client))
@@ -18,6 +19,7 @@ namespace Hk::Player
 		return {};
 	}
 
+	/** @brief Finds the group of a player. */
 	cpp::result<const uint, Error> GetGroupID(ClientId client)
 	{
 		if (!Client::IsValidClientID(client))
@@ -26,6 +28,7 @@ namespace Hk::Player
 		return Players.GetGroupID(client);
 	}
 
+	/** @brief Finds everyone who is in the group of a player. */
 	cpp::result<std::vector<GroupMember>, Error> GetGroupMembers(const PlayerRef& player)
 	{
 		std::vector<GroupMember> members;

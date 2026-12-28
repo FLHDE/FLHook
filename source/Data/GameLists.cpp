@@ -20,6 +20,7 @@ static const Source SOURCES[] = {
     {"bodyparts", GameList::BodyParts, {"Body", "Head", "LeftHand", "RightHand", "Accessory"}},
 };
 
+/** @brief Reads the things in a file of the game. */
 void GameLists::ReadFile(const std::string& path, GameList list, std::initializer_list<const char*> headers)
 {
 	INI_Reader ini;
@@ -57,6 +58,7 @@ void GameLists::ReadFile(const std::string& path, GameList list, std::initialize
 	ini.close();
 }
 
+/** @brief Reads the file of a system, which has many zones and objects. */
 void GameLists::ReadSystem(const std::string& path)
 {
 	INI_Reader ini;
@@ -96,6 +98,7 @@ void GameLists::ReadSystem(const std::string& path)
 	});
 }
 
+/** @brief Reads the files of all systems. */
 void GameLists::ReadSystems(const std::string& folder)
 {
 	INI_Reader ini;
@@ -117,6 +120,7 @@ void GameLists::ReadSystems(const std::string& folder)
 		ReadSystem(std::format("{}\\universe\\{}", folder, system));
 }
 
+/** @brief Reads all files that are in freelancer.ini. */
 void GameLists::ReadFiles()
 {
 	INI_Reader ini;
@@ -179,6 +183,7 @@ static void TakeNames(
 	}
 }
 
+/** @brief Finds the names that are missing, sorts the lists and removes what is there twice. */
 void GameLists::Finish()
 {
 	// A loadout has the ship or solar that it is for in place of a name
@@ -198,6 +203,7 @@ void GameLists::Finish()
 	}
 }
 
+/** @brief Reads all lists. */
 std::shared_ptr<const GameLists> GameLists::Read()
 {
 	auto lists = std::make_shared<GameLists>();

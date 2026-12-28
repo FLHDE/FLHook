@@ -41,6 +41,7 @@ namespace IServerImplHook
 		return true;
 	}
 
+	/** @brief Called when a player tells the server where their ship is. */
 	void __stdcall SPObjUpdate(SSPObjUpdateInfo const& updateInfo, ClientId client)
 	{
 		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__SPObjUpdate, updateInfo, client);
@@ -91,6 +92,7 @@ namespace IServerImplHook
 		CATCH_HOOK({})
 	}
 
+	/** @brief Called when a player switches a piece of equipment on or off. */
 	void __stdcall ActivateEquip(ClientId client, XActivateEquip const& equip)
 	{
 		LOG_CALL(client, equip);
@@ -116,6 +118,7 @@ namespace IServerImplHook
 		CATCH_HOOK({})
 	}
 
+	/** @brief Called when a player switches cruise on or off. */
 	void __stdcall ActivateCruise(ClientId client, XActivateCruise const& cruise)
 	{
 		LOG_CALL(client, cruise);
@@ -145,6 +148,7 @@ namespace IServerImplHook
 		CATCH_HOOK({})
 	}
 
+	/** @brief Called when a player switches the thruster on or off. */
 	void __stdcall ActivateThrusters(ClientId client, XActivateThrusters const& thrusters)
 	{
 		LOG_CALL(client, thrusters);
@@ -184,6 +188,7 @@ namespace IServerImplHook
 		        tradelane.iTradelaneSpaceObj2)));
 	}
 
+	/** @brief Called when a player enters a trade lane. */
 	void __stdcall GoTradelane(ClientId client, XGoTradelane const& tradelane)
 	{
 		LOG_CALL(client, tradelane);
@@ -204,6 +209,7 @@ namespace IServerImplHook
 			ClientInfo[client].isInTradelane = false;
 	}
 
+	/** @brief Called when a player leaves a trade lane. */
 	void __stdcall StopTradelane(ClientId client, uint shipId, uint tradelaneRing1, uint tradelaneRing2)
 	{
 		LOG_CALL(client, shipId, tradelaneRing1, tradelaneRing2);
@@ -230,6 +236,7 @@ namespace IServerImplHook
 		CATCH_HOOK({})
 	}
 
+	/** @brief Called when a player leaves a system. */
 	void __stdcall SystemSwitchOutComplete(uint shipId, ClientId client)
 	{
 		LOG_CALL(shipId, client);
@@ -260,6 +267,7 @@ namespace IServerImplHook
 		CATCH_HOOK({})
 	}
 
+	/** @brief Called when a player arrives in a system. */
 	void __stdcall JumpInComplete(uint systemId, uint shipId)
 	{
 		LOG_CALL(systemId, shipId);
@@ -272,6 +280,7 @@ namespace IServerImplHook
 		CallPluginsAfter(HookedCall::IServerImpl__JumpInComplete, systemId, shipId);
 	}
 
+	/** @brief Called when a player fires a weapon. */
 	void __stdcall FireWeapon(ClientId client, XFireWeaponInfo const& weaponInfo)
 	{
 		LOG_CALL(client, weaponInfo);
@@ -297,6 +306,7 @@ namespace IServerImplHook
 		CATCH_HOOK({})
 	}
 
+	/** @brief Called when a shot of a player hits something. */
 	void __stdcall SPMunitionCollision(SSPMunitionCollisionInfo const& collisionInfo, ClientId client)
 	{
 		LOG_CALL(collisionInfo, client);
@@ -308,6 +318,7 @@ namespace IServerImplHook
 		CallPluginsAfter(HookedCall::IServerImpl__SPMunitionCollision, collisionInfo, client);
 	}
 
+	/** @brief Called when a player collides with something. */
 	void __stdcall SPObjCollision(SSPObjCollisionInfo const& collisionInfo, ClientId client)
 	{
 		LOG_CALL(collisionInfo, client);

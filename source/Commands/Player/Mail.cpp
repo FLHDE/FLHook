@@ -114,6 +114,7 @@ static void UserCmdDeleteReadMail(ClientId client)
 	DeleteAllMail(client, true);
 }
 
+/** @brief The commands for mail. */
 std::vector<Command> PlayerCommands::Mail()
 {
 	return {

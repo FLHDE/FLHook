@@ -119,6 +119,7 @@ static void Move(CCmds* admin, float x, float y, float z)
 	admin->Print(std::format("Moved you to {:.0f} {:.0f} {:.0f}.", position.x, position.y, position.z));
 }
 
+/** @brief The commands to move ships. */
 std::vector<Command> AdminCommands::Movement()
 {
 	return {

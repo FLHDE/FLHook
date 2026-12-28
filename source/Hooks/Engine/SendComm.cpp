@@ -3,6 +3,7 @@
 FunctionDetour<decltype(&pub::SpaceObj::SendComm)> IEngineHook::sendCommDetour(pub::SpaceObj::SendComm);
 PatchList IEngineHook::callsignPatches;
 
+/** @brief Replaces the function that sends a voice line. */
 int IEngineHook::SendComm(uint fromShipId, uint toShipId, uint voiceId, const Costume* costume, uint infocardId, uint* unknown1, int unknown2, uint infocardId2,
     float unknown3, bool unknown4)
 {

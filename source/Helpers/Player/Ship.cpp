@@ -2,6 +2,7 @@
 
 namespace Hk::Player
 {
+	/** @brief Finds the ship of a player as an object in space. */
 	cpp::result<const ShipId, Error> GetShip(const PlayerRef& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -15,6 +16,7 @@ namespace Hk::Player
 		return ship;
 	}
 
+	/** @brief Finds the type of the ship of a player. */
 	cpp::result<const uint, Error> GetShipID(const PlayerRef& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -28,11 +30,13 @@ namespace Hk::Player
 		return shipId;
 	}
 
+	/** @brief Finds the ship for the hook ShipDestroyed. */
 	CShip* CShipFromShipDestroyed(const DWORD** inspect)
 	{
 		return reinterpret_cast<CShip*>((*inspect)[4]); // NOLINT(performance-no-int-to-ptr)
 	}
 
+	/** @brief Finds who has destroyed a ship, for the hook ShipDestroyed. */
 	uint GetKiller(const DamageList* damage, const CShip* ship)
 	{
 		// The last damage is only known for players
@@ -44,6 +48,7 @@ namespace Hk::Player
 		return killer == victim ? 0 : killer;
 	}
 
+	/** @brief Finds what a player has targeted. */
 	cpp::result<const ShipId, Error> GetTarget(const PlayerRef& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -59,6 +64,7 @@ namespace Hk::Player
 		return target;
 	}
 
+	/** @brief Finds which player a player has targeted. */
 	cpp::result<ClientId, Error> GetTargetClientID(const PlayerRef& player)
 	{
 		const auto target = GetTarget(player);
@@ -72,6 +78,7 @@ namespace Hk::Player
 		return targetClientId;
 	}
 
+	/** @brief Marks an object for a player, or removes the mark. */
 	cpp::result<void, Error> MarkObj(const PlayerRef& player, uint objectId, int markStatus)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);

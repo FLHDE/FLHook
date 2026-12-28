@@ -2,6 +2,7 @@
 
 namespace Hk::Player
 {
+	/** @brief Kicks a player at once. */
 	cpp::result<void, Error> Kick(const PlayerRef& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -12,6 +13,7 @@ namespace Hk::Player
 		return {};
 	}
 
+	/** @brief Kicks a player after telling them why. */
 	cpp::result<void, Error> KickReason(const PlayerRef& player, const std::wstring& reason)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -25,6 +27,7 @@ namespace Hk::Player
 		return {};
 	}
 
+	/** @brief Tells a player the reason, and kicks them later. */
 	cpp::result<void, Error> MsgAndKick(ClientId client, const std::wstring& reason, uint interval)
 	{
 		if (!ClientInfo[client].kickTime)
@@ -37,6 +40,7 @@ namespace Hk::Player
 		return {};
 	}
 
+	/** @brief Kicks a player later. */
 	void DelayedKick(ClientId client, uint seconds)
 	{
 		mstime kickTime = Hk::Time::GetUnixMiliseconds() + (seconds * 1000ULL);
@@ -44,6 +48,7 @@ namespace Hk::Player
 			ClientInfo[client].kickTime = kickTime;
 	}
 
+	/** @brief Bans an account, or lifts the ban. */
 	cpp::result<void, Error> Ban(const PlayerRef& player, bool ban)
 	{
 		auto account = Hk::Client::ExtractAccount(player);
@@ -59,6 +64,7 @@ namespace Hk::Player
 		return {};
 	}
 
+	/** @brief Bans a player for some time. */
 	cpp::result<void, Error> TempBan(const PlayerRef& player, uint duration)
 	{
 		uint clientId = 0;
@@ -85,6 +91,7 @@ namespace Hk::Player
 		return {};
 	}
 
+	/** @brief Destroys the ship of a player. */
 	cpp::result<void, Error> Kill(const PlayerRef& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -100,6 +107,7 @@ namespace Hk::Player
 		return {};
 	}
 
+	/** @brief Finds whether a player can join when the server is almost full. */
 	cpp::result<bool, Error> GetReservedSlot(const PlayerRef& player)
 	{
 		const auto account = Hk::Client::ExtractAccount(player);
@@ -111,6 +119,7 @@ namespace Hk::Player
 		return IniGetB(settingsFile, "Settings", "ReservedSlot", false);
 	}
 
+	/** @brief Decides whether a player can join when the server is almost full. */
 	cpp::result<void, Error> SetReservedSlot(const PlayerRef& player, bool reservedSlot)
 	{
 		auto account = Hk::Client::ExtractAccount(player);
@@ -124,6 +133,7 @@ namespace Hk::Player
 		return {};
 	}
 
+	/** @brief Makes the checks for cheaters that the server makes when a player leaves a base, and kicks the player if they fail. */
 	cpp::result<void, Error> AntiCheat(ClientId client)
 	{
 		if (Hk::Player::GetShip(client).has_value())

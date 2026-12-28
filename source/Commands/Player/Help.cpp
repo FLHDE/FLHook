@@ -59,6 +59,7 @@ static void UserCmdHelp(ClientId client, const std::optional<Text>& pageOrComman
 		PrintUserCmdText(client, L"Use /help <command> for details.");
 }
 
+/** @brief The command /help: lists the commands, or explains one of them. */
 std::vector<Command> PlayerCommands::Help()
 {
 	return {

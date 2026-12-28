@@ -31,6 +31,7 @@ static void Help(CCmds* admin)
 	admin->Ok();
 }
 
+/** @brief Finds the commands of FLHook itself for admins. */
 const std::vector<Command>& GetCoreAdminCommands()
 {
 	static const auto commands = JoinTables({AdminCommands::Characters(),
@@ -46,6 +47,7 @@ const std::vector<Command>& GetCoreAdminCommands()
 	return commands;
 }
 
+/** @brief Runs the command that an admin has typed. */
 void AdminCmdProcess(CCmds* admin, const std::wstring& text)
 {
 	const auto end = std::min(text.find(L' '), text.size());

@@ -560,6 +560,7 @@ namespace Plugins::Missions
 			CheckReferences(*mission, notes);
 	}
 
+	/** @brief Reads all mission files. */
 	std::list<Definition> ReadMissions(const std::string& folder)
 	{
 		std::list<Definition> missions;

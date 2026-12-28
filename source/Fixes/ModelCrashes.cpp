@@ -40,6 +40,7 @@ namespace Fixes
 		}
 	}
 
+	/** @brief Replaces "mov eax, [eax+10h]; test eax, eax" in engbase.dll. */
 	__declspec(naked) void NakedCall124BD()
 	{
 		__asm {
@@ -77,6 +78,7 @@ namespace Fixes
 		}
 	}
 
+	/** @brief Replaces GetRoot of the game. */
 	CObject* __cdecl FindRoot(const CObject* child)
 	{
 		__try

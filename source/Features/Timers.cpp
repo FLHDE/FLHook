@@ -1,5 +1,6 @@
 #include "Features/Timers.hpp"
 
+/** @brief Timer: forgets the bans whose time is over. */
 void TimerTempBanCheck()
 {
 	const auto* config = FLHookConfig::GetConst();
@@ -74,6 +75,7 @@ static void KickIfIdleInCharMenu(ClientId client)
 	}
 }
 
+/** @brief Timer: kicks the players who have to leave. */
 void TimerCheckKick()
 {
 	CallPluginsBefore(HookedCall::FLHook__TimerCheckKick);
@@ -92,6 +94,7 @@ void TimerCheckKick()
 	CATCH_HOOK({})
 }
 
+/** @brief Timer: saves the characters whose cargo has changed a while ago. */
 void TimerSaveCharacters()
 {
 	TRY_HOOK
@@ -110,6 +113,7 @@ void TimerSaveCharacters()
 	CATCH_HOOK({})
 }
 
+/** @brief Timer: finishes what waits for a while when a player goes to the character menu or disconnects, and stops the NPCs if the server is too slow. */
 void TimerNPCAndF1Check()
 {
 	CallPluginsBefore(HookedCall::FLHook__TimerNPCAndF1Check);

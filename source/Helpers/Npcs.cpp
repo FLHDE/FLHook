@@ -92,6 +92,7 @@ namespace Hk::Npcs
 		return all;
 	}
 
+	/** @brief Finds out what the pilots of a faction are like, from faction_prop.ini. */
 	const FactionPilots& GetPilots(const std::string& faction)
 	{
 		static const std::map<uint, FactionPilots> all = ReadAllPilots();
@@ -100,6 +101,7 @@ namespace Hk::Npcs
 		return pilots != all.end() ? pilots->second : unknown;
 	}
 
+	/** @brief Finds out whether a voice is the one of a woman. */
 	bool IsVoiceOfWoman(const std::string& voice)
 	{
 		const std::string name = ToLower(voice);
@@ -117,6 +119,7 @@ namespace Hk::Npcs
 		return range.second >= range.first ? Hk::Math::RandomInt(range.first, range.second) : 0;
 	}
 
+	/** @brief Chooses a random name for an NPC, as the game does it: that of a pilot, or for a large ship the one of the ship. */
 	FmtStr ChooseName(const std::string& faction, uint ship, bool isWoman)
 	{
 		constexpr uint TWO_PARTS = 16163;   // "%s0 %s1"
@@ -143,12 +146,14 @@ namespace Hk::Npcs
 	// Orders
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+	/** @brief Lets an NPC forget its orders. */
 	void CancelOrders(uint ship)
 	{
 		pub::AI::DirectiveCancelOp cancel;
 		pub::AI::SubmitDirective(ship, &cancel);
 	}
 
+	/** @brief Gives an NPC a new order instead of the ones that it has. */
 	void GiveOrder(uint ship, pub::AI::BaseOp& order)
 	{
 		CancelOrders(ship);
@@ -302,6 +307,7 @@ namespace Hk::Npcs
 		return traffic ? CallMember<TrafficShip*>(CONTENT_ADDR(0xD3930), traffic, ship) : nullptr;
 	}
 
+	/** @brief Adds an NPC to the traffic of its system. */
 	cpp::result<void, Error> AddToTraffic(uint ship)
 	{
 		constexpr int NEW_SHIP = 0x1010;
@@ -344,6 +350,7 @@ namespace Hk::Npcs
 		return {};
 	}
 
+	/** @brief Lets an NPC belong to a wing. */
 	void SetWing(uint ship, uint leader)
 	{
 		uint system = 0;

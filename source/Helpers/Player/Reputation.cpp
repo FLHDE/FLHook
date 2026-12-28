@@ -2,6 +2,7 @@
 
 namespace Hk::Player
 {
+	/** @brief Sets the reputation of a player to that of a new character. */
 	cpp::result<void, Error> ResetRep(const PlayerRef& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -37,6 +38,7 @@ namespace Hk::Player
 		return {};
 	}
 
+	/** @brief Sets what a faction thinks of a player. */
 	cpp::result<void, Error> SetRep(const PlayerRef& player, const std::wstring& repGroup, float value)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -53,6 +55,7 @@ namespace Hk::Player
 		return {};
 	}
 
+	/** @brief Finds what a faction thinks of a player. */
 	cpp::result<float, Error> GetRep(const PlayerRef& player, const IdOrName& repGroup)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -77,6 +80,7 @@ namespace Hk::Player
 		return playerFactionReputation;
 	}
 
+	/** @brief Finds the faction that a player belongs to. */
 	cpp::result<std::wstring, Error> GetAffiliation(const PlayerRef& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);

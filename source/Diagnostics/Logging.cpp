@@ -67,6 +67,7 @@ namespace
 	}
 } // namespace
 
+/** @brief Opens the log files. */
 bool InitLogs()
 {
 	bool allLogsOpened = EnsureDirectory("logs");
@@ -128,6 +129,7 @@ bool InitLogs()
 	return allLogsOpened;
 }
 
+/** @brief Checks whether anyone reads the debug messages. */
 bool IsDebugLogUsed()
 {
 	return FLHookConfig::Get()->general.debugMode || flhookDebugLog || IsDebuggerPresent();
@@ -188,6 +190,7 @@ static void PrintToConsole(LogLevel level, const std::string& text)
 	}
 }
 
+/** @brief Writes a line to a log. */
 void AddLog(LogType logType, LogLevel level, const std::string& text)
 {
 	if (logType == LogType::Normal)
@@ -211,6 +214,7 @@ void AddLog(LogType logType, LogLevel level, const std::string& text)
 	}
 }
 
+/** @brief Writes a player to the log of cheaters, tells everybody, and kicks the player. */
 void HandleCheater(ClientId client, bool ban, const std::string& reason)
 {
 	AddCheaterLog(client, reason);
@@ -227,6 +231,7 @@ void HandleCheater(ClientId client, bool ban, const std::string& reason)
 		Hk::Player::Kick(client);
 }
 
+/** @brief Writes a player to the log of cheaters. */
 bool AddCheaterLog(const PlayerRef& player, const std::string& reason)
 {
 	ClientId client = Hk::Client::ExtractClientID(player);
@@ -254,6 +259,7 @@ bool AddCheaterLog(const PlayerRef& player, const std::string& reason)
 	return true;
 }
 
+/** @brief Writes to the log that a player is being kicked. */
 bool AddKickLog(ClientId client, const std::string& reason)
 {
 	const wchar_t* characterName = ToWChar(Players.GetActiveCharacterName(client));
@@ -269,6 +275,7 @@ bool AddKickLog(ClientId client, const std::string& reason)
 	return true;
 }
 
+/** @brief Writes to the log that a player has connected. */
 bool AddConnectLog(ClientId client, const std::string& reason)
 {
 	const wchar_t* characterName = ToWChar(Players.GetActiveCharacterName(client));

@@ -54,6 +54,7 @@ namespace Plugins::DailyTasks
 		return Hk::Client::GetAccountFolder(account) + "daily_tasks.json";
 	}
 
+	/** @brief Finds the tasks of an account. */
 	std::vector<Task>& GetTasks(CAccount* account)
 	{
 		const auto [entry, isNew] = global->accountTasks.try_emplace(account);
@@ -62,6 +63,7 @@ namespace Plugins::DailyTasks
 		return entry->second.tasks;
 	}
 
+	/** @brief Saves the tasks of an account. */
 	void SaveTasks(CAccount* account)
 	{
 		Tasks tasks;
@@ -79,6 +81,7 @@ namespace Plugins::DailyTasks
 		SaveTasks(Hk::Client::GetAccountByClientID(client));
 	}
 
+	/** @brief Finds how long players have to complete their tasks. */
 	uint GetDuration()
 	{
 		return global->config.hoursToComplete * 3600;

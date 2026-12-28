@@ -72,13 +72,23 @@ CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_COMMON_STOPTRADELANE, (ClientId
     tradelaneRing1, tradelaneRing2)
 CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_COMMON_JETTISONCARGO, (ClientId client, XJettisonCargo& cargo), client, cargo)
 
-/** @brief Called for each packet that the server sends to a player. */
+/**
+ * @brief Called for each packet that the server sends to a player.
+ * @param client The client ID of the player.
+ * @param unknown1 The packet.
+ * @return Whether the packet was sent.
+ */
 bool IClientImpl::SendPacket(ClientId client, void* unknown1)
 {
 	return CallClient([&] { return SendPacket(client, unknown1); });
 }
 
-/** @brief Called when the server starts. */
+/**
+ * @brief Called when the server starts.
+ * @param unknown1 Not known.
+ * @param unknown2 Not known.
+ * @return Whether it worked.
+ */
 bool IClientImpl::Startup(uint unknown1, uint unknown2)
 {
 	LoadBases(); // before players can connect
@@ -100,7 +110,11 @@ CLIENT_FUNCTION_WITHOUT_HOOK(bool, CDPClientProxy__Disconnect, (ClientId client)
 CLIENT_FUNCTION_WITHOUT_HOOK(uint, CDPClientProxy__GetSendQSize, (ClientId client), client)
 CLIENT_FUNCTION_WITHOUT_HOOK(uint, CDPClientProxy__GetSendQBytes, (ClientId client), client)
 
-/** @brief Finds how much of the connection of a player is in use. */
+/**
+ * @brief Finds how much of the connection of a player is in use.
+ * @param client The client ID of the player.
+ * @return How much it is.
+ */
 double IClientImpl::CDPClientProxy__GetLinkSaturation(ClientId client)
 {
 	auto [result, skip] = CallPluginsBefore<double>(HookedCall::IClientImpl__CDPClientProxy__GetLinkSaturation, client);
@@ -136,7 +150,12 @@ CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_44, (ClientId client, uint unknown1, 
 CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_SERVER_GFUPDATENEWSBROADCAST, (ClientId client, uint unknown1, uint unknown2), client, unknown1, unknown2)
 CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST, (ClientId client, uint unknown1), client, unknown1)
 
-/** @brief Tells a player about a solar that comes into view. */
+/**
+ * @brief Tells a player about a solar that comes into view, and whether its shield is up.
+ * @param client The client ID of the player.
+ * @param solar The solar.
+ * @return Whether the packet was sent.
+ */
 bool IClientImpl::Send_FLPACKET_SERVER_CREATESOLAR(ClientId client, FLPACKET_CREATESOLAR& solar)
 {
 	LOG_CALL(client, solar);
@@ -150,7 +169,12 @@ bool IClientImpl::Send_FLPACKET_SERVER_CREATESOLAR(ClientId client, FLPACKET_CRE
 	return result;
 }
 
-/** @brief Tells a player about a ship that comes into view. */
+/**
+ * @brief Tells a player about a ship that comes into view, and whether its shield is up and its cruise engine is on.
+ * @param client The client ID of the player.
+ * @param ship The ship.
+ * @return Whether the packet was sent.
+ */
 bool IClientImpl::Send_FLPACKET_SERVER_CREATESHIP(ClientId client, FLPACKET_CREATESHIP& ship)
 {
 	LOG_CALL(client, ship);
@@ -172,7 +196,12 @@ CLIENT_FUNCTION(Send_FLPACKET_SERVER_CREATECOUNTER, (ClientId client, FLPACKET_U
 CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_53, (ClientId client, FLPACKET_UNKNOWN& unknown1), client, unknown1)
 CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_54, (ClientId client, uint unknown1, uint unknown2, uint unknown3), client, unknown1, unknown2, unknown3)
 
-/** @brief Tells a player where a ship is. */
+/**
+ * @brief Tells a player where a ship is.
+ * @param client The client ID of the player.
+ * @param update The ship, its position and its speed.
+ * @return Whether the packet was sent.
+ */
 bool IClientImpl::Send_FLPACKET_COMMON_UPDATEOBJECT(ClientId client, SSPObjUpdateInfo& update)
 {
 	auto [result, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_COMMON_UPDATEOBJECT, client, update);
@@ -191,7 +220,13 @@ CLIENT_FUNCTION(Send_FLPACKET_SERVER_LAUNCH, (ClientId client, FLPACKET_LAUNCH& 
 CLIENT_FUNCTION(Send_FLPACKET_SERVER_REQUESTCREATESHIPRESP, (ClientId client, bool response, uint shipId), client, response, shipId)
 CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_63, (ClientId client, FLPACKET_UNKNOWN& unknown1), client, unknown1)
 
-/** @brief Tells a player that something is damaged. */
+/**
+ * @brief Tells a player that something is damaged.
+ * @param client The client ID of the player.
+ * @param objectId What is damaged.
+ * @param damageList The damage of each part.
+ * @return Whether the packet was sent.
+ */
 bool IClientImpl::Send_FLPACKET_SERVER_DAMAGEOBJECT(ClientId client, uint objectId, DamageList& damageList)
 {
 	return CallClient([&] { return Send_FLPACKET_SERVER_DAMAGEOBJECT(client, objectId, damageList); });
@@ -234,7 +269,13 @@ CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_91, (ClientId client, uint unknown1),
 CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_COMMON_SET_WEAPON_GROUP, (ClientId client, uint unknown1, int unknown2), client, unknown1, unknown2)
 CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_COMMON_SET_VISITED_STATE, (ClientId client, uint objectHash, int state), client, objectHash, state)
 
-/** @brief Called when the game has found the best path that a player or FLHook has asked for. */
+/**
+ * @brief Called when the game has found the best path that a player or FLHook has asked for. If it was FLHook, the player is not told about it.
+ * @param client The client ID of the player.
+ * @param path The path.
+ * @param size How many bytes it has.
+ * @return Whether it worked.
+ */
 bool IClientImpl::Send_FLPACKET_COMMON_REQUEST_BEST_PATH(ClientId client, BestPathInfo* path, int size)
 {
 	LOG_CALL(client, path, size);

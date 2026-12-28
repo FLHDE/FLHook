@@ -286,6 +286,7 @@ namespace Plugins::Missions
 		};
 	}
 
+	/** @brief Reads an order for NPCs. */
 	Order ReadOrder(const std::string& name, Values& values)
 	{
 		static const std::map<std::string, std::function<Order(Values&)>> readers = {
@@ -331,6 +332,7 @@ namespace Plugins::Missions
 		return reader->second(values);
 	}
 
+	/** @brief Gives a list of orders to an NPC. */
 	void GiveOrders(Mission& mission, uint ship, uint orders)
 	{
 		auto* object = FindCreatedObject(mission, ship);
@@ -362,6 +364,7 @@ namespace Plugins::Missions
 		return false;
 	}
 
+	/** @brief Gives the next orders to all NPCs that have done the last ones. */
 	void ContinueOrders(Mission& mission)
 	{
 		std::map<uint, bool> systems;

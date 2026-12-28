@@ -85,6 +85,7 @@ static std::wstring GetKillType(DamageCause cause, const std::wstring& unknown)
 	}
 }
 
+/** @brief Tells the players, and the admin socket with an event, who has killed a player. */
 void AnnounceDeath(ClientId client, DamageList damage)
 {
 	if (!magic_enum::enum_integer(damage.get_cause()))

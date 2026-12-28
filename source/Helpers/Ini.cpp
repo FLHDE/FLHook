@@ -13,6 +13,7 @@ namespace Hk::Ini
 
 	std::map<uint, CharacterData> clients;
 
+	/** @brief Writes the values of a character for the file that the server saves. */
 	std::string GetSavedLines(ClientId client)
 	{
 		std::string text = "\n[flhook]\n";
@@ -21,6 +22,7 @@ namespace Hk::Ini
 		return text;
 	}
 
+	/** @brief Forgets the values of a character, when the player leaves. */
 	void CharacterClearClientInfo(ClientId client)
 	{
 		clients.erase(client);
@@ -38,6 +40,7 @@ namespace Hk::Ini
 		return text.starts_with("FLS1") ? FlcDecode(text) : text;
 	}
 
+	/** @brief Reads the values of the character that a player has selected. */
 	void CharacterSelect(const CHARACTER_ID& characterId, ClientId client)
 	{
 		std::string path = Hk::Client::GetAccountFolder(Players[client].Account) + characterId.szCharFilename;
@@ -61,6 +64,7 @@ namespace Hk::Ini
 		}
 	}
 
+	/** @brief Writes a value to the file of a character. */
 	cpp::result<void, Error> WriteToPlayerFile(const PlayerRef& player, const std::wstring& key, const std::wstring& value)
 	{
 		const auto client = Hk::Client::ExtractClientID(player);
@@ -91,6 +95,7 @@ namespace Hk::Ini
 		return {};
 	}
 
+	/** @brief Reads what is remembered about a character. */
 	std::wstring GetCharacterIniString(ClientId client, const std::wstring& name)
 	{
 		if (!clients.contains(client))
@@ -106,6 +111,7 @@ namespace Hk::Ini
 		return line;
 	}
 
+	/** @brief Remembers something about a character. */
 	void SetCharacterIni(ClientId client, const std::wstring& name, std::wstring value)
 	{
 		if (value.empty())
@@ -114,36 +120,42 @@ namespace Hk::Ini
 			clients[client].lines[name] = std::move(value);
 	}
 
+	/** @brief Reads what is remembered about a character. */
 	bool GetCharacterIniBool(ClientId client, const std::wstring& name)
 	{
 		const auto value = GetCharacterIniString(client, name);
 		return value == L"true" || value == L"1";
 	}
 
+	/** @brief Reads what is remembered about a character. */
 	int GetCharacterIniInt(ClientId client, const std::wstring& name)
 	{
 		const auto value = GetCharacterIniString(client, name);
 		return wcstol(value.c_str(), nullptr, 10);
 	}
 
+	/** @brief Reads what is remembered about a character. */
 	uint GetCharacterIniUint(ClientId client, const std::wstring& name)
 	{
 		const auto value = GetCharacterIniString(client, name);
 		return wcstoul(value.c_str(), nullptr, 10);
 	}
 
+	/** @brief Reads what is remembered about a character. */
 	float GetCharacterIniFloat(ClientId client, const std::wstring& name)
 	{
 		const auto value = GetCharacterIniString(client, name);
 		return wcstof(value.c_str(), nullptr);
 	}
 
+	/** @brief Reads what is remembered about a character. */
 	double GetCharacterIniDouble(ClientId client, const std::wstring& name)
 	{
 		const auto value = GetCharacterIniString(client, name);
 		return wcstod(value.c_str(), nullptr);
 	}
 
+	/** @brief Reads what is remembered about a character. */
 	int64 GetCharacterIniInt64(ClientId client, const std::wstring& name)
 	{
 		const auto value = GetCharacterIniString(client, name);

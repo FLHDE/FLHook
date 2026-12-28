@@ -53,6 +53,7 @@ namespace IServerImplHook
 		CATCH_HOOK({})
 	}
 
+	/** @brief Called when a player docks at a base. */
 	void __stdcall BaseEnter(uint baseId, ClientId client)
 	{
 		LOG_CALL(baseId, client);
@@ -97,6 +98,7 @@ namespace IServerImplHook
 		CATCH_HOOK({})
 	}
 
+	/** @brief Called when a player leaves a base. */
 	void __stdcall BaseExit(uint baseId, ClientId client)
 	{
 		LOG_CALL(baseId, client);
@@ -151,6 +153,7 @@ namespace IServerImplHook
 		CATCH_HOOK({})
 	}
 
+	/** @brief Called when the ship of a player appears in space. */
 	void __stdcall PlayerLaunch(uint shipId, ClientId client)
 	{
 		LOG_CALL(shipId, client);
@@ -188,6 +191,7 @@ namespace IServerImplHook
 		CATCH_HOOK({})
 	}
 
+	/** @brief Called when the ship of a player has finished the launch from a base. */
 	void __stdcall LaunchComplete(uint baseId, uint shipId)
 	{
 		LOG_CALL(baseId, shipId);

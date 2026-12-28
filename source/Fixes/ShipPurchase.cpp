@@ -2,6 +2,7 @@
 
 namespace Fixes
 {
+	/** @brief Called when a player buys something. */
 	void RememberBoughtShip(const SGFGoodBuyInfo& purchase, ClientId client)
 	{
 		TRY_HOOK
@@ -35,6 +36,7 @@ namespace Fixes
 		return std::nullopt;
 	}
 
+	/** @brief Called when the equipment of a player changes. */
 	void RemoveExcessNanobots(EquipDescList& equipment, ClientId client)
 	{
 		TRY_HOOK

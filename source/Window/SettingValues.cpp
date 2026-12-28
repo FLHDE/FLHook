@@ -8,6 +8,7 @@ namespace Window
 
 	constexpr auto LINE_END = L"\r\n";
 
+	/** @brief Makes the name of a setting readable. */
 	std::wstring GetReadableName(const std::string& name)
 	{
 		const auto isUpper = [&name](size_t i) {
@@ -55,11 +56,13 @@ namespace Window
 		return info.kind != Kind::Group && info.kind != Kind::List && info.kind != Kind::Map;
 	}
 
+	/** @brief Finds the name of a setting for the window. */
 	std::wstring GetName(const SettingInfo& info)
 	{
 		return info.title.empty() ? GetReadableName(info.name) : ToWide(info.title);
 	}
 
+	/** @brief Checks whether a setting fits into a form: a value, a list of values, or a small group of values. */
 	bool IsSimple(const SettingInfo& info)
 	{
 		constexpr size_t SMALL_GROUP = 5;
@@ -75,6 +78,7 @@ namespace Window
 		return IsSingle(info) || (info.kind == Kind::List && IsSingle(info.parts.front()));
 	}
 
+	/** @brief Finds which field is needed for a setting. */
 	FieldInfo ToField(const SettingInfo& info, const std::wstring& name)
 	{
 		FieldInfo field {name};
@@ -107,6 +111,7 @@ namespace Window
 		return field;
 	}
 
+	/** @brief Converts a value for a field. */
 	std::wstring ToText(const SettingInfo& info, const json& value)
 	{
 		switch (info.kind)
@@ -188,6 +193,7 @@ namespace Window
 		return list;
 	}
 
+	/** @brief Converts what was entered for the file. */
 	cpp::result<json, std::wstring> FromText(const SettingInfo& info, const std::wstring& text)
 	{
 		switch (info.kind)
@@ -233,6 +239,7 @@ namespace Window
 			unknown += (unknown.empty() ? L"" : L", ") + text;
 	}
 
+	/** @brief Explains a setting. */
 	std::wstring GetHelp(const SettingInfo& info, const json& value)
 	{
 		auto help = ToWide(info.help);
@@ -263,6 +270,7 @@ namespace Window
 		return help;
 	}
 
+	/** @brief Writes a value as a short text for a table, with the names that players see. */
 	std::wstring GetSummary(const SettingInfo& info, const json& value)
 	{
 		std::wstring summary;
@@ -292,6 +300,7 @@ namespace Window
 		return summary;
 	}
 
+	/** @brief Writes a short text that shows which of many items this is. */
 	std::wstring GetItemName(const SettingInfo& info, const json& value)
 	{
 		constexpr size_t MAX_LENGTH = 60;
@@ -306,6 +315,7 @@ namespace Window
 		return GetSummary(info, value).substr(0, MAX_LENGTH);
 	}
 
+	/** @brief Finds how wide a column of a table has to be for a setting. */
 	int GetColumnWidth(const SettingInfo& info)
 	{
 		constexpr int NARROW = 60;
@@ -321,6 +331,7 @@ namespace Window
 		return info.kind == Kind::Choice || !info.options.empty() ? WIDE / 2 : WIDE;
 	}
 
+	/** @brief Finds what something from a list of the game is called. */
 	std::string GetListName(GameList list)
 	{
 		switch (list)
@@ -420,6 +431,7 @@ namespace Window
 		}
 	}
 
+	/** @brief Reads a file with settings. */
 	json ReadSettings(const SettingsView& view)
 	{
 		json settings;
@@ -429,6 +441,7 @@ namespace Window
 		return settings;
 	}
 
+	/** @brief Writes changes to a file with settings, and makes the server use them. */
 	void ChangeSettings(const SettingsView& view, const json& changes)
 	{
 		try

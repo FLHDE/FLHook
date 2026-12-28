@@ -65,6 +65,7 @@ namespace Hk::Player
 		Players.logout(client);
 	}
 
+	/** @brief Creates a character. */
 	cpp::result<void, Error> NewCharacter(CAccount* account, const std::wstring& character)
 	{
 		Hk::Client::LockAccountAccess(account, true); // this kicks the player too
@@ -82,6 +83,7 @@ namespace Hk::Player
 		return {};
 	}
 
+	/** @brief Deletes a character. */
 	void DeleteCharacter(CAccount* account, const std::wstring& character)
 	{
 		Hk::Client::LockAccountAccess(account, true); // this kicks the player too
@@ -132,6 +134,7 @@ namespace Hk::Player
 		return {};
 	}
 
+	/** @brief Moves a character to another account. */
 	cpp::result<void, Error> MoveToAccount(const std::wstring& character, CAccount* account)
 	{
 		const auto oldAccount = Hk::Client::GetAccountByCharName(character);
@@ -146,6 +149,7 @@ namespace Hk::Player
 		return ReplaceCharacter(oldAccount.value(), character, account, character);
 	}
 
+	/** @brief Renames or deletes a character. */
 	cpp::result<void, Error> Rename(const PlayerRef& player, const std::wstring& newCharacterName, bool onlyDelete)
 	{
 		const auto accountResult = Hk::Client::ExtractAccount(player);

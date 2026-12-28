@@ -220,6 +220,7 @@ namespace IServerImplHook
 		return true;
 	}
 
+	/** @brief Called when a player sends a chat message. */
 	void __stdcall SubmitChat(CHAT_ID from, ulong size, void const* rdlReader, CHAT_ID to, int unknown1)
 	{
 		LOG_CALL(from.iId, size, to.iId);

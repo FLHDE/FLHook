@@ -83,6 +83,7 @@ namespace Plugins::Missions
 		}
 	}
 
+	/** @brief Creates a solar of a mission. */
 	void SpawnSolar(Mission& mission, uint name, const std::optional<Vector>& position, const std::optional<Vector>& rotation)
 	{
 		const SolarDefinition& solar = mission.definition->solars.at(name);
@@ -125,6 +126,7 @@ namespace Plugins::Missions
 	// NPCs
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+	/** @brief Finds the definition of a kind of NPC. */
 	const ShipDefinition* FindShipDefinition(const Definition& definition, uint name)
 	{
 		const auto ship = definition.ships.find(name);
@@ -215,6 +217,7 @@ namespace Plugins::Missions
 		}
 	}
 
+	/** @brief Creates an NPC of a mission. */
 	uint SpawnShip(Mission& mission, uint name, const std::optional<Vector>& position, const std::optional<Vector>& rotation)
 	{
 		const NpcDefinition& npc = mission.definition->npcs.at(name);
@@ -266,6 +269,7 @@ namespace Plugins::Missions
 	// Formations
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+	/** @brief Lets NPCs fly together. */
 	void FormUp(Mission& mission, uint formation, const std::vector<uint>& names)
 	{
 		std::vector<uint> ships;
@@ -278,6 +282,7 @@ namespace Plugins::Missions
 			Follow(mission, ships[i], mission.objects.at(ships[0]).id, places[i]);
 	}
 
+	/** @brief Lets an NPC leave its formation. */
 	void BreakFormation(Mission& mission, uint ship)
 	{
 		const auto* object = FindCreatedObject(mission, ship);
@@ -297,6 +302,7 @@ namespace Plugins::Missions
 		}
 	}
 
+	/** @brief Creates the NPCs of a formation. */
 	uint SpawnFormation(Mission& mission, uint name, const std::optional<Vector>& position, const std::optional<Vector>& rotation)
 	{
 		const FormationDefinition& formation = mission.definition->formations.at(name);
@@ -335,6 +341,7 @@ namespace Plugins::Missions
 	// Life times
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+	/** @brief Decides how long an object remains after all players have left. */
 	void SetLifeTime(uint object, float seconds)
 	{
 		if (seconds < 0)
@@ -373,6 +380,7 @@ namespace Plugins::Missions
 		return false;
 	}
 
+	/** @brief Called every second. */
 	void CountLifeTimes()
 	{
 		std::set<uint> disappearing; // objects, and leaders of formations

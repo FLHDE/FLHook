@@ -22,6 +22,7 @@ namespace Plugins::Rename
 		}
 	}
 
+	/** @brief The command /movecode: sets the code that is needed to move this character to another account. */
 	void UserCmdSetMoveCharCode(ClientId client, const std::wstring& code)
 	{
 		std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
@@ -55,6 +56,7 @@ namespace Plugins::Rename
 		return std::filesystem::exists(Hk::Client::GetAccountFolder(account) + "banned", error);
 	}
 
+	/** @brief The command /movechar: moves a character from another account to this one. */
 	void UserCmdMoveChar(ClientId client, const std::wstring& movingCharacterName, const std::wstring& code)
 	{
 		if (auto base = Hk::Player::GetCurrentBase(client); base.has_error())
@@ -112,6 +114,7 @@ namespace Plugins::Rename
 		    [characterName, movingCharacterName] { MoveCharacter(characterName, movingCharacterName); });
 	}
 
+	/** @brief The admin command "setaccmovecode": sets the code for all characters on an account. */
 	void AdminCmdSetAccMoveCode(CCmds* admin, const CharacterName& characterName, const std::wstring& code)
 	{
 		const auto account = Hk::Client::GetAccountByCharName(characterName);

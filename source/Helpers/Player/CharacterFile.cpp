@@ -3,6 +3,7 @@
 
 namespace Hk::Player
 {
+	/** @brief Finds the file of a character, which is the active one if the player is given by client ID. */
 	cpp::result<std::string, Error> GetCharFilePath(const PlayerRef& player)
 	{
 		const auto account = Hk::Client::ExtractAccount(player);
@@ -20,6 +21,7 @@ namespace Hk::Player
 		return path;
 	}
 
+	/** @brief Reads the file of a character. */
 	cpp::result<std::list<std::wstring>, Error> ReadCharFile(const PlayerRef& player)
 	{
 		return ReadFromCharFile(player, [](const std::string& file) {
@@ -31,6 +33,7 @@ namespace Hk::Player
 		});
 	}
 
+	/** @brief Replaces the file of a character. */
 	cpp::result<void, Error> WriteCharFile(const PlayerRef& player, std::wstring data)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -76,6 +79,7 @@ namespace Hk::Player
 		return {};
 	}
 
+	/** @brief Saves the character of a player. */
 	cpp::result<void, Error> SaveChar(const PlayerRef& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -88,11 +92,13 @@ namespace Hk::Player
 		return {};
 	}
 
+	/** @brief Saves the character of a player. */
 	void SaveChar(ClientId client)
 	{
 		SaveChar(PlayerRef(client));
 	}
 
+	/** @brief Lets the server calculate again what the ship and the equipment of a player are worth, which its check for cheaters compares. */
 	cpp::result<void, Error> PlayerRecalculateCRC(ClientId client)
 	{
 		if (!Hk::Client::IsValidClientID(client))
@@ -104,6 +110,7 @@ namespace Hk::Player
 	}
 } // namespace Hk::Player
 
+/** @brief Finds a file next to the file of a character. */
 std::string GetUserFilePath(const PlayerRef& player, const std::string& extension)
 {
 	const auto account = Hk::Client::ExtractAccount(player);

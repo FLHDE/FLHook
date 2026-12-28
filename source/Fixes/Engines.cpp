@@ -12,6 +12,7 @@ namespace Fixes
 		return FLHookConfig::GetConst()->fixes.syncEngines ? FindShip(shipId) : nullptr;
 	}
 
+	/** @brief Tells a player if a ship that has just come into view is in cruise, because the game forgets to do that. */
 	void SendCruise(ClientId client, uint shipId)
 	{
 		TRY_HOOK
@@ -25,6 +26,7 @@ namespace Fixes
 		CATCH_HOOK({})
 	}
 
+	/** @brief Lets the server know how fast a ship wants to fly. */
 	void SetThrottle(const SSPObjUpdateInfo& update)
 	{
 		TRY_HOOK
@@ -42,6 +44,7 @@ namespace Fixes
 		CATCH_HOOK({})
 	}
 
+	/** @brief Called when the engine of a ship is switched off. */
 	void StopEngine(uint shipId)
 	{
 		TRY_HOOK
@@ -52,6 +55,7 @@ namespace Fixes
 		CATCH_HOOK({})
 	}
 
+	/** @brief Called when a player starts cruise. */
 	void StartEngineForCruise(ClientId client, uint shipId)
 	{
 		TRY_HOOK

@@ -8,6 +8,7 @@ namespace Window
 	constexpr int HELP_WIDTH = 700;
 	constexpr int COLUMN_WIDTH = 330;
 
+	/** @brief Handles any other message of Windows. */
 	std::optional<LRESULT> SettingsForm::OnMessage(UINT message, WPARAM wParam, LPARAM lParam)
 	{
 		switch (message)
@@ -65,6 +66,7 @@ namespace Window
 		}
 	}
 
+	/** @brief Finds how much of the form can be seen. */
 	int SettingsForm::GetVisibleHeight() const
 	{
 		RECT area {};
@@ -72,6 +74,7 @@ namespace Window
 		return area.bottom;
 	}
 
+	/** @brief Scrolls the form. */
 	void SettingsForm::ScrollTo(int position)
 	{
 		position = std::clamp(position, 0, std::max(height_ - GetVisibleHeight(), 0));
@@ -82,6 +85,7 @@ namespace Window
 		ShowScrollBar();
 	}
 
+	/** @brief Updates the scroll bar. */
 	void SettingsForm::ShowScrollBar() const
 	{
 		// Without SIF_DISABLENOSCROLL it would disappear, which changes the width and with it the height
@@ -89,6 +93,7 @@ namespace Window
 		SetScrollInfo(Handle(), SB_VERT, &info, TRUE);
 	}
 
+	/** @brief Moves everything of one setting. */
 	int SettingsForm::Place(const Entry& entry, int x, int y, int width)
 	{
 		const int top = y;
@@ -114,6 +119,7 @@ namespace Window
 		return y - top;
 	}
 
+	/** @brief Moves the controls when the size of the panel has changed. */
 	void SettingsForm::OnSize(int width, int /*height*/)
 	{
 		using Kind = SettingInfo::Kind;
@@ -157,6 +163,7 @@ namespace Window
 		InvalidateRect(Handle(), nullptr, TRUE);
 	}
 
+	/** @brief Shows a group of settings. */
 	void SettingsForm::ShowGroup(const std::string& key, const SettingInfo& group, const json& values, const std::function<void(const std::string&)>& open)
 	{
 		SendMessageW(Handle(), WM_SETREDRAW, FALSE, 0);
@@ -188,6 +195,7 @@ namespace Window
 		RedrawWindow(Handle(), nullptr, nullptr, RDW_ERASE | RDW_INVALIDATE | RDW_ALLCHILDREN);
 	}
 
+	/** @brief Removes all settings. */
 	void SettingsForm::Clear()
 	{
 		for (const auto& entry : entries_)
@@ -201,6 +209,7 @@ namespace Window
 		entries_.clear();
 	}
 
+	/** @brief Takes over what was changed. */
 	std::wstring SettingsForm::Take(json& values)
 	{
 		for (auto& entry : entries_)

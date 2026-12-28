@@ -21,6 +21,7 @@ namespace Plugins::ShipCustomization
 		return name;
 	}
 
+	/** @brief Prepares the settings of the lights. */
 	void LoadLights(Lights& lights)
 	{
 		if (lights.options.empty())
@@ -53,6 +54,7 @@ namespace Plugins::ShipCustomization
 		return lights;
 	}
 
+	/** @brief The command /lights: lists the lights of the ship. */
 	void UserCmdShowLights(ClientId client)
 	{
 		const auto lights = GetLights(client);
@@ -70,6 +72,7 @@ namespace Plugins::ShipCustomization
 		}
 	}
 
+	/** @brief The command /lights options: lists what players can choose. */
 	void UserCmdListLights(ClientId client, std::optional<uint> page)
 	{
 		const auto& [options, cost, perPage] = global->config.lights;
@@ -96,6 +99,7 @@ namespace Plugins::ShipCustomization
 			PrintUserCmdText(client, std::format(L"Changing a light costs {} credits.", ToMoneyStr(cost)));
 	}
 
+	/** @brief The command /lights change: changes lights of the ship. */
 	void UserCmdChangeLights(ClientId client, const std::wstring& lightPoints, const Text& light)
 	{
 		if (!CanChangeShip(client))

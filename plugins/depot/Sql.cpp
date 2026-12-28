@@ -2,6 +2,7 @@
 
 namespace Plugins::Depot
 {
+	/** @brief Creates the tables if there are none yet. */
 	void CreateSqlTables()
 	{
 		if (!global->sql.tableExists("bases"))
@@ -22,6 +23,7 @@ namespace Plugins::Depot
 		}
 	}
 
+	/** @brief Finds a base in the database, or adds it. */
 	int64 GetOrAddBase(BaseId& base)
 	{
 		SQLite::Statement baseId(global->sql, "SELECT id FROM bases WHERE baseId = ?;");
@@ -38,6 +40,7 @@ namespace Plugins::Depot
 		return global->sql.getLastInsertRowid();
 	}
 
+	/** @brief Finds an account in the database, or adds it. */
 	int64 GetOrAddPlayer(int64 baseId, const CAccount* account)
 	{
 		const std::string accountName = ToNarrow(account->wszAccId);
@@ -70,6 +73,7 @@ namespace Plugins::Depot
 		query.exec();
 	}
 
+	/** @brief Finds an item that a player has stored, or adds it. */
 	DepotItem GetOrAddItem(EquipId& item, int64 playerId, int64 quantity)
 	{
 		SQLite::Statement itemId(global->sql, "SELECT id, quantity FROM items WHERE playerId = ? AND itemId = ?;");
@@ -103,6 +107,7 @@ namespace Plugins::Depot
 		return {global->sql.getLastInsertRowid(), item, quantity};
 	}
 
+	/** @brief Takes an item out of the depot. */
 	int64 RemoveItem(const int64& sqlId, int64 playerId, int64 quantity)
 	{
 		SQLite::Statement itemQuery(global->sql, "SELECT quantity FROM items WHERE playerId = ? AND id = ?;");
@@ -125,6 +130,7 @@ namespace Plugins::Depot
 		return quantity;
 	}
 
+	/** @brief Finds everything that an account has stored at a base. */
 	std::vector<DepotItem> GetAllItemsOnBase(int64 sqlPlayerId, int64 sqlBaseId)
 	{
 		std::vector<DepotItem> itemList;
@@ -140,6 +146,7 @@ namespace Plugins::Depot
 		return itemList;
 	}
 
+	/** @brief Finds everything that an account has stored. */
 	std::map<uint, std::vector<DepotItem>> GetAllBases(const CAccount* account)
 	{
 		std::map<uint, std::vector<DepotItem>> basesWithItems;

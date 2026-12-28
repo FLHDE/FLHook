@@ -21,26 +21,31 @@ static void Log(Color color, const std::string& text, void* caller)
 	AdminConsole::Write(color, source + text);
 }
 
+/** @brief Writes a line to the console. */
 void Console::ConPrint(const std::string& text)
 {
 	Log(Color::StrongWhite, text, _ReturnAddress());
 }
 
+/** @brief Writes an error to the console. */
 void Console::ConErr(const std::string& text)
 {
 	Log(Color::StrongRed, "ERR: " + text, _ReturnAddress());
 }
 
+/** @brief Writes a warning to the console. */
 void Console::ConWarn(const std::string& text)
 {
 	Log(Color::StrongYellow, "WARN: " + text, _ReturnAddress());
 }
 
+/** @brief Writes an information to the console. */
 void Console::ConInfo(const std::string& text)
 {
 	Log(Color::StrongCyan, "INFO: " + text, _ReturnAddress());
 }
 
+/** @brief Writes a line to the console if the debug mode is on. */
 void Console::ConDebug(const std::string& text)
 {
 	if (FLHookConfig::Get()->general.debugMode)

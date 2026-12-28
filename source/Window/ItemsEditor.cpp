@@ -12,6 +12,7 @@ namespace Window
 	// Rows
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+	/** @brief Finds out which columns the table needs. */
 	void ItemsEditor::DescribeRow()
 	{
 		const auto& item = info_->parts.front();
@@ -36,6 +37,7 @@ namespace Window
 			row_.parts.back().name = "Value";
 	}
 
+	/** @brief Finds the values of an item for its row in the table and for the form. */
 	json ItemsEditor::ToRow(const Path& path) const
 	{
 		const auto& item = items_->at(path);
@@ -47,6 +49,7 @@ namespace Window
 		return row;
 	}
 
+	/** @brief Calculates the columns. */
 	std::vector<Column> ItemsEditor::GetColumns(int width) const
 	{
 		constexpr int LETTER = 8;
@@ -78,6 +81,7 @@ namespace Window
 		return columns;
 	}
 
+	/** @brief Fills the table with all items. */
 	void ItemsEditor::ShowRows()
 	{
 		std::vector<Row> rows;
@@ -108,6 +112,7 @@ namespace Window
 	// The chosen row
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+	/** @brief Shows the form for the selected item. */
 	void ItemsEditor::ShowSelected()
 	{
 		const auto* row = list_.GetSelected();
@@ -133,12 +138,14 @@ namespace Window
 		OnSize(area.right, area.bottom);
 	}
 
+	/** @brief Selects an item, and shows its form. */
 	void ItemsEditor::Select(const Path& path)
 	{
 		list_.Select(Utf8ToWString(path.to_string()));
 		ShowSelected();
 	}
 
+	/** @brief Takes over what was entered. */
 	std::wstring ItemsEditor::Take()
 	{
 		if (!items_ || shown_.empty())
@@ -172,6 +179,7 @@ namespace Window
 		return L"";
 	}
 
+	/** @brief Takes over what was entered, and reports what is wrong with it. */
 	bool ItemsEditor::TakeAndReport()
 	{
 		const auto mistake = Take();
@@ -179,6 +187,7 @@ namespace Window
 		return mistake.empty();
 	}
 
+	/** @brief Called when another row is selected. */
 	void ItemsEditor::ChangeSelection()
 	{
 		const auto* row = list_.GetSelected();
@@ -193,6 +202,7 @@ namespace Window
 		onChange_();
 	}
 
+	/** @brief Opens a part of the item that has a place of its own in the tree. */
 	void ItemsEditor::Open(const std::string& part)
 	{
 		if (!TakeAndReport())
@@ -206,6 +216,7 @@ namespace Window
 	// The buttons
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+	/** @brief Adds an item. */
 	void ItemsEditor::AddItem(bool isCopy)
 	{
 		if (!items_ || !TakeAndReport())
@@ -234,6 +245,7 @@ namespace Window
 		onChange_();
 	}
 
+	/** @brief Removes the selected item. */
 	void ItemsEditor::RemoveItem()
 	{
 		if (shown_.empty())
@@ -259,6 +271,7 @@ namespace Window
 		onChange_();
 	}
 
+	/** @brief Moves the selected item up or down. */
 	void ItemsEditor::MoveItem(int by)
 	{
 		if (IsMap() || shown_.empty() || !TakeAndReport())
@@ -277,6 +290,7 @@ namespace Window
 	// The panel
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+	/** @brief Creates the controls of the panel. */
 	void ItemsEditor::OnCreate()
 	{
 		list_.Create(*this, {});
@@ -291,6 +305,7 @@ namespace Window
 		empty_ = AddLabel(L"");
 	}
 
+	/** @brief Handles any other message of Windows. */
 	std::optional<LRESULT> ItemsEditor::OnMessage(UINT message, WPARAM /*wParam*/, LPARAM /*lParam*/)
 	{
 		if (message != SELECTION_CHANGED)
@@ -299,6 +314,7 @@ namespace Window
 		return 0;
 	}
 
+	/** @brief Moves the controls when the size of the panel has changed. */
 	void ItemsEditor::OnSize(int width, int height)
 	{
 		const int gap = Scale(GAP);
@@ -331,6 +347,7 @@ namespace Window
 		InvalidateRect(Handle(), nullptr, TRUE);
 	}
 
+	/** @brief Shows a setting that is a list or a map. */
 	void ItemsEditor::ShowItems(const std::string& key, const SettingInfo& info, json& items)
 	{
 		const bool isOther = key_ != key;
@@ -349,6 +366,7 @@ namespace Window
 		ShowSelected();
 	}
 
+	/** @brief Removes what is shown. */
 	void ItemsEditor::Clear()
 	{
 		form_.Clear();

@@ -2,6 +2,7 @@
 
 namespace Hk::Player
 {
+	/** @brief Finds the base at which a player is docked. */
 	cpp::result<const BaseId, Error> GetCurrentBase(const PlayerRef& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -17,6 +18,7 @@ namespace Hk::Player
 		return cpp::fail(Error::PlayerNotDocked);
 	}
 
+	/** @brief Finds the system of a player. */
 	cpp::result<const SystemId, Error> GetSystem(const PlayerRef& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -30,6 +32,7 @@ namespace Hk::Player
 		return system;
 	}
 
+	/** @brief Finds in which system a player is. */
 	std::string GetPlayerSystemS(ClientId client)
 	{
 		uint systemId = 0;
@@ -39,6 +42,7 @@ namespace Hk::Player
 		return systemName;
 	}
 
+	/** @brief Finds a system. */
 	cpp::result<const uint, Error> GetSystemByNickname(std::variant<std::string, std::wstring> nickname)
 	{
 		uint system = 0;
@@ -50,6 +54,7 @@ namespace Hk::Player
 		return system;
 	}
 
+	/** @brief Checks whether anyone is near a player who does not belong to their group. */
 	bool IsInRange(ClientId client, float distance)
 	{
 		const auto members = GetGroupMembers(ToWChar(Players.GetActiveCharacterName(client)));
@@ -87,6 +92,7 @@ namespace Hk::Player
 		return false;
 	}
 
+	/** @brief Moves a player to a base. */
 	cpp::result<void, Error> Beam(const PlayerRef& player, const IdOrName& targetBase)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -147,6 +153,7 @@ namespace Hk::Player
 		return {};
 	}
 
+	/** @brief Moves a ship to another place in the same system. */
 	void RelocateClient(ClientId client, Vector destination, const Matrix& orientation)
 	{
 		Quaternion rotation = Math::MatrixToQuaternion(orientation);
@@ -170,6 +177,7 @@ namespace Hk::Player
 		pub::SpaceObj::Relocate(ClientInfo[client].ship, systemId, destination, orientation);
 	}
 
+	/** @brief Docks a ship at once. */
 	cpp::result<void, Error> InstantDock(ClientId client, uint dockObject)
 	{
 		RETURN_IF_OFFLINE(client);
@@ -219,6 +227,7 @@ namespace Hk::Player
 		Server.RequestBestPath(client, reinterpret_cast<uchar*>(&request), sizeof(request));
 	}
 
+	/** @brief Called when the game has found a best path. */
 	bool KeepBestPath(const BestPathInfo& path)
 	{
 		if (!wantedPath)
@@ -228,6 +237,10 @@ namespace Hk::Player
 		return true;
 	}
 
+	/**
+	 * @brief Finds the best path between two places, like the game does it for the map: through trade lanes, and through jump gates if they are in different
+	 * systems.
+	 */
 	cpp::result<std::vector<Waypoint>, Error> FindBestPath(const PlayerRef& player, const Waypoint& start, const Waypoint& target)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -244,6 +257,7 @@ namespace Hk::Player
 		return path;
 	}
 
+	/** @brief Sets the waypoints of a player to the best path between two places. */
 	cpp::result<int, Error> SendBestPath(const PlayerRef& player, int startSystemId, Vector startPosition, int targetSystemId, Vector targetPosition)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);

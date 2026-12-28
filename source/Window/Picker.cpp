@@ -50,6 +50,7 @@ namespace Window
 			}
 		}
 
+		/** @brief Creates the controls of the panel. */
 		void OnCreate() override
 		{
 			search_ = AddTextField();
@@ -73,6 +74,7 @@ namespace Window
 			ShowMatches();
 		}
 
+		/** @brief Moves the controls when the size of the panel has changed. */
 		void OnSize(int width, int height) override
 		{
 			const int gap = Scale(GAP);
@@ -84,6 +86,7 @@ namespace Window
 			MoveWindow(cancel_, width - button - gap, height - row - gap, button, row, TRUE);
 		}
 
+		/** @brief Handles any other message of Windows. */
 		std::optional<LRESULT> OnMessage(UINT message, WPARAM /*wParam*/, LPARAM /*lParam*/) override
 		{
 			if (message == WM_SETFOCUS)
@@ -95,6 +98,7 @@ namespace Window
 			return 0;
 		}
 
+		/** @brief Sees the keys before the controls do. */
 		bool OnKey(HWND /*control*/, WPARAM key) override
 		{
 			if (key == VK_RETURN)
@@ -147,6 +151,7 @@ namespace Window
 		}
 	};
 
+	/** @brief Opens a window to search in a list of the game. */
 	std::optional<std::wstring> PickFromList(HWND parent, GameList list)
 	{
 		return Picker(list).Run(GetAncestor(parent, GA_ROOT));

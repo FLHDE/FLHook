@@ -152,6 +152,7 @@ static void MoneyFixList(CCmds* admin)
 		admin->Ok();
 }
 
+/** @brief The commands about players. */
 std::vector<Command> AdminCommands::Players()
 {
 	return {

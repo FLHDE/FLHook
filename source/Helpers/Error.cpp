@@ -2,6 +2,7 @@
 
 namespace Hk::Err
 {
+	/** @brief Describes an error. */
 	std::wstring ErrGetText(Error error)
 	{
 		switch (error)

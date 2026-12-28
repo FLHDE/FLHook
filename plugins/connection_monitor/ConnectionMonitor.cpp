@@ -332,6 +332,7 @@ namespace Plugins::ConnectionMonitor
 	    AdminCommand(RIGHT_KICKBAN, L"kick", L"<player> [reason]", AdminCmdKick, L"Disconnects a player from the server."),
 	};
 
+	/** @brief Lets other plugins use the functions of this one. */
 	ConnectionMonitorCommunicator::ConnectionMonitorCommunicator(const std::string& plug) : PluginCommunicator(plug)
 	{
 		this->ReceiveData = ReceiveConnectionData;

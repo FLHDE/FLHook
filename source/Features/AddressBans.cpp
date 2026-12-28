@@ -77,12 +77,14 @@ namespace AddressBans
 		return 0;
 	}
 
+	/** @brief Starts the thread that looks up the host names. */
 	void Start()
 	{
 		InitializeCriticalSection(&lock);
 		thread = CreateThread(nullptr, 0, LookUpHostNames, nullptr, 0, nullptr);
 	}
 
+	/** @brief Stops the thread that looks up the host names. */
 	void Stop()
 	{
 		TerminateThread(thread, 0);
@@ -109,12 +111,14 @@ namespace AddressBans
 		}
 	}
 
+	/** @brief Checks the address of a player who has just logged in, and has the host name looked up. */
 	void CheckAddress(ClientId client, const std::wstring& address)
 	{
 		KickIfBanned(client, address);
 		Add(waiting, {client, ClientInfo[client].connects, address, L""});
 	}
 
+	/** @brief Timer: checks the host names that have been found. */
 	void CheckHostNames()
 	{
 		TRY_HOOK

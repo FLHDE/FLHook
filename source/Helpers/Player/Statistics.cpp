@@ -2,6 +2,7 @@
 
 namespace Hk::Player
 {
+	/** @brief Finds the rank of a player. */
 	cpp::result<int, Error> GetRank(const PlayerRef& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -18,11 +19,13 @@ namespace Hk::Player
 		return static_cast<int>(rank);
 	}
 
+	/** @brief Finds how long a character has been played. */
 	cpp::result<int, Error> GetOnlineTime(const PlayerRef& player)
 	{
 		return ReadFromCharFile(player, [](const std::string& file) { return IniGetI(file, "mPlayer", "total_time_played", 0); });
 	}
 
+	/** @brief Counts how many players a player has killed. */
 	cpp::result<int, Error> GetPvpKills(const PlayerRef& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -32,6 +35,7 @@ namespace Hk::Player
 		return kills;
 	}
 
+	/** @brief Sets how many players a player has killed. */
 	cpp::result<void, Error> SetPvpKills(const PlayerRef& player, int killAmount)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -42,6 +46,7 @@ namespace Hk::Player
 		return {};
 	}
 
+	/** @brief Adds one to the players that a player has killed. */
 	cpp::result<int, Error> IncrementPvpKills(const PlayerRef& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);

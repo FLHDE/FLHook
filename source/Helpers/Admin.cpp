@@ -15,6 +15,7 @@ namespace Hk::Admin
 		return (*static_cast<Function**>(interfacePointer))[number];
 	}
 
+	/** @brief Finds the IP address of a player. */
 	std::wstring GetPlayerIP(ClientId client)
 	{
 		const auto* connection = reinterpret_cast<const char*>(clientProxyArray[client - 1]);
@@ -40,6 +41,7 @@ namespace Hk::Admin
 		return ip.data();
 	}
 
+	/** @brief Finds who a player is, and where. */
 	cpp::result<PlayerInfo, Error> GetPlayerInfo(const PlayerRef& player, bool alsoInCharacterMenu)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -86,6 +88,7 @@ namespace Hk::Admin
 		return info;
 	}
 
+	/** @brief Finds everyone who is playing. */
 	std::list<PlayerInfo> GetPlayers()
 	{
 		std::list<PlayerInfo> players;
@@ -98,6 +101,7 @@ namespace Hk::Admin
 		return players;
 	}
 
+	/** @brief Finds how good the connection of a player is. */
 	cpp::result<DPN_CONNECTION_INFO, Error> GetConnectionStats(ClientId client)
 	{
 		if (client < 1 || client > MAX_CLIENT_ID)
@@ -112,6 +116,7 @@ namespace Hk::Admin
 		return connection;
 	}
 
+	/** @brief Makes a player an admin. */
 	cpp::result<void, Error> SetAdmin(const PlayerRef& player, const std::wstring& rights)
 	{
 		auto account = Hk::Client::ExtractAccount(player);
@@ -125,6 +130,7 @@ namespace Hk::Admin
 		return {};
 	}
 
+	/** @brief Finds what a player may do as an admin. */
 	cpp::result<std::wstring, Error> GetAdmin(const PlayerRef& player)
 	{
 		auto account = Hk::Client::ExtractAccount(player);
@@ -146,6 +152,7 @@ namespace Hk::Admin
 		return ToWide(IniGetS(adminFile, "admin", "rights", ""));
 	}
 
+	/** @brief Takes all rights of an admin away. */
 	cpp::result<void, Error> DelAdmin(const PlayerRef& player)
 	{
 		auto account = Hk::Client::ExtractAccount(player);
@@ -159,6 +166,7 @@ namespace Hk::Admin
 		return {};
 	}
 
+	/** @brief Stops or allows new NPCs. */
 	cpp::result<void, Error> ChangeNPCSpawn(bool disable)
 	{
 		static PatchList patches;
@@ -179,6 +187,7 @@ namespace Hk::Admin
 		return {};
 	}
 
+	/** @brief Finds in which state a base is. */
 	cpp::result<BaseHealth, Error> GetBaseStatus(const std::wstring& baseName)
 	{
 		uint baseId = 0;
@@ -197,6 +206,7 @@ namespace Hk::Admin
 		return health;
 	}
 
+	/** @brief Finds a fuse, which is an effect that can burn on a ship. */
 	Fuse* GetFuseFromID(uint fuseId)
 	{
 		using GetFuses = void*(__cdecl*)();
@@ -213,11 +223,13 @@ namespace Hk::Admin
 		return entry->id == fuseId ? entry->fuse : nullptr; // if there is none, this is the end of the map
 	}
 
+	/** @brief Finds the object of the engine for a ship or a solar. */
 	CEqObj* GetEqObjFromObjRW(IObjRW* object)
 	{
 		return CallVirtual<CEqObj*>(0x150, object);
 	}
 
+	/** @brief Lights a fuse on a ship. */
 	bool LightFuse(IObjRW* ship, uint fuseId, float start, float lifetime)
 	{
 		constexpr uint nobody = 0; // has done it
@@ -227,6 +239,7 @@ namespace Hk::Admin
 		return CallVirtual<bool>(0x1E4, ship, nobody, &fuseId, wholeShip, start, lifetime);
 	}
 
+	/** @brief Puts out a fuse on a ship. */
 	bool UnLightFuse(IObjRW* ship, uint fuseId)
 	{
 		constexpr uint wholeShip = 0;

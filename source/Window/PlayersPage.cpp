@@ -60,6 +60,7 @@ namespace Window
 				Open(name);
 		}
 
+		/** @brief Creates the controls of the panel. */
 		void OnCreate() override
 		{
 			list_.Create(*this, {{L"Name", 200}, {L"ID", 50}, {L"System", 150}, {L"Base", 150, true}, {L"Ping", 60}, {L"IP address", 130}});
@@ -71,6 +72,7 @@ namespace Window
 			OnSelect();
 		}
 
+		/** @brief Moves the controls when the size of the panel has changed. */
 		void OnSize(int width, int height) override
 		{
 			const int gap = Scale(GAP);
@@ -90,6 +92,7 @@ namespace Window
 	  public:
 		const wchar_t* GetTitle() const override { return L"Players"; }
 
+		/** @brief Shows new information. */
 		void Refresh() override
 		{
 			const auto& snapshot = GetSnapshot();
@@ -109,6 +112,7 @@ namespace Window
 		}
 	};
 
+	/** @brief Creates the page with the players. */
 	std::unique_ptr<Page> CreatePlayersPage()
 	{
 		return std::make_unique<PlayersPage>();

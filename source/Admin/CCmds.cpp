@@ -1,6 +1,7 @@
 #include "Global.hpp"
 #include "Commands/Commands.hpp"
 
+/** @brief Runs a command, and writes to the log who has typed it. */
 void CCmds::ExecuteCommandString(const std::wstring& text)
 {
 	const auto log = [this](const std::string& line) {
@@ -24,6 +25,7 @@ void CCmds::ExecuteCommandString(const std::wstring& text)
 	}
 }
 
+/** @brief Sets what this admin may do. */
 void CCmds::SetRightsByString(const std::string& rightsText)
 {
 	rights = RIGHT_NOTHING;
@@ -60,17 +62,20 @@ void CCmds::SetRightsByString(const std::string& rightsText)
 		rights |= RIGHT_SPECIAL3;
 }
 
+/** @brief Answers a command. */
 void CCmds::Print(const std::string& text)
 {
 	hasAnswered_ = true;
 	DoPrint(text);
 }
 
+/** @brief Answers a command. */
 void CCmds::Print(const std::string& forPrograms, const std::string& forPeople)
 {
 	Print(IsProgram() ? forPrograms : forPeople);
 }
 
+/** @brief Answers that the command worked, after everything else was printed. */
 void CCmds::Ok()
 {
 	if (IsProgram())
@@ -79,6 +84,7 @@ void CCmds::Ok()
 		Print("Done.");
 }
 
+/** @brief Answers that the command did not work. */
 void CCmds::Fail(const std::string& reason)
 {
 	hasAnswered_ = true;
@@ -88,6 +94,7 @@ void CCmds::Fail(const std::string& reason)
 		DoPrintError(reason);
 }
 
+/** @brief Answers that the command did not work. */
 void CCmds::PrintError(Error err)
 {
 	const auto reason = ToNarrow(Hk::Err::ErrGetText(err));

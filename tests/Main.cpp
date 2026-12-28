@@ -13,6 +13,7 @@ static PatchList fakes;
 static std::vector<std::string> console;
 static std::string consoleOfTest;
 
+/** @brief Finds what FLHook has written to its console since the last time. */
 std::vector<std::string> TakeConsole()
 {
 	return std::exchange(console, {});
@@ -70,6 +71,7 @@ static mstime GetTime()
 	return duration_cast<milliseconds>(system_clock::now().time_since_epoch()).count() + waited;
 }
 
+/** @brief Lets the server run as if some time had passed. */
 void Wait(uint seconds)
 {
 	// FLServer.exe tells the server how much time has passed. Without that, nothing moves, and what was destroyed remains.
@@ -99,6 +101,7 @@ static void FakeFLServer()
 	fakes.WriteValue(FLSERVER_ADDR(0x26C78), window.data());
 }
 
+/** @brief Stands in for FLWatcher. */
 void WatchServer(bool isWatched)
 {
 	static HANDLE heartbeat = nullptr;

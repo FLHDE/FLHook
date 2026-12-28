@@ -62,6 +62,7 @@ namespace IEngineHook
 
 	FARPROC originalGuidedHit;
 
+	/** @brief Replaces the function for hits by missiles, torpedoes and mines. */
 	int __fastcall GuidedHit(char* inspect, void*, char* missile, DamageList* damage)
 	{
 		if (CheckGuidedHit(inspect, missile, damage) == 1)
@@ -69,6 +70,7 @@ namespace IEngineHook
 		return CallMember<int>(originalGuidedHit, inspect, missile, damage);
 	}
 
+	/** @brief Replaces the function that adds the damage of one part of a ship to a list. */
 	void __fastcall AddDamageEntry(DamageList* damageList, void*, unsigned short subObjectId, float hitPoints, enum DamageEntry::SubObjFate fate)
 	{
 		if (CallPluginsBefore(HookedCall::IEngine__AddDamageEntry, damageList, subObjectId, hitPoints, fate))
@@ -145,12 +147,14 @@ namespace IEngineHook
 	FARPROC originalDamageHit;
 	FARPROC originalDamageHit2;
 
+	/** @brief Replaces the function that damages the hull of something. */
 	int __fastcall DamageHit(char* inspect, void*, uint hitPoints, DamageList* damage)
 	{
 		BeforeDamage(inspect);
 		return CallMember<int>(originalDamageHit, inspect, hitPoints, damage);
 	}
 
+	/** @brief Replaces the function that damages a piece of equipment. */
 	int __fastcall DamageHit2(char* inspect, void*, void* equipment, uint hitPoints, DamageList* damage)
 	{
 		BeforeDamage(inspect);
@@ -159,6 +163,7 @@ namespace IEngineHook
 
 	FARPROC originalNonGunWeaponHitsBase;
 
+	/** @brief Replaces the function for hits by missiles, torpedoes and mines on a base. */
 	int __fastcall NonGunWeaponHitsBase(char* inspect, void*, char* missile, DamageList* damage)
 	{
 		lastHitPoints = GetObjectOf(inspect)->get_hit_pts();

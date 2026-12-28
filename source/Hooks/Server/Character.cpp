@@ -42,6 +42,7 @@ namespace IServerImplHook
 		Hk::Player::Kick(client);
 	}
 
+	/** @brief Called when a player opens the character menu. */
 	void __stdcall CharacterInfoReq(ClientId client, bool unknown1)
 	{
 		LOG_CALL(client, unknown1);
@@ -170,6 +171,7 @@ namespace IServerImplHook
 		CATCH_HOOK({})
 	}
 
+	/** @brief Called when a player selects a character. */
 	void __stdcall CharacterSelect(CHARACTER_ID const& characterId, ClientId client)
 	{
 		LOG_CALL(characterId, client);

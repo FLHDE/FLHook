@@ -72,7 +72,7 @@ cmake --build build --config Release --target FLHook_verify_interface_header_set
 
 ## Comments
 
-Every function has a comment that says what it does. Visual Studio shows it when you point at the name of the function. If the function is declared in a header, the comment belongs there, and otherwise above the function itself:
+Every function has a comment that says what it does. Visual Studio shows it when you point at the name of the function. It explains all arguments and what the function returns:
 
 ```cpp
 /**
@@ -84,6 +84,7 @@ Every function has a comment that says what it does. Visual Studio shows it when
 DLL cpp::result<void, Error> AddCash(const PlayerRef& player, uint amount);
 ```
 
+- If a function is declared in a header, this comment belongs there. The function itself in the `.cpp` file gets a short one with only the `@brief`, for example `/** @brief Gives a character credits. */`, so that you can read the file from top to bottom without opening the header.
 - Types have a `@brief` as well. Constructors only need one if they do something unexpected.
 - For a command, write what a player types, for example `The command /bank deposit: moves credits from the character to the bank.`
 - Everything else gets a plain `//`, and only if the code does not already tell it, for example why something is done.

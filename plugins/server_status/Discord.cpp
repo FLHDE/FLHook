@@ -134,6 +134,7 @@ namespace Plugins::ServerStatus
 		}
 	}
 
+	/** @brief Updates the message in Discord, if there should be one. */
 	void UpdateDiscord()
 	{
 		auto& answer = global->discordAnswer;
@@ -147,6 +148,7 @@ namespace Plugins::ServerStatus
 			answer = SendMessageToDiscord(GREEN, DescribePlayers());
 	}
 
+	/** @brief Shows in Discord that the server is offline. */
 	void SayGoodbyeToDiscord()
 	{
 		constexpr std::chrono::seconds PATIENCE(3);

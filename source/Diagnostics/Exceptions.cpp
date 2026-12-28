@@ -7,6 +7,7 @@
 
 	#include <cstring>
 
+/** @brief Writes a file about a crash, which can be opened in Visual Studio. */
 void WriteMiniDump(SEHException* ex)
 {
 	AddLog(LogType::Normal, LogLevel::Err, "Attempting to write minidump...");
@@ -113,6 +114,7 @@ static void AddCppExceptionLog(const EXCEPTION_RECORD& exception, const _CONTEXT
 	    std::format("Name=\"{}\" Message=\"{}\" Offset=0x{:08X} Module=\"{}\"", name, message, offset, module.substr(module.rfind('\\') + 1)));
 }
 
+/** @brief Writes details about a crash to the log. */
 void AddExceptionInfoLog(SEHException* ex)
 {
 	if (!ex)
@@ -156,6 +158,7 @@ void AddExceptionInfoLog(SEHException* ex)
 	}
 }
 
+/** @brief Writes details about the crash that is being handled to the log. */
 void AddExceptionInfoLog()
 {
 	const auto* record = GetCurrentExceptionRecord();
@@ -174,6 +177,7 @@ void AddExceptionInfoLog()
 	AddExceptionInfoLog(&ex);
 }
 
+/** @brief Writes a file about a crash that nobody has caught. */
 LONG WINAPI WriteDumpOfCrash(EXCEPTION_POINTERS* exception)
 {
 	AddLog(LogType::Normal, LogLevel::Critical, "!!TOP LEVEL EXCEPTION!!");
@@ -182,6 +186,7 @@ LONG WINAPI WriteDumpOfCrash(EXCEPTION_POINTERS* exception)
 	return EXCEPTION_EXECUTE_HANDLER;
 }
 
+/** @brief Replaces the function of Windows that sets a function for crashes, so that ours stays. */
 LPTOP_LEVEL_EXCEPTION_FILTER WINAPI KeepExceptionFilter(LPTOP_LEVEL_EXCEPTION_FILTER /*filter*/)
 {
 	return nullptr;

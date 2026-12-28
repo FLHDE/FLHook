@@ -2,6 +2,7 @@
 
 namespace Plugins::DailyTasks
 {
+	/** @brief Picks a random entry. */
 	uint RandomIdKey(const std::map<uint, Range>& map)
 	{
 		return std::next(map.begin(), Hk::Math::RandomInt(0, map.size() - 1))->first;
@@ -108,6 +109,7 @@ namespace Plugins::DailyTasks
 		return std::nullopt;
 	}
 
+	/** @brief Replaces the tasks of an account with new ones, and saves them. */
 	void GiveNewTasks(CAccount* account)
 	{
 		auto& tasks = GetTasks(account);
@@ -129,6 +131,7 @@ namespace Plugins::DailyTasks
 		SaveTasks(account);
 	}
 
+	/** @brief Gives an account new tasks if it has none, or if the time for the old ones is over. */
 	void RenewOldTasks(CAccount* account)
 	{
 		// All tasks of a player are created at the same time

@@ -5,6 +5,7 @@
 
 namespace Window
 {
+	/** @brief Finds an admin command. */
 	const CommandView* Snapshot::FindCommand(const std::wstring& name) const
 	{
 		if (!catalog)
@@ -13,6 +14,7 @@ namespace Window
 		return command == catalog->commands.end() ? nullptr : &*command;
 	}
 
+	/** @brief Finds the things of one kind. */
 	const std::vector<GameListItem>& Snapshot::GetList(GameList list) const
 	{
 		if (list == GameList::PlayerCommands && catalog)
@@ -21,6 +23,7 @@ namespace Window
 		return gameLists ? gameLists->Get(list) : empty;
 	}
 
+	/** @brief Finds the name that players see. */
 	std::wstring Snapshot::GetName(GameList list, const std::wstring& nickname) const
 	{
 		for (const auto& item : GetList(list))
@@ -150,11 +153,13 @@ namespace Window
 
 	static std::shared_ptr<const GameLists> gameLists;
 
+	/** @brief Reads the names of everything in the game that can be chosen in the window. */
 	void ReadGameLists()
 	{
 		gameLists = GameLists::Read();
 	}
 
+	/** @brief Copies everything that the window shows about the server. */
 	std::shared_ptr<const Snapshot> TakeSnapshot()
 	{
 		// It is only taken again if plugins were loaded or unloaded since the last time

@@ -66,6 +66,7 @@ namespace Window
 				SetText(note_, plugin->isLoaded ? L"Reload makes it read its settings again." : L"");
 		}
 
+		/** @brief Creates the controls of the panel. */
 		void OnCreate() override
 		{
 			list_.Create(*this, {{L"Plugin", 200, true}, {L"File", 220}, {L"Now", 80}, {L"When the server starts", 160}});
@@ -78,6 +79,7 @@ namespace Window
 			ShowButtons();
 		}
 
+		/** @brief Moves the controls when the size of the panel has changed. */
 		void OnSize(int width, int height) override
 		{
 			const int gap = Scale(GAP);
@@ -95,6 +97,7 @@ namespace Window
 	  public:
 		const wchar_t* GetTitle() const override { return L"Plugins"; }
 
+		/** @brief Shows new information. */
 		void Refresh() override
 		{
 			std::vector<Row> rows;
@@ -111,6 +114,7 @@ namespace Window
 		}
 	};
 
+	/** @brief Creates the page with the plugins. */
 	std::unique_ptr<Page> CreatePluginsPage()
 	{
 		return std::make_unique<PluginsPage>();

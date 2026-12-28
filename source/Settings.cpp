@@ -1,11 +1,13 @@
 #include "Global.hpp"
 #include "Hooks/Install.hpp"
 
+/** @brief Finds the file that the object belongs in. */
 std::string FLHookConfig::File()
 {
 	return "FLHook.json";
 }
 
+/** @brief Reads the settings of FLHook. */
 void LoadSettings()
 {
 	auto config = Serializer::JsonToObject<FLHookConfig>();
@@ -33,11 +35,13 @@ void LoadSettings()
 		WriteSettingsToGame();
 }
 
+/** @brief Writes what plugins or admins have changed to FLHook.json. */
 void SaveSettings()
 {
 	Serializer::SaveToJson(*FLHookConfig::Get());
 }
 
+/** @brief Describes the settings of FLHook. */
 SettingInfo DescribeSettings()
 {
 	return Serializer::Describe<FLHookConfig>();

@@ -3,6 +3,7 @@
 
 namespace Window
 {
+	/** @brief Creates the fields for a setting. */
 	ValueEditor::ValueEditor(Panel& panel, const SettingInfo& info, const std::wstring& name) : isGroup_(info.kind == SettingInfo::Kind::Group)
 	{
 		if (!isGroup_)
@@ -14,6 +15,7 @@ namespace Window
 			parts_.emplace_back(&part, std::make_unique<Field>(panel, ToField(part, GetName(part))), L"");
 	}
 
+	/** @brief Moves the fields. */
 	int ValueEditor::Move(int x, int y, int width) const
 	{
 		constexpr int LONGEST_IN_GROUP = 300;
@@ -42,6 +44,7 @@ namespace Window
 		return top + height - y;
 	}
 
+	/** @brief Shows a value. */
 	void ValueEditor::Show(const nlohmann::json& value)
 	{
 		for (auto& part : parts_)
@@ -51,6 +54,7 @@ namespace Window
 		}
 	}
 
+	/** @brief Takes over what was entered. */
 	std::wstring ValueEditor::Take(nlohmann::json& value, bool onlyChanged)
 	{
 		for (auto& part : parts_)

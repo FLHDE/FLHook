@@ -18,6 +18,7 @@ namespace Plugins::Missions
 		return result.ec == std::errc() && result.ptr == end ? std::optional(number) : std::nullopt;
 	}
 
+	/** @brief Checks something that has to exist in the game. */
 	bool Values::Check(bool exists, const char* what, const std::string& name) const
 	{
 		if (!exists)
@@ -25,21 +26,25 @@ namespace Plugins::Missions
 		return exists;
 	}
 
+	/** @brief Checks whether there is another value. */
 	bool Values::HasMore() const
 	{
 		return next_ < line_.values.size();
 	}
 
+	/** @brief Checks whether the next value is a number. */
 	bool Values::IsNumberNext() const
 	{
 		return HasMore() && ToNumber(line_.values[next_]);
 	}
 
+	/** @brief Reads a text. */
 	std::string Values::ReadText()
 	{
 		return HasMore() ? line_.values[next_++] : "";
 	}
 
+	/** @brief Reads everything that is left as one text, with its commas. */
 	std::string Values::ReadRest()
 	{
 		if (!HasMore())
@@ -51,6 +56,7 @@ namespace Plugins::Missions
 		return Trim(line_.text.substr(begin));
 	}
 
+	/** @brief Reads a name that has to be there. */
 	uint Values::ReadName(const char* what)
 	{
 		const std::string name = ReadText();
@@ -59,6 +65,7 @@ namespace Plugins::Missions
 		return name.empty() ? 0 : CreateID(name.c_str());
 	}
 
+	/** @brief Reads the name of a part of the mission. */
 	uint Values::ReadPart(Part part)
 	{
 		const std::string name = ReadText();
@@ -66,6 +73,7 @@ namespace Plugins::Missions
 		return CreateID(name.c_str());
 	}
 
+	/** @brief Reads the name of a list of orders. */
 	uint Values::ReadOrders()
 	{
 		const std::string name = ReadText();
@@ -75,12 +83,14 @@ namespace Plugins::Missions
 		return CreateID(name.c_str());
 	}
 
+	/** @brief Reads a name that can be left out. */
 	uint Values::ReadOptionalName()
 	{
 		const std::string name = ReadText();
 		return name.empty() ? 0 : CreateID(name.c_str());
 	}
 
+	/** @brief Reads all names that are left. */
 	std::vector<uint> Values::ReadNames()
 	{
 		std::vector<uint> names;
@@ -92,6 +102,7 @@ namespace Plugins::Missions
 		return names;
 	}
 
+	/** @brief Reads a number. */
 	float Values::ReadNumber(float standard)
 	{
 		const std::string text = ReadText();
@@ -103,6 +114,7 @@ namespace Plugins::Missions
 		return number.value_or(standard);
 	}
 
+	/** @brief Reads a whole number. */
 	int Values::ReadInteger(int standard)
 	{
 		// Large numbers would not be exact as a float
@@ -120,6 +132,7 @@ namespace Plugins::Missions
 		return number;
 	}
 
+	/** @brief Reads one of several words. */
 	std::optional<size_t> Values::ReadWord(const std::vector<std::string_view>& words)
 	{
 		const std::string word = ToLower(ReadText());
@@ -136,11 +149,13 @@ namespace Plugins::Missions
 		return std::nullopt;
 	}
 
+	/** @brief Reads True or False. */
 	bool Values::ReadFlag(bool standard)
 	{
 		return ReadOneOf<bool>({{"true", true}, {"false", false}, {"yes", true}, {"no", false}, {"1", true}, {"0", false}}, standard);
 	}
 
+	/** @brief Reads three numbers. */
 	Vector Values::ReadVector()
 	{
 		const float x = ReadNumber();
@@ -149,11 +164,13 @@ namespace Plugins::Missions
 		return {x, y, z};
 	}
 
+	/** @brief Reads three numbers that can be left out. */
 	std::optional<Vector> Values::ReadOptionalVector()
 	{
 		return HasMore() ? std::optional(ReadVector()) : std::nullopt;
 	}
 
+	/** @brief Reads the nickname of a system. */
 	uint Values::ReadSystem(bool isRequired)
 	{
 		const std::string name = ReadText();
@@ -167,6 +184,7 @@ namespace Plugins::Missions
 		return Check(Universe::get_system(system), "system", name) ? system : 0;
 	}
 
+	/** @brief Reads the look of somebody: the head, the body and what they wear. */
 	Costume Values::ReadCostume()
 	{
 		Costume costume {};
@@ -180,6 +198,7 @@ namespace Plugins::Missions
 		return costume;
 	}
 
+	/** @brief Reads names of triggers, each with a weight or a probability. */
 	Choice Values::ReadTriggers(bool areInOtherMission)
 	{
 		Choice triggers;

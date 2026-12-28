@@ -91,6 +91,7 @@ static void DisablePlugin(CCmds* admin, const Text& fileName)
 	admin->Print("OK", std::format("Switched off {}. It is no longer loaded when the server starts.", name));
 }
 
+/** @brief The commands to load and unload plugins. */
 std::vector<Command> AdminCommands::Plugins()
 {
 	return {

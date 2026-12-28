@@ -1,5 +1,6 @@
 #include "Global.hpp"
 
+/** @brief Sends an answer as it is. */
 void CInGame::DoPrint(const std::string& text)
 {
 	// Each line is a message of its own
@@ -11,6 +12,7 @@ void CInGame::DoPrint(const std::string& text)
 	}
 }
 
+/** @brief Reads what this admin may do. */
 void CInGame::ReadRights(const std::string& adminFile)
 {
 	rights = RIGHT_NOTHING;
@@ -19,6 +21,7 @@ void CInGame::ReadRights(const std::string& adminFile)
 	SetRightsByString(rightsText);
 }
 
+/** @brief Who this is, for the log. */
 std::wstring CInGame::GetAdminName()
 {
 	return adminName;

@@ -102,6 +102,7 @@ namespace Hk::Http
 		return {status, ReadText(request.get())};
 	}
 
+	/** @brief Sends JSON to a web server, for example to a webhook of Discord. */
 	std::future<Answer> SendJson(const std::string& method, const std::string& address, const std::string& json)
 	{
 		std::promise<Answer> promise;

@@ -26,6 +26,7 @@ namespace Plugins::ShipCustomization
 		return global->bases.empty() || std::ranges::find(global->bases, base) != global->bases.end();
 	}
 
+	/** @brief Checks whether a player can change their ship here, and tells them if not. */
 	bool CanChangeShip(ClientId client)
 	{
 		const auto base = Hk::Player::GetCurrentBase(client);
@@ -44,6 +45,7 @@ namespace Plugins::ShipCustomization
 		return true;
 	}
 
+	/** @brief Replaces mounted items by others of the same kind, for example lights. */
 	bool ReplaceItems(ClientId client, const std::vector<ushort>& items, EquipId newItem, uint costOfEach)
 	{
 		const uint cost = costOfEach * items.size();

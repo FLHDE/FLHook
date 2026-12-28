@@ -2,6 +2,7 @@
 
 namespace Fixes
 {
+	/** @brief Replaces the function that forgets a reputation, and frees the memory that the server forgets. */
 	int __cdecl FreeReputationVibe(int const& vibe)
 	{
 		using FreeMemory = void(__cdecl*)(const int&);
@@ -50,6 +51,7 @@ namespace Fixes
 
 	FARPROC originalLoadReputationFromCharacterFile;
 
+	/** @brief Calls LoadReputationFromCharacterFile before the function of the game, and leaves that out if the reputation is not valid. */
 	__declspec(naked) void NakedLoadReputationFromCharacterFile()
 	{
 		__asm {

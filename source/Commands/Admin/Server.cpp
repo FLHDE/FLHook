@@ -55,6 +55,7 @@ static void CancelShutdown(CCmds* admin)
 		admin->Fail("The server is not about to shut down.");
 }
 
+/** @brief The commands about the server. */
 std::vector<Command> AdminCommands::Server()
 {
 	return {

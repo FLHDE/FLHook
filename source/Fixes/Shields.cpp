@@ -2,6 +2,7 @@
 
 namespace Fixes
 {
+	/** @brief Tells a player about the shield of something that has just come into view, because the game forgets to do that. */
 	void SendShield(ClientId client, uint spaceId)
 	{
 		TRY_HOOK

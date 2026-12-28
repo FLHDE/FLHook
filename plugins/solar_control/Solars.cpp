@@ -14,6 +14,10 @@ namespace Plugins::SolarControl
 		return spaceId ? 0 : -1;
 	}
 
+	/**
+	 * @brief Fixes a mistake of the game, which does not tell the players about the loadout of solars in missions. content.dll is not loaded yet when
+	 * LoadSettings is called.
+	 */
 	void HookMissionSolarCreation()
 	{
 		static PatchList patches;
@@ -22,6 +26,7 @@ namespace Plugins::SolarControl
 			patches.ReplacePointer(CONTENT_ADDR(0x1134D4), CreateSolar);
 	}
 
+	/** @brief Checks whether everything about a solar exists in the game, because the game would crash otherwise. */
 	bool CheckSolar(const std::wstring& name)
 	{
 		const auto found = global->config.solars.find(name);
@@ -48,6 +53,7 @@ namespace Plugins::SolarControl
 		return isValid;
 	}
 
+	/** @brief Creates a solar. */
 	uint CreateUserDefinedSolar(const std::wstring& name, Vector position, const Matrix& rotation, SystemId system, bool varyPosition, bool mission)
 	{
 		if (!CheckSolar(name))
@@ -95,6 +101,7 @@ namespace Plugins::SolarControl
 		return spaceId;
 	}
 
+	/** @brief Creates a formation of solars. */
 	std::vector<uint> CreateUserDefinedSolarFormation(const std::wstring& formation, const Vector& position, uint system)
 	{
 		const auto parts = global->config.formations.find(formation);

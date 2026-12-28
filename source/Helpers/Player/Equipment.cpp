@@ -2,6 +2,7 @@
 
 namespace Hk::Player
 {
+	/** @brief Finds what is in the ship of a player. */
 	cpp::result<const std::list<CargoInfo>, Error> EnumCargo(const PlayerRef& player, int& remainingHoldSize)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -20,6 +21,7 @@ namespace Hk::Player
 		return cargo;
 	}
 
+	/** @brief Takes something from the ship of a player. */
 	cpp::result<void, Error> RemoveCargo(const PlayerRef& player, ushort cargoId, int count)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -44,6 +46,7 @@ namespace Hk::Player
 		return {};
 	}
 
+	/** @brief Puts something in the cargo hold of a player. */
 	cpp::result<void, Error> AddCargo(const PlayerRef& player, uint goodId, int count, bool isMission)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -110,6 +113,7 @@ namespace Hk::Player
 		return {};
 	}
 
+	/** @brief Puts something in the cargo hold of a player. */
 	cpp::result<void, Error> AddCargo(const PlayerRef& player, const std::wstring& good, int count, bool isMission)
 	{
 		uint goodId = ToInt(good);
@@ -132,6 +136,7 @@ namespace Hk::Player
 		return item.archId == archId && !item.isMounted && !item.isMission;
 	}
 
+	/** @brief Counts how many of an item are in the cargo hold. */
 	int CountCargo(ClientId client, uint archId)
 	{
 		int remainingHoldSize = 0;
@@ -148,6 +153,7 @@ namespace Hk::Player
 		return count;
 	}
 
+	/** @brief Removes some of an item from the cargo hold. */
 	bool TakeCargo(ClientId client, uint archId, int count)
 	{
 		int remainingHoldSize = 0;
@@ -168,6 +174,7 @@ namespace Hk::Player
 		return true;
 	}
 
+	/** @brief Finds how many of an item a ship can have, apart from the size of its cargo hold. */
 	int64 GetCargoLimit(ClientId client, uint archId)
 	{
 		const auto* ship = Archetype::GetShip(Players[client].shipArchetype);
@@ -190,6 +197,7 @@ namespace Hk::Player
 		}
 	}
 
+	/** @brief Checks whether a player has mounted an item. */
 	bool HasMounted(ClientId client, uint archId)
 	{
 		int remainingHoldSize = 0;
@@ -197,6 +205,7 @@ namespace Hk::Player
 		return cargo.has_value() && std::ranges::any_of(cargo.value(), [archId](const CargoInfo& item) { return item.isMounted && item.archId == archId; });
 	}
 
+	/** @brief Replaces everything in the ship of a player. */
 	cpp::result<void, Error> SetEquip(const PlayerRef& player, const st6::list<EquipDesc>& equip)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -255,6 +264,7 @@ namespace Hk::Player
 		PlayerRecalculateCRC(client);
 	}
 
+	/** @brief Replaces the ship of a docked player and everything in it. */
 	cpp::result<void, Error> SetShip(ClientId client, uint shipArchetype, const EquipDescVector& equipment, const std::string& weaponGroups)
 	{
 		if (Hk::Client::IsInCharSelectMenu(client))
@@ -277,6 +287,7 @@ namespace Hk::Player
 		return {};
 	}
 
+	/** @brief Mounts a piece of equipment on the ship of a player. */
 	cpp::result<void, Error> AddEquip(const PlayerRef& player, uint goodId, const std::string& hardpoint)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -292,6 +303,7 @@ namespace Hk::Player
 		return {};
 	}
 
+	/** @brief Calculates what it costs to repair the ship of a player with its equipment. */
 	uint GetRepairCost(ClientId client, bool isDestroyed)
 	{
 		// The hull costs something else at each base
@@ -360,6 +372,7 @@ namespace Hk::Player
 		hookClient->Send_FLPACKET_SERVER_SETCOLLISIONGROUPS(client, collisionGroups);
 	}
 
+	/** @brief Repairs the ship of a player with its equipment and all of its parts, for example the wings. */
 	void RepairShip(ClientId client)
 	{
 		RepairEquipment(client);
@@ -420,6 +433,7 @@ namespace Hk::Player
 		return hull->fPrice * *shipResaleFactor;
 	}
 
+	/** @brief Finds what a player owns: the credits, and what they would get for the ship, the equipment and the cargo at their last base. */
 	cpp::result<const uint, Error> GetShipValue(const PlayerRef& player)
 	{
 		if (ClientId client = Hk::Client::ExtractClientID(player); client != UINT_MAX && !Hk::Client::IsInCharSelectMenu(client))

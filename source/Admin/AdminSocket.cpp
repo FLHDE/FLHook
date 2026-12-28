@@ -3,6 +3,7 @@
 
 #include <WS2tcpip.h>
 
+/** @brief Sends an answer as it is. */
 void CSocket::DoPrint(const std::string& text)
 {
 	std::wstring wideText = ToWide(text);
@@ -26,6 +27,7 @@ void CSocket::DoPrint(const std::string& text)
 	send(this->socket, data.data(), static_cast<int>(data.size()), 0);
 }
 
+/** @brief Who this is, for the log. */
 std::wstring CSocket::GetAdminName()
 {
 	return std::format(L"Socket connection ({}:{})", ToWide(ip), port);
@@ -59,6 +61,7 @@ namespace AdminSocket
 	}};
 	static std::list<Connection> connections;
 
+	/** @brief Opens the ports that are in the settings. */
 	void Open()
 	{
 		WSADATA winsockData;
@@ -103,6 +106,7 @@ namespace AdminSocket
 		}
 	}
 
+	/** @brief Closes the ports and all connections. */
 	void Close()
 	{
 		for (auto& listener : listeners)
@@ -274,6 +278,7 @@ namespace AdminSocket
 		return true;
 	}
 
+	/** @brief Accepts new connections, and runs the commands that have arrived. */
 	void ProcessCommands()
 	{
 		AcceptConnections();
@@ -292,6 +297,7 @@ namespace AdminSocket
 	}
 } // namespace AdminSocket
 
+/** @brief Sends an event to the programs that are connected to the admin socket, and to the plugins. */
 void ProcessEvent(const std::wstring& text)
 {
 	CallPluginsBefore(HookedCall::FLHook__ProcessEvent, text);

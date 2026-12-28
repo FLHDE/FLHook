@@ -2,6 +2,7 @@
 
 namespace Plugins::Rename
 {
+	/** @brief Reads the tags from their file. */
 	void LoadTags()
 	{
 		global->tagList = Serializer::JsonToObject<TagList>();
@@ -30,6 +31,7 @@ namespace Plugins::Rename
 		SaveTags();
 	}
 
+	/** @brief The command /tag create: protects a tag, so that others can't start their names with it. */
 	void UserCmdMakeTag(ClientId client, const std::wstring& tag, const std::wstring& password, const Text& description)
 	{
 		if (auto base = Hk::Player::GetCurrentBase(client); base.has_error())
@@ -68,6 +70,7 @@ namespace Plugins::Rename
 		    ToNarrow(std::format(L"Tag {} created by {} ({})", tag, characterName, Hk::Client::GetAccountIdByClientID(client))));
 	}
 
+	/** @brief The command /tag delete: gives a tag free again. */
 	void UserCmdDropTag(ClientId client, const std::wstring& tag, const std::wstring& password)
 	{
 		std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
@@ -86,6 +89,7 @@ namespace Plugins::Rename
 		PrintUserCmdText(client, L"The tag or the master password is wrong.");
 	}
 
+	/** @brief The command /tag password: sets the password that players need for a name with the tag. */
 	void UserCmdSetTagPass(ClientId client, const std::wstring& tag, const std::wstring& masterPassword, const std::wstring& renamePassword)
 	{
 		if (const auto& data = global->tagList.FindTag(tag); data != global->tagList.tags.end() && masterPassword == data->masterPassword)
@@ -98,6 +102,7 @@ namespace Plugins::Rename
 		PrintUserCmdText(client, L"The tag or the master password is wrong.");
 	}
 
+	/** @brief The admin command "showtags": lists all tags with their passwords. */
 	void AdminCmdShowTags(CCmds* admin)
 	{
 		const auto now = Hk::Time::GetUnixSeconds();
@@ -123,6 +128,7 @@ namespace Plugins::Rename
 			admin->Ok();
 	}
 
+	/** @brief The admin command "addtag": reserves a tag for a clan. */
 	void AdminCmdAddTag(CCmds* admin, const std::wstring& tag, const std::wstring& password, const Text& description)
 	{
 		if (tag.size() < MINIMUM_NAME_LENGTH)
@@ -142,6 +148,7 @@ namespace Plugins::Rename
 		    ToNarrow(std::format(L"Reserved the tag {} with the master password {}.", tag, password)));
 	}
 
+	/** @brief The admin command "droptag": gives a reserved tag free again. */
 	void AdminCmdDropTag(CCmds* admin, const std::wstring& tag)
 	{
 		if (const auto data = global->tagList.FindTag(tag); data != global->tagList.tags.end())
@@ -155,16 +162,19 @@ namespace Plugins::Rename
 		admin->Fail("There is no such tag.");
 	}
 
+	/** @brief Finds a tag. */
 	std::vector<TagData>::iterator TagList::FindTag(const std::wstring& tag)
 	{
 		return std::ranges::find_if(tags, [&tag](const TagData& data) { return data.tag == tag; });
 	}
 
+	/** @brief Finds the tag that the name of a character starts with. */
 	std::vector<TagData>::iterator TagList::FindTagOfCharacter(const std::wstring& characterName)
 	{
 		return std::ranges::find_if(tags, [&characterName](const TagData& data) { return characterName.starts_with(data.tag); });
 	}
 
+	/** @brief Finds a tag that this one can't exist alongside, because one of them starts with the other. */
 	std::vector<TagData>::iterator TagList::FindConflictingTag(const std::wstring& tag)
 	{
 		return std::ranges::find_if(tags, [&tag](const TagData& data) { return tag.starts_with(data.tag) || data.tag.starts_with(tag); });

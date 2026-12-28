@@ -158,6 +158,7 @@ namespace FakeNetwork
 		return connections.try_emplace(connection, DPN_CONNECTION_INFO {.dwRoundTripLatencyMS = 50}).first->second;
 	}
 
+	/** @brief Finds what the server gets to know about the connection of a player. */
 	DPN_CONNECTION_INFO& GetConnection(uint client)
 	{
 		return GetValues(clientProxyArray[client - 1]);
@@ -187,6 +188,7 @@ namespace FakeNetwork
 		return IDIGNORE;
 	}
 
+	/** @brief Replaces the functions of the game that use the network. */
 	void Install()
 	{
 		const auto* game = "dalib.dll";
@@ -217,6 +219,7 @@ namespace FakeNetwork
 		reinterpret_cast<void(__fastcall*)(CDPClientProxy*, Unused, void*)>(functions[function])(connection, nullptr, nullptr);
 	}
 
+	/** @brief Connects somebody to the server. */
 	uint Connect()
 	{
 		auto* connection = directPlayServer->CreateClientProxy();
@@ -224,12 +227,14 @@ namespace FakeNetwork
 		return *reinterpret_cast<uint*>(reinterpret_cast<char*>(connection) + 0x68);
 	}
 
+	/** @brief Closes a connection, if the player was not kicked before. */
 	void Disconnect(uint client)
 	{
 		if (auto* connection = clientProxyArray[client - 1]) // otherwise the player was kicked
 			Call(connection, 2);
 	}
 
+	/** @brief Finds what the server has sent to a player since the last time. */
 	std::vector<Packet> TakePackets(uint client)
 	{
 		return std::exchange(packets[clientProxyArray[client - 1]], {});

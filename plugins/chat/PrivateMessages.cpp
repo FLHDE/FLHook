@@ -2,6 +2,7 @@
 
 namespace Plugins::Chat
 {
+	/** @brief Makes sure that /reply and /target don't reach a player who has left, or whoever gets the same client ID after that. */
 	void ForgetPlayer(ClientId client)
 	{
 		for (auto& [_, info] : global->info)
@@ -13,6 +14,7 @@ namespace Plugins::Chat
 		}
 	}
 
+	/** @brief Remembers which player was targeted last. */
 	void SetTarget(const ClientId& client, struct XSetTarget const& target)
 	{
 		const auto targetClient = Hk::Client::GetClientIdByShip(target.iSpaceId);
@@ -20,6 +22,7 @@ namespace Plugins::Chat
 			info->second.targetClientId = targetClient.value();
 	}
 
+	/** @brief The command /reply: without a message it tells who has sent the last private message. */
 	void UserCmdReplyToLastPMSender(ClientId client, const std::optional<Text>& message)
 	{
 		const uint sender = global->info[client].lastSenderId;
@@ -39,6 +42,7 @@ namespace Plugins::Chat
 		Hk::Message::SendPrivateChat(client, sender, *message);
 	}
 
+	/** @brief The command /target: sends a private message to the player who is targeted. */
 	void UserCmdSendToLastTarget(ClientId client, const Text& message)
 	{
 		const uint target = global->info[client].targetClientId;
@@ -52,6 +56,7 @@ namespace Plugins::Chat
 		Hk::Message::SendPrivateChat(client, target, message);
 	}
 
+	/** @brief The command /privatemsg: if the player is offline, they get the message as mail. */
 	void UserCmdPrivateMsg(ClientId client, const CharacterName& targetCharacterName, const Text& message)
 	{
 		const std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
@@ -80,6 +85,7 @@ namespace Plugins::Chat
 		}
 	}
 
+	/** @brief The command /factionmsg: sends a message to all players with a tag in their name. */
 	void UserCmdFactionMsg(ClientId client, const std::wstring& namePrefix, const Text& message)
 	{
 		if (namePrefix.size() < 3)
