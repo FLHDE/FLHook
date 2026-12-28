@@ -43,7 +43,7 @@ They are in `EXE\logs`:
 | `flhook_kicks.log` | Who was kicked, and why |
 | `flhook_cheaters.log` | Who has probably cheated, and how |
 | `flhook_perftimers.log` | What was slow, if **Log what is slow** is switched on |
-| `crashes.log` | Crashes that [Crash Catcher](plugins/crash_catcher.md) has prevented |
+| `crashes.log` | Crashes that FLHook has [prevented](game-fixes.md#crashes) |
 | `debug` | A folder for debug logs and crash dumps |
 
 FLHook adds to these files and never deletes them, so clean up from time to time. They have IP addresses of players, so don't give them to others.

@@ -28,14 +28,11 @@ namespace IServerImplHook
 	// The game calls these when players do what the name says. FLHook itself does nothing there. Those for which it does more are in the other files of this
 	// folder. Nobody knows what the parameters called unknown are for.
 	SERVER_FUNCTION(SetTarget, (ClientId client, XSetTarget const& target), client, target)
-	SERVER_FUNCTION(TractorObjects, (ClientId client, XTractorObjects const& to), client, to)
-	SERVER_FUNCTION(JettisonCargo, (ClientId client, XJettisonCargo const& cargo), client, cargo)
 	SERVER_FUNCTION(CreateNewCharacter, (SCreateCharacterInfo const& unknown1, ClientId client), unknown1, client)
 	SERVER_FUNCTION(DestroyCharacter, (CHARACTER_ID const& unknown1, ClientId client), unknown1, client)
 	SERVER_FUNCTION(ReqShipArch, (uint archId, ClientId client), archId, client)
 	SERVER_FUNCTION(ReqHullStatus, (float status, ClientId client), status, client)
 	SERVER_FUNCTION(ReqCollisionGroups, (st6::list<CollisionGroupDesc> const& collisionGroups, ClientId client), collisionGroups, client)
-	SERVER_FUNCTION(ReqEquipment, (EquipDescList const& equipment, ClientId client), equipment, client)
 	SERVER_FUNCTION(ReqAddItem, (uint goodId, char const* hardpoint, int count, float status, bool mounted, ClientId client), goodId, hardpoint, count, status,
 	    mounted, client)
 	SERVER_FUNCTION(ReqRemoveItem, (ushort slotId, int count, ClientId client), slotId, count, client)
@@ -51,7 +48,6 @@ namespace IServerImplHook
 	SERVER_FUNCTION(GFGoodVaporized, (SGFGoodVaporizedInfo const& vaporizedInfo, ClientId client), vaporizedInfo, client)
 	SERVER_FUNCTION(MissionResponse, (unsigned int unknown1, unsigned long unknown2, bool unknown3, ClientId client), unknown1, unknown2, unknown3, client)
 	SERVER_FUNCTION(TradeResponse, (unsigned char const* unknown1, int unknown2, ClientId client), unknown1, unknown2, client)
-	SERVER_FUNCTION(GFGoodBuy, (SGFGoodBuyInfo const& unknown1, ClientId client), unknown1, client)
 	SERVER_FUNCTION(Hail, (unsigned int unknown1, unsigned int unknown2, unsigned int unknown3), unknown1, unknown2, unknown3)
 	SERVER_FUNCTION(SPRequestUseItem, (SSPUseItem const& item, ClientId client), item, client)
 	SERVER_FUNCTION(SPRequestInvincibility, (uint shipId, bool enable, InvincibilityReason reason, ClientId client), shipId, enable, reason, client)

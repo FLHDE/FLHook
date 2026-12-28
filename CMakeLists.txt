@@ -111,6 +111,17 @@ add_library(FLHook SHARED
 	source/Features/StartupCache.cpp
 	source/Features/TempBan.cpp
 	source/Features/Timers.cpp
+	source/Fixes/CharacterList.cpp
+	source/Fixes/Clock.cpp
+	source/Fixes/ContentCrashes.cpp
+	source/Fixes/CrashLog.cpp
+	source/Fixes/Engines.cpp
+	source/Fixes/JumpGates.cpp
+	source/Fixes/Missions.cpp
+	source/Fixes/ModelCrashes.cpp
+	source/Fixes/Reputation.cpp
+	source/Fixes/Shields.cpp
+	source/Fixes/ShipPurchase.cpp
 	source/FLHook.cpp
 	source/Helpers/Accounts.cpp
 	source/Helpers/Admin.cpp
@@ -143,7 +154,6 @@ add_library(FLHook SHARED
 	source/Hooks/Engine/Death.cpp
 	source/Hooks/Engine/Disconnect.cpp
 	source/Hooks/Engine/Docking.cpp
-	source/Hooks/Engine/Reputation.cpp
 	source/Hooks/Engine/SaveFolder.cpp
 	source/Hooks/Engine/SendChat.cpp
 	source/Hooks/Engine/SendComm.cpp
@@ -220,14 +230,12 @@ set(plugins
 	cloak
 	connection_monitor
 	crafting
-	crash_catcher
 	daily_tasks
 	death_penalty
 	depot
 	docking_rules
 	event_missions
 	friend_or_foe
-	game_fixes
 	hangar
 	hull_regeneration
 	insurance
@@ -267,16 +275,10 @@ foreach(plugin IN LISTS plugins ITEMS _plugin_template)
 	set_target_properties(${plugin} PROPERTIES FOLDER Plugins DEFINE_SYMBOL "")
 endforeach()
 
-# Without /EHa catch (...) does not catch the crashes that this plugin is there for.
-target_compile_options(crash_catcher PRIVATE /EHa)
-
 # FLHook.hpp takes most of the time that a plugin needs to compile. It is compiled once, together with the template, and all plugins use the result.
-# That only works with the same settings, so crash_catcher compiles it itself.
 target_precompile_headers(_plugin_template PRIVATE include/FLHook.hpp)
 foreach(plugin IN LISTS plugins)
-	if(NOT plugin STREQUAL "crash_catcher")
-		target_precompile_headers(${plugin} REUSE_FROM _plugin_template)
-	endif()
+	target_precompile_headers(${plugin} REUSE_FROM _plugin_template)
 endforeach()
 
 foreach(plugin IN LISTS plugins)

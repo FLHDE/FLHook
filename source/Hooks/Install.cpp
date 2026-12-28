@@ -2,6 +2,7 @@
 #include <FLHook/Hooks/PatchList.hpp>
 #include "Diagnostics/Exceptions.hpp"
 #include "Diagnostics/HashLog.hpp"
+#include "Fixes/ReplacedFunctions.hpp"
 #include "Hooks/Engine/Engine.hpp"
 #include "Hooks/Interface.hpp"
 
@@ -13,6 +14,7 @@
 using namespace IEngineHook;
 
 static PatchList patches;
+static PatchList settingPatches;
 
 void InstallHooksWhenLoaded()
 {
@@ -47,6 +49,70 @@ void InstallHooksBeforeStartup()
 
 	// Room for as many players as possible, and one more to allow renames: mov ecx, MAX_CLIENT_ID + 1. How many can join is set after the start.
 	patches.Write(SRV_ADDR(0x64BC3), {0xB9, MAX_CLIENT_ID + 1, 0, 0, 0, 0x90});
+}
+
+/** @brief Changes the functions of the game that crash. */
+static void PreventCrashes()
+{
+	patches.ReplacePointer(SRV_ADDR(0x84018), Fixes::FindRoot);
+
+	patches.ReplaceCall(CONTENT_ADDR(0xC608D), Fixes::CallC4800, &Fixes::originalC4800);
+
+	// The server crashes if something has the wrong destructible archetype (for example Newark is fuchu_core with hit_pts = 0), and a player starts from the
+	// nearest base with this archetype (Manhattan). It also happens if several players die in the death zone of a planet, or if stations in a zone do not have
+	// the same reputation as on the client.
+	patches.Write(CONTENT_ADDR(0xC457F), {0x74, 0x11, 0xEB, 0x05});
+
+	// This has to do with NPCs and what they say. What is missing there is where they come from, where they go to and their cargo.
+	patches.Write(CONTENT_ADDR(0x47BC2), {0x90});
+	patches.Call(CONTENT_ADDR(0x47BC3), Fixes::NakedCheckFormation);
+
+	patches.ReplacePointer(CONTENT_ADDR(0x11C970), Fixes::CallEB330, &Fixes::originalEB330);
+	patches.ReplacePointer(CONTENT_ADDR(0x11CA00), Fixes::CallEB330);
+
+	patches.ReplaceCall(CONTENT_ADDR(0x5ED4B), Fixes::CallD8DD0, &Fixes::originalD8DD0);
+	patches.ReplaceCall(CONTENT_ADDR(0xBD96A), Fixes::CallD8DD0);
+
+	patches.ReplaceCall(CONTENT_ADDR(0xBDC80), Fixes::CallC71A0, &Fixes::originalC71A0);
+	for (const DWORD call : {0xBDCF9, 0xBE41C, 0xC67E2, 0xC6AA5, 0xC6BE8, 0xC6F71, 0xC702A, 0xC713B, 0xC7180})
+		patches.ReplaceCall(CONTENT_ADDR(call), Fixes::CallC71A0);
+
+	const HMODULE engine = GetModuleHandle("engbase.dll");
+	patches.Call(ModuleAddress(engine, 0x124BD), Fixes::NakedCall124BD);
+	patches.Write(ModuleAddress(engine, 0x11A6D), {0x90});
+	patches.Jump(ModuleAddress(engine, 0x11A6E), Fixes::NakedJump11A6D);
+
+	// The name and the description of a character in the list that a player gets
+	Fixes::leaveCharacterList = RC_ADDR(0x12638);
+	patches.Call(RC_ADDR(0x11C84), Fixes::NakedCheckSpaceForText);
+	patches.Call(RC_ADDR(0x11D0C), Fixes::NakedCheckSpaceForText);
+	patches.Write(RC_ADDR(0x11D11), {0x90, 0x90, 0x90, 0x90});
+
+	// Skip factions in a character file that do not exist or are there twice. There is space for a jump in front of the function that adds one.
+	patches.Write(SRV_ADDR(0x679C6), {0x6F});
+	patches.Jump(SRV_ADDR(0x78B39), Fixes::NakedLoadReputationFromCharacterFile);
+	Fixes::originalLoadReputationFromCharacterFile = reinterpret_cast<FARPROC>(SRV_ADDR(0x78B40));
+
+	// A ship that should land can be gone before the game gets to it, for example because the player has left. The server would crash.
+	// je (the next one); sub edi, 8
+	patches.Write(SRV_ADDR(0x2C1F5), {0x0F, 0x84, 0x44, 0x01, 0x00, 0x00, 0x83, 0xEF, 0x08});
+}
+
+/** @brief Changes the functions of the game that make mistakes. Those that don't replace a function are in the folder Fixes, where the hooks call them. */
+static void CorrectMistakes()
+{
+	patches.ReplacePointer(FLSERVER_ADDR(0x1B0A0), Fixes::GetSeconds);
+
+	// Free the whole list of reputations, or the server loses memory
+	patches.ReplacePointer(SRV_ADDR(0x848E0), Fixes::FreeReputationVibe);
+	patches.Write(SRV_ADDR(0x7F3F0), {0x90, 0x90, 0x90, 0x90, 0x90});
+
+	// Fix the refire bug
+	patches.Write(SRV_ADDR(0x2C057),
+	    {0x75, 0x0B, 0xC7, 0x84, 0x8C, 0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x41, 0x83, 0xC2, 0x04, 0x39, 0xC1, 0x7C, 0xE9, 0xEB});
+
+	// Announce ships that undock at any distance
+	patches.Write(SRV_ADDR(0x173DA), {0xEB});
 }
 
 void InstallHooksBeforeFirstUpdate()
@@ -87,45 +153,43 @@ void InstallHooksBeforeFirstUpdate()
 	patches.Detour(sendCommDetour, SendComm);
 	patches.ReplacePointer(DALIB_ADDR(0x4BEC), NakedDisconnectPacketSent, &originalDisconnectPacketSent);
 
-	// Free the whole list of reputations, or the server loses memory
-	patches.ReplacePointer(SRV_ADDR(0x848E0), FreeReputationVibe);
-	patches.Write(SRV_ADDR(0x7F3F0), {0x90, 0x90, 0x90, 0x90, 0x90});
+	PreventCrashes();
+	CorrectMistakes();
+	WriteSettingsToGame();
+}
 
-	// Skip factions in a character file that do not exist or are there twice. There is space for a jump in front of the function that adds one.
-	patches.Write(SRV_ADDR(0x679C6), {0x6F});
-	patches.Jump(SRV_ADDR(0x78B39), NakedLoadReputationFromCharacterFile);
-	originalLoadReputationFromCharacterFile = reinterpret_cast<FARPROC>(SRV_ADDR(0x78B40));
-
-	// Fix the refire bug
-	patches.Write(SRV_ADDR(0x2C057),
-	    {0x75, 0x0B, 0xC7, 0x84, 0x8C, 0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x41, 0x83, 0xC2, 0x04, 0x39, 0xC1, 0x7C, 0xE9, 0xEB});
-
-	// A ship that should land can be gone before the game gets to it, for example because the player has left. The server would crash.
-	// je (the next one); sub edi, 8
-	patches.Write(SRV_ADDR(0x2C1F5), {0x0F, 0x84, 0x44, 0x01, 0x00, 0x00, 0x83, 0xEF, 0x08});
-
-	// Announce ships that undock at any distance
-	patches.Write(SRV_ADDR(0x173DA), {0xEB});
-
-	// Settings. They are also written if they are off, because some versions of Server.dll were changed for one of them.
+void WriteSettingsToGame()
+{
 	const auto* config = FLHookConfig::GetConst();
+	settingPatches.Undo();
 
+	// These are also written if they are off, because some versions of Server.dll were changed for one of them.
 	// "A player has died: ..." of the game, instead of the messages of FLHook
-	patches.Write(SRV_ADDR(0x39124), {config->messages.dieMsg ? byte(0xEB) : byte(0x74)});
+	settingPatches.Write(SRV_ADDR(0x39124), {config->messages.dieMsg ? byte(0xEB) : byte(0x74)});
 
 	const std::vector<byte> encrypt = {0xE4, 0xB4};
 	const std::vector<byte> doNotEncrypt = {0x14, 0xB3};
 	for (const DWORD address : {0x6E10D, 0x6BFA6})
-		patches.Write(SRV_ADDR(address), config->general.disableCharfileEncryption ? doNotEncrypt : encrypt);
+		settingPatches.Write(SRV_ADDR(address), config->general.disableCharfileEncryption ? doNotEncrypt : encrypt);
 
 	for (const DWORD address : {0x3A068, 0x3A46E})
-		patches.Write(SRV_ADDR(address), {config->general.maxGroupSize ? static_cast<byte>(config->general.maxGroupSize) : byte(8)});
+		settingPatches.Write(SRV_ADDR(address), {config->general.maxGroupSize ? static_cast<byte>(config->general.maxGroupSize) : byte(8)});
+
+	// The distances of NPCs. For their visibility, the server compares the square.
+	const auto& npcs = config->npcs;
+	if (npcs.visibilityDistance > 0)
+		settingPatches.WriteValue(SRV_ADDR(0x86AEC), npcs.visibilityDistance * npcs.visibilityDistance);
+	if (npcs.persistDistance > 0)
+		settingPatches.WriteValue(CONTENT_ADDR(0xD3D6E), npcs.persistDistance);
+	if (npcs.spawnDistance > 0)
+		settingPatches.WriteValue(CONTENT_ADDR(0x58F46), npcs.spawnDistance);
 }
 
 void RemoveHooks()
 {
 	Hk::Admin::ChangeNPCSpawn(false);
 	callsignPatches.Undo();
+	settingPatches.Undo();
 	patches.Undo();
 #ifndef DISABLE_EXTENDED_EXCEPTION_LOGGING
 	SetUnhandledExceptionFilter(nullptr);

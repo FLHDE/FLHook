@@ -63,9 +63,15 @@ namespace Window
 	bool IsSimple(const SettingInfo& info)
 	{
 		constexpr size_t SMALL_GROUP = 5;
+		constexpr size_t SHORT_HELP = 400; // longer explanations have to be next to the setting that they are about
 
 		if (info.kind == Kind::Group)
-			return info.parts.size() <= SMALL_GROUP && std::ranges::all_of(info.parts, IsSingle);
+		{
+			size_t helpLength = 0;
+			for (const auto& part : info.parts)
+				helpLength += part.help.size();
+			return info.parts.size() <= SMALL_GROUP && helpLength <= SHORT_HELP && std::ranges::all_of(info.parts, IsSingle);
+		}
 		return IsSingle(info) || (info.kind == Kind::List && IsSingle(info.parts.front()));
 	}
 

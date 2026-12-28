@@ -5,43 +5,13 @@ std::array<ClientData, MAX_CLIENT_ID + 1> ClientInfo;
 
 void ClearClientInfo(ClientId client)
 {
-	auto* info = &ClientInfo[client];
-
-	info->deathMessages = ShownDeathMessages::All;
-	info->ship = 0;
-	info->spawnTime = 0;
-	info->moneyFixes.clear();
-	info->tradePartner = 0;
-	info->baseEnterTime = 0;
-	info->characterMenuEnterTime = 0;
-	info->isCruiseActive = false;
-	info->kickTime = 0;
-	info->lastExitedBaseId = 0;
-	info->isDisconnected = false;
-	info->wasInCharacterMenu = false;
-	info->f1Time = 0;
-	info->f1DisconnectTime = 0;
-
-	DamageList damage;
-	info->lastDamage = damage;
-	info->deathMessageSize = ChatSize::Default;
-	info->chatSize = ChatSize::Default;
-	info->chatStyle = ChatStyle::Default;
-
-	info->ignoreList.clear();
-	info->hostName = L"";
-	info->isEngineKilled = false;
-	info->isThrusterActive = false;
-	info->isInTradelane = false;
-	info->groupId = 0;
-
-	info->isSpawnProtected = false;
+	ClientInfo[client] = {.connects = ClientInfo[client].connects};
 
 	// The next player with this ID has not damaged anyone yet
 	for (auto& i : ClientInfo)
 	{
 		if (i.lastDamage.inflictorPlayerId == client)
-			i.lastDamage = damage;
+			i.lastDamage = {};
 	}
 
 	Hk::Ini::CharacterClearClientInfo(client);

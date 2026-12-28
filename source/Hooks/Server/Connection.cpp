@@ -1,4 +1,5 @@
 #include "Hooks/Interface.hpp"
+#include "Fixes/Fixes.hpp"
 #include "Features/AddressBans.hpp"
 #include "Features/ClientInfo.hpp"
 
@@ -153,6 +154,7 @@ namespace IServerImplHook
 			ClientInfo[client].isDisconnected = true;
 			ClientInfo[client].moneyFixes.clear();
 			ClientInfo[client].tradePartner = 0;
+			Fixes::AbortMission(client);
 
 			const auto* characterName = ToWCharSafe(Players.GetActiveCharacterName(client));
 			ProcessEvent(std::format(L"disconnect char={} id={}", characterName, client));

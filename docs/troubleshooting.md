@@ -77,10 +77,9 @@ The firewall and the router have to let UDP port 2302 through to the server. Thi
 
 - The load is at the top of the window, and in `.serverinfo`. More than 100 ms is too much. Fewer NPCs help the most. With **Maximum load for NPCs** in the [settings of FLHook](reference/settings.md#general), no new ones appear while the load is too high.
 - **Log what is slow** in the [settings of FLHook](reference/settings.md#general) writes what takes long to `flhook_perftimers.log`.
-- Use [Crash Catcher](plugins/crash_catcher.md), which prevents known crashes.
 - Add [daily restarts](operating.md#restarts), and use [FLWatcher](operating.md#flwatcher), which starts the server again after a crash.
 
-If the server crashes, FLHook writes a file `EXE\logs\debug\flserver_<date>.dmp`. Whoever wants to find the mistake needs this file, `FLHook.log`, and the exact version of FLHook and of the plugins.
+FLHook [prevents known crashes](game-fixes.md#crashes). If the server crashes after all, it writes a file `EXE\logs\debug\flserver_<date>.dmp`. Whoever wants to find the mistake needs this file, `FLHook.log`, and the exact version of FLHook and of the plugins.
 
 ### The server restarts again and again
 

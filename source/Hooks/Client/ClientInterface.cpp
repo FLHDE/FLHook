@@ -1,5 +1,6 @@
 #include "Hooks/Interface.hpp"
 #include "Data/Bases.hpp"
+#include "Fixes/Fixes.hpp"
 #include "Helpers/Player/Player.hpp"
 
 IClientImpl* fakeClient;
@@ -134,8 +135,36 @@ CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY,
 CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_44, (ClientId client, uint unknown1, uint unknown2), client, unknown1, unknown2)
 CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_SERVER_GFUPDATENEWSBROADCAST, (ClientId client, uint unknown1, uint unknown2), client, unknown1, unknown2)
 CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST, (ClientId client, uint unknown1), client, unknown1)
-CLIENT_FUNCTION(Send_FLPACKET_SERVER_CREATESOLAR, (ClientId client, FLPACKET_CREATESOLAR& solar), client, solar)
-CLIENT_FUNCTION(Send_FLPACKET_SERVER_CREATESHIP, (ClientId client, FLPACKET_CREATESHIP& ship), client, ship)
+
+/** @brief Tells a player about a solar that comes into view. */
+bool IClientImpl::Send_FLPACKET_SERVER_CREATESOLAR(ClientId client, FLPACKET_CREATESOLAR& solar)
+{
+	LOG_CALL(client, solar);
+	auto [result, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_CREATESOLAR, client, solar);
+	if (!skip)
+	{
+		result = CallClient([&] { return Send_FLPACKET_SERVER_CREATESOLAR(client, solar); });
+		Fixes::SendShield(client, solar.iSpaceId);
+	}
+	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_CREATESOLAR, client, solar);
+	return result;
+}
+
+/** @brief Tells a player about a ship that comes into view. */
+bool IClientImpl::Send_FLPACKET_SERVER_CREATESHIP(ClientId client, FLPACKET_CREATESHIP& ship)
+{
+	LOG_CALL(client, ship);
+	auto [result, skip] = CallPluginsBefore<bool>(HookedCall::IClientImpl__Send_FLPACKET_SERVER_CREATESHIP, client, ship);
+	if (!skip)
+	{
+		result = CallClient([&] { return Send_FLPACKET_SERVER_CREATESHIP(client, ship); });
+		Fixes::SendShield(client, ship.iSpaceId);
+		Fixes::SendCruise(client, ship.iSpaceId);
+	}
+	CallPluginsAfter(HookedCall::IClientImpl__Send_FLPACKET_SERVER_CREATESHIP, client, ship);
+	return result;
+}
+
 CLIENT_FUNCTION(Send_FLPACKET_SERVER_CREATELOOT, (ClientId client, FLPACKET_UNKNOWN& unknown1), client, unknown1)
 CLIENT_FUNCTION(Send_FLPACKET_SERVER_CREATEMINE, (ClientId client, FLPACKET_UNKNOWN& unknown1), client, unknown1)
 CLIENT_FUNCTION(Send_FLPACKET_SERVER_CREATEGUIDED, (ClientId client, FLPACKET_UNKNOWN& unknown1), client, unknown1)

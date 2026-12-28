@@ -1,4 +1,5 @@
 #include "Global.hpp"
+#include "Hooks/Install.hpp"
 
 std::string FLHookConfig::File()
 {
@@ -28,6 +29,8 @@ void LoadSettings()
 	config.general.noBeamBasesHashed = CreateIDs(config.general.noBeamBases);
 
 	FLHookConfig::Replace(std::make_unique<FLHookConfig>(config));
+	if (CoreGlobals::GetConst()->flhookReady) // the game isn't there yet when the settings are read for the first time
+		WriteSettingsToGame();
 }
 
 void SaveSettings()

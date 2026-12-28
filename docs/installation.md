@@ -43,11 +43,10 @@ FLServer and FLHook run in Wine. The steps are the same as on Windows, and you a
 
 ## Which Plugins to Start With
 
-All plugins are in the folder `plugins`, but at first only these are switched on, because they are a good start for any server:
+Without any plugin, FLHook already [corrects mistakes of the game](game-fixes.md) such as known crashes. All plugins are in the folder `plugins`, but at first only these are switched on, because they are a good start for any server:
 
 | Plugin | Why |
 | --- | --- |
-| [Crash Catcher](plugins/crash_catcher.md) | Prevents known crashes of FLServer |
 | [Anti Jump Disconnect](plugins/anti_jump_disconnect.md) | Stops players from leaving a fight in the middle of a jump |
 | [Connection Monitor](plugins/connection_monitor.md) | Shows you and the players how good their connection is |
 | [Chat](plugins/chat.md) | Private messages, a greeting, news and a filter for swear words |

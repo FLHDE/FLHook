@@ -51,6 +51,7 @@ namespace IServerImplHook
 	    {ProcessPendingCommands, 50},
 	    {TimerCheckKick, 1000},
 	    {TimerNPCAndF1Check, 50},
+	    {TimerSaveCharacters, 1000},
 	    {AddressBans::CheckHostNames, 0},
 	    {TimerTempBanCheck, 15000},
 	    {ShutdownTimer::Check, 500},

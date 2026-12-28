@@ -128,8 +128,44 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		SETTING(loadAllPlugins, "Loads all plugins when the server starts, except those in the list. Without this, only those in the list are loaded.");
 
 		// A good start for any server, see docs/installation.md. All others are in the release too, but only do something once an admin wants them.
-		std::vector<std::string> plugins = {"anti_jump_disconnect", "autobuy", "chat", "connection_monitor", "crash_catcher", "misc_commands"};
+		std::vector<std::string> plugins = {"anti_jump_disconnect", "autobuy", "chat", "connection_monitor", "misc_commands"};
 		SETTING(plugins, "The files of the plugins, without .dll. The Plugins tab changes this list for you.");
+	};
+
+	/** @brief From how far away players see NPCs. */
+	struct NpcDistances final : Reflectable
+	{
+		float visibilityDistance = 6500;
+		SETTING(visibilityDistance, "From how far away NPCs can be seen.");
+
+		float spawnDistance = 6500;
+		SETTING(spawnDistance, "How far away they appear.");
+
+		float persistDistance = 6500;
+		SETTING(persistDistance, "How far away they disappear.");
+	};
+
+	/** @brief Which mistakes of the game are corrected. */
+	struct GameFixes final : Reflectable
+	{
+		bool syncShields = true;
+		SETTING(syncShields, "Players see at once if the shield of a ship or station that comes into view is down or damaged. Otherwise it looks full.");
+
+		bool syncEngines = true;
+		SETTING(syncEngines,
+		    "The server knows how fast the engine of each player runs and whether it is off, which it needs for the power of the ship. Players also see "
+		    "that a ship which comes into view is in cruise.");
+
+		bool endCruiseAtGates = true;
+		SETTING(endCruiseAtGates, "Ships leave cruise when they fly into a jump gate or jump hole, and stand still when they arrive.");
+
+		bool abortMissions = true;
+		SETTING(abortMissions, "The mission of a player ends when they select another character or leave the server.");
+
+		bool limitNanobots = true;
+		SETTING(limitNanobots,
+		    "If a new ship has room for fewer nanobots or shield batteries, the player gets back the price of those that are too many. Otherwise a ship that "
+		    "can't have any keeps all of them.");
 	};
 
 	/** @brief What the messages of FLHook look like. */
@@ -326,6 +362,12 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 
 	Bans bans;
 	SETTING(bans, "Who can't join the server.");
+
+	NpcDistances npcs;
+	SETTING(npcs, "Distances in metres. Larger ones look better, but the server has more to do. 0 leaves a distance as it is in the game.", Title("NPCs"));
+
+	GameFixes fixes;
+	SETTING(fixes, "Mistakes of the game that FLHook corrects. It also prevents known crashes, which can't be switched off.", Title("Game fixes"));
 
 	Callsign callsign;
 	SETTING(callsign, "What NPCs call the players on the radio.");

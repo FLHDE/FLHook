@@ -1,8 +1,6 @@
-#include "Hooks/Engine/Engine.hpp"
+#include "Fixes/ReplacedFunctions.hpp"
 
-// Fixes for mistakes of the server
-
-namespace IEngineHook
+namespace Fixes
 {
 	int __cdecl FreeReputationVibe(int const& vibe)
 	{
@@ -67,4 +65,4 @@ abort_lbl:
         ret 0x0C
 		}
 	}
-} // namespace IEngineHook
+} // namespace Fixes

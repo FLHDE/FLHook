@@ -17,10 +17,11 @@ The first version of FLHook: HD Edition. It is based on FLHook 4.0.33, but most 
 - Daily restarts at the times that you choose. You also decide when players are warned, and with which text. `/nextrestart` shows them how long it is until then.
 - The server also restarts if it uses too much memory or gets too slow.
 - `.shutdown` can count down and warn the players. `.cancelshutdown` stops it.
-- `.enableplugin` and `.disableplugin` also decide whether a plugin is loaded when the server starts again. By default, only six plugins that every server can use are loaded, instead of all in the folder.
+- `.enableplugin` and `.disableplugin` also decide whether a plugin is loaded when the server starts again. By default, only five plugins that every server can use are loaded, instead of all in the folder.
 - `/list` shows who is online, with their ID, faction and ship. `/givecash`, `/invite` and all other commands for players accept a name, a part of it, an ID, `me` or `target`.
 - `disabledCommands` switches off any command for players.
 - The admin socket can be limited to one address with `bindAddress`.
+- FLHook corrects small mistakes of the game with shields, engines, jump gates, missions and nanobots, like on [Freelancer: Sirius Revival](https://github.com/Freelancer-Sirius-Revival/FLSR). The [guide](docs/game-fixes.md) tells which, and the settings under `fixes` switch them off.
 
 New plugins:
 - Bank: a simple bank for all characters of an account, with `/bank balance`, `/bank deposit` and `/bank withdraw`. It replaces Cash Manager.
@@ -40,7 +41,6 @@ New plugins, ported from the [server plugin of Freelancer: Sirius Revival](https
 - Carrier: players can dock at the large ships of others, and leave them where these are then.
 - Cloak: players can make their ship invisible if they have an item that you choose. FLHook had an older plugin for this until 2023, but it needed a changed game. This one doesn't.
 - Friend or Foe (their IFF): players can make others their friends or enemies, and whoever attacks somebody becomes an enemy of the group.
-- Game Fixes: fixes small mistakes of the game with shields, engines, jump gates, missions and nanobots.
 - Insurance: players pay a deposit when they undock, and get their ship repaired and refilled for it at the next base, also after they have died.
 - Missions: players fly missions that you write in text files, with NPCs, stations, dialogs and rewards. They can also be on the mission boards of bases.
 
@@ -66,6 +66,8 @@ New in the other plugins:
 - `/help` lists every command that is switched on, page by page. `/help <command>` explains it.
 - The admin socket stays closed until the password `SuperSecret` has been replaced.
 - Every plugin has one name for its DLL, its settings file and in commands.
+- Crash Catcher is a part of FLHook, so every server is protected against known crashes. The distances of NPCs are in the settings of FLHook, under `npcs`.
+- The settings for death messages, encrypted characters and the size of groups are used as soon as they are saved.
 
 These plugins have a new name:
 
@@ -114,9 +116,9 @@ Crashes and stability:
 - The server didn't start if its folder was not writable, or if a port of the admin socket was in use.
 - One plugin with a mistake in a timer could stop the whole server.
 - The clock started again at 0 every 49.7 days. Bans, bounties and delayed kicks at that moment never ended.
-- Crash Catcher didn't catch crashes, and one of its patches had switched off a part of the NPC behaviour.
-- A mistake of the game: accounts with several characters and a lot of different cargo could crash the server at every login. It depended on what was at byte 10,240 of their character list. Crash Catcher prevents that now.
-- The server crashed after Crash Catcher or Solar Control had been unloaded.
+- Crash Catcher, which is now a part of FLHook, didn't catch crashes, and one of its patches had switched off a part of the NPC behaviour.
+- A mistake of the game: accounts with several characters and a lot of different cargo could crash the server at every login. It depended on what was at byte 10,240 of their character list. FLHook prevents that now.
+- The server crashed after Solar Control had been unloaded.
 - Crashes in `/showscan` without a scan, and in Startup Solars if another plugin was missing.
 - FLHook wrote behind the end of its list of players when a character was created.
 - After an error while something was sent to a player, plugins were no longer called for this until the server restarted.

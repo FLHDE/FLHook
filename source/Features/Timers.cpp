@@ -92,6 +92,24 @@ void TimerCheckKick()
 	CATCH_HOOK({})
 }
 
+void TimerSaveCharacters()
+{
+	TRY_HOOK
+	{
+		for (const ClientId client : Hk::Client::GetClients())
+		{
+			mstime& saveTime = ClientInfo[client].saveTime;
+			if (!saveTime || Hk::Time::GetUnixMiliseconds() < saveTime)
+				continue;
+
+			saveTime = 0;
+			if (!Hk::Client::IsInCharSelectMenu(client))
+				Hk::Player::SaveChar(client);
+		}
+	}
+	CATCH_HOOK({})
+}
+
 void TimerNPCAndF1Check()
 {
 	CallPluginsBefore(HookedCall::FLHook__TimerNPCAndF1Check);

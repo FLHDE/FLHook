@@ -1,4 +1,5 @@
 #include "Hooks/Engine/Engine.hpp"
+#include "Fixes/Fixes.hpp"
 
 namespace IEngineHook
 {
@@ -24,6 +25,8 @@ namespace IEngineHook
 				}
 			}
 			result = pub::SpaceObj::Dock(shipId, spaceId, dockPortIndex, response);
+			if (response == PROCEED_DOCK)
+				Fixes::EndCruiseAtGate(shipId, spaceId);
 		}
 		CATCH_HOOK({})
 

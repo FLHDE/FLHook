@@ -131,19 +131,6 @@ namespace IEngineHook
 	 */
 	bool __fastcall LaunchPosition(CEqObj& obj, void*, Vector& position, Matrix& orientation, int dock);
 
-	// Reputation.cpp
-	extern FARPROC originalLoadReputationFromCharacterFile;
-
-	/**
-	 * @brief Replaces the function that forgets a reputation, and frees the memory that the server forgets.
-	 * @param vibe The reputation.
-	 * @return What the function of the game returns.
-	 */
-	int __cdecl FreeReputationVibe(int const& vibe);
-
-	/** @brief Calls LoadReputationFromCharacterFile before the function of the game, and leaves that out if the reputation is not valid. */
-	void NakedLoadReputationFromCharacterFile();
-
 	// SaveFolder.cpp
 
 	/** @brief Finds the folder with the accounts, which can be chosen in dacom.ini. */

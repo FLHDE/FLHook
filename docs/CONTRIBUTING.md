@@ -30,6 +30,7 @@ To work in Visual Studio, run the first command and then open the solution that 
 - `plugins`: one folder for each plugin, with its tests.
 - `source`: FLHook itself. Headers in here are only for FLHook. If one has the same name as a header for plugins, it has what plugins do not need.
 - `source\Hooks`: the functions that the game calls instead of its own ones. `Install.cpp` lists everything that FLHook changes in the game.
+- `source\Fixes`: how FLHook corrects mistakes of the game. `Fixes.hpp` has what the hooks call, and `ReplacedFunctions.hpp` has what stands in for functions of the game.
 - `source\Features`: what FLHook does by itself, such as commands, bans, mail and loading plugins.
 - `source\Admin`: the console, the admin socket and admins in the game.
 - `source\Window`: the window of FLHook. It runs on its own thread, so it only sees copies of what is in the game (`Snapshot`), and everything it does runs later on the thread of the game (`AdminConsole::RunLater`).

@@ -197,6 +197,34 @@ namespace IServerImplHook
 	// Trade.cpp
 
 	/**
+	 * @brief Called when a player picks up something in space.
+	 * @param client The player.
+	 * @param objects What it is.
+	 */
+	void __stdcall TractorObjects(ClientId client, XTractorObjects const& objects);
+
+	/**
+	 * @brief Called when a player drops cargo.
+	 * @param client The player.
+	 * @param cargo The cargo.
+	 */
+	void __stdcall JettisonCargo(ClientId client, XJettisonCargo const& cargo);
+
+	/**
+	 * @brief Called when the equipment of a player changes, for example because they have bought a ship.
+	 * @param equipment All of the equipment.
+	 * @param client The player.
+	 */
+	void __stdcall ReqEquipment(EquipDescList const& equipment, ClientId client);
+
+	/**
+	 * @brief Called when a player buys something.
+	 * @param purchase What is bought, and how many.
+	 * @param client The player.
+	 */
+	void __stdcall GFGoodBuy(SGFGoodBuyInfo const& purchase, ClientId client);
+
+	/**
 	 * @brief Called when a player sells something.
 	 * @param sellInfo What is sold, and how many.
 	 * @param client The player.

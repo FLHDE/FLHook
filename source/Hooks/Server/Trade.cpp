@@ -1,7 +1,62 @@
 #include "Hooks/Interface.hpp"
+#include "Fixes/Fixes.hpp"
 
 namespace IServerImplHook
 {
+	/**
+	 * @brief Remembers to save a character in one minute, because its cargo has changed. Otherwise somebody else could have it too after a crash.
+	 * @param client The player.
+	 */
+	static void SaveSoon(ClientId client)
+	{
+		if (!ClientInfo[client].saveTime)
+			ClientInfo[client].saveTime = Hk::Time::GetUnixMiliseconds() + 60000;
+	}
+
+	void __stdcall TractorObjects(ClientId client, XTractorObjects const& objects)
+	{
+		LOG_CALL(client, objects);
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__TractorObjects, client, objects);
+		CHECK_FOR_DISCONNECT;
+		SaveSoon(client);
+		if (!skip)
+			CALL_SERVER(Server.TractorObjects(client, objects));
+		CallPluginsAfter(HookedCall::IServerImpl__TractorObjects, client, objects);
+	}
+
+	void __stdcall JettisonCargo(ClientId client, XJettisonCargo const& cargo)
+	{
+		LOG_CALL(client, cargo);
+		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__JettisonCargo, client, cargo);
+		CHECK_FOR_DISCONNECT;
+		SaveSoon(client);
+		if (!skip)
+			CALL_SERVER(Server.JettisonCargo(client, cargo));
+		CallPluginsAfter(HookedCall::IServerImpl__JettisonCargo, client, cargo);
+	}
+
+	void __stdcall ReqEquipment(EquipDescList const& equipment, ClientId client)
+	{
+		LOG_CALL(equipment, client);
+		if (!CallPluginsBefore<void>(HookedCall::IServerImpl__ReqEquipment, equipment, client))
+		{
+			Fixes::RemoveExcessNanobots(const_cast<EquipDescList&>(equipment), client);
+			CALL_SERVER(Server.ReqEquipment(equipment, client));
+		}
+		CallPluginsAfter(HookedCall::IServerImpl__ReqEquipment, equipment, client);
+	}
+
+	void __stdcall GFGoodBuy(SGFGoodBuyInfo const& purchase, ClientId client)
+	{
+		LOG_CALL(purchase, client);
+		if (!CallPluginsBefore<void>(HookedCall::IServerImpl__GFGoodBuy, purchase, client))
+		{
+			Fixes::RememberBoughtShip(purchase, client);
+			CALL_SERVER(Server.GFGoodBuy(purchase, client));
+		}
+		CallPluginsAfter(HookedCall::IServerImpl__GFGoodBuy, purchase, client);
+	}
+
 	/**
 	 * @brief Checks whether a player has what they sell, and bans those who don't.
 	 * @param sellInfo The good.

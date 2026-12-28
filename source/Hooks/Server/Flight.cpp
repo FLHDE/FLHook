@@ -1,4 +1,5 @@
 #include "Hooks/Interface.hpp"
+#include "Fixes/Fixes.hpp"
 
 namespace IServerImplHook
 {
@@ -47,7 +48,10 @@ namespace IServerImplHook
 		if (!BeforeSPObjUpdate(updateInfo, client))
 			return;
 		if (!skip)
+		{
+			Fixes::SetThrottle(updateInfo);
 			CALL_SERVER(Server.SPObjUpdate(updateInfo, client));
+		}
 		CallPluginsAfter(HookedCall::IServerImpl__SPObjUpdate, updateInfo, client);
 	}
 
@@ -76,7 +80,10 @@ namespace IServerImplHook
 					{
 						ClientInfo[client].isEngineKilled = !equip.bActivate;
 						if (!equip.bActivate)
+						{
 							ClientInfo[client].isCruiseActive = false; // the ship drifts now
+							Fixes::StopEngine(equip.iSpaceId);
+						}
 					}
 				}
 			}
@@ -116,7 +123,11 @@ namespace IServerImplHook
 		CHECK_FOR_DISCONNECT;
 		BeforeActivateCruise(client, cruise);
 		if (!skip)
+		{
+			if (cruise.bActivate)
+				Fixes::StartEngineForCruise(client, cruise.ship);
 			CALL_SERVER(Server.ActivateCruise(client, cruise));
+		}
 		CallPluginsAfter(HookedCall::IServerImpl__ActivateCruise, client, cruise);
 	}
 
@@ -253,7 +264,10 @@ namespace IServerImplHook
 	{
 		LOG_CALL(systemId, shipId);
 		if (!CallPluginsBefore<void>(HookedCall::IServerImpl__JumpInComplete, systemId, shipId))
+		{
 			CALL_SERVER(Server.JumpInComplete(systemId, shipId));
+			Fixes::StopAfterJump(shipId);
+		}
 		AfterJumpInComplete(systemId, shipId);
 		CallPluginsAfter(HookedCall::IServerImpl__JumpInComplete, systemId, shipId);
 	}

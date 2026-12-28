@@ -1,9 +1,8 @@
 #include "Test.hpp"
+#include "Hooks/Install.hpp"
 
-TEST_CASE("Crash Catcher: the server goes on after a crash")
+TEST_CASE("The server goes on after a crash")
 {
-	const LoadedPlugin plugin("crash_catcher");
-
 	// Where the game finds two of the functions that crash sometimes. They get something that is not an object.
 	const auto findRoot = *reinterpret_cast<CObject*(__cdecl**)(void*)>(SRV_ADDR(0x84018));
 	auto* noObject = reinterpret_cast<void*>(0x10);
@@ -13,21 +12,21 @@ TEST_CASE("Crash Catcher: the server goes on after a crash")
 	CHECK(functionOfObject(noObject, nullptr, 0) == 0);
 }
 
-TEST_CASE("Crash Catcher: a distance of 0 leaves the one of the game")
+TEST_CASE("The distances of NPCs are used as soon as they are changed, and 0 leaves those of the game")
 {
-	const auto getDistance = [] {
+	auto& settings = FLHookConfig::Get()->npcs;
+	const FLHookConfig::NpcDistances before = settings;
+	const auto getDistance = [&](float setting) {
+		settings.visibilityDistance = setting;
+		WriteSettingsToGame();
 		return *reinterpret_cast<const float*>(SRV_ADDR(0x86AEC));
 	};
-	const float distanceOfGame = getDistance();
-	{
-		const LoadedPlugin plugin("crash_catcher", R"({"npcVisibilityDistance": 100})");
-		CHECK(getDistance() == 100 * 100);
-	}
-	{
-		const LoadedPlugin plugin("crash_catcher", R"({"npcVisibilityDistance": 0})");
-		CHECK(getDistance() == distanceOfGame);
-	}
-	CHECK(getDistance() == distanceOfGame);
+	const float distanceOfGame = getDistance(0);
+	CHECK(distanceOfGame > 0);
+	CHECK(getDistance(100) == 100 * 100);
+	CHECK(getDistance(0) == distanceOfGame);
+	settings = before;
+	WriteSettingsToGame();
 }
 
 /**
@@ -77,11 +76,10 @@ static void ChangeCharacter(const std::string& path, size_t descriptionLength, s
 	std::ofstream(path) << content;
 }
 
-TEST_CASE("Crash Catcher: players can log in wherever their list of characters goes over the end of the small buffer")
+TEST_CASE("Players can log in wherever their list of characters goes over the end of the small buffer")
 {
 	constexpr size_t SMALL_BUFFER = 10240;
 	constexpr size_t DESCRIPTION_LENGTH = 20;
-	const LoadedPlugin plugin("crash_catcher");
 	Player anna(L"Anna");
 	anna.CreateCharacter(L"Berta");
 	const auto* account = Players.FindAccountFromClientID(anna.client);
@@ -118,4 +116,28 @@ TEST_CASE("Crash Catcher: players can log in wherever their list of characters g
 		CAPTURE(letters);
 		CHECK(findSecond(letters, items) == start + items * itemSize + letters * sizeof(wchar_t));
 	}
+}
+
+TEST_CASE("Characters are saved a minute after they have dropped cargo")
+{
+	const Player anna(L"Anna");
+	RunAsAdmin(L"addcargo Anna commodity_gold 2");
+	anna.Launch();
+	const auto isSaved = [file = Hk::Client::GetCharFilePath(Players.FindAccountFromClientID(anna.client), L"Anna")](uint seconds) {
+		const auto longAgo = std::filesystem::file_time_type::clock::now() - std::chrono::hours(1);
+		std::filesystem::last_write_time(file, longAgo);
+		const auto before = std::filesystem::last_write_time(file);
+		Wait(seconds);
+		return std::filesystem::last_write_time(file) != before;
+	};
+	CHECK(!isSaved(65));
+
+	int space = 0;
+	const auto cargo = Hk::Player::EnumCargo(anna.client, space).value();
+	const auto gold = std::ranges::find(cargo, CreateID("commodity_gold"), &CargoInfo::archId);
+	REQUIRE(gold != cargo.end());
+	GetServer().JettisonCargo(anna.client, {GetShip(anna), gold->id, 1});
+	CHECK(!isSaved(55));
+	CHECK(isSaved(10));
+	CHECK(!isSaved(65));
 }

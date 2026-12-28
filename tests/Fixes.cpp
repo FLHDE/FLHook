@@ -1,4 +1,17 @@
 #include "Test.hpp"
+#include "Hooks/Engine/Engine.hpp"
+
+/** @brief Switches a fix off until the end of the block, to see the mistake of the game. */
+class SwitchedOff
+{
+	bool& setting_;
+
+  public:
+	explicit SwitchedOff(bool& setting) : setting_(setting) { setting_ = false; }
+	~SwitchedOff() { setting_ = true; }
+	SwitchedOff(const SwitchedOff&) = delete;
+	SwitchedOff& operator=(const SwitchedOff&) = delete;
+};
 
 constexpr ushort UPDATE_OBJECT = 0x101;
 constexpr ushort ACTIVATE_EQUIP = 0x108;
@@ -63,7 +76,7 @@ static CEquip& Find(uint ship, CEquip::Class type)
 	return *equipment;
 }
 
-TEST_CASE("Game Fixes: players see how much of a shield is left when a ship comes into view")
+TEST_CASE("Players see how much of a shield is left when a ship comes into view")
 {
 	const Player anna(L"Anna");
 	anna.Launch();
@@ -71,12 +84,12 @@ TEST_CASE("Game Fixes: players see how much of a shield is left when a ship come
 	auto& shield = Find(ship, CEquip::Shield);
 	shield.SetHitPoints(shield.GetMaxHitPoints() / 2);
 	{
-		const auto packets = ComeNear(anna, ship); // the mistake of the game
+		const SwitchedOff off(FLHookConfig::Get()->fixes.syncShields);
+		const auto packets = ComeNear(anna, ship);
 		CHECK(packets.contains(CREATE_SHIP));
 		CHECK(!packets.contains(DAMAGE_OBJECT));
 	}
 
-	const LoadedPlugin plugin("game_fixes");
 	CHECK(ComeNear(anna, ship).contains(DAMAGE_OBJECT));
 	shield.SetHitPoints(shield.GetMaxHitPoints());
 	CHECK(!ComeNear(anna, ship).contains(DAMAGE_OBJECT));
@@ -84,15 +97,11 @@ TEST_CASE("Game Fixes: players see how much of a shield is left when a ship come
 	CHECK(!ComeNear(anna, ship).contains(ACTIVATE_EQUIP));
 	shield.Activate(false);
 	CHECK(ComeNear(anna, ship).contains(ACTIVATE_EQUIP));
-
-	const auto answer = plugin.ChangeSettings(R"({"syncShields": false})");
-	CHECK(!ComeNear(anna, ship).contains(ACTIVATE_EQUIP));
 	pub::SpaceObj::Destroy(ship, DestroyType::VANISH);
 }
 
-TEST_CASE("Game Fixes: the server knows what the engine of a player does")
+TEST_CASE("The server knows what the engine of a player does")
 {
-	const LoadedPlugin plugin("game_fixes");
 	const Player anna(L"Anna");
 	anna.Launch();
 	const uint ship = GetShip(anna);
@@ -117,7 +126,7 @@ TEST_CASE("Game Fixes: the server knows what the engine of a player does")
 	CHECK(engine.IsActive());
 }
 
-TEST_CASE("Game Fixes: players see that a ship is in cruise when it comes into view")
+TEST_CASE("Players see that a ship is in cruise when it comes into view")
 {
 	const Player anna(L"Anna");
 	anna.Launch();
@@ -132,17 +141,16 @@ TEST_CASE("Game Fixes: players see that a ship is in cruise when it comes into v
 		return TakePacketsAbout(player, ship);
 	};
 	{
-		const auto packets = enter(Player(L"Bob")); // the mistake of the game
+		const SwitchedOff off(FLHookConfig::Get()->fixes.syncEngines);
+		const auto packets = enter(Player(L"Bob"));
 		CHECK(packets.contains(CREATE_SHIP));
 		CHECK(!packets.contains(ACTIVATE_CRUISE));
 	}
-	const LoadedPlugin plugin("game_fixes");
 	CHECK(enter(Player(L"Berta")).contains(ACTIVATE_CRUISE));
 }
 
-TEST_CASE("Game Fixes: jump gates end cruise")
+TEST_CASE("Jump gates end cruise")
 {
-	const LoadedPlugin plugin("game_fixes");
 	const Player anna(L"Anna");
 	anna.Launch();
 	const uint ship = GetShip(anna);
@@ -157,24 +165,23 @@ TEST_CASE("Game Fixes: jump gates end cruise")
 
 	GetServer().ActivateCruise(anna.client, {ship, true});
 	findPackets();
-	CallPluginsAfter(HookedCall::IEngine__DockCall, ship, station, 0, PROCEED_DOCK);
-	CallPluginsAfter(HookedCall::IEngine__DockCall, ship, gate, 0, DOCK_IN_USE);
+	IEngineHook::DockCall(ship, station, 0, PROCEED_DOCK);
+	IEngineHook::DockCall(ship, gate, 0, DOCK_IN_USE);
 	CHECK(!findPackets().contains(ACTIVATE_CRUISE));
 	CHECK(FindShip(ship)->is_cruise_active());
-	CallPluginsAfter(HookedCall::IEngine__DockCall, ship, gate, 0, PROCEED_DOCK);
+	IEngineHook::DockCall(ship, gate, 0, PROCEED_DOCK);
 	CHECK(findPackets().contains(ACTIVATE_CRUISE));
 	CHECK(!FindShip(ship)->is_cruise_active());
 
 	FindShip(ship)->set_throttle(1);
-	CallPluginsAfter(HookedCall::IServerImpl__JumpInComplete, Players[anna.client].systemId, ship);
+	GetServer().JumpInComplete(Players[anna.client].systemId, ship);
 	CHECK(FindShip(ship)->get_throttle() == 0);
 	CHECK(findPackets().contains(UPDATE_OBJECT));
 }
 
-TEST_CASE("Game Fixes: missions end when a player selects another character or leaves")
+TEST_CASE("Missions end when a player selects another character or leaves")
 {
 	constexpr uint MISSION = 12345;
-	const LoadedPlugin plugin("game_fixes");
 	const Player anna(L"Anna");
 	anna.CreateCharacter(L"Berta");
 	const auto getMission = [&] {
@@ -184,7 +191,7 @@ TEST_CASE("Game Fixes: missions end when a player selects another character or l
 	};
 
 	anna.GoToCharacterList();
-	anna.Select(L"Anna"); // the plugin was not there when Anna was selected for the first time
+	anna.Select(L"Anna");
 	pub::Player::SetMsnID(anna.client, MISSION, 0, false, 0);
 	REQUIRE(getMission() == MISSION);
 	anna.GoToCharacterList();
@@ -195,13 +202,12 @@ TEST_CASE("Game Fixes: missions end when a player selects another character or l
 	CHECK(getMission() == 0);
 
 	pub::Player::SetMsnID(anna.client, MISSION, 0, false, 0);
-	CallPluginsBefore(HookedCall::IServerImpl__DisConnect, anna.client, EFLConnection());
+	anna.Leave();
 	CHECK(getMission() == 0);
 }
 
-TEST_CASE("Game Fixes: a new ship only keeps the nanobots and shield batteries that fit in, and the player gets the price of the others")
+TEST_CASE("A new ship only keeps the nanobots and shield batteries that fit in, and the player gets the price of the others")
 {
-	const LoadedPlugin plugin("game_fixes");
 	const Player anna(L"Anna");
 	const auto buy = [&](const char* package) {
 		EquipDescList equipment;
@@ -212,15 +218,14 @@ TEST_CASE("Game Fixes: a new ship only keeps the nanobots and shield batteries t
 			description.iCount = count;
 			equipment.equip.push_back(description);
 		}
+		anna.Buy(package, 1);
 		const uint cash = GetCash(anna);
-		SGFGoodBuyInfo purchase {};
-		purchase.iGoodId = CreateID(package);
-		CallPluginsBefore(HookedCall::IServerImpl__GFGoodBuy, std::as_const(purchase), anna.client);
-		CallPluginsBefore(HookedCall::IServerImpl__ReqEquipment, std::as_const(equipment), anna.client);
+		GetServer().ReqEquipment(equipment, anna.client);
+		const auto& items = Players[anna.client].equipDescList.equip;
 		std::map<uint, int> counts;
-		for (const auto& item : equipment.equip)
+		for (const auto& item : items)
 			counts[item.iArchId] = item.iCount;
-		return std::tuple {counts[CreateID("ge_s_repair_01")], counts[CreateID("ge_s_battery_01")], equipment.equip.size(), GetCash(anna) - cash};
+		return std::tuple {counts[CreateID("ge_s_repair_01")], counts[CreateID("ge_s_battery_01")], items.size(), GetCash(anna) - cash};
 	};
 
 	CHECK(buy("li_freighter_package") == std::tuple {0, 3, 3u, 8 * 50 + 2 * 40u});

@@ -1,4 +1,5 @@
 #include "Hooks/Interface.hpp"
+#include "Fixes/Fixes.hpp"
 #include "Commands/Commands.hpp"
 #include "Helpers/Helpers.hpp"
 
@@ -87,6 +88,10 @@ namespace IServerImplHook
 			Hk::Player::Kick(client);
 			return false;
 		}
+
+		// Someone who takes the same character again may go on with the mission
+		if (strcmp(Players[client].charFile.szCharFilename, characterId.szCharFilename) != 0)
+			Fixes::AbortMission(client);
 
 		Hk::Ini::CharacterSelect(characterId, client);
 		return true;

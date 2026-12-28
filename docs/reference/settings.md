@@ -12,6 +12,8 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
 | **Socket**<br>`socket` | For programs that control the server from outside. | see below |
 | **Messages**<br>`messages` | Chat and messages. | see below |
 | **Bans**<br>`bans` | Who can't join the server. | see below |
+| **NPCs**<br>`npcs` | Distances in metres. Larger ones look better, but the server has more to do. 0 leaves a distance as it is in the game. Visibility distance: From how far away NPCs can be seen. Spawn distance: How far away they appear. Persist distance: How far away they disappear. | Visibility distance: `6500`<br>Spawn distance: `6500`<br>Persist distance: `6500` |
+| **Game fixes**<br>`fixes` | Mistakes of the game that FLHook corrects. It also prevents known crashes, which can't be switched off. | see below |
 | **Callsign**<br>`callsign` | What NPCs call the players on the radio. | see below |
 | **Restarts**<br>`restarts` | When the server restarts by itself. | see below |
 
@@ -50,7 +52,7 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
 | Setting | What it does | Default |
 | --- | --- | --- |
 | **Load all plugins**<br>`loadAllPlugins` | Loads all plugins when the server starts, except those in the list. Without this, only those in the list are loaded. | `false` |
-| **Plugins**<br>`plugins` | The files of the plugins, without .dll. The Plugins tab changes this list for you. | `anti_jump_disconnect`, `autobuy`, `chat`, `connection_monitor`, `crash_catcher`, `misc_commands` |
+| **Plugins**<br>`plugins` | The files of the plugins, without .dll. The Plugins tab changes this list for you. | `anti_jump_disconnect`, `autobuy`, `chat`, `connection_monitor`, `misc_commands` |
 
 ## Socket
 
@@ -117,6 +119,18 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
 | --- | --- | --- |
 | **Also ban the account**<br>`banAccountOnMatch` | Bans the account too if the IP address is in the list below, and doesn't only kick the player. | `false` |
 | **Banned IPs**<br>`banWildcardsAndIPs` | Players with one of these IP addresses are kicked. \* stands for anything, for example 10.0.\*. | nothing |
+
+## Game fixes
+
+`fixes`: Mistakes of the game that FLHook corrects. It also prevents known crashes, which can't be switched off.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Sync shields**<br>`syncShields` | Players see at once if the shield of a ship or station that comes into view is down or damaged. Otherwise it looks full. | `true` |
+| **Sync engines**<br>`syncEngines` | The server knows how fast the engine of each player runs and whether it is off, which it needs for the power of the ship. Players also see that a ship which comes into view is in cruise. | `true` |
+| **End cruise at gates**<br>`endCruiseAtGates` | Ships leave cruise when they fly into a jump gate or jump hole, and stand still when they arrive. | `true` |
+| **Abort missions**<br>`abortMissions` | The mission of a player ends when they select another character or leave the server. | `true` |
+| **Limit nanobots**<br>`limitNanobots` | If a new ship has room for fewer nanobots or shield batteries, the player gets back the price of those that are too many. Otherwise a ship that can't have any keeps all of them. | `true` |
 
 ## Callsign
 
@@ -200,6 +214,13 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
         ],
         "disableRandomisedFormations": false,
         "disableUsingAffiliationForCallsign": false
+    },
+    "fixes": {
+        "abortMissions": true,
+        "endCruiseAtGates": true,
+        "limitNanobots": true,
+        "syncEngines": true,
+        "syncShields": true
     },
     "general": {
         "antiBaseIdle": 600,
@@ -293,6 +314,11 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
         },
         "suppressInvalidCommands": true
     },
+    "npcs": {
+        "persistDistance": 6500.0,
+        "spawnDistance": 6500.0,
+        "visibilityDistance": 6500.0
+    },
     "plugins": {
         "loadAllPlugins": false,
         "plugins": [
@@ -300,7 +326,6 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
             "autobuy",
             "chat",
             "connection_monitor",
-            "crash_catcher",
             "misc_commands"
         ]
     },

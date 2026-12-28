@@ -50,17 +50,17 @@ FLHook uses a heavily modified version of `flcodec.c`.
 
 We have changed the plugins so much that it would be unfair to the original authors to leave their names on them. What is good about them is often still their idea, and the mistakes are ours. So here is everyone who has written, ported or improved the plugins that these are based on:
 
-* **Cannon** wrote more of them than anyone else: Anti Jump Disconnect, Cargo Drop, Character Restarts, Chat, Crash Catcher, Event Missions, IP Ban, Mining Control, Misc Commands, Purchase Restrictions, Rename, Ship Customization, Spin Protection, System Sensor and a part of Reputation Rules.
+* **Cannon** wrote more of them than anyone else: Anti Jump Disconnect, Cargo Drop, Character Restarts, Chat, Event Missions, IP Ban, Mining Control, Misc Commands, Purchase Restrictions, Rename, Ship Customization, Spin Protection, System Sensor and a part of Reputation Rules. The protection against crashes in FLHook itself was the plugin Crash Catcher by Cannon.
 * **||KOS||Acid** wrote Bounty Hunt and Kill Tracker, and the plugins for FLHook 2.0 that became Crafting, Docking Rules, Hull Regeneration, Jump Drive, Repair Guns and Reputation Rules.
 * **Raikkonen** wrote AFK, Betting, Login Sound, Server Status, Solar Control, Wardrobe and Wave Defence, and ported most of the older plugins to FLHook 4.0.
 * **Aingar** ported Autobuy, whose first author we don't know, and developed and cleaned up many others.
-* **Laz** (Lazrius) wrote Depot, and Bank together with Nen, and ported Crash Catcher.
+* **Laz** (Lazrius) wrote Depot, and Bank together with Nen, and ported Crash Catcher to FLHook 4.0.
 * **Nen** (MrNen) wrote Bank together with Laz, ported Character Restarts, Ship Customization and Wardrobe, and tested a lot.
 * **IrateRedKite** wrote Daily Tasks and Startup Solars.
 * **w0dk4** wrote Connection Monitor.
 * **88Flak** wrote Death Penalty, **M0tah** Mark, **MadHunter** Arena, **Nekura Mew** Tax, **Shiniri** Loot Tables, and the developers of **Discovery** NPC Control, together with Raikkonen.
-* **Skotty** and **Nekura** of **Freelancer: Sirius Revival** allowed us to take over features of [their server plugin](https://github.com/Freelancer-Sirius-Revival/FLSR): the plugins Game Fixes, Friend or Foe (their IFF by Skotty), Insurance, Missions with the format of its files, Carrier (by Skotty) and Cloak (by Skotty, together with an older one by Cannon), the limit of players per IP address in IP Ban, the rules for names in Rename, the shared reputation of groups in Reputation Rules, the hidden marks of invisible ships in Mark, and the list of players in Discord in Server Status come from there.
-* **adoxa** had the idea for Hangar, and wrote one of the fixes in Crash Catcher.
+* **Skotty** and **Nekura** of **Freelancer: Sirius Revival** allowed us to take over features of [their server plugin](https://github.com/Freelancer-Sirius-Revival/FLSR): the corrections of what players notice in [Mistakes of the Game](docs/game-fixes.md), the plugins Friend or Foe (their IFF by Skotty), Insurance, Missions with the format of its files, Carrier (by Skotty) and Cloak (by Skotty, together with an older one by Cannon), the limit of players per IP address in IP Ban, the rules for names in Rename, the shared reputation of groups in Reputation Rules, the hidden marks of invisible ships in Mark, and the list of players in Discord in Server Status come from there.
+* **adoxa** had the idea for Hangar, and wrote one of the fixes for crashes.
 * **Crazy**, **CzaroMain**, **FriendlyFire**, **Schmackbolzen**, **wire0** and **zibbizor** fixed and improved many things.
 
 If somebody is missing, please tell us.

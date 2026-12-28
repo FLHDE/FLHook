@@ -63,6 +63,8 @@ struct ClientData
 
 	std::list<MoneyFix> moneyFixes;
 	uint tradePartner = 0;
+	uint boughtShip = 0; // the type of the ship they have just bought, until its equipment arrives
+	mstime saveTime = 0; // when the character is saved because its cargo has changed, or 0
 
 	bool isCruiseActive = false;
 	bool isThrusterActive = false;
