@@ -48,4 +48,11 @@ namespace Hk::Player
 		DeleteFile(copy.c_str());
 		return result;
 	}
+
+	/**
+	 * @brief Called when the game has found a best path. Keeps it if it is for FindBestPath.
+	 * @param path The path.
+	 * @return True if it is for FindBestPath, so the player must not get it.
+	 */
+	bool KeepBestPath(const BestPathInfo& path);
 } // namespace Hk::Player

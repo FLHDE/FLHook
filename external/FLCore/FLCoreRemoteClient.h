@@ -252,7 +252,7 @@ public:
 	[[NoPlugins]] virtual void unknown_91(uint client, uint);
 	[[NoPlugins]] virtual bool Send_FLPACKET_COMMON_SET_WEAPON_GROUP(uint client, uint, int);
 	[[NoPlugins]] virtual bool Send_FLPACKET_COMMON_SET_VISITED_STATE(uint client, uint objHash, int state);
-	[[NoPlugins]] virtual bool Send_FLPACKET_COMMON_REQUEST_BEST_PATH(uint client, uint objHash, int);
+	[[NoPlugins]] virtual bool Send_FLPACKET_COMMON_REQUEST_BEST_PATH(uint client, struct BestPathInfo* path, int size);
 	[[NoPlugins]] virtual bool Send_FLPACKET_COMMON_REQUEST_PLAYER_STATS(uint client, uint, int);
 	[[NoPlugins]] virtual void unknown_96(uint client, uint, uint, uint);
 	[[NoPlugins]] virtual bool Send_FLPACKET_COMMON_REQUEST_GROUP_POSITIONS(uint client, uint, int);

@@ -544,6 +544,16 @@ namespace Hk::Player
 	DLL uint GetKiller(const DamageList* damage, const CShip* ship);
 
 	/**
+	 * @brief Finds the best path between two places, like the game does it for the map: through trade lanes, and through jump gates if they are in
+	 * different systems. The player doesn't see anything of it.
+	 * @param player The player, as client ID or name of the character.
+	 * @param start Where it starts.
+	 * @param target Where it ends.
+	 * @return The waypoints without the start. There are none if the game does not know a way. Or an error.
+	 */
+	DLL cpp::result<std::vector<Waypoint>, Error> FindBestPath(const PlayerRef& player, const Waypoint& start, const Waypoint& target);
+
+	/**
 	 * @brief Sets the waypoints of a player to the best path between two places.
 	 * @param player The player, as client ID or name of the character.
 	 * @param startSystemId The system where it starts.

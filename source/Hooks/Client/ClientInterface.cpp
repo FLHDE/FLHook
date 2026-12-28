@@ -1,5 +1,6 @@
 #include "Hooks/Interface.hpp"
 #include "Data/Bases.hpp"
+#include "Helpers/Player/Player.hpp"
 
 IClientImpl* fakeClient;
 IClientImpl* hookClient;
@@ -203,7 +204,14 @@ CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_90, (ClientId client), client)
 CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_91, (ClientId client, uint unknown1), client, unknown1)
 CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_COMMON_SET_WEAPON_GROUP, (ClientId client, uint unknown1, int unknown2), client, unknown1, unknown2)
 CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_COMMON_SET_VISITED_STATE, (ClientId client, uint objectHash, int state), client, objectHash, state)
-CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_COMMON_REQUEST_BEST_PATH, (ClientId client, uint objectHash, int unknown2), client, objectHash, unknown2)
+
+/** @brief Called when the game has found the best path that a player or FLHook has asked for. */
+bool IClientImpl::Send_FLPACKET_COMMON_REQUEST_BEST_PATH(ClientId client, BestPathInfo* path, int size)
+{
+	LOG_CALL(client, path, size);
+	return Hk::Player::KeepBestPath(*path) || CallClient([&] { return Send_FLPACKET_COMMON_REQUEST_BEST_PATH(client, path, size); });
+}
+
 CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_COMMON_REQUEST_PLAYER_STATS, (ClientId client, uint unknown1, int unknown2), client, unknown1, unknown2)
 CLIENT_FUNCTION_WITHOUT_HOOK(void, unknown_96, (ClientId client, uint unknown1, uint unknown2, uint unknown3), client, unknown1, unknown2, unknown3)
 CLIENT_FUNCTION_WITHOUT_HOOK(bool, Send_FLPACKET_COMMON_REQUEST_GROUP_POSITIONS, (ClientId client, uint unknown1, int unknown2), client, unknown1, unknown2)

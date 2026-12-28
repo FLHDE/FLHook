@@ -285,18 +285,22 @@ struct SLoginInfo
 	bool bCreateAccount; // if it doesn't exist yet
 };
 
+struct Waypoint
+{
+	Vector position {};
+	uint object = 0; // 0 if there is nothing
+	uint system = 0;
+};
+
+// The question for the best path has the start and the target. The answer has the way without the start, and only as many waypoints as count says are sent.
 struct BestPathInfo
 {
-	int iWaypointStartIndex; // Usually starts at 1, but client can already have waypoints
-	int iDunno1;             // 2
-	byte bDunno2;            // 0
-	Vector vStartPos;
-	int iDunno3; // 0
-	int iStartSysId;
-	Vector vTargetPos;
-	int iDunno4; // 0
-	int iTargetSysId;
+	uint reputation = 0; // of the player
+	uint count = 2;
+	bool isImpossible = false;
+	Waypoint waypoints[2];
 };
+static_assert(sizeof(BestPathInfo) == 52);
 
 struct FLString
 {

@@ -205,25 +205,53 @@ namespace Hk::Player
 		return {};
 	}
 
+	static std::vector<Waypoint>* wantedPath = nullptr; // while FindBestPath waits for it
+
+	/**
+	 * @brief Asks the game for the best path. It answers before this returns.
+	 * @param client The player who gets it.
+	 * @param start Where it starts.
+	 * @param target Where it ends.
+	 */
+	static void RequestBestPath(ClientId client, const Waypoint& start, const Waypoint& target)
+	{
+		BestPathInfo request {.reputation = Players[client].iReputation, .waypoints = {start, target}};
+		Server.RequestBestPath(client, reinterpret_cast<uchar*>(&request), sizeof(request));
+	}
+
+	bool KeepBestPath(const BestPathInfo& path)
+	{
+		if (!wantedPath)
+			return false;
+		if (!path.isImpossible)
+			wantedPath->assign(path.waypoints, path.waypoints + path.count);
+		return true;
+	}
+
+	cpp::result<std::vector<Waypoint>, Error> FindBestPath(const PlayerRef& player, const Waypoint& start, const Waypoint& target)
+	{
+		ClientId client = Hk::Client::ExtractClientID(player);
+		RETURN_IF_OFFLINE(client);
+
+		std::vector<Waypoint> path;
+		wantedPath = &path;
+		TRY_HOOK
+		{
+			RequestBestPath(client, start, target);
+		}
+		CATCH_HOOK({})
+		wantedPath = nullptr;
+		return path;
+	}
+
 	cpp::result<int, Error> SendBestPath(const PlayerRef& player, int startSystemId, Vector startPosition, int targetSystemId, Vector targetPosition)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
 
-		BestPathInfo pathInfo {};
-		pathInfo.iWaypointStartIndex = 1; // this replaces the waypoints that the player has
-		pathInfo.iStartSysId = startSystemId;
-		pathInfo.vStartPos = startPosition;
-		pathInfo.iTargetSysId = targetSystemId;
-		pathInfo.vTargetPos = targetPosition;
-		pathInfo.iDunno1 = 2;
-		pathInfo.bDunno2 = 0;
-		pathInfo.iDunno3 = 0;
-		pathInfo.iDunno4 = 0;
-
-		// The game uses this size too, whatever sizeof says
-		Server.RequestBestPath(client, reinterpret_cast<uchar*>(&pathInfo), 52);
-
+		RequestBestPath(client,
+		    {.position = startPosition, .system = static_cast<uint>(startSystemId)},
+		    {.position = targetPosition, .system = static_cast<uint>(targetSystemId)});
 		return {};
 	}
 } // namespace Hk::Player
