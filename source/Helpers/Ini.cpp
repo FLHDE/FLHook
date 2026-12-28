@@ -108,7 +108,10 @@ namespace Hk::Ini
 
 	void SetCharacterIni(ClientId client, const std::wstring& name, std::wstring value)
 	{
-		clients[client].lines[name] = std::move(value);
+		if (value.empty())
+			clients[client].lines.erase(name);
+		else
+			clients[client].lines[name] = std::move(value);
 	}
 
 	bool GetCharacterIniBool(ClientId client, const std::wstring& name)

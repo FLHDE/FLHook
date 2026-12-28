@@ -24,7 +24,7 @@ namespace Hk::Ini
 	 * @brief Remembers something about a character. It is stored in the file of the character when the server saves it.
 	 * @param client The player.
 	 * @param name The name of the value.
-	 * @param value The value.
+	 * @param value The value. An empty one is not stored.
 	 */
 	DLL void SetCharacterIni(ClientId client, const std::wstring& name, std::wstring value);
 

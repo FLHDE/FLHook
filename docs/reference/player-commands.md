@@ -136,6 +136,15 @@ If you don't want one of them on your server, add it to **Switched-off commands*
 | `/depot store [number] [count]` | Stores cargo or equipment at this base, one if you type no count. Without a number, it lists what you can store. |
 | `/depot withdraw <number> [count]` | Moves something from the depot to your ship, one if you type no count. The number is the one that /depot shows. |
 
+## [Friend or Foe](../plugins/friend_or_foe.md)
+
+| Command | What it does |
+| --- | --- |
+| `/hostile [player]` | You and a player see each other as enemies. Without a name, it is the player you have targeted. |
+| `/neutral [player]` | Ends that you are hostile or friendly to a player. |
+| `/friend [player]` | Asks a player to be your friend, or accepts it if they have asked you. |
+| `/attitude [player]` | Shows whether you and a player are hostile, neutral or friendly to each other. |
+
 ## [Hangar](../plugins/hangar.md)
 
 | Command | What it does |
