@@ -42,6 +42,7 @@ New plugins, ported from the [server plugin of Freelancer: Sirius Revival](https
 - Friend or Foe (their IFF): players can make others their friends or enemies, and whoever attacks somebody becomes an enemy of the group.
 - Game Fixes: fixes small mistakes of the game with shields, engines, jump gates, missions and nanobots.
 - Insurance: players pay a deposit when they undock, and get their ship repaired and refilled for it at the next base, also after they have died.
+- Missions: players fly missions that you write in text files, with NPCs, stations, dialogs and rewards. They can also be on the mission boards of bases.
 
 New in the other plugins:
 - Depot (was Warehouse) is part of the build again.

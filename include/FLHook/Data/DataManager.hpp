@@ -57,6 +57,13 @@ class DLL DataManager : public Singleton<DataManager>
 	DataManager(const DataManager&) = delete;
 	DataManager& operator=(const DataManager&) = delete;
 
+	/**
+	 * @brief Finds a file of the game.
+	 * @param file The file in the DATA folder, for example "MISSIONS\\empathy.ini".
+	 * @return The path of the file.
+	 */
+	std::string GetPath(const std::string& file) const { return dataPath + "\\" + file; }
+
 #ifdef FLHOOK
 	/** @brief Reads all lights of the game. */
 	void LoadLights();

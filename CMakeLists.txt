@@ -240,6 +240,7 @@ set(plugins
 	mark
 	mining_control
 	misc_commands
+	missions
 	npc_control
 	purchase_restrictions
 	rename

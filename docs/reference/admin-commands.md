@@ -95,6 +95,16 @@
 | --- | --- | --- |
 | `.smiteall [die]` | Takes the shields of all players near you, or destroys their ships as well. Only works in the game. | superadmin |
 
+## [Missions](../plugins/missions.md)
+
+| Command | What it does | Right |
+| --- | --- | --- |
+| `.missionlist` | Lists the missions from the mission files, and what the running ones wait for. | eventmode |
+| `.missionstart <mission>` | Starts a mission from the mission files. | eventmode |
+| `.missionstop <mission>` | Ends a mission. Its ships and stations disappear. | eventmode |
+| `.triggerstart <mission> <trigger>` | Switches a trigger of a running mission on. | eventmode |
+| `.triggerstop <mission> <trigger>` | Switches a trigger of a running mission off. | eventmode |
+
 ## [NPC Control](../plugins/npc_control.md)
 
 | Command | What it does | Right |
