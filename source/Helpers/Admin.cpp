@@ -77,10 +77,7 @@ namespace Hk::Admin
 
 		auto ci = GetConnectionStats(client);
 		if (ci.has_error())
-		{
-			AddLog(LogType::Normal, LogLevel::Warn, wstos(Hk::Err::ErrGetText(ci.error())));
-			return cpp::fail(Error::PlayerNotLoggedIn);
-		}
+			return cpp::fail(Error::PlayerNotLoggedIn); // they are just about to leave
 		pi.connectionInfo = ci.value();
 
 		pi.wscIP = GetPlayerIP(client);

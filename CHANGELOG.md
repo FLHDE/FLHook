@@ -110,6 +110,7 @@ Crashes and stability:
 - Radio messages of NPCs stopped the server for some milliseconds each time.
 - Without a console, FLHook used a whole processor core.
 - NPCs didn't come back after the load of the server had dropped below `disableNPCSpawns`.
+- The log had a warning about an unknown player when somebody left at the wrong moment, although nothing was wrong.
 
 Settings, characters and credits:
 - Letters such as ü in a settings file or a clan tag were lost.
