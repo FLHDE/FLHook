@@ -69,6 +69,12 @@ namespace Plugins::Rename
 		if (HasFailed(client, sourceAccount))
 			return;
 
+		if (sourceAccount.value() == Players.FindAccountFromClientID(client))
+		{
+			PrintUserCmdText(client, L"This character is on your account already.");
+			return;
+		}
+
 		const std::string file = GetUserFilePath(movingCharacterName, "-movechar.ini");
 
 		// Without a code, the owner has not allowed anyone to move the character

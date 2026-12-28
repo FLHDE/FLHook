@@ -192,7 +192,7 @@ Plugins:
 - Misc Commands: `.smiteall`, `/me` and `/do` left out players if somebody was in the character selection.
 - Misc Commands and Wave Defence: whether their music was faded in or played only once depended on what was in the memory of the server.
 - NPC Control: about half of the values for pilots were read wrongly, so NPCs flew and fought in another way than they should. `.aicome` and `.aifollow` also called NPCs in other systems. The headsets of the pilots were never shown.
-- Rename: the same tag could be created twice, and characters with a new name or account were only known after a restart.
+- Rename: the same tag could be created twice, and characters with a new name or account were only known after a restart. `/movechar` took credits for a character that was on the account already.
 - Rename, Character Restarts and Wardrobe: one player who didn't leave held up the changes of everyone else.
 - Status File: a letter such as ü in the name of a ship or system left the list of players empty.
 - Ship Customization: some lights could be changed without paying.
