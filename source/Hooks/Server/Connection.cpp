@@ -16,7 +16,7 @@ namespace IServerImplHook
 			// Players who leave in space stay for a while (disconnectDelay), so there can be more IDs in use than players
 			const bool isIdTooHigh = client > MAX_CLIENT_ID;
 			if (isIdTooHigh)
-				AddLog(LogType::Normal, LogLevel::Warn, std::format("INFO: Blocking connect in {} due to invalid id, id={}", __FUNCTION__, client));
+				AddLog(LogType::Normal, LogLevel::Warn, std::format("Blocked a connection, because its client ID {} is too high", client));
 
 			if (isIdTooHigh || ClientInfo[client].f1DisconnectTime > Hk::Time::GetUnixMiliseconds())
 			{

@@ -12,7 +12,7 @@ namespace Plugins::RepairGuns
 		global->repairs.clear();
 		for (const auto& [gun, repair] : config.guns)
 		{
-			auto* equipment = Archetype::GetEquipment(CreateID(gun.c_str()));
+			const auto* equipment = Archetype::GetEquipment(CreateID(gun.c_str()));
 			if (!equipment || equipment->get_class_type() != Archetype::GUN)
 			{
 				Console::ConErr(std::format("{} is not a gun", gun));

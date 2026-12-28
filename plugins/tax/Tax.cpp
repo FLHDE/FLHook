@@ -93,7 +93,7 @@ namespace Plugins::Tax
 	 */
 	void UserCmdPay(ClientId client)
 	{
-		for (auto& it : global->taxes)
+		for (const auto& it : global->taxes)
 			if (it.targetId == client)
 			{
 				if (it.cash == 0)

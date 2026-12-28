@@ -32,12 +32,12 @@ namespace IEngineHook
 	 * @param reputation The next one.
 	 * @return False if it has to be left out.
 	 */
-	bool __stdcall LoadReputationFromCharacterFile(SavedReputationList* savedReputations, SavedReputation* reputation)
+	bool __stdcall LoadReputationFromCharacterFile(const SavedReputationList* savedReputations, const SavedReputation* reputation)
 	{
 		if (reputation->factionId == 0xFFFFFFFF)
 			return false; // there is no such faction
 
-		SavedReputation* saved = savedReputations->begin;
+		const SavedReputation* saved = savedReputations->begin;
 
 		while (saved != savedReputations->end)
 		{

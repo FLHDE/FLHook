@@ -6,7 +6,7 @@ TEST_CASE("Crash Catcher: the server goes on after a crash")
 
 	// Where the game finds two of the functions that crash sometimes. They get something that is not an object.
 	const auto findRoot = *reinterpret_cast<CObject*(__cdecl**)(void*)>(SRV_ADDR(0x84018));
-	void* noObject = reinterpret_cast<void*>(0x10);
+	auto* noObject = reinterpret_cast<void*>(0x10);
 	CHECK(findRoot(noObject) == noObject);
 
 	const auto functionOfObject = *reinterpret_cast<char(__fastcall**)(void*, void*, int)>(CONTENT_ADDR(0x11C970));

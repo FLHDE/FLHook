@@ -235,7 +235,7 @@ namespace Plugins::NPCControl
 	 */
 	static void AnswerForNpcs(CCmds* admin, size_t count, const std::string& before, const std::string& after = ".")
 	{
-		admin->Print("OK", count ? std::format("{} {} NPC{}{}", before, count, count == 1 ? "" : "s", after) : "There are no NPCs for this.");
+		admin->Print("OK", count ? std::format("{} {}{}", before, CountOf(count, "NPC"), after) : "There are no NPCs for this.");
 	}
 
 	/**
@@ -516,7 +516,15 @@ namespace Plugins::NPCControl
 	{
 		float hull = 0;
 		pub::SpaceObj::GetRelativeHealth(ship, hull);
-		return std::format("gcs_fidget_saystatus_damage{}_01-", hull > 0.95f ? "none" : hull > 0.6f ? "small" : hull > 0.3f ? "medium" : "large");
+
+		std::string_view damage = "large";
+		if (hull > 0.95f)
+			damage = "none";
+		else if (hull > 0.6f)
+			damage = "small";
+		else if (hull > 0.3f)
+			damage = "medium";
+		return std::format("gcs_fidget_saystatus_damage{}_01-", damage);
 	}
 
 	/**
@@ -642,6 +650,6 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->AddHook(IServerImpl__Hail, &Hail);
 	info->AddHook(FLHook__ClearClientInfo, &ClearClientInfo, After);
 
-	global->communicator = new NpcCommunicator(NpcCommunicator::pluginName);
-	PluginCommunicator::ExportPluginCommunicator(global->communicator);
+	global->communicator = std::make_unique<NpcCommunicator>(NpcCommunicator::pluginName);
+	PluginCommunicator::ExportPluginCommunicator(global->communicator.get());
 }

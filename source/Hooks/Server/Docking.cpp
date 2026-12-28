@@ -30,7 +30,7 @@ namespace IServerImplHook
 			AddPendingCash(client);
 
 			// For the setting antiBaseIdle
-			ClientInfo[client].baseEnterTime = static_cast<uint>(time(nullptr));
+			ClientInfo[client].baseEnterTime = Hk::Time::GetUnixSeconds();
 
 			ProcessEvent(std::format(L"baseenter char={} id={} base={} system={}",
 			    ToWCharSafe(Players.GetActiveCharacterName(client)),

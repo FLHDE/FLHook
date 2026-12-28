@@ -52,7 +52,6 @@ namespace Hk::Admin
 
 		info.client = client;
 		info.character = characterName ? characterName : L"";
-		info.base = info.system = L"";
 
 		uint baseId = 0;
 		uint systemId = 0;

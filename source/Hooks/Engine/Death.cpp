@@ -4,6 +4,23 @@
 namespace IEngineHook
 {
 	/**
+	 * @brief Copies the damage of a ship, because it is gone soon.
+	 * @param damageList The damage.
+	 * @return The copy, or nothing if the damage can't be read.
+	 */
+	static std::optional<DamageList> CopyDamage(const DamageList* damageList)
+	{
+		try
+		{
+			return *damageList;
+		}
+		catch (...)
+		{
+			return std::nullopt;
+		}
+	}
+
+	/**
 	 * @brief Called by NakedShipDestroyed before a ship disappears.
 	 * @param damageList The damage.
 	 * @param inspect The ship.
@@ -17,25 +34,12 @@ namespace IEngineHook
 		{
 			if (kill == 1)
 			{
-				auto* ship = GetObjectOf(inspect);
-				ClientId client = ship->GetOwnerPlayer();
-
-				if (client)
+				if (const ClientId client = GetObjectOf(inspect)->GetOwnerPlayer())
 				{
-					DamageList damage;
-					try
-					{
-						damage = *damageList;
-					}
-					catch (...)
-					{
-						return;
-					}
-
-					AnnounceDeath(client, damage);
+					if (const auto damage = CopyDamage(damageList))
+						AnnounceDeath(client, *damage);
+					ClientInfo[client].ship = 0;
 				}
-
-				ClientInfo[client].ship = 0;
 			}
 		}
 		CATCH_HOOK({})

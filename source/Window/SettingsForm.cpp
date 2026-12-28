@@ -15,7 +15,7 @@ namespace Window
 			case WM_VSCROLL: {
 				SCROLLINFO info {sizeof(info), SIF_ALL};
 				GetScrollInfo(Handle(), SB_VERT, &info);
-				const int page = static_cast<int>(info.nPage);
+				const auto page = static_cast<int>(info.nPage);
 				switch (LOWORD(wParam))
 				{
 					case SB_LINEUP:
@@ -134,7 +134,11 @@ namespace Window
 			const auto kind = entry.info->kind;
 			const bool isWide = kind == Kind::Group || kind == Kind::List;
 			const bool isNarrow = hasColumns_ && !entry.help && (kind == Kind::Switch || kind == Kind::Number || kind == Kind::Decimal);
-			const int entryWidth = isWide ? width : columnWidth / (isNarrow ? 2 : 1);
+			int entryWidth = columnWidth;
+			if (isWide)
+				entryWidth = width;
+			else if (isNarrow)
+				entryWidth /= 2;
 			if (x + entryWidth > width)
 				startLine();
 			highest = std::max(highest, Place(entry, x, y, entryWidth - gap));

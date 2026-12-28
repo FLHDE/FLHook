@@ -143,7 +143,7 @@ namespace Plugins::CrashCatcher
 	}
 
 	/** @brief Ends the server because a formation is missing, with a hint in the log. It would crash otherwise. */
-	static void __stdcall StopWithoutFormation()
+	[[noreturn]] static void __stdcall StopWithoutFormation()
 	{
 		AddLog(LogType::Normal,
 		    LogLevel::Err,

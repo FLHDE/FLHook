@@ -23,13 +23,13 @@ inline void SwapBytes(char* data, uint length)
 
 /**
  * @brief Finds an address in a DLL or in the server itself.
- * @param module The DLL.
+ * @param dll The DLL.
  * @param offset The distance from where it was loaded.
  * @return The address.
  */
-inline char* ModuleAddress(void* module, DWORD offset)
+inline char* ModuleAddress(void* dll, DWORD offset)
 {
-	return static_cast<char*>(module) + offset;
+	return static_cast<char*>(dll) + offset;
 }
 
 /**
@@ -91,16 +91,16 @@ inline void ReadProcMem(void* address, void* memory, int size)
 
 /**
  * @brief Changes a call or a jump, so that it goes to another function.
- * @param module The DLL that contains it.
+ * @param dll The DLL that contains it.
  * @param installAddress The distance of the call from where the DLL was loaded.
  * @param hookFunction The function that is called from now on.
  * @return The function that was called before.
  */
 template<typename T>
-FARPROC PatchCallAddr(void* module, DWORD installAddress, T* hookFunction)
+FARPROC PatchCallAddr(void* dll, DWORD installAddress, T* hookFunction)
 {
 	// The address is given as the distance from the next instruction
-	char* target = ModuleAddress(module, installAddress + 1);
+	char* target = ModuleAddress(dll, installAddress + 1);
 	char* next = target + 4;
 
 	DWORD oldOffset = 0;

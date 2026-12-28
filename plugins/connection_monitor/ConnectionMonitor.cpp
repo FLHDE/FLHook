@@ -380,6 +380,6 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->AddHook(IServerImpl__SPObjUpdate, &SPObjUpdate);
 	info->AddHook(IServerImpl__PlayerLaunch, &PlayerLaunch);
 
-	global->communicator = new ConnectionMonitorCommunicator(ConnectionMonitorCommunicator::pluginName);
-	PluginCommunicator::ExportPluginCommunicator(global->communicator);
+	global->communicator = std::make_unique<ConnectionMonitorCommunicator>(ConnectionMonitorCommunicator::pluginName);
+	PluginCommunicator::ExportPluginCommunicator(global->communicator.get());
 }

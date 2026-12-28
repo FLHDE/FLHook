@@ -86,7 +86,7 @@ namespace Plugins::SolarControl
 
 		const auto count = global->spawnedSolars.size();
 		global->spawnedSolars.clear();
-		admin->Print("OK", count ? std::format("Destroyed {} solar{}.", count, count == 1 ? "" : "s") : "There are no solars to destroy.");
+		admin->Print("OK", count ? std::format("Destroyed {}.", CountOf(count, "solar")) : "There are no solars to destroy.");
 	}
 
 	const std::vector adminCommands = {
@@ -176,6 +176,6 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->AddHook(IServerImpl__PlayerLaunch, &PlayerLaunch, After);
 	info->AddHook(FLHook__ClearClientInfo, &ClearClientInfo, After);
 
-	global->communicator = new SolarCommunicator(SolarCommunicator::pluginName);
-	PluginCommunicator::ExportPluginCommunicator(global->communicator);
+	global->communicator = std::make_unique<SolarCommunicator>(SolarCommunicator::pluginName);
+	PluginCommunicator::ExportPluginCommunicator(global->communicator.get());
 }

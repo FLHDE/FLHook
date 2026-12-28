@@ -19,8 +19,8 @@ namespace Plugins::SystemSensor
 	struct Sensor final
 	{
 		Sensor() = delete;
-		Sensor(const std::string& systemId, const std::string& equipId, const NetworkId networkId)
-		    : systemId(CreateID(systemId.c_str())), equipId(CreateID(equipId.c_str())), networkId(networkId)
+		Sensor(const std::string& system, const std::string& equipment, NetworkId network)
+		    : systemId(CreateID(system.c_str())), equipId(CreateID(equipment.c_str())), networkId(network)
 		{
 		}
 

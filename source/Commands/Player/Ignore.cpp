@@ -69,7 +69,7 @@ static void AddToIgnoreList(ClientId client, const std::wstring& name, const std
 	}
 
 	std::erase_if(list, [&name](const IgnoreInfo& ignored) { return ToLower(ignored.character) == ToLower(name); });
-	list.push_back({name, flags});
+	list.emplace_back(name, flags);
 	SaveIgnoreList(client);
 	PrintUserCmdText(client, std::format(L"You now ignore {}.", DescribeIgnored(list.back())));
 }

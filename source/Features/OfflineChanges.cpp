@@ -3,7 +3,7 @@
 void OfflineChanges::Add(
     const std::string& description, const std::vector<std::wstring>& characters, const std::wstring& kickMessage, const std::function<void()>& change)
 {
-	pending.push_back({description, characters, change});
+	pending.emplace_back(description, characters, change);
 
 	for (const auto& character : characters)
 		Hk::Player::KickReason(character, kickMessage);

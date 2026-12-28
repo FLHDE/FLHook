@@ -38,7 +38,7 @@ namespace Hk::Ini
 		return text.starts_with("FLS1") ? FlcDecode(text) : text;
 	}
 
-	void CharacterSelect(CHARACTER_ID const characterId, ClientId client)
+	void CharacterSelect(const CHARACTER_ID& characterId, ClientId client)
 	{
 		std::string path = Hk::Client::GetAccountFolder(Players[client].Account) + characterId.szCharFilename;
 

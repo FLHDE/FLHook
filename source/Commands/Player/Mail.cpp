@@ -17,7 +17,10 @@ static void ListMail(ClientId client, uint page, bool onlyUnread)
 
 	if (mail.value().empty())
 	{
-		PrintUserCmdText(client, page > 1 ? std::format(L"There is no page {}.", page) : onlyUnread ? L"You have no unread mail." : L"You have no mail.");
+		if (page > 1)
+			PrintUserCmdText(client, std::format(L"There is no page {}.", page));
+		else
+			PrintUserCmdText(client, onlyUnread ? L"You have no unread mail." : L"You have no mail.");
 		return;
 	}
 

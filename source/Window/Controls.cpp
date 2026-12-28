@@ -1,6 +1,6 @@
 #include "Window/Controls.hpp"
 
-#include <richedit.h>
+#include <Richedit.h>
 #include <windowsx.h>
 
 namespace Window

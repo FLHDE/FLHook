@@ -8,9 +8,12 @@
  * @brief For functions that only work for players who are online: returns the error to the caller if they are not.
  * @param client The player, or UINT_MAX.
  */
-#define RETURN_IF_OFFLINE(client) \
-	if (client == UINT_MAX)       \
-		return cpp::fail(Error::PlayerNotLoggedIn);
+#define RETURN_IF_OFFLINE(client)                       \
+	do                                                  \
+	{                                                   \
+		if ((client) == UINT_MAX)                       \
+			return cpp::fail(Error::PlayerNotLoggedIn); \
+	} while (false)
 
 namespace Hk::Player
 {

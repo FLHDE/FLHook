@@ -135,8 +135,7 @@ namespace Plugins::Depot
 		query.bind(2, sqlBaseId);
 		while (query.executeStep())
 		{
-			DepotItem item = {query.getColumn(0).getInt64(), query.getColumn(1).getUInt(), query.getColumn(2).getInt64()};
-			itemList.emplace_back(item);
+			itemList.emplace_back(query.getColumn(0).getInt64(), query.getColumn(1).getUInt(), query.getColumn(2).getInt64());
 		}
 		return itemList;
 	}

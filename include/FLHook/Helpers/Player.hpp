@@ -381,7 +381,7 @@ namespace Hk::Player
 	 * @param character The name of the character.
 	 * @return An error if it did not work.
 	 */
-	DLL cpp::result<void, Error> NewCharacter(CAccount* account, std::wstring& character);
+	DLL cpp::result<void, Error> NewCharacter(CAccount* account, const std::wstring& character);
 
 	/**
 	 * @brief Finds how long a character has been played.
@@ -526,7 +526,7 @@ namespace Hk::Player
 	 * @param ship The ship, see CShipFromShipDestroyed.
 	 * @return The player, or 0 if it was an NPC, a sun or the player who was in it.
 	 */
-	DLL ClientId GetKiller(const DamageList* damage, const CShip* ship);
+	DLL uint GetKiller(const DamageList* damage, const CShip* ship);
 
 	/**
 	 * @brief Sets the waypoints of a player to the best path between two places.

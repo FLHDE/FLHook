@@ -3,7 +3,7 @@
 #include <span>
 
 #ifndef DISABLE_EXTENDED_EXCEPTION_LOGGING
-	#include "dbghelp.h"
+	#include <DbgHelp.h>
 
 	#include <cstring>
 

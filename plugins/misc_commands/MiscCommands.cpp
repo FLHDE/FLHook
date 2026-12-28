@@ -8,8 +8,7 @@ namespace Plugins::MiscCommands
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
-		auto& config = global->config;
-		global->smiteMusicHash = CreateID(config.smiteMusic.c_str());
+		global->smiteMusicHash = CreateID(global->config.smiteMusic.c_str());
 	}
 
 	/**
@@ -293,7 +292,7 @@ namespace Plugins::MiscCommands
 		}
 
 		const auto* done = mode == SmiteMode::Die ? "Destroyed the ships" : "Took down the shields";
-		admin->Print(count ? std::format("{} of {} player{}.", done, count, count == 1 ? "" : "s") : "There is nobody else nearby.");
+		admin->Print(count ? std::format("{} of {}.", done, CountOf(count, "player")) : "There is nobody else nearby.");
 	}
 
 	const std::vector adminCommands = {

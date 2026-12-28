@@ -70,7 +70,7 @@ namespace Plugins::MiningControl
 		// The number of hits that still give something, because the player has destroyed rocks that can be mined
 		int pendingMineAsteroidEvents = 0;
 		int mineAsteroidEvents = 0;
-		time_t mineAsteroidSampleStart = 0;
+		uint mineAsteroidSampleStart = 0;
 	};
 
 	/** @brief How much is left in a zone. */

@@ -60,7 +60,10 @@ struct WatchedServer
 		int count = 0;
 		std::error_code error;
 		for (const auto& dump : std::filesystem::directory_iterator(folder / "logs" / "debug", error))
-			count += dump.path().extension() == ".dmp" && dump.file_size() > 0;
+		{
+			if (dump.path().extension() == ".dmp" && dump.file_size() > 0)
+				count++;
+		}
 		return count;
 	}
 };

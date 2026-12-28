@@ -19,7 +19,7 @@ namespace HashLog
 		const uint hash = CreateID(text);
 		createIdDetour.Detour(CreateIdAndLog);
 
-		if (loggedTexts.insert(text).second)
+		if (loggedTexts.emplace(text).second)
 			logger->log(spdlog::level::debug, std::format("{}  {:#X}  {}", hash, hash, text));
 
 		return hash;

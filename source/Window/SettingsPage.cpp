@@ -276,8 +276,7 @@ namespace Window
 		 */
 		std::wstring GetPartName(const json::json_pointer& path) const
 		{
-			const auto& parent = current_->document->edited.at(path.parent_pointer());
-			if (parent.is_array())
+			if (const auto& parent = current_->document->edited.at(path.parent_pointer()); parent.is_array())
 				return std::to_wstring(std::stoul(path.back()) + 1);
 
 			// The names in maps were chosen by someone, those of settings were not

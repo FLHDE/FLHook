@@ -58,6 +58,7 @@ TEST_CASE("Solar Control: players leave some bases from another one")
 	const Player anna(L"Anna");
 	SUBCASE("at once")
 	{
+		// Nothing happens before
 	}
 	SUBCASE("after they were in the list of characters")
 	{

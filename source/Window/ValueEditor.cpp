@@ -7,11 +7,11 @@ namespace Window
 	{
 		if (!isGroup_)
 		{
-			parts_.push_back({&info, std::make_unique<Field>(panel, ToField(info, name)), L""});
+			parts_.emplace_back(&info, std::make_unique<Field>(panel, ToField(info, name)), L"");
 			return;
 		}
 		for (const auto& part : info.parts)
-			parts_.push_back({&part, std::make_unique<Field>(panel, ToField(part, GetName(part))), L""});
+			parts_.emplace_back(&part, std::make_unique<Field>(panel, ToField(part, GetName(part))), L"");
 	}
 
 	int ValueEditor::Move(int x, int y, int width) const

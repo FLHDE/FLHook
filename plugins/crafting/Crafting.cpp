@@ -149,8 +149,7 @@ namespace Plugins::Crafting
 		}
 
 		const auto& product = global->products[*number - 1];
-		const int possible = CountPossible(client, product);
-		if (times > static_cast<uint>(possible))
+		if (const int possible = CountPossible(client, product); times > static_cast<uint>(possible))
 		{
 			PrintUserCmdText(client, std::format(L"You don't have the parts for this. You can make it {} times.", possible));
 			return;

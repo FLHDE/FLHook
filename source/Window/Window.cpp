@@ -259,11 +259,12 @@ namespace Window
 				return HTCLIENT;
 
 			const int gap = Scale(GAP);
-			const bool isLeft = place.x < gap;
-			const bool isRight = place.x >= area.right - gap;
-			if (place.y >= area.bottom - gap)
-				return isLeft ? HTBOTTOMLEFT : isRight ? HTBOTTOMRIGHT : HTBOTTOM;
-			return isLeft ? HTLEFT : isRight ? HTRIGHT : HTCLIENT;
+			const bool isBottom = place.y >= area.bottom - gap;
+			if (place.x < gap)
+				return isBottom ? HTBOTTOMLEFT : HTLEFT;
+			if (place.x >= area.right - gap)
+				return isBottom ? HTBOTTOMRIGHT : HTRIGHT;
+			return isBottom ? HTBOTTOM : HTCLIENT;
 		}
 
 		/**

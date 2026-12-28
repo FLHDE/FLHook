@@ -87,8 +87,7 @@ namespace Plugins::BountyHunt
 
 		global->bountyHunt.push_back(bounty);
 
-		Hk::Message::MsgU(bounty.initiator + L" offers " + std::to_wstring(bounty.cash) + L" credits for killing " + bounty.target + L" in " +
-		    std::to_wstring(time) + L" minutes.");
+		Hk::Message::MsgU(std::format(L"{} offers {} credits for killing {} in {} minutes.", bounty.initiator, bounty.cash, bounty.target, time));
 	}
 
 	/** @brief Ends the bounties whose time is over. The credits go to the player who should have been killed. */
@@ -98,7 +97,7 @@ namespace Plugins::BountyHunt
 			if (bounty.end >= now || !PayBounty(bounty, bounty.target))
 				return false;
 
-			Hk::Message::MsgU(bounty.target + L" was not hunted down and earned " + std::to_wstring(bounty.cash) + L" credits.");
+			Hk::Message::MsgU(std::format(L"{} was not hunted down and earned {} credits.", bounty.target, bounty.cash));
 			return true;
 		});
 	}
@@ -127,7 +126,7 @@ namespace Plugins::BountyHunt
 			if (!PayBounty(bounty, winner))
 				return false;
 
-			Hk::Message::MsgU(winner + (L" has killed " + bounty.target) + L" and earned " + std::to_wstring(bounty.cash) + L" credits.");
+			Hk::Message::MsgU(std::format(L"{} has killed {} and earned {} credits.", winner, bounty.target, bounty.cash));
 			return true;
 		});
 	}

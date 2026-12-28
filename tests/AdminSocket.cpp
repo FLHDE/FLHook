@@ -37,7 +37,8 @@ class OpenSocket
 		settings.bindAddress = address;
 		settings.port = PORT;
 		settings.wPort = UNICODE_PORT;
-		settings.ePort = settings.eWPort = 0;
+		settings.ePort = 0;
+		settings.eWPort = 0;
 		settings.passRightsMap = {{password, "superadmin"}};
 		(void)TakeConsole();
 		AdminSocket::Open();

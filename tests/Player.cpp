@@ -11,7 +11,7 @@ IServerImpl& GetServer()
  * @param account The ID of the account. It is created if it does not exist.
  * @return Their client ID.
  */
-static ClientId Login(const std::wstring& account)
+static uint Login(const std::wstring& account)
 {
 	const ClientId client = FakeNetwork::Connect();
 	SLoginInfo login {};

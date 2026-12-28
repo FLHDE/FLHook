@@ -48,7 +48,7 @@ namespace Window
 		{
 			const auto start = command.usage.find_first_of(L"<[", position);
 			position = command.usage.find_first_of(L">]", start);
-			arguments.push_back({start < position ? command.usage.substr(start + 1, position - start - 1) : L"", info});
+			arguments.emplace_back(start < position ? command.usage.substr(start + 1, position - start - 1) : L"", info);
 		}
 		return arguments;
 	}
@@ -67,7 +67,7 @@ namespace Window
 			// Plugins come first, because they can replace a command of FLHook
 			if (command.isOnlyInGame || command.isOnlyForPrograms || std::ranges::find(catalog.commands, name, &CommandView::name) != catalog.commands.end())
 				continue;
-			catalog.commands.push_back({owner, name, command.description, GetArguments(command), command.canBeUndone});
+			catalog.commands.emplace_back(owner, name, command.description, GetArguments(command), command.canBeUndone);
 		}
 	}
 
@@ -80,7 +80,7 @@ namespace Window
 	{
 		const auto add = [&items = catalog.playerCommands](const std::string& name, const std::wstring& description) {
 			if (std::ranges::find(items, name, &GameListItem::nickname) == items.end())
-				items.push_back({name, description});
+				items.emplace_back(name, description);
 		};
 		for (const auto& command : commands)
 		{
@@ -98,7 +98,7 @@ namespace Window
 	 */
 	static std::shared_ptr<const Catalog> TakeCatalog()
 	{
-		static const auto coreSettings = std::make_shared<const SettingsView>(SettingsView {"FLHook", "", FLHookConfig::Get()->File(), DescribeSettings()});
+		static const auto coreSettings = std::make_shared<const SettingsView>("FLHook", "", FLHookConfig::Get()->File(), DescribeSettings());
 
 		auto catalog = std::make_shared<Catalog>();
 		catalog->settings.push_back(coreSettings);
@@ -110,8 +110,7 @@ namespace Window
 				AddPlayerCommands(*catalog, *plugin->commands);
 			if (const auto& info = *plugin->info; !info.settingsFile_.empty())
 			{
-				catalog->settings.push_back(
-				    std::make_shared<const SettingsView>(SettingsView {plugin->name, plugin->shortName, info.settingsFile_, info.settings_}));
+				catalog->settings.push_back(std::make_shared<const SettingsView>(plugin->name, plugin->shortName, info.settingsFile_, info.settings_));
 			}
 		}
 		AddCommands(*catalog, "FLHook", GetCoreAdminCommands());
@@ -184,7 +183,7 @@ namespace Window
 		snapshot->plugins = GetPlugins();
 		for (const auto& player : Hk::Admin::GetPlayers())
 		{
-			snapshot->players.push_back({player.client, player.character, player.system, player.base, player.ip, player.connectionInfo.dwRoundTripLatencyMS});
+			snapshot->players.emplace_back(player.client, player.character, player.system, player.base, player.ip, player.connectionInfo.dwRoundTripLatencyMS);
 		}
 		return snapshot;
 	}

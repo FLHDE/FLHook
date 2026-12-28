@@ -106,11 +106,11 @@ namespace Plugins::Hangar
 		std::vector<Ship> ships;
 		while (query.executeStep())
 		{
-			ships.push_back({query.getColumn(0).getInt64(),
+			ships.emplace_back(query.getColumn(0).getInt64(),
 			    query.getColumn(1).getUInt(),
 			    query.getColumn(2).getUInt(),
 			    ReadEquipment(query.getColumn(3).getString()),
-			    query.getColumn(4).getString()});
+			    query.getColumn(4).getString());
 		}
 		return ships;
 	}

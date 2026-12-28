@@ -27,10 +27,10 @@ st6_free_t st6_free;
  */
 static HMODULE FindModule(const std::string& name)
 {
-	const HMODULE module = GetModuleHandle(name.c_str());
-	if (!module)
+	const HMODULE dll = GetModuleHandle(name.c_str());
+	if (!dll)
 		throw std::runtime_error(name + ".dll not loaded");
-	return module;
+	return dll;
 }
 
 void FindGame()

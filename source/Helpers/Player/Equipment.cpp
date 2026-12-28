@@ -12,7 +12,7 @@ namespace Hk::Player
 		std::list<CargoInfo> cargo;
 
 		for (const auto& item : Players[client].equipDescList.equip)
-			cargo.push_back({item.sId, static_cast<int>(item.iCount), item.iArchId, item.fHealth, item.bMission, item.bMounted, item.szHardPoint});
+			cargo.emplace_back(item.sId, static_cast<int>(item.iCount), item.iArchId, item.fHealth, item.bMission, item.bMounted, item.szHardPoint);
 
 		float remainingHold = 0;
 		pub::Player::GetRemainingHoldSize(client, remainingHold);
@@ -55,8 +55,7 @@ namespace Hk::Player
 		if (!(good = GoodList::find_by_id(goodId)))
 			return cpp::fail(Error::InvalidGood);
 
-		bool isMultiCount = false;
-		memcpy(&isMultiCount, reinterpret_cast<const char*>(good) + 0x70, 1);
+		const bool isMultiCount = reinterpret_cast<const char*>(good)[0x70] != 0;
 
 		uint baseId = 0;
 		pub::Player::GetBase(client, baseId);

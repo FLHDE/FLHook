@@ -236,7 +236,7 @@ namespace Plugins::Autobuy
 	static void AddToCart(std::list<AutobuyCartItem>& cart, const std::list<CargoInfo>& cargo, uint archId, int limit, const std::wstring& description)
 	{
 		if (const int missing = limit - PlayerGetAmmoCount(cargo, archId); missing > 0)
-			cart.push_back({archId, static_cast<uint>(missing), description});
+			cart.emplace_back(archId, static_cast<uint>(missing), description);
 	}
 
 	/**

@@ -50,8 +50,7 @@ namespace Plugins::Mark
 	 */
 	static bool UnMarkObject(ClientId client, uint object)
 	{
-		auto& marks = global->marks[client];
-		if (std::erase(marks.objects, object))
+		if (auto& marks = global->marks[client]; std::erase(marks.objects, object))
 			Hk::Player::MarkObj(client, object, 0);
 		else if (!std::erase(marks.objectsElsewhere, object))
 			return false;

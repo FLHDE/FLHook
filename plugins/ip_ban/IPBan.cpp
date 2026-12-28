@@ -35,7 +35,7 @@ namespace Plugins::IPBan
 	 * @param ip The IP address of the player.
 	 * @return True if that is the case.
 	 */
-	static bool IsLoginIdBanned(ClientId client, const std::string& ip)
+	static bool IsLoginIdBanned(ClientId client, std::string_view ip)
 	{
 		const CAccount* account = Players.FindAccountFromClientID(client);
 		if (!account)
@@ -54,7 +54,7 @@ namespace Plugins::IPBan
 			if (FLHookConfig::Get()->general.debugMode)
 				Console::ConInfo(std::format("Checking for ban on IP {} Login Id1 {} Id2 {} Client {}", login->ip, login->id, login->secondId, client));
 
-			const auto isThisLogin = [&login](const std::string& ban) {
+			const auto isThisLogin = [&login](std::string_view ban) {
 				return ban == login->id || ban == login->secondId;
 			};
 			if (login->ip == ip && !login->id.empty() && std::ranges::any_of(global->config.bannedLoginIds, isThisLogin))
@@ -99,7 +99,7 @@ namespace Plugins::IPBan
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
-		auto& config = global->config;
+		const auto& config = global->config;
 		Console::ConInfo(std::format("{} IP addresses and {} login IDs are banned, {} accounts are always allowed",
 		    config.bannedIps.size(),
 		    config.bannedLoginIds.size(),

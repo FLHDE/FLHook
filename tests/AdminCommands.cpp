@@ -73,6 +73,7 @@ TEST_CASE("The server does not crash if a player has gone before they have lande
 		RunAsProgram(L"beam Anna Newark");
 		SUBCASE("because they have left")
 		{
+			// Nothing happens before
 		}
 		SUBCASE("because they have died")
 		{

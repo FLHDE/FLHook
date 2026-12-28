@@ -130,7 +130,7 @@ namespace Window
 			for (const auto& message : messages)
 			{
 				if (showAll || message.kind != ChatMessage::Kind::Private)
-					lines.push_back({GetColor(message.kind), std::format(L"{} {} to {}: {}", message.time, message.from, message.to, message.text)});
+					lines.emplace_back(GetColor(message.kind), std::format(L"{} {} to {}: {}", message.time, message.from, message.to, message.text));
 			}
 			if (!lines.empty())
 				lines_.Append(lines);

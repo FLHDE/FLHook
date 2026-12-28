@@ -1,7 +1,7 @@
 #pragma once
 #include "Global.hpp"
 
-#include <commctrl.h>
+#include <CommCtrl.h>
 
 #include <functional>
 #include <map>

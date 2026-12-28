@@ -39,7 +39,7 @@ namespace IEngineHook
 					if (endPos == std::streampos(-1))
 						return result;
 
-					const size_t size = static_cast<size_t>(endPos);
+					const auto size = static_cast<size_t>(endPos);
 					std::string buffer(size, ' ');
 					saveFile.seekg(0);
 					saveFile.read(buffer.data(), size);

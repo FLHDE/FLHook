@@ -65,7 +65,7 @@ namespace Hk::Player
 		Players.logout(client);
 	}
 
-	cpp::result<void, Error> NewCharacter(CAccount* account, std::wstring& character)
+	cpp::result<void, Error> NewCharacter(CAccount* account, const std::wstring& character)
 	{
 		Hk::Client::LockAccountAccess(account, true); // this kicks the player too
 		Hk::Client::UnlockAccountAccess(account);

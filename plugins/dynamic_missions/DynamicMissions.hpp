@@ -31,7 +31,7 @@ namespace Plugins::DynamicMissions
 	};
 
 	/** @brief A mission tells this object how it is going. content.dll calls the first virtual function, so there must not be another one before it. */
-	class MissionListener
+	class MissionListener final
 	{
 	  public:
 		/**

@@ -128,8 +128,7 @@ namespace Plugins::DailyTasks
 	/** @brief Lets players reset their tasks again if a new day has started, and replaces the tasks that are too old. Is called once per hour. */
 	void OnTimer()
 	{
-		const uint day = (Hk::Time::GetUnixSeconds() - global->config.resetHour * 3600) / (24 * 3600);
-		if (day != global->day)
+		if (const uint day = (Hk::Time::GetUnixSeconds() - global->config.resetHour * 3600) / (24 * 3600); day != global->day)
 		{
 			global->day = day;
 			global->tasksReset.clear();

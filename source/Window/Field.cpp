@@ -3,7 +3,7 @@
 #include "Window/Picker.hpp"
 
 #include <commdlg.h>
-#include <shobjidl.h>
+#include <ShObjIdl.h>
 #include <wrl/client.h>
 
 namespace Window

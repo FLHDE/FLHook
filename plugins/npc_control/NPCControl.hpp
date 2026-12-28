@@ -161,6 +161,6 @@ namespace Plugins::NPCControl
 		std::map<uint, Npc> spawnedNpcs; // by the ship, with the settings from when it was created
 		std::map<uint, uint> lastHailed; // by the player, so that nobody introduces themselves twice in a row
 		std::shared_ptr<spdlog::logger> log = nullptr;
-		NpcCommunicator* communicator = nullptr;
+		std::unique_ptr<NpcCommunicator> communicator;
 	};
 } // namespace Plugins::NPCControl

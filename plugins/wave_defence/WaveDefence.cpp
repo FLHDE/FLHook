@@ -67,7 +67,7 @@ namespace Plugins::WaveDefence
 	 */
 	static void Say(const Battle& battle, const VoiceLine& voiceLine)
 	{
-		auto* npcControl = FindPlugin<NpcCommunicator>();
+		const auto* npcControl = FindPlugin<NpcCommunicator>();
 		if (voiceLine.line.empty() || !npcControl)
 			return;
 
@@ -87,8 +87,8 @@ namespace Plugins::WaveDefence
 	 */
 	static std::vector<uint> CreateEnemies(SystemId system, const Battle& battle)
 	{
-		auto* npcControl = FindPlugin<NpcCommunicator>();
-		auto* solarControl = FindPlugin<SolarCommunicator>();
+		const auto* npcControl = FindPlugin<NpcCommunicator>();
+		const auto* solarControl = FindPlugin<SolarCommunicator>();
 		if (!npcControl || !solarControl)
 			return {};
 

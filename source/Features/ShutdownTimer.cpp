@@ -141,7 +141,7 @@ namespace ShutdownTimer
 		isRestart = false;
 		warnings.clear();
 		for (const uint seconds : {10, 30, 60, 120, 300, 600, 900, 1800, 3600})
-			warnings.push_back({seconds, L"The server shuts down in %time."});
+			warnings.emplace_back(seconds, L"The server shuts down in %time.");
 		Announce(minutes * 60);
 	}
 
@@ -184,7 +184,7 @@ namespace ShutdownTimer
 		isRestart = true;
 		warnings.clear();
 		for (const auto& warning : FLHookConfig::GetConst()->restarts.warnings)
-			warnings.push_back({GetSeconds(warning), warning.message});
+			warnings.emplace_back(GetSeconds(warning), warning.message);
 		std::ranges::sort(warnings, {}, &Warning::secondsLeft);
 	}
 

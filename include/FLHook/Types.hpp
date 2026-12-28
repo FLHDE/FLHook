@@ -28,5 +28,5 @@ using PlayerRef = std::variant<uint, std::wstring>;
 /** @brief Something in the game that has a nickname, for example a base or a system: its ID, or the nickname. */
 using IdOrName = std::variant<uint, std::wstring>;
 
-constexpr int TIME_UPDATE = 50;
-constexpr int MAX_CLIENT_ID = 249;
+inline constexpr int TIME_UPDATE = 50;
+inline constexpr int MAX_CLIENT_ID = 249;

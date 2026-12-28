@@ -3,7 +3,7 @@
 void LoadBases()
 {
 	CoreGlobals::Get()->allBases.clear();
-	Universe::IBase* base = Universe::GetFirstBase();
+	const Universe::IBase* base = Universe::GetFirstBase();
 	while (base)
 	{
 		BaseInfo info;

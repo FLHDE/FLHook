@@ -60,7 +60,7 @@ namespace Plugins::CharacterRestarts
 		}
 
 		const auto& config = global->config;
-		if (config.maximumRank != 0 && Hk::Player::GetRank(client).value_or(INT_MAX) > static_cast<int>(config.maximumRank))
+		if (config.maximumRank != 0 && Hk::Player::GetRank(client).value_or(INT_MAX) > config.maximumRank)
 		{
 			PrintUserCmdText(client, L"Your level is too high. Create a new character to use a restart.");
 			return false;

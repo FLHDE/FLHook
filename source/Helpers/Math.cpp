@@ -37,9 +37,9 @@ namespace Hk::Math
 		quaternion.x = sqrt(std::max(0.0f, 1.0f + m.data[0][0] - m.data[1][1] - m.data[2][2])) / 2;
 		quaternion.y = sqrt(std::max(0.0f, 1.0f - m.data[0][0] + m.data[1][1] - m.data[2][2])) / 2;
 		quaternion.z = sqrt(std::max(0.0f, 1.0f - m.data[0][0] - m.data[1][1] + m.data[2][2])) / 2;
-		quaternion.x = (float)_copysign(quaternion.x, m.data[2][1] - m.data[1][2]);
-		quaternion.y = (float)_copysign(quaternion.y, m.data[0][2] - m.data[2][0]);
-		quaternion.z = (float)_copysign(quaternion.z, m.data[1][0] - m.data[0][1]);
+		quaternion.x = std::copysign(quaternion.x, m.data[2][1] - m.data[1][2]);
+		quaternion.y = std::copysign(quaternion.y, m.data[0][2] - m.data[2][0]);
+		quaternion.z = std::copysign(quaternion.z, m.data[1][0] - m.data[0][1]);
 		return quaternion;
 	}
 
@@ -50,16 +50,11 @@ namespace Hk::Math
 			scale = system->NavMapScale;
 
 		const float gridSize = 34000.0f / scale;
-		int gridRefX = (int)((position.x + (gridSize * 5)) / gridSize) - 1;
-		int gridRefZ = (int)((position.z + (gridSize * 5)) / gridSize) - 1;
-
-		gridRefX = std::min(std::max(gridRefX, 0), 7);
-		const wchar_t column = static_cast<wchar_t>(L'A' + gridRefX);
-
-		gridRefZ = std::min(std::max(gridRefZ, 0), 7);
-		const wchar_t row = static_cast<wchar_t>(L'1' + gridRefZ);
-
-		return std::format(L"{}-{}", column, row);
+		const auto getSector = [gridSize](float coordinate) {
+			return std::clamp(static_cast<int>((coordinate + gridSize * 5) / gridSize) - 1, 0, 7);
+		};
+		const auto column = static_cast<wchar_t>(L'A' + getSector(position.x));
+		return std::format(L"{}-{}", column, getSector(position.z) + 1);
 	}
 
 	constexpr float PI = std::numbers::pi_v<float>;
@@ -115,13 +110,7 @@ namespace Hk::Math
 
 	std::wstring UintToHexString(uint number, uint width, bool addPrefix)
 	{
-		std::wstringstream stream;
-		if (addPrefix)
-		{
-			stream << L"0x";
-		}
-		stream << std::setfill(L'0') << std::setw(width) << std::hex << number;
-		return stream.str();
+		return std::format(L"{}{:0{}x}", addPrefix ? L"0x" : L"", number, width);
 	}
 
 	/**

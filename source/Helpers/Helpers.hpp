@@ -25,7 +25,7 @@ namespace Hk
 		 * @param characterId The character.
 		 * @param client The player.
 		 */
-		void CharacterSelect(CHARACTER_ID const characterId, ClientId client);
+		void CharacterSelect(const CHARACTER_ID& characterId, ClientId client);
 	} // namespace Ini
 
 	namespace Message

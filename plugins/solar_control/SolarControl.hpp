@@ -130,7 +130,7 @@ namespace Plugins::SolarControl
 		ReturnCode returnCode = ReturnCode::Default;
 		Config config;
 		std::map<uint, uint> baseRedirects;
-		SolarCommunicator* communicator = nullptr;
+		std::unique_ptr<SolarCommunicator> communicator;
 		std::map<uint, uint> pendingRedirects; // where players get to when they undock
 		std::set<uint> redirected;             // players who were just moved, and arrive at the other base next
 	};

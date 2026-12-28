@@ -33,7 +33,7 @@ namespace Hk::Player
 		return reinterpret_cast<CShip*>((*inspect)[4]); // NOLINT(performance-no-int-to-ptr)
 	}
 
-	ClientId GetKiller(const DamageList* damage, const CShip* ship)
+	uint GetKiller(const DamageList* damage, const CShip* ship)
 	{
 		// The last damage is only known for players
 		const ClientId victim = ship->GetOwnerPlayer();

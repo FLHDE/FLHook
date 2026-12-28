@@ -8,9 +8,8 @@ namespace Plugins::CargoDrop
 	class Info
 	{
 	  public:
-		Info() : f1DisconnectProcessed(false), lastTimestamp(0) {}
-		bool f1DisconnectProcessed;
-		double lastTimestamp;
+		bool f1DisconnectProcessed = false;
+		double lastTimestamp = 0;
 		Vector lastPosition {};
 		Quaternion lastDirection {};
 	};

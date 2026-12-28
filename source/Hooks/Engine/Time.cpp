@@ -22,12 +22,8 @@ namespace IEngineHook
 		CallPluginsAfter(HookedCall::IEngine__ElapseTime, interval);
 
 		// If the server has nothing to do, missiles don't fly smoothly. So each update takes at least 5 milliseconds.
-		uint load = GetTickCount() - lastTicks;
-		if (load < 5)
-		{
-			uint fakeLoad = 5 - load;
-			Sleep(fakeLoad);
-		}
+		if (const uint load = GetTickCount() - lastTicks; load < 5)
+			Sleep(5 - load);
 		lastTicks = GetTickCount();
 	}
 } // namespace IEngineHook

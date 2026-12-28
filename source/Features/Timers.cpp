@@ -39,7 +39,7 @@ static void KickIfIdleInBase(ClientId client)
 
 	uint baseId = 0;
 	pub::Player::GetBase(client, baseId);
-	if (baseId && ClientInfo[client].baseEnterTime && (time(nullptr) - ClientInfo[client].baseEnterTime) >= limit)
+	if (baseId && ClientInfo[client].baseEnterTime && Hk::Time::GetUnixSeconds() >= ClientInfo[client].baseEnterTime + limit)
 	{
 		AddKickLog(client, "Base idling");
 		Hk::Player::MsgAndKick(client, L"Base idling", 10);
@@ -64,9 +64,9 @@ static void KickIfIdleInCharMenu(ClientId client)
 	}
 	else if (!enterTime)
 	{
-		enterTime = static_cast<uint>(time(nullptr));
+		enterTime = Hk::Time::GetUnixSeconds();
 	}
-	else if ((time(nullptr) - enterTime) >= limit)
+	else if (Hk::Time::GetUnixSeconds() >= enterTime + limit)
 	{
 		AddKickLog(client, "Charmenu idling");
 		Hk::Player::Kick(client);

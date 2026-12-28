@@ -150,7 +150,7 @@ namespace Plugins::Bank
 			return;
 
 		// GetCash converts the game's signed value to unsigned. Undo that, or a character in debt would look like a rich one.
-		if (const int available = static_cast<int>(cash.value()); available < amount)
+		if (const auto available = static_cast<int>(cash.value()); available < amount)
 		{
 			PrintUserCmdText(client, std::format(L"You only have {} credits.", ToMoneyStr(available)));
 			return;

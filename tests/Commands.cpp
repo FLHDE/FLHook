@@ -108,9 +108,9 @@ TEST_CASE("The longest name of a command counts")
 	    PlayerCommand(
 	        L"/s<0-9>", L"", +[](ClientId, uint) {}, L""),
 	};
-	const auto find = [&commands](const std::wstring& text) -> std::wstring {
+	const auto find = [&commands](const std::wstring& text) {
 		const auto found = FindCommand({&commands[0], &commands[1], &commands[2]}, text);
-		return found.command ? found.command->names.front() : L"";
+		return found.command ? found.command->names.front() : std::wstring();
 	};
 
 	CHECK(find(L"/mail delete 5") == L"/mail delete");

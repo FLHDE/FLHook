@@ -9,7 +9,7 @@ namespace Plugins::MiningControl
 	 */
 	static uint GetAmmoId(const std::string& nickname)
 	{
-		auto* equipment = Archetype::GetEquipment(CreateID(nickname.c_str()));
+		const auto* equipment = Archetype::GetEquipment(CreateID(nickname.c_str()));
 		if (!equipment || equipment->get_class_type() != Archetype::GUN)
 			return 0;
 
@@ -25,7 +25,7 @@ namespace Plugins::MiningControl
 	 */
 	static bool IsItem(uint id)
 	{
-		if (auto* equipment = Archetype::GetEquipment(id))
+		if (const auto* equipment = Archetype::GetEquipment(id))
 			return equipment->get_class_type() != Archetype::GUN;
 		return Archetype::GetSimple(id) != nullptr;
 	}

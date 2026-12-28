@@ -80,6 +80,6 @@ namespace Plugins::ConnectionMonitor
 
 		ConnectionData connections[MAX_CLIENT_ID + 1];
 
-		ConnectionMonitorCommunicator* communicator = nullptr;
+		std::unique_ptr<ConnectionMonitorCommunicator> communicator;
 	};
 }; // namespace Plugins::ConnectionMonitor

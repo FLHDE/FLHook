@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <format>
 #include <locale>
 #include <sstream>
 #include <string>
@@ -316,7 +317,7 @@ inline float ToFloat(const std::wstring& string)
  */
 inline std::wstring ToLower(std::wstring string)
 {
-	std::transform(string.begin(), string.end(), string.begin(), towlower);
+	std::ranges::transform(string, string.begin(), towlower);
 	return string;
 }
 
@@ -327,7 +328,7 @@ inline std::wstring ToLower(std::wstring string)
  */
 inline std::string ToLower(std::string string)
 {
-	std::transform(string.begin(), string.end(), string.begin(), tolower);
+	std::ranges::transform(string, string.begin(), [](unsigned char letter) { return static_cast<char>(tolower(letter)); });
 	return string;
 }
 
@@ -358,11 +359,11 @@ inline std::string ViewToString(const std::string_view& stringView)
  */
 inline std::wstring ToWide(const std::string& text)
 {
-	int size = MultiByteToWideChar(CP_ACP, 0, text.c_str(), -1, nullptr, 0);
-	auto wideText = new wchar_t[size];
-	MultiByteToWideChar(CP_ACP, 0, text.c_str(), -1, wideText, size);
-	std::wstring result = wideText;
-	delete[] wideText;
+	// Without a length, the text ends at the first zero, which is counted too
+	const int size = MultiByteToWideChar(CP_ACP, 0, text.c_str(), -1, nullptr, 0);
+	std::wstring result(size, L'\0');
+	MultiByteToWideChar(CP_ACP, 0, text.c_str(), -1, result.data(), size);
+	result.resize(std::max(size - 1, 0));
 	return result;
 }
 
@@ -373,11 +374,11 @@ inline std::wstring ToWide(const std::string& text)
  */
 inline std::string ToNarrow(const std::wstring& text)
 {
-	const int size = static_cast<int>(text.length()) + 1;
-	auto buffer = new char[size];
-	WideCharToMultiByte(CP_ACP, 0, text.c_str(), -1, buffer, size, nullptr, nullptr);
-	std::string result = buffer;
-	delete[] buffer;
+	// Without a length, the text ends at the first zero, which is counted too
+	const int size = WideCharToMultiByte(CP_ACP, 0, text.c_str(), -1, nullptr, 0, nullptr, nullptr);
+	std::string result(size, '\0');
+	WideCharToMultiByte(CP_ACP, 0, text.c_str(), -1, result.data(), size, nullptr, nullptr);
+	result.resize(std::max(size - 1, 0));
 	return result;
 }
 
@@ -390,7 +391,7 @@ inline std::string ToNarrow(const std::wstring& text)
  */
 inline std::wstring Utf8ToWString(const std::string& text)
 {
-	const int length = static_cast<int>(text.length());
+	const auto length = static_cast<int>(text.length());
 	std::wstring result(MultiByteToWideChar(CP_UTF8, 0, text.c_str(), length, nullptr, 0), L'\0');
 	MultiByteToWideChar(CP_UTF8, 0, text.c_str(), length, result.data(), static_cast<int>(result.length()));
 	return result;
@@ -403,7 +404,7 @@ inline std::wstring Utf8ToWString(const std::string& text)
  */
 inline std::string WStringToUtf8(const std::wstring& text)
 {
-	const int length = static_cast<int>(text.length());
+	const auto length = static_cast<int>(text.length());
 	std::string result(WideCharToMultiByte(CP_UTF8, 0, text.c_str(), length, nullptr, 0, nullptr, nullptr), '\0');
 	WideCharToMultiByte(CP_UTF8, 0, text.c_str(), length, result.data(), static_cast<int>(result.length()), nullptr, nullptr);
 	return result;
@@ -479,6 +480,17 @@ inline ushort* ToUShort(wchar_t* text)
 inline const wchar_t* ToWCharSafe(const ushort* text)
 {
 	return text ? ToWChar(text) : L"unknown";
+}
+
+/**
+ * @brief Writes how many things there are, e.g. "1 ship" or "2 ships".
+ * @param count How many.
+ * @param thing What one of them is called.
+ * @return The text.
+ */
+inline std::string CountOf(size_t count, std::string_view thing)
+{
+	return std::format("{} {}{}", count, thing, count == 1 ? "" : "s");
 }
 
 /**

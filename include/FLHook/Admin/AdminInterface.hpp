@@ -166,19 +166,13 @@ class CSocket final : public CCmds
   public:
 	SOCKET socket {};
 	std::shared_ptr<BLOWFISH_CTX> blowfish;
-	bool isAuthed;
-	bool isEventMode;
-	bool isUnicode;
+	bool isAuthed = false;
+	bool isEventMode = false;
+	bool isUnicode = false;
 	bool isEncrypted = false;
 	std::string ip;
 	ushort port = 0;
 
-	CSocket()
-	{
-		isAuthed = false;
-		isEventMode = false;
-		isUnicode = false;
-	}
 	DLL void DoPrint(const std::string& text) override;
 	DLL std::wstring GetAdminName() override;
 	DLL bool IsProgram() override { return true; }

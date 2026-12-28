@@ -32,8 +32,7 @@ namespace Window
 		void ShowForm()
 		{
 			const auto* row = list_.GetSelected();
-			const auto* command = row ? GetSnapshot().FindCommand(row->key) : nullptr;
-			if (command)
+			if (const auto* command = row ? GetSnapshot().FindCommand(row->key) : nullptr)
 				form_.Show(*command);
 			else
 				form_.Clear();

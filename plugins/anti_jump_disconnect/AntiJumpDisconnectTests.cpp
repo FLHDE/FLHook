@@ -41,6 +41,7 @@ TEST_CASE("Anti Jump Disconnect: players who leave while they jump are banned fo
 	EnterTunnel(anna);
 	SUBCASE("in their ship")
 	{
+		// Nothing happens before
 	}
 	SUBCASE("after they have lost it")
 	{

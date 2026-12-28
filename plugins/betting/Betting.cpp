@@ -264,7 +264,7 @@ namespace Plugins::Betting
 			return;
 		}
 
-		global->duels.push_back({client, target.value(), amount, false});
+		global->duels.emplace_back(client, target.value(), amount, false);
 		PrintLocalUserCmdText(
 		    client, std::format(L"{} has challenged {} to a duel for {} credits.", GetName(client), GetName(target.value()), ToMoneyStr(amount.value)), 10000);
 		PrintUserCmdText(target.value(), L"Type /duel accept to accept. Then both of you pay this amount, and the winner gets it all.");

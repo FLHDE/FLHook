@@ -91,7 +91,7 @@ namespace Hk::Message
 				}
 			};
 			using ReadBlock = decltype(readBlock);
-			const auto onBlock = [](HMODULE, LPCWSTR, LPWSTR name, LONG_PTR parameter) -> BOOL {
+			const auto onBlock = [](HMODULE, LPCWSTR, LPWSTR name, LONG_PTR parameter) {
 				if (IS_INTRESOURCE(name))
 					(*reinterpret_cast<ReadBlock*>(parameter))(reinterpret_cast<UINT_PTR>(name) & 0xFFFF);
 				return TRUE;

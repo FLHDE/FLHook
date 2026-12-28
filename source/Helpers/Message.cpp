@@ -143,8 +143,7 @@ namespace Hk::Message
 	{
 		char buffer[0xFFFF];
 		uint usedSize = 0;
-		const auto err = FMsgEncodeXML(xmlString, buffer, sizeof(buffer), usedSize);
-		if (err.has_error())
+		if (const auto err = FMsgEncodeXML(xmlString, buffer, sizeof(buffer), usedSize); err.has_error())
 			return cpp::fail(err.error());
 
 		for (const ClientId client : Hk::Client::GetClients())

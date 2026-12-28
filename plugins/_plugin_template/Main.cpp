@@ -28,7 +28,7 @@ namespace Plugins::Template
 
 		if (number > 0)
 		{
-			PrintUserCmdText(client, L"You put in the following number: " + std::to_wstring(number));
+			PrintUserCmdText(client, std::format(L"You put in the following number: {}", number));
 		}
 		else
 		{

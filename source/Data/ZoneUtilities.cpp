@@ -172,7 +172,7 @@ namespace Hk::ZoneUtilities
 				// Spheres only have one value
 				zone.size = GetVector(ini);
 				if (zone.size.y == 0 || zone.size.z == 0)
-					zone.size.y = zone.size.z = zone.size.x;
+					zone.size = {zone.size.x, zone.size.x, zone.size.x};
 			}
 			else if (ini.is_value("damage"))
 				zone.damage = ini.get_value_int(0);

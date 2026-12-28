@@ -55,6 +55,7 @@ class DLL DataManager : public Singleton<DataManager>
 		ini.close();
 	};
 	DataManager(const DataManager&) = delete;
+	DataManager& operator=(const DataManager&) = delete;
 
 #ifdef FLHOOK
 	/** @brief Reads all lights of the game. */

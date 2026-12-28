@@ -26,8 +26,7 @@ static std::wstring DecodeText(const std::string& encoded)
 	for (size_t position = 0; position + 4 <= encoded.size(); position += 4)
 	{
 		uint letter = 0;
-		const char* end = encoded.data() + position + 4;
-		if (std::from_chars(encoded.data() + position, end, letter, 16).ptr != end)
+		if (const char* end = encoded.data() + position + 4; std::from_chars(encoded.data() + position, end, letter, 16).ptr != end)
 			break;
 		text += static_cast<wchar_t>(letter);
 	}

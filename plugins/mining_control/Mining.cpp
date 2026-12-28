@@ -136,7 +136,7 @@ namespace Plugins::MiningControl
 	 * @param ship The ship of the miner.
 	 * @return The player who gets it.
 	 */
-	static ClientId GetReceiver(ClientId client, ShipId ship)
+	static uint GetReceiver(ClientId client, ShipId ship)
 	{
 		const auto target = Hk::Player::GetTargetClientID(client);
 		if (target.has_error())
@@ -157,7 +157,7 @@ namespace Plugins::MiningControl
 		auto& data = global->clients[client];
 		data.mineAsteroidEvents++;
 
-		const time_t now = time(nullptr);
+		const uint now = Hk::Time::GetUnixSeconds();
 		if (data.mineAsteroidSampleStart >= now)
 			return;
 

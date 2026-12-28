@@ -36,7 +36,7 @@ struct SEHException
 	 * @param code The kind of crash.
 	 * @param pointers Where it happened.
 	 */
-	static void Translator(uint code, EXCEPTION_POINTERS* pointers) { throw SEHException(code, pointers); }
+	[[noreturn]] static void Translator(uint code, EXCEPTION_POINTERS* pointers) { throw SEHException(code, pointers); }
 };
 
 /**

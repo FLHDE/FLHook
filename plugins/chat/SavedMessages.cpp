@@ -6,7 +6,7 @@ namespace Plugins::Chat
 	{
 		for (int slot = 0; slot < NUMBER_OF_SLOTS; slot++)
 		{
-			global->info[client].slots[slot] = Hk::Ini::GetCharacterIniString(client, L"msg." + std::to_wstring(slot));
+			global->info[client].slots[slot] = Hk::Ini::GetCharacterIniString(client, std::format(L"msg.{}", slot));
 		}
 
 		global->info[client].showChatTime = Hk::Ini::GetCharacterIniBool(client, L"msg.chat_time");
@@ -114,7 +114,7 @@ namespace Plugins::Chat
 			return;
 		}
 
-		Hk::Ini::SetCharacterIni(client, L"msg." + std::to_wstring(*slot), *message);
+		Hk::Ini::SetCharacterIni(client, std::format(L"msg.{}", *slot), *message);
 
 		global->info[client].slots[*slot] = *message;
 		PrintUserCmdText(client, std::format(L"Saved. Type /{} to send it.", *slot));

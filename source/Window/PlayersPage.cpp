@@ -29,8 +29,7 @@ namespace Window
 		void Open(const std::wstring& commandName)
 		{
 			const auto* player = list_.GetSelected();
-			const auto* command = GetSnapshot().FindCommand(commandName);
-			if (player && command)
+			if (const auto* command = GetSnapshot().FindCommand(commandName); player && command)
 				form_.Show(*command, player->key);
 			Arrange();
 		}
@@ -82,7 +81,7 @@ namespace Window
 			list_.Move(0, 0, width, std::max(list, 0));
 			MoveWindow(form_.Handle(), 0, list + gap, width, form, TRUE);
 
-			const int count = static_cast<int>(buttons_.size());
+			const auto count = static_cast<int>(buttons_.size());
 			const int button = std::min(Scale(110), (width - (count - 1) * gap / 2) / count);
 			for (int i = 0; i < count; i++)
 				MoveWindow(buttons_[i], i * (button + gap / 2), buttons, button, row, TRUE);

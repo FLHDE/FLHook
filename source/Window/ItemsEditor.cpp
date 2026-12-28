@@ -56,11 +56,11 @@ namespace Window
 
 		std::vector<Column> columns;
 		if (!IsMap())
-			columns.push_back({L"#", 35});
+			columns.emplace_back(L"#", 35);
 		for (const auto& part : row_.parts)
 		{
 			const auto name = GetName(part);
-			columns.push_back({name, std::max(GetColumnWidth(part), static_cast<int>(name.size() + 2) * LETTER)});
+			columns.emplace_back(name, std::max(GetColumnWidth(part), static_cast<int>(name.size() + 2) * LETTER));
 		}
 
 		int left = width - SCROLL_BAR;
