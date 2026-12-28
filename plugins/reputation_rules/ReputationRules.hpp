@@ -40,6 +40,12 @@ namespace Plugins::ReputationRules
 		std::map<std::string, std::vector<Rule>> items = {{"armor_scale_10", {{"fc_ln_grp", Limit::AtMost, 0.0f}}}};
 		SETTING(items, "The same for players who have this item mounted.", Pick(GameList::Equipment), Columns("Item", "Reputations"));
 
+		bool shareWithGroup = false;
+		SETTING(shareWithGroup, "When a player destroys a ship or station, everyone in the group gets the same change of their reputations.");
+
+		float shareDistance = 10'000;
+		SETTING(shareDistance, "How close the others in the group have to be for that, in metres.", Min(0));
+
 		bool logChanges = false;
 		SETTING(logChanges, "Writes to the log when a reputation is changed.");
 	};

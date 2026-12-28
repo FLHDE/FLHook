@@ -1,7 +1,7 @@
 # Reputation Rules
 
 <!-- description of reputation_rules -->
-Sets or limits what factions think of players who have a tag in their name, or an item mounted.
+Sets or limits what factions think of players who have a tag in their name, or an item mounted. Groups can also share the reputation for the ships that they destroy.
 <!-- end -->
 
 Use this so that members of a clan can't become friends with their enemies. For example, players with `[LN]` in their name have at least 0.7 with the Liberty Navy, and at most -0.7 with the Liberty Rogues.
@@ -12,6 +12,10 @@ Players are checked whenever they dock and undock. If they do missions for the w
 
 Anyone can put a tag into their name, so protect it with [Rename](rename.md).
 
+## Reputation for Groups
+
+In the game, only the player who fires the last shot is liked or hated for it. With **Share with group**, everyone in the group who is close enough gets the same change, also with the friends and enemies of the faction. How large it is depends on `DATA/MISSIONS/empathy.ini` of the game. This comes from [Freelancer: Sirius Revival](https://github.com/Freelancer-Sirius-Revival/FLSR).
+
 ## Settings
 
 <!-- settings of reputation_rules -->
@@ -21,6 +25,8 @@ These are in the file `config/reputation_rules.json`, and in the window under *S
 | --- | --- | --- |
 | **Tags**<br>`tags` | For players with this in their name, for example [LN]. Small and large letters matter. It is checked whenever they dock or undock. | see below |
 | **Items**<br>`items` | The same for players who have this item mounted. | see below |
+| **Share with group**<br>`shareWithGroup` | When a player destroys a ship or station, everyone in the group gets the same change of their reputations. | `false` |
+| **Share distance**<br>`shareDistance` | How close the others in the group have to be for that, in metres. | `10000` |
 | **Log changes**<br>`logChanges` | Writes to the log when a reputation is changed. | `false` |
 
 ### Tags
@@ -60,6 +66,8 @@ These are in the file `config/reputation_rules.json`, and in the window under *S
         ]
     },
     "logChanges": false,
+    "shareDistance": 10000.0,
+    "shareWithGroup": false,
     "tags": {
         "[LN]": [
             {

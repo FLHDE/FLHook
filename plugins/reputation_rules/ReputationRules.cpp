@@ -4,10 +4,60 @@ namespace Plugins::ReputationRules
 {
 	const auto global = std::make_unique<Global>();
 
+	/** @brief The function of the game that changes the reputations of the player who has destroyed something. */
+	using ChangeReputations = void(__stdcall*)(const void* object, const uint* killerShip);
+	static ChangeReputations changeReputations;
+
+	/** @brief What the plugin has changed in the game. */
+	static PatchList patches;
+
+	/**
+	 * @brief Finds the ships of the others in the group of a player who are close to them.
+	 * @param client The player.
+	 * @return The ships.
+	 */
+	static std::vector<uint> GetShipsOfGroup(ClientId client)
+	{
+		std::vector<uint> ships;
+		const auto members = Hk::Player::GetGroupMembers(client);
+		if (members.has_error())
+			return ships;
+
+		const uint ownShip = ClientInfo[client].ship;
+		for (const auto& member : members.value())
+		{
+			const uint ship = ClientInfo[member.client].ship;
+			if (!ship || ship == ownShip || Players[member.client].systemId != Players[client].systemId)
+				continue;
+			const auto distance = Hk::Math::Distance3DByShip(ship, ownShip);
+			if (distance.has_value() && distance.value() <= global->config.shareDistance)
+				ships.push_back(ship);
+		}
+		return ships;
+	}
+
+	/**
+	 * @brief The game calls this when a ship or station that it has created was destroyed. Does the same for the group as for the player.
+	 * @param object What was destroyed.
+	 * @param killerShip The ship that has destroyed it.
+	 */
+	static void __stdcall ChangeReputationsOfGroup(const void* object, const uint* killerShip)
+	{
+		changeReputations(object, killerShip);
+		if (const auto killer = Hk::Client::GetClientIdByShip(*killerShip); killer.has_value())
+		{
+			for (const uint ship : GetShipsOfGroup(killer.value()))
+				changeReputations(object, &ship);
+		}
+	}
+
 	/** @brief Reads the settings. */
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
+		patches.Undo();
+		if (global->config.shareWithGroup)
+			patches.ReplaceCall(CONTENT_ADDR(0xBDA11), ChangeReputationsOfGroup, &changeReputations);
 	}
 
 	/**
@@ -111,7 +161,9 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
 	info->SetName("Reputation Rules");
 	info->SetShortName("reputation_rules");
-	info->SetDescription("Sets or limits what factions think of players who have a tag in their name, or an item mounted.");
+	info->SetDescription(
+	    "Sets or limits what factions think of players who have a tag in their name, or an item mounted. Groups can also share the reputation for "
+	    "the ships that they destroy.");
 	info->SetSettings<Config>();
 	info->SetReturnCode(&global->returnCode);
 

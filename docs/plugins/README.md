@@ -96,7 +96,7 @@ See [Installation](../installation.md#which-plugins-to-start-with) for which one
 | --- | --- |
 | [Docking Rules](docking_rules.md) | Decides who can use a base, a jump gate or a jump hole. Players need a tag in their name, or an item, or they have to pay a toll. |
 | [Purchase Restrictions](purchase_restrictions.md) | Players need an item in their ship to buy some equipment, goods or ships. Items can also be bound to a player, so that they can not be given away. |
-| [Reputation Rules](reputation_rules.md) | Sets or limits what factions think of players who have a tag in their name, or an item mounted. |
+| [Reputation Rules](reputation_rules.md) | Sets or limits what factions think of players who have a tag in their name, or an item mounted. Groups can also share the reputation for the ships that they destroy. |
 <!-- end -->
 
 ## Tasks and Events
