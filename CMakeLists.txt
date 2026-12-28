@@ -225,7 +225,6 @@ set(plugins
 	death_penalty
 	depot
 	docking_rules
-	dynamic_missions
 	event_missions
 	friend_or_foe
 	game_fixes

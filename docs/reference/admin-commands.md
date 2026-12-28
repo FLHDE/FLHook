@@ -69,13 +69,6 @@
 | `.getstats` | Shows the ping, the loss and the lag of all players. | other |
 | `.kick <player> [reason]` | Disconnects a player from the server. | kickban |
 
-## [Dynamic Missions](../plugins/dynamic_missions.md)
-
-| Command | What it does | Right |
-| --- | --- | --- |
-| `.startmission <charname> <mission>` | Starts a mission of the story for a player and their group. | superadmin |
-| `.endmission` | Ends the mission that is running. | superadmin |
-
 ## [IP Ban](../plugins/ip_ban.md)
 
 | Command | What it does | Right |

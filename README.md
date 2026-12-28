@@ -57,7 +57,7 @@ We have changed the plugins so much that it would be unfair to the original auth
 * **Laz** (Lazrius) wrote Depot, and Bank together with Nen, and ported Crash Catcher.
 * **Nen** (MrNen) wrote Bank together with Laz, ported Character Restarts, Ship Customization and Wardrobe, and tested a lot.
 * **IrateRedKite** wrote Daily Tasks and Startup Solars.
-* **w0dk4** wrote Connection Monitor and Dynamic Missions.
+* **w0dk4** wrote Connection Monitor.
 * **88Flak** wrote Death Penalty, **M0tah** Mark, **MadHunter** Arena, **Nekura Mew** Tax, **Shiniri** Loot Tables, and the developers of **Discovery** NPC Control, together with Raikkonen.
 * **Skotty** and **Nekura** of **Freelancer: Sirius Revival** allowed us to take over features of [their server plugin](https://github.com/Freelancer-Sirius-Revival/FLSR): the plugins Game Fixes, Friend or Foe (their IFF by Skotty), Insurance, Missions with the format of its files, Carrier (by Skotty) and Cloak (by Skotty, together with an older one by Cannon), the limit of players per IP address in IP Ban, the rules for names in Rename, the shared reputation of groups in Reputation Rules, the hidden marks of invisible ships in Mark, and the list of players in Discord in Server Status come from there.
 * **adoxa** had the idea for Hangar, and wrote one of the fixes in Crash Catcher.

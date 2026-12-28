@@ -46,7 +46,6 @@ New plugins, ported from the [server plugin of Freelancer: Sirius Revival](https
 
 New in the other plugins:
 - Depot (was Warehouse) is part of the build again.
-- Dynamic Missions works as a plugin.
 - IP Ban: `connectionsPerIp` limits how many players can be online from the same IP address. The idea comes from Freelancer: Sirius Revival.
 - Kill Tracker: titles for the number of kills.
 - Mark: ships that are invisible lose their marks until they can be seen again, like on Freelancer: Sirius Revival.
@@ -195,6 +194,7 @@ Plugins:
 ### Removed
 - `/automark`.
 - Cash Manager with its passwords and transfers. See Bank.
+- Dynamic Missions, which could start the missions of the story for a player. Missions does far more, with missions that you write yourself.
 - Settings that had no effect.
 
 ### For programmers
