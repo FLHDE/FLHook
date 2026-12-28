@@ -4,10 +4,20 @@
 
 namespace Hk::Npcs
 {
-	/** @brief The reputation of a ship in the traffic. The game deletes it when nobody uses it any more. */
+	struct TrafficReputation;
+
+	/** @brief The virtual functions of a TrafficReputation. */
+	struct TrafficReputationFunctions final
+	{
+		const void* addUser;
+		const void* removeUser; // calls the next one if it was the last user
+		void(__fastcall* destroy)(TrafficReputation* reputation, void* unused, uint flags);
+	};
+
+	/** @brief The reputation of a ship in the traffic. */
 	struct TrafficReputation final
 	{
-		const void* functions;
+		const TrafficReputationFunctions* functions;
 		int users;
 		int reputation;
 	};
@@ -92,6 +102,18 @@ namespace Hk::Npcs
 	}
 
 	/**
+	 * @brief Deletes a reputation that nobody uses any more. The function of the game also gives the name back to the names of the faction, which ours do not
+	 * come from. If the game knows no names for the faction, or if there is none, it crashes there.
+	 * @param reputation The reputation.
+	 */
+	static void __fastcall DestroyReputation(TrafficReputation* reputation, void*, uint)
+	{
+		pub::Reputation::Free(reputation->reputation);
+		using Delete = void(__cdecl*)(void* memory);
+		reinterpret_cast<Delete>(CONTENT_ADDR(0x108FE0))(reputation);
+	}
+
+	/**
 	 * @brief Creates an empty list.
 	 * @return The list.
 	 */
@@ -149,7 +171,8 @@ namespace Hk::Npcs
 		entry->ship = ship;
 		entry->archetype = archetype;
 		entry->reputation = Allocate<TrafficReputation>();
-		*entry->reputation = {.functions = CONTENT_ADDR(0x11940C), .users = 1, .reputation = reputation};
+		static const TrafficReputationFunctions functions {CONTENT_ADDR(0xCD40), CONTENT_ADDR(0xCD50), DestroyReputation};
+		*entry->reputation = {.functions = &functions, .users = 1, .reputation = reputation};
 		entry->wing = NO_WING;
 		entry->unknownList1 = CreateList();
 		entry->unknownList2 = CreateList();

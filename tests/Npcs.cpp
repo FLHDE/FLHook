@@ -63,6 +63,29 @@ TEST_CASE("Npcs: only ships of the traffic can dock")
 	CHECK(Hk::Npcs::AddToTraffic(CreateID("li01_01")).error() == Error::InvalidShip);
 }
 
+TEST_CASE("Npcs: ships of the traffic can have any name and faction")
+{
+	const Player anna(L"Anna");
+	anna.Launch();
+	for (const std::string faction : {"", "li_n_grp", "fc_x_grp"})
+	{
+		pub::SpaceObj::ShipInfo info {};
+		info.iFlag = 1;
+		info.iSystem = CreateID("li01");
+		info.shipArchetype = CreateID("ge_fighter");
+		info.iLoadout = CreateID("MP_ge_fighter");
+		info.mOrientation = EulerMatrix({0, 0, 0});
+		info.iHealth = UINT_MAX;
+		info.iRep = Hk::Solar::CreateReputation(Hk::Message::CreateText(0), Hk::Message::JoinTexts(16163, {201, 202}), faction);
+		uint ship = 0;
+		pub::SpaceObj::Create(ship, info);
+		CHECK(Hk::Npcs::AddToTraffic(ship).has_value());
+		anna.Shoot(ship, 100000);
+		Wait(2);
+		CHECK_FALSE(Hk::Solar::Exists(ship));
+	}
+}
+
 TEST_CASE("Npcs: ships of a wing dock together")
 {
 	constexpr int IS_WAITING = 6;
