@@ -283,13 +283,13 @@ float GetHull(uint ship)
 	return hull;
 }
 
-uint CreateNpc(const std::string& faction, const std::string& ship)
+uint CreateNpc(const std::string& faction, const std::string& ship, const std::string& loadout)
 {
 	pub::SpaceObj::ShipInfo info {};
 	info.iFlag = 1;
 	info.iSystem = CreateID("li01");
 	info.shipArchetype = CreateID(ship.c_str());
-	info.iLoadout = CreateID("MP_ge_fighter");
+	info.iLoadout = CreateID(loadout.c_str());
 	info.mOrientation = EulerMatrix({0, 0, 0});
 	info.iHealth = UINT_MAX;
 

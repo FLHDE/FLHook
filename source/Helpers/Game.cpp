@@ -57,3 +57,20 @@ void FindMemoryFunctions()
 	st6_malloc = reinterpret_cast<st6_malloc_t>(GetProcAddress(library, "malloc"));
 	st6_free = reinterpret_cast<st6_free_t>(GetProcAddress(library, "free"));
 }
+
+CEqObj* FindObject(uint spaceId)
+{
+	IObjInspectImpl* inspect = nullptr;
+	uint unknown = 0;
+	if (!GetShipInspect(spaceId, inspect, unknown) || !inspect)
+		return nullptr;
+	auto* object = const_cast<CObject*>(inspect->cobject());
+	const bool hasEquipment = object && (object->objectClass & CObject::CEQOBJ_MASK) == CObject::CEQOBJ_MASK;
+	return hasEquipment ? static_cast<CEqObj*>(object) : nullptr;
+}
+
+CShip* FindShip(uint spaceId)
+{
+	auto* object = FindObject(spaceId);
+	return object && object->objectClass == CObject::CSHIP_OBJECT ? static_cast<CShip*>(object) : nullptr;
+}

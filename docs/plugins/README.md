@@ -15,10 +15,11 @@ See [Installation](../installation.md#which-plugins-to-start-with) for which one
 
 ## Keeping the Server Fair and Stable
 
-<!-- plugins: crash_catcher anti_jump_disconnect connection_monitor ip_ban spin_protection -->
+<!-- plugins: crash_catcher game_fixes anti_jump_disconnect connection_monitor ip_ban spin_protection -->
 | Plugin | What it does |
 | --- | --- |
 | [Crash Catcher](crash_catcher.md) | Prevents known crashes of FLServer. Every server should have it. |
+| [Game Fixes](game_fixes.md) | Fixes small mistakes of the game: how shields and engines of others look, cruise after a jump, missions that go on without the player, and too many nanobots in a new ship. |
 | [Anti Jump Disconnect](anti_jump_disconnect.md) | Kills players who disconnect while they are in a jump gate or a jump hole. If bans for some minutes are switched on in FLHook, they are also banned for 5 minutes. |
 | [Connection Monitor](connection_monitor.md) | Measures the ping, the lost packets and the lag of all players. Can kick those with a bad connection. |
 | [IP Ban](ip_ban.md) | Bans players by their IP address, or by the login ID that Freelancer keeps in the registry of their computer. |

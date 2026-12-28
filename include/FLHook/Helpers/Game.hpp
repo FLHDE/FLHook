@@ -61,6 +61,30 @@ inline std::vector<uint> CreateIDs(const std::vector<std::string>& nicknames)
 }
 
 /**
+ * @brief Finds the object of a ship or a solar, for what the functions of pub do not offer. Use it at once, because the server can remove it at any time.
+ * @param spaceId The ship or solar.
+ * @return The object, or null if there is none.
+ */
+DLL CEqObj* FindObject(uint spaceId);
+
+/**
+ * @brief Finds the object of a ship. Use it at once, because the server can remove it at any time.
+ * @param spaceId The ship.
+ * @return The object, or null if there is none or if it is no ship.
+ */
+DLL CShip* FindShip(uint spaceId);
+
+/**
+ * @brief Finds the equipment of a ship or a solar.
+ * @param object The object.
+ * @return Everything that is mounted, and the cargo.
+ */
+inline CEquipManager& GetEquipment(CEqObj& object)
+{
+	return *reinterpret_cast<CEquipManager*>(reinterpret_cast<char*>(&object) + 0xE4);
+}
+
+/**
  * @brief Finds the window of the server itself.
  * @return The window.
  */

@@ -215,10 +215,11 @@ float GetHull(uint ship);
 /**
  * @brief Creates a ship of a faction in New York.
  * @param faction The nickname of the faction.
- * @param ship The nickname of the ship. The other one, li_elite, has three times the mass.
+ * @param ship The nickname of the ship. li_elite has three times the mass, and li_freighter has twice the mass and can have a shield.
+ * @param loadout The nickname of its equipment.
  * @return The ID of the ship.
  */
-uint CreateNpc(const std::string& faction, const std::string& ship = "ge_fighter");
+uint CreateNpc(const std::string& faction, const std::string& ship = "ge_fighter", const std::string& loadout = "MP_ge_fighter");
 
 /**
  * @brief Finds the object that the server has for a ship.

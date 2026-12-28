@@ -36,6 +36,9 @@ New plugins, ported from the [FLHook 2.0 plugins of ||KOS||Acid](https://sourcef
 - Reputation Rules (was repbytag, repbyitem and RepFixer): limits reputations by tag or by item.
 - Three of their ideas are in other places: bound items in Purchase Restrictions (from Itemrestrictions), titles in Kill Tracker (from killcounter), and `/list` (from list).
 
+New plugins, ported from the [server plugin of Freelancer: Sirius Revival](https://github.com/Freelancer-Sirius-Revival/FLSR):
+- Game Fixes: fixes small mistakes of the game with shields, engines, jump gates, missions and nanobots.
+
 New in the other plugins:
 - Depot (was Warehouse) is part of the build again.
 - Dynamic Missions works as a plugin.
