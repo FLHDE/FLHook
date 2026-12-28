@@ -48,6 +48,15 @@ struct Costume
 	int accessories = 0;
 };
 
+// The buttons of a dialog. Several can be added up.
+enum PopupDialogButton
+{
+	LEFT_YES = 1,
+	CENTER_NO = 2,
+	RIGHT_LATER = 4,
+	CENTER_OK = 8 // also has a button in the corner that closes the window
+};
+
 enum MissionMessageType
 {
 	MissionMessageType_Failure, // mission failure
@@ -240,6 +249,10 @@ enum InvincibilityReason
 {
 };
 
+enum CommResult
+{
+};
+
 struct CollisionGroupDescList
 {
 	st6::list<CollisionGroupDesc> data;
@@ -429,7 +442,7 @@ struct IMPORT [[Hook, ServerCall]] IServerImpl
 	// eventType: 0 = docking, 1 = formation
 	virtual void RequestCancel(int eventType, uint shipID, uint, ulong, uint client);
 	virtual void MineAsteroid(uint systemID, const Vector& pos, uint crateID, uint lootID, uint count, uint client);
-	[[NoHook]] virtual void CommComplete(uint, uint, uint, enum CommResult);
+	virtual void CommComplete(uint senderID, uint receiverID, uint lineID, enum CommResult);
 	virtual void RequestCreateShip(uint client);
 	virtual void SPScanCargo(const uint&, const uint&, uint);
 	virtual void SetManeuver(uint client, const XSetManeuver& sm);
@@ -848,6 +861,21 @@ namespace pub
 
 	namespace Player
 	{
+		enum MissionObjectiveType : uint
+		{
+			SimpleEntry = 0,                          // a text without a place
+			IntermediateWaypoint = (1 << 3) | 1,      // a place without a text
+			ObjectiveWaypoint = (1 << 3) | (1 << 1),  // a text with a place that has a number on the map
+			MissionText = 1 << 4,                     // also shows the text on the screen
+			ActiveLog = 1 << 5                        // the text is what has to be done now
+		};
+
+		struct MissionObjective
+		{
+			uint type = IntermediateWaypoint;
+			FmtStr message = FmtStr(1, nullptr);
+		};
+
 		IMPORT int AddCargo(unsigned int const&, unsigned int const&, unsigned int, float, bool);
 		IMPORT int AdjustCash(unsigned int const&, int);
 		IMPORT int CfgInterfaceNotification(unsigned int, unsigned int, bool, int);

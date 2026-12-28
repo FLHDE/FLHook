@@ -60,6 +60,7 @@ namespace IServerImplHook
 	SERVER_FUNCTION(RequestCancel, (int eventType, uint shipId, uint unknown1, ulong unknown2, ClientId client), eventType, shipId, unknown1, unknown2, client)
 	SERVER_FUNCTION(MineAsteroid, (uint systemId, Vector const& position, uint crateId, uint lootId, uint count, ClientId client), systemId, position, crateId,
 	    lootId, count, client)
+	SERVER_FUNCTION(CommComplete, (uint sender, uint receiver, uint line, CommResult result), sender, receiver, line, result)
 	SERVER_FUNCTION(RequestCreateShip, (ClientId client), client)
 	SERVER_FUNCTION(SPScanCargo, (uint const& unknown1, uint const& unknown2, uint unknown3), unknown1, unknown2, unknown3)
 	SERVER_FUNCTION(SetManeuver, (ClientId client, XSetManeuver const& maneuver), client, maneuver)
@@ -148,6 +149,7 @@ namespace IServerImplHook
 	    {FARPROC(RequestEvent), 0x0F0},
 	    {FARPROC(RequestCancel), 0x0F4},
 	    {FARPROC(MineAsteroid), 0x0F8},
+	    {FARPROC(CommComplete), 0x0FC},
 	    {FARPROC(RequestCreateShip), 0x100},
 	    {FARPROC(SPScanCargo), 0x104},
 	    {FARPROC(SetManeuver), 0x108},

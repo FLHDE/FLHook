@@ -4031,6 +4031,14 @@ public:
 
 struct IMPORT FmtStr
 {
+	// A place in space
+	struct NavMarker
+	{
+		uint system = 0;
+		uint unknown = 1;
+		Vector position {};
+	};
+
 	struct IMPORT Val
 	{
 		Val(struct Val const &);
@@ -5057,7 +5065,8 @@ namespace pub
 	{
 		enum Type
 		{
-			TYPE_STANDARD = 0
+			TYPE_STANDARD = 0, // also for the leader of a formation
+			TYPE_ESCORT = 1    // for the others in it
 		};
 
 		IMPORT  int  get_state_graph(int,enum Type);

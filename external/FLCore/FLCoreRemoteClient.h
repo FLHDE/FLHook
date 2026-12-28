@@ -196,10 +196,10 @@ public:
 	[[NoPlugins]] virtual void unknown_36(uint client, uint, uint);
 	[[NoPlugins]] virtual void unknown_37(uint client, uint, uint);
 	[[NoPlugins]] virtual bool Send_FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST(uint client, uint);
-	[[NoPlugins]] virtual bool Send_FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER(uint client, uint, uint);
-	[[NoPlugins]] virtual bool Send_FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER(uint client, uint, uint);
-	[[NoPlugins]] virtual bool Send_FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST(uint client, uint);
-	[[NoPlugins]] virtual bool Send_FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE(uint client, uint, uint);
+	[[NoPlugins]] virtual bool Send_FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER(uint client, uint base, uint mission);
+	virtual bool Send_FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER(uint client, void* offer, uint size);
+	virtual bool Send_FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST(uint client, uint base);
+	[[NoPlugins]] virtual bool Send_FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE(uint client, void* answer, uint size);
 	[[NoPlugins]] virtual bool Send_FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY(uint client, uint reason);
 	[[NoPlugins]] virtual void unknown_44(uint client, uint, uint);
 	[[NoPlugins]] virtual bool Send_FLPACKET_SERVER_GFUPDATENEWSBROADCAST(uint client, uint, uint);
