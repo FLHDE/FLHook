@@ -1,9 +1,148 @@
 #include "Global.hpp"
 
-// The traffic of a system is a list of Content.dll with the ships that it has created. Freelancer: Sirius Revival has found out how to add others to it.
-
 namespace Hk::Npcs
 {
+	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	// The pilots of the factions
+	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+	/**
+	 * @brief Reads the first and the last text for names.
+	 * @param ini The open file.
+	 * @return The numbers of the texts.
+	 */
+	static std::pair<int, int> ReadNames(INI_Reader& ini)
+	{
+		return {ini.get_value_int(0), ini.get_value_int(1)};
+	}
+
+	/**
+	 * @brief Reads one of the looks that the pilots of a faction have.
+	 * @param ini The open file.
+	 * @param pilots Receives the look.
+	 */
+	static void ReadCostume(INI_Reader& ini, FactionPilots& pilots)
+	{
+		Costume costume {};
+		costume.head = CreateID(ini.get_value_string(0));
+		costume.body = CreateID(ini.get_value_string(1));
+		bool isWoman = false;
+		for (uint i = 0; i < ini.get_num_parameters(); i++)
+		{
+			const std::string part = ToLower(std::string(ini.get_value_string(i)));
+			isWoman = isWoman || part.find("female") != std::string::npos;
+			if (i >= 2 && !part.empty() && costume.accessories < static_cast<int>(std::size(costume.accessory)))
+				costume.accessory[costume.accessories++] = CreateID(part.c_str());
+		}
+		(isWoman ? pilots.women : pilots.men).push_back(costume);
+	}
+
+	/**
+	 * @brief Reads a line about the pilots of a faction.
+	 * @param ini The open file.
+	 * @param pilots Receives what is in the line.
+	 */
+	static void ReadPilots(INI_Reader& ini, FactionPilots& pilots)
+	{
+		if (ini.is_value("voice"))
+		{
+			const std::string voice = ini.get_value_string(0);
+			(IsVoiceOfWoman(voice) ? pilots.voicesOfWomen : pilots.voicesOfMen).push_back(CreateID(voice.c_str()));
+		}
+		else if (ini.is_value("space_costume"))
+			ReadCostume(ini, pilots);
+		else if (ini.is_value("large_ship_desig"))
+			pilots.nameOfLargeShips = ini.get_value_int(0);
+		else if (ini.is_value("large_ship_names"))
+			pilots.largeShips = ReadNames(ini);
+		else if (ini.is_value("firstname_male"))
+			pilots.namesOfMen = ReadNames(ini);
+		else if (ini.is_value("firstname_female"))
+			pilots.namesOfWomen = ReadNames(ini);
+		else if (ini.is_value("lastname"))
+			pilots.lastNames = ReadNames(ini);
+	}
+
+	/**
+	 * @brief Reads what the pilots of all factions are like.
+	 * @return The pilots by the IDs of the factions.
+	 */
+	static std::map<uint, FactionPilots> ReadAllPilots()
+	{
+		constexpr auto FILE = "MISSIONS\\faction_prop.ini";
+		std::map<uint, FactionPilots> all;
+		INI_Reader ini;
+		if (!ini.open(DataManager::Get()->GetPath(FILE).c_str(), false))
+		{
+			Console::ConWarn(std::format("{} can't be read, so NPCs don't get names, voices and looks of their faction.", FILE));
+			return all;
+		}
+		while (ini.read_header())
+		{
+			FactionPilots* pilots = nullptr;
+			while (ini.is_header("FactionProps") && ini.read_value())
+			{
+				if (ini.is_value("affiliation"))
+					pilots = &all[CreateID(ini.get_value_string(0))];
+				else if (pilots)
+					ReadPilots(ini, *pilots);
+			}
+		}
+		ini.close();
+		return all;
+	}
+
+	const FactionPilots& GetPilots(const std::string& faction)
+	{
+		static const std::map<uint, FactionPilots> all = ReadAllPilots();
+		static const FactionPilots unknown;
+		const auto pilots = all.find(CreateID(faction.c_str()));
+		return pilots != all.end() ? pilots->second : unknown;
+	}
+
+	bool IsVoiceOfWoman(const std::string& voice)
+	{
+		const std::string name = ToLower(voice);
+		const size_t end = name.find_last_not_of("0123456789", name.find_last_of("0123456789"));
+		return end != std::string::npos && end > 0 && name[end] == 'f' && name[end - 1] == '_';
+	}
+
+	/**
+	 * @brief Chooses one of several texts.
+	 * @param range The first and the last one.
+	 * @return The number of the text, or 0 if there is none.
+	 */
+	static uint ChooseText(const std::pair<int, int>& range)
+	{
+		return range.second >= range.first ? Hk::Math::RandomInt(range.first, range.second) : 0;
+	}
+
+	FmtStr ChooseName(const std::string& faction, uint ship, bool isWoman)
+	{
+		constexpr uint TWO_PARTS = 16163;   // "%s0 %s1"
+		constexpr uint THREE_PARTS = 16162; // "%s0 %s1 %s2"
+		constexpr uint LARGE_SHIPS = OBJ_GUNBOAT | OBJ_CRUISER | OBJ_TRANSPORT | OBJ_CAPITAL | OBJ_MINING;
+		const FactionPilots& pilots = GetPilots(faction);
+		const auto* archetype = Archetype::GetShip(ship);
+		const uint kind = archetype ? archetype->iIdsName : 0;
+		if (archetype && archetype->iArchType & LARGE_SHIPS)
+		{
+			const uint name = ChooseText(pilots.largeShips);
+			if (name && pilots.nameOfLargeShips)
+				return Hk::Message::JoinTexts(THREE_PARTS, {kind, pilots.nameOfLargeShips, name});
+			if (name)
+				return Hk::Message::JoinTexts(TWO_PARTS, {kind, name});
+			return Hk::Message::CreateText(kind);
+		}
+		const uint firstName = ChooseText(isWoman ? pilots.namesOfWomen : pilots.namesOfMen);
+		const uint lastName = ChooseText(pilots.lastNames);
+		return firstName && lastName ? Hk::Message::JoinTexts(TWO_PARTS, {firstName, lastName}) : Hk::Message::CreateText(kind);
+	}
+
+	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	// The traffic of a system. It is a list of Content.dll with the ships that it has created. Freelancer: Sirius Revival has found out how to add others.
+	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
 	struct TrafficReputation;
 
 	/** @brief The virtual functions of a TrafficReputation. */

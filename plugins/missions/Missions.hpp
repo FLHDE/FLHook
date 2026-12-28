@@ -14,7 +14,6 @@
 namespace Plugins::Missions
 {
 	using Hk::Message::CreateText;
-	using Hk::Message::JoinTexts;
 	using Hk::Solar::Exists;
 
 	struct Mission;
@@ -637,20 +636,6 @@ namespace Plugins::Missions
 	/** @brief Reads the files of the game that the functions below need, if this has not happened yet. */
 	void ReadGameFiles();
 
-	/** @brief What the names, the voices and the looks of the pilots of a faction are. */
-	struct Pilots final
-	{
-		std::vector<uint> voicesOfMen;
-		std::vector<uint> voicesOfWomen;
-		std::vector<Costume> men;
-		std::vector<Costume> women;
-		int nameOfLargeShips = 0;       // comes before the name of each large ship
-		std::pair<int, int> largeShips; // the first and the last text
-		std::pair<int, int> namesOfMen;
-		std::pair<int, int> namesOfWomen;
-		std::pair<int, int> lastNames;
-	};
-
 	/**
 	 * @brief Finds the places of the ships in a formation of the game.
 	 * @param formation The formation.
@@ -664,13 +649,6 @@ namespace Plugins::Missions
 	 * @return The kind of NPC, or null if there is none.
 	 */
 	const ShipDefinition* GetShipOfGame(uint name);
-
-	/**
-	 * @brief Finds out what the pilots of a faction are like.
-	 * @param faction The nickname of the faction.
-	 * @return The pilots.
-	 */
-	const Pilots& GetPilots(const std::string& faction);
 
 	/**
 	 * @brief Changes the reputation of a player with a faction, and with its friends and enemies as well.

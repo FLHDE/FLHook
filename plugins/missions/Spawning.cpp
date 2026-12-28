@@ -19,23 +19,13 @@ namespace Plugins::Missions
 	}
 
 	/**
-	 * @brief Chooses one of several texts.
-	 * @param range The first and the last one.
-	 * @return The number of the text, or 0 if there is none.
-	 */
-	static uint ChooseText(const std::pair<int, int>& range)
-	{
-		return range.second >= range.first ? Hk::Math::RandomInt(range.first, range.second) : 0;
-	}
-
-	/**
 	 * @brief Decides who the pilot of an NPC is. What is not in the mission file is a random one of the faction.
 	 * @param npc The NPC.
 	 * @param info Receives the voice, the look and the name.
 	 */
 	static void ChoosePilot(const NpcDefinition& npc, pub::SpaceObj::ShipInfo& info)
 	{
-		const Pilots& pilots = GetPilots(npc.faction);
+		const auto& pilots = Hk::Npcs::GetPilots(npc.faction);
 		const auto countMen = static_cast<int>(pilots.voicesOfMen.size());
 		const auto countWomen = static_cast<int>(pilots.voicesOfWomen.size());
 		bool isWoman = std::ranges::find(pilots.voicesOfWomen, npc.voice) != pilots.voicesOfWomen.end();
@@ -51,22 +41,11 @@ namespace Plugins::Missions
 		if (!npc.costume.head && !npc.costume.body && !costumes.empty())
 			info.costume = ChooseAny(costumes);
 
-		constexpr uint TWO_PARTS = 16163;   // "%s0 %s1"
-		constexpr uint THREE_PARTS = 16162; // "%s0 %s1 %s2"
-		constexpr uint LARGE_SHIPS = OBJ_GUNBOAT | OBJ_CRUISER | OBJ_TRANSPORT | OBJ_CAPITAL | OBJ_MINING;
-		const auto* ship = Archetype::GetShip(info.shipArchetype);
-		const uint nameOfShip = ChooseText(pilots.largeShips);
-		const uint firstName = ChooseText(isWoman ? pilots.namesOfWomen : pilots.namesOfMen);
-		const uint lastName = ChooseText(pilots.lastNames);
-		FmtStr name = CreateText(npc.text && !npc.hasNameOfShip ? npc.text : ship->iIdsName);
-		if (npc.text || npc.hasNameOfShip)
-			; // it is that
-		else if (ship->iArchType & LARGE_SHIPS && nameOfShip && pilots.nameOfLargeShips)
-			name = JoinTexts(THREE_PARTS, {ship->iIdsName, static_cast<uint>(pilots.nameOfLargeShips), nameOfShip});
-		else if (ship->iArchType & LARGE_SHIPS && nameOfShip)
-			name = JoinTexts(TWO_PARTS, {ship->iIdsName, nameOfShip});
-		else if (!(ship->iArchType & LARGE_SHIPS) && firstName && lastName)
-			name = JoinTexts(TWO_PARTS, {firstName, lastName});
+		FmtStr name = Hk::Npcs::ChooseName(npc.faction, info.shipArchetype, isWoman);
+		if (npc.hasNameOfShip)
+			name = CreateText(Archetype::GetShip(info.shipArchetype)->iIdsName);
+		else if (npc.text)
+			name = CreateText(npc.text);
 		info.iRep = Hk::Solar::CreateReputation(CreateText(0), name, npc.faction);
 	}
 

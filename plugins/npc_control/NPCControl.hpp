@@ -122,8 +122,9 @@ namespace Plugins::NPCControl
 		std::vector<StartupNpc> startupNpcs = {StartupNpc()};
 		SETTING(startupNpcs, "The NPCs that appear when the server starts.");
 
-		std::vector<uint> randomNameIds = {197808};
-		SETTING(randomNameIds, "The names for NPCs that have none. Two of these are chosen for each.", Pick(GameList::Texts));
+		std::vector<uint> randomNameIds;
+		SETTING(randomNameIds, "The names for NPCs that have none. Two of these are chosen for each. If the list is empty, they get names of their faction.",
+		    Pick(GameList::Texts));
 	};
 
 	/** @brief Lets other plugins create NPCs. */

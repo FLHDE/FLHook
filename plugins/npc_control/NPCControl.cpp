@@ -5,13 +5,13 @@ namespace Plugins::NPCControl
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
 	/**
-	 * @brief Picks one of the names from the settings.
-	 * @return The number of the text, or 0 if there are none.
+	 * @brief Picks one of the names from the settings. There has to be at least one.
+	 * @return The number of the text.
 	 */
-	uint RandomInfocardID()
+	static uint PickName()
 	{
 		const auto& names = global->config.randomNameIds;
-		return names.empty() ? 0 : names[Hk::Math::RandomInt(0, names.size() - 1)];
+		return names[Hk::Math::RandomInt(0, static_cast<int>(names.size()) - 1)];
 	}
 
 	/**
@@ -113,12 +113,13 @@ namespace Plugins::NPCControl
 	static FmtStr GetName(const Npc& npc)
 	{
 		constexpr uint TWO_PARTS = 16163; // "%s0 %s1"
-		std::vector<uint> parts {npc.nameId};
 		if (npc.nameId && npc.secondNameId)
-			parts.push_back(npc.secondNameId);
-		if (!npc.nameId)
-			parts = {RandomInfocardID(), RandomInfocardID()}; // the first name and the last name
-		return Hk::Message::JoinTexts(TWO_PARTS, parts);
+			return Hk::Message::JoinTexts(TWO_PARTS, {npc.nameId, npc.secondNameId});
+		if (npc.nameId)
+			return Hk::Message::CreateText(npc.nameId);
+		if (!global->config.randomNameIds.empty())
+			return Hk::Message::JoinTexts(TWO_PARTS, {PickName(), PickName()}); // the first name and the last name
+		return Hk::Npcs::ChooseName(npc.faction, CreateID(npc.ship.c_str()), Hk::Npcs::IsVoiceOfWoman(npc.voice));
 	}
 
 	/**
@@ -156,6 +157,7 @@ namespace Plugins::NPCControl
 		uint spaceId = 0;
 		pub::SpaceObj::Create(spaceId, shipInfo);
 		Hk::Personalities::SetPilot(spaceId, archetype.pilot, archetype.behaviour);
+		(void)Hk::Npcs::AddToTraffic(spaceId);
 
 		global->spawnedNpcs[spaceId] = archetype;
 		if (global->log)
@@ -568,7 +570,12 @@ namespace Plugins::NPCControl
 			return;
 
 		const Costume costume = CreateCostume(*npc);
-		const uint pilotName = npc->nameId ? npc->nameId : RandomInfocardID();
+		uint pilotName = npc->nameId;
+		if (!pilotName) // The radio can only show a single text, so this is the last name
+		{
+			const auto& [first, last] = Hk::Npcs::GetPilots(npc->faction).lastNames;
+			pilotName = global->config.randomNameIds.empty() ? Hk::Math::RandomInt(first, last) : PickName();
+		}
 		uint lineId = CreateID(line.c_str());
 		pub::SpaceObj::SendComm(0, ship.value(), CreateID(npc->voice.c_str()), &costume, pilotName, &lineId, 1, 0, 0.5f, false);
 	}

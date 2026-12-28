@@ -1,6 +1,6 @@
 #include "Missions.hpp"
 
-/** @brief Reads what the server does not know itself, or does not tell: the formations, the kinds of NPCs, and what the factions are like. */
+/** @brief Reads what the server does not know itself, or does not tell: the formations, the kinds of NPCs, and how reputations change. */
 namespace Plugins::Missions
 {
 	/** @brief How the reputation of a player changes. */
@@ -15,7 +15,6 @@ namespace Plugins::Missions
 	{
 		std::map<uint, std::vector<Vector>> formations;
 		std::map<uint, ShipDefinition> ships;
-		std::map<uint, Pilots> pilots;     // by the faction
 		std::map<uint, Empathy> empathies; // by the faction
 	};
 
@@ -53,16 +52,6 @@ namespace Plugins::Missions
 		return {ini.get_value_float(0), ini.get_value_float(1), ini.get_value_float(2)};
 	}
 
-	/**
-	 * @brief Reads the first and the last text for the names of pilots.
-	 * @param ini The open file.
-	 * @return The numbers of the texts.
-	 */
-	static std::pair<int, int> ReadRange(INI_Reader& ini)
-	{
-		return {ini.get_value_int(0), ini.get_value_int(1)};
-	}
-
 	/** @brief Reads the formations. */
 	static void ReadFormations()
 	{
@@ -97,67 +86,6 @@ namespace Plugins::Missions
 		});
 	}
 
-	/**
-	 * @brief Finds out whether a voice is the one of a woman. The names of the voices tell it, for example pilot_f_leg_f01a and pilot_f_mil_m02.
-	 * @param voice The nickname of the voice.
-	 * @return True if that is the case.
-	 */
-	static bool IsVoiceOfWoman(const std::string& voice)
-	{
-		const size_t end = voice.find_last_not_of("0123456789", voice.find_last_of("0123456789"));
-		return end != std::string::npos && end > 0 && voice[end] == 'f' && voice[end - 1] == '_';
-	}
-
-	/**
-	 * @brief Reads one of the looks that the pilots of a faction have.
-	 * @param ini The open file.
-	 * @param pilots Receives the look.
-	 */
-	static void ReadCostume(INI_Reader& ini, Pilots& pilots)
-	{
-		Costume costume {};
-		costume.head = CreateID(ini.get_value_string(0));
-		costume.body = CreateID(ini.get_value_string(1));
-		bool isWoman = false;
-		for (uint i = 0; i < ini.get_num_parameters(); i++)
-		{
-			const std::string part = ToLower(std::string(ini.get_value_string(i)));
-			isWoman = isWoman || part.find("female") != std::string::npos;
-			if (i >= 2 && !part.empty() && costume.accessories < static_cast<int>(std::size(costume.accessory)))
-				costume.accessory[costume.accessories++] = CreateID(part.c_str());
-		}
-		(isWoman ? pilots.women : pilots.men).push_back(costume);
-	}
-
-	/** @brief Reads what the pilots of the factions are like. */
-	static void ReadPilots()
-	{
-		Pilots* pilots = nullptr;
-		ReadFile("MISSIONS\\faction_prop.ini", "FactionProps", [&pilots](INI_Reader& ini) {
-			if (ini.is_value("affiliation"))
-				pilots = &files->pilots[CreateID(ini.get_value_string(0))];
-			else if (!pilots)
-				return;
-			else if (ini.is_value("voice"))
-			{
-				const std::string voice = ToLower(std::string(ini.get_value_string(0)));
-				(IsVoiceOfWoman(voice) ? pilots->voicesOfWomen : pilots->voicesOfMen).push_back(CreateID(voice.c_str()));
-			}
-			else if (ini.is_value("space_costume"))
-				ReadCostume(ini, *pilots);
-			else if (ini.is_value("large_ship_desig"))
-				pilots->nameOfLargeShips = ini.get_value_int(0);
-			else if (ini.is_value("large_ship_names"))
-				pilots->largeShips = ReadRange(ini);
-			else if (ini.is_value("firstname_male"))
-				pilots->namesOfMen = ReadRange(ini);
-			else if (ini.is_value("firstname_female"))
-				pilots->namesOfWomen = ReadRange(ini);
-			else if (ini.is_value("lastname"))
-				pilots->lastNames = ReadRange(ini);
-		});
-	}
-
 	/** @brief Reads how the reputation of players changes. */
 	static void ReadEmpathies()
 	{
@@ -186,7 +114,6 @@ namespace Plugins::Missions
 		files.emplace();
 		ReadFormations();
 		ReadShips();
-		ReadPilots();
 		ReadEmpathies();
 	}
 
@@ -213,11 +140,6 @@ namespace Plugins::Missions
 	{
 		const auto ship = files->ships.find(name);
 		return ship != files->ships.end() ? &ship->second : nullptr;
-	}
-
-	const Pilots& GetPilots(const std::string& faction)
-	{
-		return Find(files->pilots, CreateID(faction.c_str()));
 	}
 
 	float GetReputationChange(const std::string& faction, const std::string& event)

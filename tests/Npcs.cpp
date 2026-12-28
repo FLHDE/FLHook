@@ -45,6 +45,25 @@ TEST_CASE("Npcs: what was destroyed does not exist any more, even if the server 
 	CHECK_FALSE(Hk::Solar::Exists(ship));
 }
 
+TEST_CASE("Npcs: names fit to the faction, the ship and the pilot")
+{
+	constexpr uint TWO_PARTS = 16163;
+	constexpr uint NAME_OF_SHIP = 220;
+	const uint fighter = CreateID("ge_fighter");
+	const FmtStr name = Hk::Npcs::ChooseName("fc_x_grp", fighter, false);
+	CHECK(name.strid == TWO_PARTS);
+	CHECK(name.tstring == 2);
+	CHECK(Hk::Npcs::ChooseName("fc_x_grp", fighter, true).strid == NAME_OF_SHIP); // it has no names of women
+	CHECK(Hk::Npcs::ChooseName("li_n_grp", fighter, false).strid == NAME_OF_SHIP);
+
+	CHECK(Hk::Npcs::GetPilots("FC_X_grp").men.size() == 1);
+	CHECK(Hk::Npcs::GetPilots("fc_x_grp").voicesOfMen == std::vector {CreateID("deep_m01")});
+	CHECK(Hk::Npcs::GetPilots("nobody").men.empty());
+	CHECK(Hk::Npcs::IsVoiceOfWoman("pilot_f_leg_f01a"));
+	CHECK_FALSE(Hk::Npcs::IsVoiceOfWoman("pilot_f_mil_m02"));
+	CHECK_FALSE(Hk::Npcs::IsVoiceOfWoman("dexter"));
+}
+
 TEST_CASE("Npcs: only ships of the traffic can dock")
 {
 	const DockListener station;

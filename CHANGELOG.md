@@ -50,7 +50,7 @@ New in the other plugins:
 - IP Ban: `connectionsPerIp` limits how many players can be online from the same IP address. The idea comes from Freelancer: Sirius Revival.
 - Kill Tracker: titles for the number of kills.
 - Mark: ships that are invisible lose their marks until they can be seen again, like on Freelancer: Sirius Revival.
-- NPC Control: the voice and the look of each NPC can be chosen, and NPCs answer when players hail them.
+- NPC Control: the voice and the look of each NPC can be chosen, and NPCs answer when players hail them. NPCs without a name get one that fits to their faction, and they talk on the radio while they fight.
 - Purchase Restrictions: items can be bound to a player, who can't give them away.
 - Rename: `allowedSigns` and `refuseUnreadableNames` limit the letters of names, like on Freelancer: Sirius Revival. `asciiNamesOnly` is now also checked with `/rename`.
 - Reputation Rules: `shareWithGroup` gives everyone in a group the reputation for the ships and stations that one of them destroys, like on Freelancer: Sirius Revival.
@@ -206,7 +206,7 @@ Plugins:
 - Variables, members, types and functions have names of whole words, such as `characterName` instead of `wscCharname`, `CargoInfo` instead of `CARGO_INFO` and `ToWide` instead of `stows`. The headers of the game keep theirs.
 - The priority of a hook has an effect again: plugins with a higher one are called first. FLHook had ignored it since February 2023.
 - `Hk::Admin::LightFuse` lets fuses burn for as long as they should. Everything in them had happened at once.
-- New helpers in `Hk::Npcs`: NPCs of plugins can dock, use jump gates and trade lanes, and talk on the radio like those of the game, and dock together with others.
+- New helpers in `Hk::Npcs`: NPCs of plugins can dock, use jump gates and trade lanes, and talk on the radio like those of the game, and dock together with others. They can also get the names, the voices and the looks that the pilots of their faction have.
 - New helpers for what several plugins had on their own: `Hk::Message::CreateText` and `JoinTexts`, `Hk::Solar::Exists` and `CreateReputation`, `Hk::Personalities::SetPersonality`, and `DataManager::GetPath`.
 - New helpers for solars and for the way through jump gates, and hooks for finished radio messages and for the lists of mission boards.
 - Removed the template for Visual Studio, Doxygen and `sonar-project.properties`.
