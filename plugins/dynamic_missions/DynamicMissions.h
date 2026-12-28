@@ -37,6 +37,7 @@ namespace Plugins::DynamicMissions
 		/**
 		 * @brief Called by the game when something happens in a mission.
 		 * @param event What has happened.
+		 * @param mission Which of the missions of the story it is.
 		 * @param controllerId The mission.
 		 */
 		virtual void OnMissionEvent(MissionEvent event, int mission, uint controllerId);

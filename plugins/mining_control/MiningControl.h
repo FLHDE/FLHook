@@ -154,6 +154,11 @@ namespace Plugins::MiningControl
 
 	/**
 	 * @brief Called when an asteroid is mined. Nothing that the client sends here is used, but the next hits of the player give something.
+	 * @param clientSystemId The system.
+	 * @param vPos Where the asteroid was.
+	 * @param crateId The container for the ore.
+	 * @param lootId The ore.
+	 * @param count How much ore it is.
 	 * @param client The player.
 	 */
 	void MineAsteroid(SystemId& clientSystemId, const class Vector& vPos, const uint& crateId, const uint& lootId, const uint& count, ClientId& client);

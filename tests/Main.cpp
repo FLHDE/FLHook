@@ -20,6 +20,7 @@ std::vector<std::string> TakeConsole()
 
 /**
  * @brief Stands in for the console of FLHook, which is a list here.
+ * @param color The color, which the tests ignore.
  * @param text The text.
  */
 static void Write([[maybe_unused]] AdminConsole::Color color, const std::string& text)

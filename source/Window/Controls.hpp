@@ -20,13 +20,22 @@ namespace Window
 	constexpr int GAP = 8;
 	constexpr int ROW = 24; // the height of a button or of a text field
 
-	/** @brief The font of Windows for texts. */
+	/**
+	 * @brief The font of Windows for texts.
+	 * @return The font.
+	 */
 	HFONT GetFont();
 
-	/** @brief The font for titles. */
+	/**
+	 * @brief The font for titles.
+	 * @return The font.
+	 */
 	HFONT GetTitleFont();
 
-	/** @brief The font for the console. */
+	/**
+	 * @brief The font for the console.
+	 * @return The font.
+	 */
 	HFONT GetConsoleFont();
 
 	/**
@@ -91,7 +100,10 @@ namespace Window
 		 */
 		void Create(HWND parent, const wchar_t* title = L"", DWORD style = WS_CHILD | WS_CLIPCHILDREN, DWORD exStyle = WS_EX_CONTROLPARENT, SIZE size = {});
 
-		/** @brief The window of the panel. */
+		/**
+		 * @brief The window of the panel.
+		 * @return Its handle.
+		 */
 		HWND Handle() const { return window_; }
 
 		/**
@@ -249,7 +261,10 @@ namespace Window
 		 */
 		void SetColumns(const std::vector<Column>& columns);
 
-		/** @brief The control of the table. */
+		/**
+		 * @brief The control of the table.
+		 * @return Its handle.
+		 */
 		HWND Handle() const { return control_; }
 
 		/**
@@ -322,7 +337,10 @@ namespace Window
 		 */
 		void Create(Panel& parent, HFONT font, COLORREF background);
 
-		/** @brief The control with the lines. */
+		/**
+		 * @brief The control with the lines.
+		 * @return Its handle.
+		 */
 		HWND Handle() const { return control_; }
 
 		/**

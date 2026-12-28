@@ -56,6 +56,9 @@ namespace Plugins::CrashCatcher
 
 	/**
 	 * @brief Stops a crash at 0xEB4B5 in content.dll.
+	 * @param object The object, in the register ecx.
+	 * @param unused The register edx, which has nothing of interest.
+	 * @param argument Goes to the function of the game as it is.
 	 * @return What the function returns, or 0 after a crash.
 	 */
 	static char __fastcall CallEB330(void* object, void* unused, int argument)
@@ -74,7 +77,13 @@ namespace Plugins::CrashCatcher
 	using FunctionD8DD0 = void(__fastcall*)(void* object, void* unused, int, int);
 	static FunctionD8DD0 originalD8DD0 = nullptr;
 
-	/** @brief Stops a crash at 0xD8E14 in content.dll. */
+	/**
+	 * @brief Stops a crash at 0xD8E14 in content.dll.
+	 * @param object The object, in the register ecx.
+	 * @param unused The register edx, which has nothing of interest.
+	 * @param argument1 Goes to the function of the game as it is.
+	 * @param argument2 The same.
+	 */
 	static void __fastcall CallD8DD0(void* object, void* unused, int argument1, int argument2)
 	{
 		__try
@@ -90,7 +99,10 @@ namespace Plugins::CrashCatcher
 	using FunctionC71A0 = void(__cdecl*)(int);
 	static FunctionC71A0 originalC71A0 = nullptr;
 
-	/** @brief Stops a crash at 0xC71AE in content.dll. */
+	/**
+	 * @brief Stops a crash at 0xC71AE in content.dll.
+	 * @param argument Goes to the function of the game as it is.
+	 */
 	static void __cdecl CallC71A0(int argument)
 	{
 		__try
@@ -109,7 +121,12 @@ namespace Plugins::CrashCatcher
 
 	/**
 	 * @brief Stops a crash at 0xC608D in content.dll.
+	 * @param a1 Goes to the function of the game as it is, like all others that are not explained.
+	 * @param a2 The same.
 	 * @param zone The zone, which gets into the log.
+	 * @param a4 The same.
+	 * @param a5 The same.
+	 * @param a6 The same.
 	 * @return What the function returns, or 0 after a crash.
 	 */
 	static int __cdecl CallC4800(const int* a1, const int* a2, const int* zone, const double* a4, int a5, int a6)

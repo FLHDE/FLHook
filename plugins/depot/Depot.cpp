@@ -313,6 +313,9 @@ using namespace Plugins::Depot;
 
 /**
  * @brief Called by Windows when the plugin is loaded.
+ * @param hinstDLL The plugin.
+ * @param fdwReason Why Windows calls this.
+ * @param lpvReserved Not used.
  * @return True, so that it is loaded.
  */
 BOOL WINAPI DllMain([[maybe_unused]] const HINSTANCE& hinstDLL, [[maybe_unused]] const DWORD fdwReason, [[maybe_unused]] const LPVOID& lpvReserved)

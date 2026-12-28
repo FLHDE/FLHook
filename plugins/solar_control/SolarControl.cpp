@@ -102,7 +102,10 @@ namespace Plugins::SolarControl
 			global->baseRedirects[CreateID(from.c_str())] = CreateID(to.c_str());
 	}
 
-	/** @brief Called when the server has started. Only then there are solars to create, but not if the plugin is loaded later. */
+	/**
+	 * @brief Called when the server has started. Only then there are solars to create, but not if the plugin is loaded later.
+	 * @param info What the server was started with.
+	 */
 	void Startup([[maybe_unused]] const SStartupInfo& info)
 	{
 		global->isFirstLogin = true;

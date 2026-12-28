@@ -4,7 +4,10 @@
 
 // What the files in this folder share. The functions for plugins are in include/FLHook/Helpers/Player.hpp.
 
-// For functions that only work for players who are online: returns the error to the caller
+/**
+ * @brief For functions that only work for players who are online: returns the error to the caller if they are not.
+ * @param client The player, or UINT_MAX.
+ */
 #define RETURN_IF_OFFLINE(client) \
 	if (client == UINT_MAX)       \
 		return cpp::fail(Error::PlayerNotLoggedIn);

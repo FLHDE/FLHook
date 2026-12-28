@@ -83,6 +83,7 @@ namespace Plugins::Afk
 	 * @brief Tells a player who writes to somebody with /pm and similar commands that they are away.
 	 * @param client The player who has written the message.
 	 * @param to The player who receives it.
+	 * @param text The message.
 	 */
 	void SendPrivateChat(const ClientId& client, const ClientId& to, [[maybe_unused]] const std::wstring& text)
 	{
@@ -94,6 +95,8 @@ namespace Plugins::Afk
 	 * @brief The same for messages that are written in the chat window of the game.
 	 * @param client The player who has written the message.
 	 * @param to The player who receives it.
+	 * @param size The size of the text in bytes.
+	 * @param rdl The text, in the format of the game.
 	 */
 	void SendChat(const ClientId& client, const ClientId& to, [[maybe_unused]] const uint& size, [[maybe_unused]] void* const& rdl)
 	{
@@ -103,7 +106,10 @@ namespace Plugins::Afk
 	/**
 	 * @brief Players who have written something to the others are no longer away. This is not called for commands.
 	 * @param client The player.
+	 * @param size The size of the text in bytes.
+	 * @param rdl The text, in the format of the game.
 	 * @param to Who it is for.
+	 * @param unknown Not known.
 	 */
 	void SubmitChat(const ClientId& client, [[maybe_unused]] const ulong& size, [[maybe_unused]] void const* const& rdl, const ClientId& to,
 	    [[maybe_unused]] const int& unknown)

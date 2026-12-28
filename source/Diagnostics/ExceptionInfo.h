@@ -14,6 +14,7 @@
 
 #include <windows.h>
 
+/** @brief What the C++ runtime knows about a thread. */
 struct __vcrt_ptd
 {
 	// C++ Exception Handling (EH) state
@@ -86,6 +87,7 @@ inline const _CONTEXT* GetCurrentExceptionContext()
 
 #pragma pack(push, ehdata, 4)
 
+/** @brief Where a base class is in an object. */
 struct msvc__PMD
 {
 	int mdisp;
@@ -97,6 +99,7 @@ using msvc__PMFN = void (*)();
 
 #pragma warning(disable : 4200)
 #pragma pack(push, _TypeDescriptor, 8)
+/** @brief A type, with its name. */
 struct msvc__TypeDescriptor
 {
 	const void* pVFTable;
@@ -106,6 +109,7 @@ struct msvc__TypeDescriptor
 #pragma pack(pop, _TypeDescriptor)
 #pragma warning(default : 4200)
 
+/** @brief A type that a catch block can have for an exception. */
 struct msvc__CatchableType
 {
 	unsigned int properties;
@@ -116,6 +120,7 @@ struct msvc__CatchableType
 };
 
 #pragma warning(disable : 4200)
+/** @brief All types that a catch block can have for an exception. */
 struct msvc__CatchableTypeArray
 {
 	int nCatchableTypes;
@@ -123,6 +128,7 @@ struct msvc__CatchableTypeArray
 };
 #pragma warning(default : 4200)
 
+/** @brief What the compiler knows about an exception that is thrown. */
 struct msvc__ThrowInfo
 {
 	unsigned int attributes;

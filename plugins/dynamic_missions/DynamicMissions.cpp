@@ -36,6 +36,7 @@ namespace Plugins::DynamicMissions
 	/**
 	 * @brief Runs whenever a trigger of any mission is activated. The second argument is only there because the game passes the first one in a register.
 	 * @param mission The mission.
+	 * @param unused The register edx, which has nothing of interest.
 	 * @param trigger The hash of its name.
 	 */
 	void __fastcall ActivateTrigger(const Mission* mission, void* unused, const uint* trigger)
@@ -72,11 +73,11 @@ namespace Plugins::DynamicMissions
 		return controllerId == global->controllerId ? Hk::Player::GetShip(global->client).value_or(0) : 0;
 	}
 
+	// clang-format off
 	/**
 	 * @brief "Player" in the file of a mission is the ship of the player who took the mission. As long as nobody did, the game only finds the player in single
 	 * player. This replaces that check, and goes on at the end of the function. The value at esp + 0x18 is the ID of the controller of the mission.
 	 */
-	// clang-format off
 	__declspec(naked) void FindPlayer()
 	{
 		__asm

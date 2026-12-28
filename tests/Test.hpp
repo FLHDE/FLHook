@@ -10,6 +10,11 @@
 template<>
 struct doctest::StringMaker<std::wstring>
 {
+	/**
+	 * @brief Converts a text for the output.
+	 * @param text The text.
+	 * @return The text in quotation marks.
+	 */
 	static String convert(const std::wstring& text) { return ('"' + wstos(text) + '"').c_str(); }
 };
 

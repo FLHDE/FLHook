@@ -184,6 +184,7 @@ namespace Window
 			folder = folder.parent_path();
 
 		// The older window of Windows changes the current folder while someone browses, and the server finds its files through that folder
+		/** @brief Windows needs this as long as the window to browse is open. */
 		const struct Com
 		{
 			HRESULT result = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);

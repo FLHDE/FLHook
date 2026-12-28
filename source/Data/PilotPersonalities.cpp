@@ -96,10 +96,17 @@ namespace Hk::Personalities
 		return flags;
 	}
 
-	// The values in the file and the members of the structs have the same names
+/**
+ * @brief Reads a value if this line of the file has it.
+ * @param name Its name in the file, which is also that of the member.
+ */
 #define READ(name)           \
 	if (ini.is_value(#name)) \
 	Read(ini, data.name)
+/**
+ * @brief The same for one of several names.
+ * @param name The name of the value. The possible names follow.
+ */
 #define READ_NAME(name, ...) \
 	if (ini.is_value(#name)) \
 	Read(ini, data.name, {__VA_ARGS__})

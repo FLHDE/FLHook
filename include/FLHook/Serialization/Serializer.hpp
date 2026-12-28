@@ -33,6 +33,11 @@
 struct DLL Reflectable
 {
 	virtual ~Reflectable() = default;
+
+	/**
+	 * @brief Finds the file that the object belongs in.
+	 * @return The path, starting in the folder EXE, or an empty text if the object is only a part of another one.
+	 */
 	virtual std::string File() { return {}; }
 };
 

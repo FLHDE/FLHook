@@ -17,12 +17,17 @@ extern DLL HMODULE hModDPNet;
 extern DLL HMODULE hModDaLib;
 extern DLL HMODULE hModContent;
 
-// An address in one of them, as the distance from where it was loaded
+/** @brief Finds an address in server.dll. The argument is the distance from where it was loaded. */
 #define SRV_ADDR(a) ModuleAddress(hModServer, a)
+/** @brief Finds an address in dalib.dll. The argument is the distance from where it was loaded. */
 #define DALIB_ADDR(a) ModuleAddress(hModDaLib, a)
+/** @brief Finds an address in FLServer.exe. The argument is the distance from where it was loaded. */
 #define FLSERVER_ADDR(a) ModuleAddress(hProcFL, a)
+/** @brief Finds an address in content.dll. The argument is the distance from where it was loaded. */
 #define CONTENT_ADDR(a) ModuleAddress(hModContent, a)
+/** @brief Finds an address in common.dll. The argument is the distance from where it was loaded. */
 #define COMMON_ADDR(a) ModuleAddress(hModCommon, a)
+/** @brief Finds an address in remoteclient.dll. The argument is the distance from where it was loaded. */
 #define RC_ADDR(a) ModuleAddress(hModRemoteClient, a)
 
 using _RCSendChatMsg = void(__stdcall*)(uint iId, uint iTo, uint iSize, void* pRDL);

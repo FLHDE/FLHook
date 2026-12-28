@@ -239,6 +239,7 @@ namespace
 		std::string path;    // the settings that it is part of, for example "Messages > Styles"
 	};
 
+	// This and AddSection call each other, so it is explained below
 	void AddSettings(
 	    const SettingInfo& group, const json& values, const std::string& valueTitle, const Place& place, std::string& text, const std::string& firstRow = "");
 

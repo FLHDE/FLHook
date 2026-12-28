@@ -368,6 +368,7 @@ namespace Plugins::Betting
 	/**
 	 * @brief Players who go to the character menu give up.
 	 * @param client The player.
+	 * @param p2 Not known.
 	 */
 	void CharacterInfoReq(ClientId& client, [[maybe_unused]] const bool& p2)
 	{

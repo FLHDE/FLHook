@@ -22,7 +22,10 @@ namespace Plugins::StartupSolars
 		global->config = Serializer::JsonToObject<Config>();
 	}
 
-	/** @brief Finds the plugins that create NPCs and solars. This is called when the server has started, because all plugins are loaded then. */
+	/**
+	 * @brief Finds the plugins that create NPCs and solars. This is called when the server has started, because all plugins are loaded then.
+	 * @param info What the server was started with.
+	 */
 	void Startup([[maybe_unused]] const SStartupInfo& info)
 	{
 		global->npcCommunicator =

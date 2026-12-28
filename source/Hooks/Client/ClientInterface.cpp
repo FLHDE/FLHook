@@ -30,6 +30,11 @@ auto CallClient(const F& call)
 	return call();
 }
 
+/**
+ * @brief Writes a function that sends something to a player, and calls the plugins before and after it.
+ * @param name The name of the function.
+ * @param parameters Its parameters in brackets. Their names follow.
+ */
 #define CLIENT_FUNCTION(name, parameters, ...)                                                       \
 	bool IClientImpl::name parameters                                                                \
 	{                                                                                                \
@@ -41,6 +46,12 @@ auto CallClient(const F& call)
 		return retVal;                                                                               \
 	}
 
+/**
+ * @brief Writes a function that sends something to a player. Plugins don't get to know about it.
+ * @param returnType What the function returns.
+ * @param name The name of the function.
+ * @param parameters Its parameters in brackets. Their names follow.
+ */
 #define CLIENT_FUNCTION_WITHOUT_HOOK(returnType, name, parameters, ...) \
 	returnType IClientImpl::name parameters                             \
 	{                                                                   \

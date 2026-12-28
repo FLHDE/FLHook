@@ -33,6 +33,7 @@ namespace FakeNetwork
 	{
 		/**
 		 * @brief Stands in for the function of DirectPlay that finds the address of a client.
+		 * @param self The object itself.
 		 * @param address Receives the address.
 		 * @return That it has worked.
 		 */
@@ -53,6 +54,10 @@ namespace FakeNetwork
 			return S_OK;
 		}
 
+		/**
+		 * @brief Stands in for the function of DirectPlay that frees an object.
+		 * @return That nobody uses it anymore.
+		 */
 		static ulong __stdcall Release(DirectPlay*) { return 0; }
 
 		std::array<void*, 17> functions_ {nullptr,

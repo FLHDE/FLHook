@@ -262,6 +262,9 @@ namespace Plugins::SystemSensor
 	/**
 	 * @brief Called when a player leaves a trade lane.
 	 * @param client The player.
+	 * @param p1 The ship.
+	 * @param p2 One of the rings.
+	 * @param p3 The other ring.
 	 */
 	void StopTradelane(ClientId& client, [[maybe_unused]] const uint& p1, [[maybe_unused]] const uint& p2, [[maybe_unused]] const uint& p3)
 	{

@@ -35,7 +35,10 @@ namespace SettingAttributes
 			return cpp::fail(std::string("it is too low"));
 		}
 
-		/** @brief Adds this to the description of the setting. */
+		/**
+		 * @brief Adds this to the description of a setting.
+		 * @param info The description.
+		 */
 		void Describe(SettingInfo& info) const { info.minimum = minimum; }
 	};
 
@@ -59,7 +62,10 @@ namespace SettingAttributes
 			return cpp::fail(std::string("it is too high"));
 		}
 
-		/** @brief Adds this to the description of the setting. */
+		/**
+		 * @brief Adds this to the description of a setting.
+		 * @param info The description.
+		 */
 		void Describe(SettingInfo& info) const { info.maximum = maximum; }
 	};
 
@@ -162,7 +168,10 @@ namespace SettingAttributes
 		const char* title;
 		explicit constexpr Title(const char* title) : title(title) {}
 
-		/** @brief Adds this to the description of the setting. */
+		/**
+		 * @brief Adds this to the description of a setting.
+		 * @param info The description.
+		 */
 		void Describe(SettingInfo& info) const { info.title = title; }
 	};
 
@@ -173,7 +182,10 @@ namespace SettingAttributes
 		GameList mapValues;
 		explicit constexpr Pick(GameList list, GameList mapValues = GameList::None) : list(list), mapValues(mapValues) {}
 
-		/** @brief Adds this to the description of the setting. */
+		/**
+		 * @brief Adds this to the description of a setting.
+		 * @param info The description.
+		 */
 		void Describe(SettingInfo& info) const
 		{
 			if (info.kind != SettingInfo::Kind::Map)
@@ -207,7 +219,10 @@ namespace SettingAttributes
 		const char* source;
 		explicit constexpr PickFrom(const char* source) : source(source) {}
 
-		/** @brief Adds this to the description of the setting. */
+		/**
+		 * @brief Adds this to the description of a setting.
+		 * @param info The description.
+		 */
 		void Describe(SettingInfo& info) const { info.source = source; }
 	};
 
@@ -217,7 +232,10 @@ namespace SettingAttributes
 		const char* suggestions;
 		explicit constexpr Suggestions(const char* suggestions) : suggestions(suggestions) {}
 
-		/** @brief Adds this to the description of the setting. */
+		/**
+		 * @brief Adds this to the description of a setting.
+		 * @param info The description.
+		 */
 		void Describe(SettingInfo& info) const
 		{
 			std::istringstream stream(suggestions);
@@ -233,7 +251,10 @@ namespace SettingAttributes
 		const char* value;
 		explicit constexpr Columns(const char* key, const char* value = "") : key(key), value(value) {}
 
-		/** @brief Adds this to the description of the setting. */
+		/**
+		 * @brief Adds this to the description of a setting.
+		 * @param info The description.
+		 */
 		void Describe(SettingInfo& info) const
 		{
 			info.keyName = key;
@@ -244,7 +265,10 @@ namespace SettingAttributes
 	/** @brief The text is the path of a file that is written, so the window lets admins browse for it. A path without a drive starts in the folder EXE. */
 	struct FilePath
 	{
-		/** @brief Adds this to the description of the setting. */
+		/**
+		 * @brief Adds this to the description of a setting.
+		 * @param info The description.
+		 */
 		void Describe(SettingInfo& info) const { info.isFile = true; }
 	};
 } // namespace SettingAttributes

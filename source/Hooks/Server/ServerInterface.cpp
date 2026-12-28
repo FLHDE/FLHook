@@ -1,6 +1,12 @@
 #include "Hooks/Interface.hpp"
 
-// For functions whose arguments have other types than those of the server
+/**
+ * @brief Writes a hook that only calls the plugins, and the function of the server in between. This is for functions whose arguments have other types than
+ * those of the server.
+ * @param name The name of the function.
+ * @param parameters Its parameters in brackets.
+ * @param serverCall The call of the server. The names of the parameters follow.
+ */
 #define SERVER_FUNCTION_AS(name, parameters, serverCall, ...)                       \
 	void __stdcall name parameters                                                  \
 	{                                                                               \
@@ -10,10 +16,17 @@
 		CallPluginsAfter(HookedCall::IServerImpl__##name, __VA_ARGS__);             \
 	}
 
+/**
+ * @brief Writes a hook that only calls the plugins, and the function of the server in between.
+ * @param name The name of the function.
+ * @param parameters Its parameters in brackets. Their names follow.
+ */
 #define SERVER_FUNCTION(name, parameters, ...) SERVER_FUNCTION_AS(name, parameters, Server.name(__VA_ARGS__), __VA_ARGS__)
 
 namespace IServerImplHook
 {
+	// The game calls these when players do what the name says. FLHook itself does nothing there. Those for which it does more are in the other files of this
+	// folder. Nobody knows what the parameters with the name _genArg are for.
 	SERVER_FUNCTION(SetTarget, (ClientId client, XSetTarget const& st), client, st)
 	SERVER_FUNCTION(TractorObjects, (ClientId client, XTractorObjects const& to), client, to)
 	SERVER_FUNCTION(JettisonCargo, (ClientId client, XJettisonCargo const& jc), client, jc)
@@ -74,7 +87,11 @@ namespace IServerImplHook
 	SERVER_FUNCTION(RequestTrade, (uint _genArg1, uint _genArg2), _genArg1, _genArg2)
 	SERVER_FUNCTION(StopTradeRequest, (ClientId client), client)
 
-	/** @brief Never called by the server, but the table of functions needs it. */
+	/**
+	 * @brief Never called by the server, but the table of functions needs it.
+	 * @param _genArg1 Not known.
+	 * @param _genArg2 Not known.
+	 */
 	void __stdcall Dock([[maybe_unused]] uint const& _genArg1, [[maybe_unused]] uint const& _genArg2)
 	{
 	}

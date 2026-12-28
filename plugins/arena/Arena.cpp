@@ -13,8 +13,10 @@ namespace Plugins::Arena
 		global->transferFlags[client] = ClientState::None;
 	}
 
+	// These are explained below
 	void UserCmd_Conn(ClientId client);
 	void UserCmd_Return(ClientId client);
+
 	std::vector commands = {
 	    PlayerCommand(L"/arena", L"", UserCmd_Conn, L"Takes you to the arena when you undock."),
 	    PlayerCommand(L"/return", L"", UserCmd_Return, L"Takes you back to the base you came from when you undock. Only works in the arena."),

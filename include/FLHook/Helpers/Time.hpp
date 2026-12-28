@@ -43,42 +43,66 @@ namespace Hk::Time
 	 */
 	DLL uint GetUptimeInSeconds();
 
-	/** @brief Converts a duration to microseconds. */
+	/**
+	 * @brief Converts a duration to microseconds.
+	 * @param duration The duration.
+	 * @return The same duration. Fractions are cut off.
+	 */
 	template<typename T>
 	std::chrono::microseconds ToMicroseconds(T duration)
 	{
 		return std::chrono::duration_cast<std::chrono::microseconds>(duration);
 	}
 
-	/** @brief Converts a duration to milliseconds. */
+	/**
+	 * @brief Converts a duration to milliseconds.
+	 * @param duration The duration.
+	 * @return The same duration. Fractions are cut off.
+	 */
 	template<typename T>
 	std::chrono::milliseconds ToMilliseconds(T duration)
 	{
 		return std::chrono::duration_cast<std::chrono::milliseconds>(duration);
 	}
 
-	/** @brief Converts a duration to seconds. */
+	/**
+	 * @brief Converts a duration to seconds.
+	 * @param duration The duration.
+	 * @return The same duration. Fractions are cut off.
+	 */
 	template<typename T>
 	std::chrono::seconds ToSeconds(T duration)
 	{
 		return std::chrono::duration_cast<std::chrono::seconds>(duration);
 	}
 
-	/** @brief Converts a duration to minutes. */
+	/**
+	 * @brief Converts a duration to minutes.
+	 * @param duration The duration.
+	 * @return The same duration. Fractions are cut off.
+	 */
 	template<typename T>
 	std::chrono::minutes ToMinutes(T duration)
 	{
 		return std::chrono::duration_cast<std::chrono::minutes>(duration);
 	}
 
-	/** @brief Converts a duration to hours. */
+	/**
+	 * @brief Converts a duration to hours.
+	 * @param duration The duration.
+	 * @return The same duration. Fractions are cut off.
+	 */
 	template<typename T>
 	std::chrono::hours ToHours(T duration)
 	{
 		return std::chrono::duration_cast<std::chrono::hours>(duration);
 	}
 
-	/** @brief Converts a duration to nanoseconds. */
+	/**
+	 * @brief Converts a duration to nanoseconds.
+	 * @param duration The duration.
+	 * @return The same duration. Fractions are cut off.
+	 */
 	template<typename T>
 	std::chrono::nanoseconds ToNanoseconds(T duration)
 	{

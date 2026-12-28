@@ -107,6 +107,7 @@ namespace Plugins::HullRegeneration
 	 * @param damageList The damage.
 	 * @param subObjId The part that was hit.
 	 * @param newHitPoints What is left of it.
+	 * @param fate Whether this part breaks off or explodes.
 	 */
 	void AddDamageEntry([[maybe_unused]] const DamageList* const& damageList, const ushort& subObjId, const float& newHitPoints,
 	    [[maybe_unused]] const DamageEntry::SubObjFate& fate)

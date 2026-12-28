@@ -30,6 +30,7 @@ namespace Plugins::NPCControl
 
 	/**
 	 * @brief Called when a ship was destroyed.
+	 * @param _dmg The damage that has destroyed it.
 	 * @param ecx The ship.
 	 * @param kill 1 if the ship was destroyed, and 0 if it disappears for another reason.
 	 */

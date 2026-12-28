@@ -115,6 +115,8 @@ namespace Plugins::DockingRules
 	 * @param eventType What the player wants.
 	 * @param ship The ship.
 	 * @param target What they want to dock at.
+	 * @param unknown1 Not known.
+	 * @param unknown2 Not known.
 	 * @param client The player.
 	 */
 	void RequestEvent(const int& eventType, [[maybe_unused]] const uint& ship, const uint& target, [[maybe_unused]] const uint& unknown1,
@@ -129,6 +131,7 @@ namespace Plugins::DockingRules
 	 * @param eventType What the player has wanted.
 	 * @param ship The ship.
 	 * @param target What they have wanted to dock at.
+	 * @param unknown Not known.
 	 * @param client The player.
 	 */
 	void RequestCancel(

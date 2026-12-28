@@ -42,6 +42,7 @@ namespace Plugins::AntiJumpDisconnect
 	/**
 	 * @brief Called when a player goes to the character menu.
 	 * @param client The player.
+	 * @param p2 Not known.
 	 */
 	void CharacterInfoReq(ClientId& client, [[maybe_unused]] const bool& p2)
 	{

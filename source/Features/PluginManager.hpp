@@ -128,9 +128,15 @@ class PluginManager : public Singleton<PluginManager>
 	 */
 	uint GetVersion() const { return version_; }
 
+	// These four are for loops over all plugins
+
+	/** @brief The first plugin. */
 	auto begin() { return plugins_.begin(); }
+	/** @brief The end of the list. */
 	auto end() { return plugins_.end(); }
+	/** @brief The first plugin. */
 	auto begin() const { return plugins_.begin(); }
+	/** @brief The end of the list. */
 	auto end() const { return plugins_.end(); }
 
 	/**

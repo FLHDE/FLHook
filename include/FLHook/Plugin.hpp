@@ -95,6 +95,10 @@ class PluginHook
 	friend class PluginManager;
 };
 
+/**
+ * @brief Declares a function that other plugins can call, in a class that inherits from PluginCommunicator.
+ * @param name The name of the function. Its arguments follow.
+ */
 #define PluginCall(name, ...) (*(name))(__VA_ARGS__)
 
 /** @brief Lets plugins call each other. A plugin that offers functions inherits from this. */
@@ -240,6 +244,10 @@ struct PluginInfo
 #endif
 };
 
+/**
+ * @brief Writes the function that Windows calls when it loads the plugin.
+ * @param ... What has to be done if the plugin is loaded while the server runs. It can be left out.
+ */
 #define DefaultDllMain(...)                                                                                              \
 	BOOL WINAPI DllMain([[maybe_unused]] HINSTANCE dll, [[maybe_unused]] DWORD reason, [[maybe_unused]] LPVOID reserved) \
 	{                                                                                                                    \
@@ -249,4 +257,8 @@ struct PluginInfo
 		}                                                                                                                \
 		return true;                                                                                                     \
 	}
+/**
+ * @brief The same for a plugin with settings, which reads them if it is loaded while the server runs.
+ * @param loadSettings The function that reads them.
+ */
 #define DefaultDllMainSettings(loadSettings) DefaultDllMain(loadSettings())

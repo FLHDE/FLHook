@@ -73,7 +73,10 @@ namespace ShutdownTimer
 			Hk::Message::MsgU(std::format(L"The server {} in {}.", isRestart ? L"restarts" : L"shuts down", DescribeTime(secondsLeft)));
 	}
 
-	/** @brief The time now, in the form that the functions for local time need. */
+	/**
+	 * @brief The time now, in the form that the functions for local time need.
+	 * @return The time in seconds.
+	 */
 	static time_t GetNow()
 	{
 		return static_cast<time_t>(Hk::Time::GetUnixMiliseconds() / 1000);

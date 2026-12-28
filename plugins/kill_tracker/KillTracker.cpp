@@ -94,6 +94,7 @@ namespace Plugins::KillTracker
 	 * @param damageList The damage.
 	 * @param subObjId The part that was hit.
 	 * @param newHitPoints What is left of it.
+	 * @param fate Whether this part breaks off or explodes.
 	 */
 	void AddDamageEntry(
 	    const DamageList** damageList, const ushort& subObjId, const float& newHitPoints, [[maybe_unused]] const enum DamageEntry::SubObjFate& fate)

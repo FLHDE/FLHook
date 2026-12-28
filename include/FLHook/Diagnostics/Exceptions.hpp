@@ -18,6 +18,11 @@
 /** @brief A crash, as a C++ exception. */
 struct SEHException
 {
+	/**
+	 * @brief Copies what Windows knows about a crash.
+	 * @param code The kind of crash.
+	 * @param ep Where it happened.
+	 */
 	SEHException(uint code, EXCEPTION_POINTERS* ep) : code(code), record(*ep->ExceptionRecord), context(*ep->ContextRecord) {}
 
 	SEHException() = default;
@@ -48,10 +53,15 @@ DLL void AddExceptionInfoLog();
  * @param ex The crash, or null for the one that is being handled.
  */
 DLL void AddExceptionInfoLog(SEHException* ex);
+    /** @brief Starts a block of code in which a crash becomes an exception. CATCH_HOOK has to follow. */
 	#define TRY_HOOK \
 		try          \
 		{            \
 			_set_se_translator(SEHException::Translator);
+    /**
+     * @brief Writes any crash or exception since TRY_HOOK to the log, and goes on after it.
+     * @param e What else has to be done then. It can be { }.
+     */
 	#define CATCH_HOOK(e)                                                                                                                         \
 		}                                                                                                                                         \
 		catch (SEHException & ex)                                                                                                                 \
@@ -75,6 +85,7 @@ DLL void AddExceptionInfoLog(SEHException* ex);
 			AddExceptionInfoLog(0);                                                                                                               \
 		}
 
+    /** @brief Writes the exception to the log that a catch block has caught. */
 	#define LOG_EXCEPTION                                                                               \
 		{                                                                                               \
 			AddLog(LogType::Normal, LogLevel::Err, std::format("ERROR Exception in {}", __FUNCTION__)); \

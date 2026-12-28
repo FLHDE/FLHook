@@ -16,46 +16,85 @@ struct FoundCommand
 
 namespace PlayerCommands
 {
-	/** @brief The commands for the settings of a player. */
+	/**
+	 * @brief The commands for the settings of a player.
+	 * @return The commands.
+	 */
 	std::vector<Command> Settings();
 
-	/** @brief The commands to ignore others. */
+	/**
+	 * @brief The commands to ignore others.
+	 * @return The commands.
+	 */
 	std::vector<Command> Ignore();
 
-	/** @brief The commands about players. */
+	/**
+	 * @brief The commands about players.
+	 * @return The commands.
+	 */
 	std::vector<Command> Players();
 
-	/** @brief The commands for mail. */
+	/**
+	 * @brief The commands for mail.
+	 * @return The commands.
+	 */
 	std::vector<Command> Mail();
 
-	/** @brief The commands about the server. */
+	/**
+	 * @brief The commands about the server.
+	 * @return The commands.
+	 */
 	std::vector<Command> Server();
 
-	/** @brief The command /help: lists the commands, or explains one of them. */
+	/**
+	 * @brief The command /help: lists the commands, or explains one of them.
+	 * @return The commands.
+	 */
 	std::vector<Command> Help();
 } // namespace PlayerCommands
 
 namespace AdminCommands
 {
-	/** @brief The commands about characters. */
+	/**
+	 * @brief The commands about characters.
+	 * @return The commands.
+	 */
 	std::vector<Command> Characters();
 
-	/** @brief The commands to kick, ban and kill players, and to make them admins. */
+	/**
+	 * @brief The commands to kick, ban and kill players, and to make them admins.
+	 * @return The commands.
+	 */
 	std::vector<Command> Moderation();
 
-	/** @brief The commands to move ships. */
+	/**
+	 * @brief The commands to move ships.
+	 * @return The commands.
+	 */
 	std::vector<Command> Movement();
 
-	/** @brief The commands to send messages. */
+	/**
+	 * @brief The commands to send messages.
+	 * @return The commands.
+	 */
 	std::vector<Command> Messages();
 
-	/** @brief The commands about players. */
+	/**
+	 * @brief The commands about players.
+	 * @return The commands.
+	 */
 	std::vector<Command> Players();
 
-	/** @brief The commands to load and unload plugins. */
+	/**
+	 * @brief The commands to load and unload plugins.
+	 * @return The commands.
+	 */
 	std::vector<Command> Plugins();
 
-	/** @brief The commands about the server. */
+	/**
+	 * @brief The commands about the server.
+	 * @return The commands.
+	 */
 	std::vector<Command> Server();
 } // namespace AdminCommands
 

@@ -99,6 +99,8 @@ struct std::formatter<BaseName, wchar_t> : std::formatter<std::wstring, wchar_t>
 struct Credits
 {
 	uint value = 0;
+
+	/** @brief Lets it be used like any other number. */
 	operator uint() const { return value; }
 };
 
@@ -146,31 +148,76 @@ struct CommandInput
  */
 DLL void ReadArgument(CommandInput& input, size_t index, std::wstring& value);
 
-/** @brief Reads the rest of the line. */
+/**
+ * @brief Reads the rest of the line.
+ * @param input What has been typed, and by whom.
+ * @param index The number of the first word.
+ * @param value Receives the rest of the line.
+ */
 DLL void ReadArgument(CommandInput& input, size_t index, Text& value);
 
-/** @brief Reads the name of a character, who does not have to be online. */
+/**
+ * @brief Reads the name of a character, who does not have to be online.
+ * @param input What has been typed, and by whom.
+ * @param index The number of the word.
+ * @param value Receives the name.
+ */
 DLL void ReadArgument(CommandInput& input, size_t index, CharacterName& value);
 
-/** @brief Reads a whole number. */
+/**
+ * @brief Reads a whole number.
+ * @param input What has been typed, and by whom.
+ * @param index The number of the word.
+ * @param value Receives the number.
+ */
 DLL void ReadArgument(CommandInput& input, size_t index, uint& value);
 
-/** @brief Reads a whole number, which can be negative. */
+/**
+ * @brief Reads a whole number, which can be negative.
+ * @param input What has been typed, and by whom.
+ * @param index The number of the word.
+ * @param value Receives the number.
+ */
 DLL void ReadArgument(CommandInput& input, size_t index, int& value);
 
-/** @brief Reads a number. */
+/**
+ * @brief Reads a number.
+ * @param input What has been typed, and by whom.
+ * @param index The number of the word.
+ * @param value Receives the number.
+ */
 DLL void ReadArgument(CommandInput& input, size_t index, float& value);
 
-/** @brief Reads an amount of credits, e.g. 5000, 5,000, 5k or 1.5m. */
+/**
+ * @brief Reads an amount of credits, e.g. 5000, 5,000, 5k or 1.5m.
+ * @param input What has been typed, and by whom.
+ * @param index The number of the word.
+ * @param value Receives the amount.
+ */
 DLL void ReadArgument(CommandInput& input, size_t index, Credits& value);
 
-/** @brief Reads "on" or "off". */
+/**
+ * @brief Reads "on" or "off".
+ * @param input What has been typed, and by whom.
+ * @param index The number of the word.
+ * @param value Receives whether it is on.
+ */
 DLL void ReadArgument(CommandInput& input, size_t index, bool& value);
 
-/** @brief Finds a player who is online. */
+/**
+ * @brief Finds a player who is online.
+ * @param input What has been typed, and by whom.
+ * @param index The number of the word.
+ * @param value Receives the player.
+ */
 DLL void ReadArgument(CommandInput& input, size_t index, OnlinePlayer& value);
 
-/** @brief Reads the name of one of the values of an enum, in upper or lower case. */
+/**
+ * @brief Reads the name of one of the values of an enum, in upper or lower case.
+ * @param input What has been typed, and by whom.
+ * @param index The number of the word.
+ * @param value Receives the value.
+ */
 template<typename T>
     requires std::is_enum_v<T>
 void ReadArgument(CommandInput& input, size_t index, T& value)
@@ -188,14 +235,24 @@ void ReadArgument(CommandInput& input, size_t index, T& value)
 	input.Reject(std::format(L"'{}' is not one of these: {}.", word, names));
 }
 
-/** @brief Reads the nickname of something of the game. */
+/**
+ * @brief Reads the nickname of something of the game.
+ * @param input What has been typed, and by whom.
+ * @param index The number of the word.
+ * @param value Receives the nickname.
+ */
 template<GameList List>
 void ReadArgument(CommandInput& input, size_t index, Nickname<List>& value)
 {
 	ReadArgument(input, index, static_cast<std::wstring&>(value));
 }
 
-/** @brief Reads an argument that can be left out. */
+/**
+ * @brief Reads an argument that can be left out.
+ * @param input What has been typed, and by whom.
+ * @param index The number of the word.
+ * @param value Receives what has been read, or stays empty if the word is missing.
+ */
 template<typename T>
 void ReadArgument(CommandInput& input, size_t index, std::optional<T>& value)
 {
