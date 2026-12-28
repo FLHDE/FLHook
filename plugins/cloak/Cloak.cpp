@@ -258,7 +258,7 @@ namespace Plugins::Cloak
 		if (inspect && !fuse.empty())
 		{
 			Hk::Admin::UnLightFuse(inspect, CreateID(fuse.c_str())); // it can burn again then
-			Hk::Admin::LightFuse(inspect, CreateID(fuse.c_str()), 0, 0, 0);
+			Hk::Admin::LightFuse(inspect, CreateID(fuse.c_str()));
 		}
 	}
 

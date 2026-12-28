@@ -73,6 +73,21 @@ TEST_CASE("Everyone is told about deaths that nobody has caused")
 	CHECK(die(DamageCause::Suicide) == Lines {L"Death: Anna committed suicide"});
 }
 
+TEST_CASE("A fuse burns for as long as the files of the game say")
+{
+	const Player anna(L"Anna");
+	anna.Launch();
+	const uint ship = GetShip(anna);
+	auto* object = reinterpret_cast<IObjRW*>(GetInspect(ship));
+	CHECK_FALSE(Hk::Admin::LightFuse(object, CreateID("nothing")));
+
+	CHECK(Hk::Admin::LightFuse(object, CreateID("slow_death")));
+	Wait(1);
+	CHECK(GetHull(ship) > 0);
+	Wait(2);
+	CHECK(ClientInfo[anna.client].ship == 0);
+}
+
 TEST_CASE("A ship belongs to nobody if there is none")
 {
 	const Player anna(L"Anna"); // is on a base

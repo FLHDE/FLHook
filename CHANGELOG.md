@@ -204,6 +204,7 @@ Plugins:
 - Every function has a comment with its arguments and its result, which Visual Studio shows.
 - Variables, members, types and functions have names of whole words, such as `characterName` instead of `wscCharname`, `CargoInfo` instead of `CARGO_INFO` and `ToWide` instead of `stows`. The headers of the game keep theirs.
 - The priority of a hook has an effect again: plugins with a higher one are called first. FLHook had ignored it since February 2023.
+- `Hk::Admin::LightFuse` lets fuses burn for as long as they should. Everything in them had happened at once.
 - Removed the template for Visual Studio, Doxygen and `sonar-project.properties`.
 
 ## 4.0.33

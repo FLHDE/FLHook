@@ -134,12 +134,11 @@ namespace Hk::Admin
 	 * @brief Lights a fuse on a ship.
 	 * @param ship The ship.
 	 * @param fuseId The ID of the fuse.
-	 * @param delay The seconds until it starts.
-	 * @param lifetime For how many seconds it burns. With 0, it uses its own time.
-	 * @param skip How much of it is skipped.
+	 * @param start Where it starts, from 0 to 1. With 0.5, the first half of it is skipped.
+	 * @param lifetime For how many seconds it burns. With -1, it is as long as in the files of the game. With 0, everything happens at once.
 	 * @return True if it was lit.
 	 */
-	DLL bool LightFuse(IObjRW* ship, uint fuseId, float delay, float lifetime, float skip);
+	DLL bool LightFuse(IObjRW* ship, uint fuseId, float start = 0, float lifetime = -1);
 
 	/**
 	 * @brief Puts out a fuse on a ship.

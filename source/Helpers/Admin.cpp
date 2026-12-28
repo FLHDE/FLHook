@@ -218,12 +218,13 @@ namespace Hk::Admin
 		return CallVirtual<CEqObj*>(0x150, object);
 	}
 
-	bool LightFuse(IObjRW* ship, uint fuseId, float delay, float lifetime, float skip)
+	bool LightFuse(IObjRW* ship, uint fuseId, float start, float lifetime)
 	{
+		constexpr uint nobody = 0; // has done it
 		constexpr uint wholeShip = 0;
 		if (!GetFuseFromID(fuseId))
 			return false;
-		return CallVirtual<bool>(0x1E4, ship, lifetime, &fuseId, wholeShip, delay, skip);
+		return CallVirtual<bool>(0x1E4, ship, nobody, &fuseId, wholeShip, start, lifetime);
 	}
 
 	bool UnLightFuse(IObjRW* ship, uint fuseId)
