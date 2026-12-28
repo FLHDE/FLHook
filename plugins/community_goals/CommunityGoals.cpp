@@ -1,36 +1,36 @@
-#include "EventMissions.hpp"
+#include "CommunityGoals.hpp"
 
-namespace Plugins::EventMissions
+namespace Plugins::CommunityGoals
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
-	/** @brief Reads the settings, and how far the missions are. */
+	/** @brief Reads the settings, and how far the players are. */
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
 		global->progress = Serializer::JsonToObject<Progress>();
 
-		global->config.cargoMissions.erase("Example");
-		global->config.npcMissions.erase("Example");
+		global->config.cargoGoals.erase("Example");
+		global->config.npcGoals.erase("Example");
 
-		for (auto& [name, mission] : global->config.cargoMissions)
+		for (auto& [name, goal] : global->config.cargoGoals)
 		{
-			mission.baseId = CreateID(mission.base.c_str());
-			mission.itemId = CreateID(mission.item.c_str());
+			goal.baseId = CreateID(goal.base.c_str());
+			goal.itemId = CreateID(goal.item.c_str());
 		}
 
-		for (auto& [name, mission] : global->config.npcMissions)
+		for (auto& [name, goal] : global->config.npcGoals)
 		{
-			mission.systemId = CreateID(mission.system.c_str());
-			pub::Reputation::GetReputationGroup(mission.factionId, mission.faction.c_str());
+			goal.systemId = CreateID(goal.system.c_str());
+			pub::Reputation::GetReputationGroup(goal.factionId, goal.faction.c_str());
 		}
 
-		Console::ConInfo(std::format("CargoMissionSettings loaded [{}]", global->config.cargoMissions.size()));
-		Console::ConInfo(std::format("NpcMissionSettings loaded [{}]", global->config.npcMissions.size()));
+		Console::ConInfo(std::format("CargoGoalSettings loaded [{}]", global->config.cargoGoals.size()));
+		Console::ConInfo(std::format("NpcGoalSettings loaded [{}]", global->config.npcGoals.size()));
 	}
 
 	/**
-	 * @brief Called when a ship was destroyed. Counts it for the missions.
+	 * @brief Called when a ship was destroyed. Counts it for the goals.
 	 * @param damage The damage that has destroyed the ship.
 	 * @param inspect The ship.
 	 * @param kill 1 if the ship was destroyed, and 0 if it disappears for another reason.
@@ -49,11 +49,10 @@ namespace Plugins::EventMissions
 
 		const auto sector = ToNarrow(Hk::Math::VectorToSectorCoord(ship->iSystem, ship->get_position()));
 
-		for (const auto& [name, mission] : global->config.npcMissions)
+		for (const auto& [name, goal] : global->config.npcGoals)
 		{
-			int& amount = global->progress.npcMissions[name];
-			if (affiliation != mission.factionId || ship->iSystem != mission.systemId || (!mission.sector.empty() && mission.sector != sector) ||
-			    amount >= mission.amount)
+			int& amount = global->progress.npcGoals[name];
+			if (affiliation != goal.factionId || ship->iSystem != goal.systemId || (!goal.sector.empty() && goal.sector != sector) || amount >= goal.amount)
 				continue;
 
 			amount++;
@@ -62,30 +61,30 @@ namespace Plugins::EventMissions
 	}
 
 	/**
-	 * @brief Updates the cargo missions for an item at the base of the player.
+	 * @brief Updates the goals for an item at the base of the player.
 	 * @param client The player.
 	 * @param itemId The item.
 	 * @param count How many the player has sold. It is negative if they have bought it.
 	 */
-	void UpdateCargoMissions(ClientId client, uint itemId, int count)
+	void UpdateCargoGoals(ClientId client, uint itemId, int count)
 	{
 		const auto base = Hk::Player::GetCurrentBase(client);
 		if (base.has_error())
 			return;
 
-		for (const auto& [name, mission] : global->config.cargoMissions)
+		for (const auto& [name, goal] : global->config.cargoGoals)
 		{
-			int& amount = global->progress.cargoMissions[name];
-			if (mission.baseId != base.value() || mission.itemId != itemId || amount >= mission.amount)
+			int& amount = global->progress.cargoGoals[name];
+			if (goal.baseId != base.value() || goal.itemId != itemId || amount >= goal.amount)
 				continue;
 
-			amount = std::clamp(amount + count, 0, mission.amount);
+			amount = std::clamp(amount + count, 0, goal.amount);
 			Serializer::SaveToJson(global->progress);
 
-			if (amount == mission.amount)
-				PrintUserCmdText(client, L"Mission objective completed");
+			if (amount == goal.amount)
+				PrintUserCmdText(client, L"The community goal is reached.");
 			else if (count > 0)
-				PrintUserCmdText(client, std::format(L"{} units remaining to complete mission objective", mission.amount - amount));
+				PrintUserCmdText(client, std::format(L"The community goal needs {} more.", goal.amount - amount));
 		}
 	}
 
@@ -96,7 +95,7 @@ namespace Plugins::EventMissions
 	 */
 	void GFGoodBuy(struct SGFGoodBuyInfo const& buyInfo, ClientId& client)
 	{
-		UpdateCargoMissions(client, buyInfo.iGoodId, -buyInfo.iCount);
+		UpdateCargoGoals(client, buyInfo.iGoodId, -buyInfo.iCount);
 	}
 
 	/**
@@ -106,11 +105,11 @@ namespace Plugins::EventMissions
 	 */
 	void GFGoodSell(const struct SGFGoodSellInfo& sellInfo, ClientId& client)
 	{
-		UpdateCargoMissions(client, sellInfo.iArchId, sellInfo.iCount);
+		UpdateCargoGoals(client, sellInfo.iArchId, sellInfo.iCount);
 	}
-} // namespace Plugins::EventMissions
+} // namespace Plugins::CommunityGoals
 
-using namespace Plugins::EventMissions;
+using namespace Plugins::CommunityGoals;
 
 DefaultDllMainSettings(LoadSettings);
 
@@ -120,9 +119,9 @@ DefaultDllMainSettings(LoadSettings);
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Event Missions");
-	info->SetShortName("event_missions");
-	info->SetDescription("Missions for all players together, for example to sell an amount of goods to a base, or to destroy a number of ships of a faction.");
+	info->SetName("Community Goals");
+	info->SetShortName("community_goals");
+	info->SetDescription("Goals for all players together, for example to sell an amount of goods to a base, or to destroy a number of ships of a faction.");
 	info->SetSettings<Config>();
 	info->SetReturnCode(&global->returnCode);
 

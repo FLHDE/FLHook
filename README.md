@@ -50,7 +50,7 @@ FLHook uses a heavily modified version of `flcodec.c`.
 
 We have changed the plugins so much that it would be unfair to the original authors to leave their names on them. What is good about them is often still their idea, and the mistakes are ours. So here is everyone who has written, ported or improved the plugins that these are based on:
 
-* **Cannon** wrote more of them than anyone else: Anti Jump Disconnect, Cargo Drop, Character Restarts, Chat, Event Missions, IP Ban, Mining Control, Misc Commands, Purchase Restrictions, Rename, Ship Customization, Spin Protection, System Sensor and a part of Reputation Rules. The protection against crashes in FLHook itself was the plugin Crash Catcher by Cannon.
+* **Cannon** wrote more of them than anyone else: Anti Jump Disconnect, Cargo Drop, Character Restarts, Chat, Community Goals, IP Ban, Mining Control, Misc Commands, Purchase Restrictions, Rename, Ship Customization, Spin Protection, System Sensor and a part of Reputation Rules. The protection against crashes in FLHook itself was the plugin Crash Catcher by Cannon.
 * **||KOS||Acid** wrote Bounty Hunt and Kill Tracker, and the plugins for FLHook 2.0 that became Crafting, Docking Rules, Hull Regeneration, Jump Drive, Repair Guns and Reputation Rules.
 * **Raikkonen** wrote AFK, Betting, Login Sound, Server Status, Solar Control, Wardrobe and Wave Defence, and ported most of the older plugins to FLHook 4.0.
 * **Aingar** ported Autobuy, whose first author we don't know, and developed and cleaned up many others.

@@ -228,13 +228,13 @@ set(plugins
 	character_restarts
 	chat
 	cloak
+	community_goals
 	connection_monitor
 	crafting
 	daily_tasks
 	death_penalty
 	depot
 	docking_rules
-	event_missions
 	friend_or_foe
 	hangar
 	hull_regeneration

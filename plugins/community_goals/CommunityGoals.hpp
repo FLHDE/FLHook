@@ -1,15 +1,15 @@
 #pragma once
 #include <FLHook.hpp>
 
-namespace Plugins::EventMissions
+namespace Plugins::CommunityGoals
 {
 	/** @brief The settings of the plugin. */
 	struct Config final : Reflectable
 	{
-		std::string File() override { return "config/event_missions.json"; }
+		std::string File() override { return "config/community_goals.json"; }
 
 		/** @brief A base has to get some amount of a good. */
-		struct CargoMission : Reflectable
+		struct CargoGoal : Reflectable
 		{
 			std::string base = "li01_01_base";
 			SETTING(base, "Where the cargo has to be brought.", Pick(GameList::Bases));
@@ -26,7 +26,7 @@ namespace Plugins::EventMissions
 		};
 
 		/** @brief Some ships of a faction have to be destroyed. Without a sector, the ships of the whole system count. */
-		struct NpcMission : Reflectable
+		struct NpcGoal : Reflectable
 		{
 			std::string system = "li01";
 			SETTING(system, "Where the ships have to be destroyed.", Pick(GameList::Systems));
@@ -45,27 +45,27 @@ namespace Plugins::EventMissions
 			uint factionId = 0;
 		};
 
-		std::map<std::string, CargoMission> cargoMissions = {{"Example", {}}};
-		SETTING(cargoMissions, "Missions to bring cargo to a base. One with the name Example is ignored.", Columns("Mission"));
+		std::map<std::string, CargoGoal> cargoGoals = {{"Example", {}}};
+		SETTING(cargoGoals, "Goals to bring cargo to a base. One with the name Example is ignored.", Columns("Goal"));
 
-		std::map<std::string, NpcMission> npcMissions = {{"Example", {}}};
-		SETTING(npcMissions, "Missions to destroy ships of a faction. One with the name Example is ignored.", Columns("Mission"));
+		std::map<std::string, NpcGoal> npcGoals = {{"Example", {}}};
+		SETTING(npcGoals, "Goals to destroy ships of a faction. One with the name Example is ignored.", Columns("Goal"));
 	};
 
-	/** @brief How much of each mission has been done. It has its own file, so that the settings can be edited while the server is running. */
+	/** @brief How far the players are with each goal. It has its own file, so that the settings can be edited while the server is running. */
 	struct Progress final : Reflectable
 	{
 		std::string File() override
 		{
 			char path[MAX_PATH];
 			GetUserDataPath(path);
-			return std::string(path) + "\\EventMissions.json";
+			return std::string(path) + "\\CommunityGoals.json";
 		}
 
-		std::map<std::string, int> cargoMissions;
-		SETTING(cargoMissions);
-		std::map<std::string, int> npcMissions;
-		SETTING(npcMissions);
+		std::map<std::string, int> cargoGoals;
+		SETTING(cargoGoals);
+		std::map<std::string, int> npcGoals;
+		SETTING(npcGoals);
 	};
 
 	/** @brief What the plugin keeps while it runs. */
@@ -76,4 +76,4 @@ namespace Plugins::EventMissions
 		Config config;
 		Progress progress;
 	};
-} // namespace Plugins::EventMissions
+} // namespace Plugins::CommunityGoals
