@@ -12,6 +12,47 @@ TEST_CASE("The server goes on after a crash")
 	CHECK(functionOfObject(noObject, nullptr, 0) == 0);
 }
 
+/** @brief Crashes in the middle of a calculation, while all eight registers of the processor for floating-point numbers are in use. */
+static void CrashInCalculation()
+{
+	__asm {
+		fld1
+		fld1
+		fld1
+		fld1
+		fld1
+		fld1
+		fld1
+		fld1
+		xor eax, eax
+		mov eax, [eax]
+	}
+}
+
+TEST_CASE("The game calculates correctly after a crash")
+{
+	_set_se_translator(SEHException::Translator);
+	bool hasCrashed = false;
+	try
+	{
+		CrashInCalculation();
+	}
+	catch (const SEHException&)
+	{
+		hasCrashed = true;
+	}
+	CHECK(hasCrashed);
+
+	float sum = 0;
+	__asm {
+		fld1
+		fld1
+		faddp st(1), st
+		fstp sum
+	}
+	CHECK(sum == 2);
+}
+
 TEST_CASE("The distances of NPCs are used as soon as they are changed, and 0 leaves those of the game")
 {
 	auto& settings = FLHookConfig::Get()->npcs;

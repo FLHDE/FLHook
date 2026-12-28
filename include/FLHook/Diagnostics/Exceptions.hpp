@@ -36,7 +36,13 @@ struct SEHException
 	 * @param code The kind of crash.
 	 * @param pointers Where it happened.
 	 */
-	[[noreturn]] static void Translator(uint code, EXCEPTION_POINTERS* pointers) { throw SEHException(code, pointers); }
+	[[noreturn]] static void Translator(uint code, EXCEPTION_POINTERS* pointers)
+	{
+		// The function that has crashed can have left numbers in the registers for calculations. Without free registers, all later results would be wrong, for
+		// example the positions of ships.
+		__asm emms
+		throw SEHException(code, pointers);
+	}
 };
 
 /**
