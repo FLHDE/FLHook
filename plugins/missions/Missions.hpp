@@ -31,6 +31,13 @@ namespace Plugins::Missions
 		SETTING(showTriggers, "Writes in the console what triggers do. This helps to write a mission.");
 	};
 
+	/** @brief What a player has seen when they looked at a mission board. */
+	struct Board final
+	{
+		uint base = 0;
+		std::map<uint, std::string> missions; // our missions by their numbers on the board
+	};
+
 	/** @brief What a player was doing when the plugin looked the last time. */
 	struct PlayerState final
 	{
@@ -79,6 +86,7 @@ namespace Plugins::Missions
 
 		std::map<const Definition*, mstime> offers; // on the boards, and since when they are there
 		std::map<uint, uint> lastNumbers;           // the highest number that the game has given to a mission on the board of each base
+		std::array<Board, MAX_CLIENT_ID + 1> boards;
 	};
 
 	extern const std::unique_ptr<Global> global;

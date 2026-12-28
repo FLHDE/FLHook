@@ -400,11 +400,16 @@ Act_TerminateMsn
 	CHECK(RunAsAdmin(L"missionlist").front() == L"job: is offered");
 	const auto numbers = OpenBoard(anna);
 	REQUIRE(numbers.size() == 1);
-	CHECK(OpenBoard(cleo) == numbers);
+
+	// While Anna still looks at the board, Cleo gets a new one from the game, so ours has another number there
+	std::array<uint, 5> offerOfGame {1, CreateID("li01_01_base"), numbers[0]};
+	hookClient->Send_FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER(cleo.client, offerOfGame.data(), sizeof(offerOfGame));
+	const auto laterNumbers = OpenBoard(cleo);
+	CHECK(laterNumbers == std::vector {numbers[0] + 1});
 	CHECK(Accept(anna, numbers[0]));
 	CHECK(RunAsAdmin(L"missionlist").front() == L"job: is running with 2 players and 0 objects, and waits for start, empty");
 	CHECK(OpenBoard(cleo).empty());
-	CHECK_FALSE(Accept(cleo, numbers[0]));
+	CHECK_FALSE(Accept(cleo, laterNumbers[0]));
 	CHECK_FALSE(Accept(bob, numbers[0]));
 
 	uint mission = 0;
@@ -425,7 +430,7 @@ Act_TerminateMsn
 	CHECK(RunAsAdmin(L"missionlist").front() == L"job: is offered");
 	CHECK(OpenBoard(cleo).empty());
 	Wait(10);
-	CHECK(OpenBoard(cleo) == numbers);
+	CHECK(OpenBoard(cleo) == laterNumbers);
 }
 
 /**

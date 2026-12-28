@@ -188,8 +188,13 @@ namespace Plugins::Missions
 	{
 		if (global->definitions.empty() || !IsPlaying(client))
 			return;
+		Board& board = global->boards[client];
+		board = {.base = base};
 		for (const auto& [number, definition] : FindOffers(client, base))
+		{
 			SendOffer(client, base, number, *definition);
+			board.missions[number] = definition->nickname;
+		}
 	}
 
 	/**
@@ -237,19 +242,6 @@ namespace Plugins::Missions
 		return std::ranges::any_of(global->missions, [client](const Mission& mission) { return mission.isFromBoard && mission.players.contains(client); });
 	}
 
-	/**
-	 * @brief Checks whether a number on a board belongs to one of our missions, even if it is not offered any more.
-	 * @param base The base.
-	 * @param number The number.
-	 * @return True if that is the case.
-	 */
-	static bool IsOurNumber(uint base, uint number)
-	{
-		const uint last = global->lastNumbers[base];
-		const auto count = std::ranges::count_if(global->definitions, [base](const auto& definition) { return definition.offer.bases.contains(base); });
-		return number > last && number <= last + static_cast<uint>(count);
-	}
-
 	/** @brief Called when a player answers to an offer. */
 	void MissionResponse(uint& number, ulong& origin, bool& isAccepted, ClientId& client)
 	{
@@ -264,7 +256,11 @@ namespace Plugins::Missions
 		std::set<uint> group {client};
 		for (const auto& member : Hk::Player::GetGroupMembers(client).value_or(std::vector<GroupMember> {}))
 			group.insert(member.client);
-		if (!IsOurNumber(base, number) && std::ranges::none_of(group, HasMissionFromBoard)) // The game takes care of its own missions
+		// The numbers can be others now, if the game has added missions since the player has looked at the board
+		const Board& board = global->boards[client];
+		const auto mission = board.missions.find(number);
+		const bool isOurs = board.base == base && mission != board.missions.end();
+		if (!isOurs && std::ranges::none_of(group, HasMissionFromBoard)) // The game takes care of its own missions
 			return;
 		const bool isBusy = std::ranges::any_of(group, [](ClientId member) {
 			uint mission = 0;
@@ -273,16 +269,16 @@ namespace Plugins::Missions
 		});
 
 		global->returnCode = ReturnCode::SkipFunctionCall;
-		const auto offers = FindOffers(client, base);
-		const auto offer = offers.find(number);
+		const auto offer = std::ranges::find_if(global->definitions,
+		    [&](const Definition& definition) { return isOurs && definition.nickname == mission->second && IsVisible(definition, client, base); });
 		if (isBusy)
 			SendAnswer(client, base, number, HAS_MISSION);
-		else if (offer == offers.end())
+		else if (offer == global->definitions.end())
 			SendAnswer(client, base, number, NOT_AVAILABLE);
 		else
 		{
 			SendAnswer(client, base, number, 0);
-			StartForGroup(*offer->second, client, group);
+			StartForGroup(*offer, client, group);
 		}
 	}
 
