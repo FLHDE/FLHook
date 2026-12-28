@@ -243,6 +243,25 @@ TEST_CASE("Cloak: ships become visible when they dock")
 	CHECK(anna.Say(L"/cloak") == Lines {L"Your ship cloaks."});
 }
 
+TEST_CASE("Cloak: ships can cloak again after a trade lane")
+{
+	const LoadedPlugin plugin("cloak", R"({"devices": [{"item": "", "cooldown": 0}]})");
+	const Player anna(L"Anna");
+	anna.Launch();
+	RunAsAdmin(L"beam Anna li03_01_base"); // there is a trade lane
+	anna.Land("li03_01_base");
+	anna.Launch();
+	const uint ship = GetShip(anna);
+	const uint entrance = CreateID("li03_lane_1");
+	const uint exit = CreateID("li03_lane_2");
+	FlyTo(anna, {35000, 0, 0});
+	CallPluginsAfter(HookedCall::IEngine__DockCall, ship, entrance, 0, PROCEED_DOCK);
+	GetServer().GoTradelane(anna.client, {ship, entrance, exit});
+	CHECK(anna.Say(L"/cloak").size() == 1);
+	GetServer().StopTradelane(anna.client, ship, entrance, exit);
+	CHECK(anna.Say(L"/cloak") == Lines {L"Your ship cloaks."});
+}
+
 TEST_CASE("Cloak: the shield is off as long as the ship is cloaked")
 {
 	const LoadedPlugin plugin("cloak", R"({"devices": [{"item": ""}]})");

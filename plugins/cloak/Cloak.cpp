@@ -544,6 +544,18 @@ namespace Plugins::Cloak
 	}
 
 	/**
+	 * @brief Called when a player leaves a trade lane. They had to dock at it before.
+	 * @param client The player.
+	 * @param ship The ship.
+	 * @param from The last ring where the ship was.
+	 * @param to The next ring.
+	 */
+	void StopTradelane(ClientId& client, [[maybe_unused]] const uint& ship, [[maybe_unused]] const uint& from, [[maybe_unused]] const uint& to)
+	{
+		global->ships[client].isDocking = false;
+	}
+
+	/**
 	 * @brief Called when a missile hits something.
 	 * @param inspect What was hit.
 	 * @param missile The missile.
@@ -684,6 +696,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->AddHook(IServerImpl__ActivateEquip, &ActivateEquip, After);
 	info->AddHook(IClientImpl__Send_FLPACKET_SERVER_CREATESHIP, &AfterCreateShip, After);
 	info->AddHook(IClientImpl__Send_FLPACKET_SERVER_CREATESOLAR, &AfterCreateSolar, After);
+	info->AddHook(IServerImpl__StopTradelane, &StopTradelane, After);
 	info->AddHook(IEngine__DockCall, &DockCall, After);
 	info->AddHook(IEngine__GuidedHit, &GuidedHit);
 }
