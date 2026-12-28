@@ -37,6 +37,7 @@ New plugins, ported from the [FLHook 2.0 plugins of ||KOS||Acid](https://sourcef
 - Three of their ideas are in other places: bound items in Purchase Restrictions (from Itemrestrictions), titles in Kill Tracker (from killcounter), and `/list` (from list).
 
 New plugins, ported from the [server plugin of Freelancer: Sirius Revival](https://github.com/Freelancer-Sirius-Revival/FLSR):
+- Cloak: players can make their ship invisible if they have an item that you choose. FLHook had an older plugin for this until 2023, but it needed a changed game. This one doesn't.
 - Friend or Foe (their IFF): players can make others their friends or enemies, and whoever attacks somebody becomes an enemy of the group.
 - Game Fixes: fixes small mistakes of the game with shields, engines, jump gates, missions and nanobots.
 - Insurance: players pay a deposit when they undock, and get their ship repaired and refilled for it at the next base, also after they have died.

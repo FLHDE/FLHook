@@ -37,6 +37,7 @@ BEGIN
 	243 "Repair Turret"
 	250 "Freighter Shield"
 	251 "Shield Batteries"
+	252 "Cloaking Device"
 	301 "Liberty Navy"
 	302 "Liberty Rogues"
 	1210 "Power Plant"

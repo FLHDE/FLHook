@@ -103,6 +103,12 @@ If you don't want one of them on your server, add it to **Switched-off commands*
 | `/do <message>` | Shows a text in red to everyone in the system. |
 | `/time` | Shows the time of the server. |
 
+## [Cloak](../plugins/cloak.md)
+
+| Command | What it does |
+| --- | --- |
+| `/cloak` | Makes your ship invisible, or visible again. It needs a cloaking device for that. |
+
 ## [Connection Monitor](../plugins/connection_monitor.md)
 
 | Command | What it does |

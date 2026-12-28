@@ -215,6 +215,7 @@ set(plugins
 	cargo_drop
 	character_restarts
 	chat
+	cloak
 	connection_monitor
 	crafting
 	crash_catcher
