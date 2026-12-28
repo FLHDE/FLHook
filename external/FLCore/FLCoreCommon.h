@@ -326,8 +326,27 @@ namespace Archetype
 		/* 27 */ uint bLootable;
 	};
 
+	enum class DockType : uint
+	{
+		Berth = 1,
+		MoorSmall = 3,
+		MoorMedium = 4,
+		MoorLarge = 5,
+		Ring = 6,
+		Jump = 7,
+		Airlock = 8
+	};
+
 	struct IMPORT EqObj : Root
 	{
+		struct DockHardpointInfo
+		{
+			float radius;
+			const char* hardpoint;
+			const char* dockAnimation;
+			DockType dockType;
+		};
+
 		EqObj(struct EqObj const &);
 		EqObj(struct ICliObj *);
 		virtual ~EqObj(void);
@@ -352,9 +371,7 @@ namespace Archetype
 		/* 31 */ uint iDunno9;
 		/* 32 */ bool b128;
                  bool bDockingCamera;
-	    /* 33 */ uint iDunno10;
-	    /* 34 */ uint iDunno11;
-	    /* 35 */ uint iDunno12;
+	    /* 33 */ st6::vector<DockHardpointInfo> dockInfo;
 	};
 
 	struct IMPORT AttachedEquipment : public Equipment
@@ -912,7 +929,9 @@ namespace Archetype
 		virtual void redefine(struct Root const &);
 
 	public:		
-		/* 36 */ uint iDunno12[19];
+		/* 37 */ uint iDunno12;
+		/* 38 */ uint msgIdPrefixLength;
+		/* 39 */ char msgIdPrefix[64]; // how the ship is called on the radio
 		/* 55 */ char* szBayDoorAnim;
 		/* 56 */ char* szHpBaySurface;
 		/* 57 */ char* szHpBayExternal;
@@ -955,7 +974,7 @@ namespace Archetype
 		virtual void redefine(struct Root const &);
 
 	public:
-		/* 37 */ bool bDestrutible;
+		/* 37 */ bool bDestructible;
 		/* 38 */ float fSolarRadius;
 		/* 39 */ uint iToughness;
 		/* 40 */ char* szOpenAnim;
