@@ -170,8 +170,7 @@ struct XFireWeaponInfo
 {
 	uint iObject;
 	Vector vTarget;
-	uint iDunno;
-	st6::list<ushort> hpIds;
+	st6::vector<ushort> hpIds;
 };
 
 struct XCollision
@@ -275,14 +274,14 @@ struct SLoginInfo
 
 struct BestPathInfo
 {
-	int iWaypointStartIndex; //Usually starts at 1, but client can already have waypoints
-	int iDunno1; //2
-	byte bDunno2; //0
+	int iWaypointStartIndex; // Usually starts at 1, but client can already have waypoints
+	int iDunno1;             // 2
+	byte bDunno2;            // 0
 	Vector vStartPos;
-	int iDunno3;//0
+	int iDunno3; // 0
 	int iStartSysId;
 	Vector vTargetPos;
-	int iDunno4;//0
+	int iDunno4; // 0
 	int iTargetSysId;
 };
 
@@ -957,7 +956,7 @@ namespace pub
 
 			int iRep = 0; // increases for each NPC spawned, starts at 0 or 1
 			uint iPilotVoice = 0;
-			uint unk6 = 0; // 0
+			uint unk6 = 0;     // 0
 			uint iHealth = -1; // -1 = max health
 			uint unk7 = 0;     // 0
 			uint unk8 = 0;     // 0
@@ -976,11 +975,11 @@ namespace pub
 			int iRep;
 			int iVoiceId;
 			uint baseId; // 0
-			uint iUnk9; // Boolean, only last byte is used
+			uint iUnk9;  // Boolean, only last byte is used
 			int iHitPointsLeft;
 			char cNickName[64]; // Has to be unique
 			uint iUnk11;        // 0 unused?
-			uint mission = 0;        // 1 = flagged as mission solar, 0 = normal
+			uint mission = 0;   // 1 = flagged as mission solar, 0 = normal
 		};
 
 		struct LootInfo
