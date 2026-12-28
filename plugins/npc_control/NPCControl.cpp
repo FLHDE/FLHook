@@ -319,9 +319,6 @@ namespace Plugins::NPCControl
 		const auto npcs = GetNpcsToSend(admin->GetAdminName(), ship.value());
 		for (const auto& npc : npcs)
 		{
-			pub::AI::DirectiveCancelOp cancelOp;
-			pub::AI::SubmitDirective(npc, &cancelOp);
-
 			pub::AI::DirectiveGotoOp go;
 			go.iGotoType = 1;
 			go.vPos = position;
@@ -329,7 +326,7 @@ namespace Plugins::NPCControl
 			go.vPos.y = position.y + Hk::Math::RandomFloat(0, 500);
 			go.vPos.z = position.z + Hk::Math::RandomFloat(0, 500);
 			go.fRange = 0;
-			pub::AI::SubmitDirective(npc, &go);
+			Hk::Npcs::GiveOrder(npc, go);
 		}
 
 		AnswerForNpcs(admin, npcs.size(), "Ordered", " to come to you.");
@@ -342,12 +339,10 @@ namespace Plugins::NPCControl
 	 */
 	void AiFollow(uint ship, uint npc)
 	{
-		pub::AI::DirectiveCancelOp cancelOp;
-		pub::AI::SubmitDirective(npc, &cancelOp);
 		pub::AI::DirectiveFollowOp followOp;
 		followOp.iFollowSpaceObj = ship;
 		followOp.fMaxDistance = 100;
-		pub::AI::SubmitDirective(npc, &followOp);
+		Hk::Npcs::GiveOrder(npc, followOp);
 	}
 
 	/**
@@ -377,10 +372,7 @@ namespace Plugins::NPCControl
 	{
 		const auto npcs = GetNpcsToOrder(admin->GetAdminName());
 		for (const auto& npc : npcs)
-		{
-			pub::AI::DirectiveCancelOp cancelOp;
-			pub::AI::SubmitDirective(npc, &cancelOp);
-		}
+			Hk::Npcs::CancelOrders(npc);
 
 		AnswerForNpcs(admin, npcs.size(), "Cancelled the orders of");
 	}

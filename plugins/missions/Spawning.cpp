@@ -75,10 +75,8 @@ namespace Plugins::Missions
 	 */
 	static void ShowAttitude(uint system, int reputation)
 	{
-		for (uint client = 1; client <= MAX_CLIENT_ID; client++)
+		for (const uint client : Hk::Client::GetClientsInSystem(system))
 		{
-			if (!GetSpaceId({true, client}) || Players[client].systemId != system)
-				continue;
 			float attitude = 0;
 			pub::Reputation::GetAttitude(reputation, Players[client].iReputation, attitude);
 			pub::Reputation::SetAttitude(reputation, Players[client].iReputation, attitude);
@@ -148,8 +146,7 @@ namespace Plugins::Missions
 		if (!ship || !pub::AI::get_personality(object.id, personality))
 			return;
 
-		pub::AI::DirectiveCancelOp cancel;
-		pub::AI::SubmitDirective(object.id, &cancel);
+		Hk::Npcs::CancelOrders(object.id);
 		const auto type = leader == object.id ? pub::StateGraph::TYPE_STANDARD : pub::StateGraph::TYPE_ESCORT;
 		Hk::Personalities::SetPersonality(object.id, personality, ship->stateGraph, type);
 		pub::AI::update_formation_state(object.id, leader, place);
@@ -256,8 +253,7 @@ namespace Plugins::Missions
 			return 0;
 		}
 		Hk::Personalities::SetPersonality(id, personality.value(), ship->stateGraph);
-		pub::AI::DirectiveCancelOp cancel;
-		pub::AI::SubmitDirective(id, &cancel);
+		Hk::Npcs::CancelOrders(id);
 		pub::AI::update_formation_state(id, id, {0, 0, 0});
 		(void)Hk::Npcs::AddToTraffic(id);
 		if (isLaunch)
@@ -368,10 +364,10 @@ namespace Plugins::Missions
 		Matrix rotation;
 		pub::SpaceObj::GetSystem(object, system);
 		pub::SpaceObj::GetLocation(object, position, rotation);
-		for (uint client = 1; client <= MAX_CLIENT_ID; client++)
+		for (const uint client : Hk::Client::GetClientsInSystem(system))
 		{
 			const auto* ship = FindShip(GetSpaceId({true, client}));
-			if (ship && ship->iSystem == system && Hk::Math::Distance3D(ship->get_position(), position) <= NEAR_DISTANCE)
+			if (ship && Hk::Math::Distance3D(ship->get_position(), position) <= NEAR_DISTANCE)
 				return true;
 		}
 		return false;

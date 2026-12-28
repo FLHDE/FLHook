@@ -47,6 +47,19 @@ namespace Hk::Npcs
 	DLL FmtStr ChooseName(const std::string& faction, uint ship, bool isWoman);
 
 	/**
+	 * @brief Lets an NPC forget its orders.
+	 * @param ship The ship.
+	 */
+	DLL void CancelOrders(uint ship);
+
+	/**
+	 * @brief Gives an NPC a new order instead of the ones that it has.
+	 * @param ship The ship.
+	 * @param order The order, for example a pub::AI::DirectiveGotoOp.
+	 */
+	DLL void GiveOrder(uint ship, pub::AI::BaseOp& order);
+
+	/**
 	 * @brief Adds an NPC to the traffic of its system. The game does this with its own NPCs, but not with those of pub::SpaceObj::Create. It is what lets them
 	 * dock, use jump gates and trade lanes, and talk on the radio while they fight.
 	 * @param ship The ship. It keeps its reputation only for as long as it exists.

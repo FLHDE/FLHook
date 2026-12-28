@@ -197,12 +197,8 @@ namespace Plugins::Missions
 					return;
 				equipment->Activate(isOn);
 				XActivateEquip packet {id, equipment->GetID(), isOn};
-				for (uint client = 1; client <= MAX_CLIENT_ID; client++)
-				{
-					uint system = 0;
-					if (IsPlaying(client) && pub::Player::GetSystem(client, system) == 0 && system == object->iSystem)
-						hookClient->Send_FLPACKET_COMMON_ACTIVATEEQUIP(client, packet);
-				}
+				for (const uint client : Hk::Client::GetClientsInSystem(object->iSystem))
+					hookClient->Send_FLPACKET_COMMON_ACTIVATEEQUIP(client, packet);
 			};
 			change(cloak, isCloaked);
 			change(GetEquipment(*object).FindFirst(CEquip::Shield), !isCloaked);

@@ -11,11 +11,9 @@ namespace Plugins::Missions
 	 */
 	static void Submit(Mission& mission, uint ship, pub::AI::BaseOp& order)
 	{
-		pub::AI::DirectiveCancelOp cancel;
-		pub::AI::SubmitDirective(ship, &cancel);
 		const auto* object = FindCreatedObject(mission, ship);
 		order.iFireWeapons = !object || !object->second.isObedient;
-		pub::AI::SubmitDirective(ship, &order);
+		Hk::Npcs::GiveOrder(ship, order);
 	}
 
 	/**
@@ -345,10 +343,7 @@ namespace Plugins::Missions
 		npc.isDone = nullptr;
 		npc.isObedient = false;
 		if (!npc.orders)
-		{
-			pub::AI::DirectiveCancelOp cancel;
-			pub::AI::SubmitDirective(ship, &cancel);
-		}
+			Hk::Npcs::CancelOrders(ship);
 	}
 
 	/**
