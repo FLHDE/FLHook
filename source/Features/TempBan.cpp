@@ -24,6 +24,11 @@ void TempBanManager::AddTempBan(ClientId client, uint durationInMinutes, const s
 
 	auto account = Hk::Client::GetAccountByClientID(client);
 	const auto accountId = Hk::Client::GetAccountID(account);
+	if (accountId.has_error())
+	{
+		Hk::Player::Kick(client); // there is nothing to ban, because the login is not finished yet
+		return;
+	}
 
 	TempBanInfo banInfo;
 	banInfo.banStart = Hk::Time::GetUnixMiliseconds();

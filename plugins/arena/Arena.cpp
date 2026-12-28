@@ -50,19 +50,13 @@ namespace Plugins::Arena
 	 */
 	bool ValidateCargo(ClientId client)
 	{
-		if (const auto playerName = Hk::Client::GetCharacterNameByID(client); playerName.has_error())
-		{
-			PrintUserCmdText(client, Hk::Err::ErrGetText(playerName.error()));
+		if (HasFailed(client, Hk::Client::GetCharacterNameByID(client)))
 			return false;
-		}
 		int holdSize = 0;
 
 		const auto cargo = Hk::Player::EnumCargo(client, holdSize);
-		if (cargo.has_error())
-		{
-			PrintUserCmdText(client, Hk::Err::ErrGetText(cargo.error()));
+		if (HasFailed(client, cargo))
 			return false;
-		}
 
 		for (const auto& item : cargo.value())
 		{
@@ -107,10 +101,7 @@ namespace Plugins::Arena
 	 */
 	bool MoveClient(unsigned int client, unsigned int targetBase)
 	{
-		const auto result = Hk::Player::Beam(client, targetBase);
-		if (result.has_error())
-			PrintUserCmdText(client, Hk::Err::ErrGetText(result.error()));
-		return result.has_value();
+		return !HasFailed(client, Hk::Player::Beam(client, targetBase));
 	}
 
 	/**
@@ -121,10 +112,7 @@ namespace Plugins::Arena
 	 */
 	bool CheckReturnDock(unsigned int client, unsigned int target)
 	{
-		if (auto base = Hk::Player::GetCurrentBase(client); base.value() == target)
-			return true;
-
-		return false;
+		return Hk::Player::GetCurrentBase(client) == target;
 	}
 
 	/**
@@ -192,8 +180,10 @@ namespace Plugins::Arena
 		}
 
 		// Not in the arena itself, and not in a blocked system
-		const SystemId system = Hk::Player::GetSystem(client).value();
-		if (system == arena->systemId || std::ranges::find(global->blockedSystems, system) != global->blockedSystems.end())
+		const auto system = Hk::Player::GetSystem(client);
+		if (HasFailed(client, system))
+			return;
+		if (system == arena->systemId || std::ranges::find(global->blockedSystems, system.value()) != global->blockedSystems.end())
 		{
 			PrintUserCmdText(client, L"You can't go to the arena from this system.");
 			return;

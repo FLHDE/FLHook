@@ -188,7 +188,7 @@ namespace Plugins::Autobuy
 	{
 		const uint repairCost = GetHullRepairCost(client) + GetEquipmentRepairCost(client);
 
-		if (Hk::Player::GetCash(client).value() < repairCost)
+		if (Hk::Player::GetCash(client).value_or(0) < repairCost)
 		{
 			PrintUserCmdText(client, L"Autobuy: you don't have enough credits to repair your ship.");
 			return;

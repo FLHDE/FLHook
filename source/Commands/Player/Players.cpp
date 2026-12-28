@@ -88,7 +88,8 @@ static void UserCmdInvite(ClientId client, const std::optional<OnlinePlayer>& pl
 		return;
 	}
 
-	InvitePlayer(client, Hk::Client::GetCharacterNameByID(target.value()).value());
+	if (const auto name = Hk::Client::GetCharacterNameByID(target.value()); !HasFailed(client, name))
+		InvitePlayer(client, name.value());
 }
 
 /**
@@ -154,7 +155,7 @@ static void UserCmdGiveCash(ClientId client, const OnlinePlayer& target, Credits
 
 	const auto amount = ToMoneyStr(cash.value);
 	PrintUserCmdText(client, std::format(L"You have given {} credits to {}.", amount, target.name));
-	PrintUserCmdText(target.client, std::format(L"{} has given you {} credits.", Hk::Client::GetCharacterNameByID(client).value(), amount));
+	PrintUserCmdText(target.client, std::format(L"{} has given you {} credits.", Hk::Client::GetCharacterNameByID(client).value_or(L""), amount));
 }
 
 std::vector<Command> PlayerCommands::Players()

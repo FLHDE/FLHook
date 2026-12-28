@@ -57,11 +57,8 @@ namespace Plugins::ShipCustomization
 				item.iArchId = newItem;
 		}
 
-		if (const auto result = Hk::Player::SetEquip(client, equipment); result.has_error())
-		{
-			PrintUserCmdText(client, Hk::Err::ErrGetText(result.error()));
+		if (HasFailed(client, Hk::Player::SetEquip(client, equipment)))
 			return false;
-		}
 
 		Hk::Player::RemoveCash(client, cost);
 		Hk::Player::SaveChar(client);

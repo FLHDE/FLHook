@@ -89,13 +89,19 @@ namespace Plugins::Rename
 	};
 	extern const std::unique_ptr<Global> global;
 
-	// Rename.cpp
-
 	/**
 	 * @brief Throws an exception if something did not work, because moving and renaming characters takes several steps.
 	 * @param result What a function has returned.
+	 * @return The value of the result, if it has one.
 	 */
-	void ThrowIfFailed(const cpp::result<void, Error>& result);
+	template<typename T>
+	T ThrowIfFailed(const cpp::result<T, Error>& result)
+	{
+		if (result.has_error())
+			throw std::runtime_error(ToNarrow(Hk::Err::ErrGetText(result.error())));
+		if constexpr (!std::is_void_v<T>)
+			return result.value();
+	}
 
 	// Tags.cpp
 

@@ -95,11 +95,8 @@ namespace Plugins::Bank
 		}
 
 		const auto system = Hk::Player::GetSystem(client);
-		if (system.has_error())
-		{
-			PrintUserCmdText(client, Hk::Err::ErrGetText(system.error()));
+		if (HasFailed(client, system))
 			return false;
-		}
 
 		if (const auto& blocked = global->blockedSystems; std::ranges::find(blocked, system.value()) != blocked.end())
 		{
@@ -110,11 +107,8 @@ namespace Plugins::Bank
 		if (global->config.minimumPlayTime > 0)
 		{
 			const auto timePlayed = Hk::Player::GetOnlineTime(ToWChar(Players.GetActiveCharacterName(client)));
-			if (timePlayed.has_error())
-			{
-				PrintUserCmdText(client, Hk::Err::ErrGetText(timePlayed.error()));
+			if (HasFailed(client, timePlayed))
 				return false;
-			}
 
 			if (timePlayed.value() < static_cast<int64>(global->config.minimumPlayTime) * 60)
 			{
@@ -152,11 +146,8 @@ namespace Plugins::Bank
 			return;
 
 		const auto cash = Hk::Player::GetCash(client);
-		if (cash.has_error())
-		{
-			PrintUserCmdText(client, Hk::Err::ErrGetText(cash.error()));
+		if (HasFailed(client, cash))
 			return;
-		}
 
 		// GetCash converts the game's signed value to unsigned. Undo that, or a character in debt would look like a rich one.
 		if (const int available = static_cast<int>(cash.value()); available < amount)
@@ -165,11 +156,8 @@ namespace Plugins::Bank
 			return;
 		}
 
-		if (const auto removal = Hk::Player::RemoveCash(client, static_cast<uint>(amount)); removal.has_error())
-		{
-			PrintUserCmdText(client, Hk::Err::ErrGetText(removal.error()));
+		if (HasFailed(client, Hk::Player::RemoveCash(client, static_cast<uint>(amount))))
 			return;
-		}
 
 		try
 		{
@@ -200,11 +188,8 @@ namespace Plugins::Bank
 			return;
 
 		const auto shipValue = Hk::Player::GetShipValue(client);
-		if (shipValue.has_error())
-		{
-			PrintUserCmdText(client, Hk::Err::ErrGetText(shipValue.error()));
+		if (HasFailed(client, shipValue))
 			return;
-		}
 
 		const uint threshold = global->config.maximumCharacterValue;
 		if (shipValue.value() + amount > (threshold > 0 ? std::min(threshold, MAXIMUM_SHIP_VALUE) : MAXIMUM_SHIP_VALUE))
@@ -219,10 +204,9 @@ namespace Plugins::Bank
 			return;
 		}
 
-		if (const auto addition = Hk::Player::AddCash(client, static_cast<uint>(amount)); addition.has_error())
+		if (HasFailed(client, Hk::Player::AddCash(client, static_cast<uint>(amount))))
 		{
 			AddToBalance(*accountId, amount);
-			PrintUserCmdText(client, Hk::Err::ErrGetText(addition.error()));
 			return;
 		}
 

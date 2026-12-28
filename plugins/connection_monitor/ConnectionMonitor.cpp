@@ -280,7 +280,7 @@ namespace Plugins::ConnectionMonitor
 
 			auto saturation = static_cast<int>(directPlayClient->GetLinkSaturation() * 100);
 			int sendQueue = directPlayClient->GetSendQSize();
-			const auto name = ToNarrow(Hk::Client::GetCharacterNameByID(client).value());
+			const auto name = ToNarrow(Hk::Client::GetCharacterNameByID(client).value_or(L""));
 			admin->Print(std::format("charname={} clientid={} loss={} lag={} pingfluct={} saturation={} txqueue={}\n",
 			                 name,
 			                 client,

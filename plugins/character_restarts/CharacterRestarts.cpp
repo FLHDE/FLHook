@@ -133,8 +133,12 @@ namespace Plugins::CharacterRestarts
 		if (!MayRestart(client, cost))
 			return;
 
+		const auto cash = Hk::Player::GetCash(client);
+		if (HasFailed(client, cash))
+			return;
+
 		const std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
-		const uint newCash = Hk::Player::GetCash(client).value() - cost;
+		const uint newCash = cash.value() - cost;
 		const std::string file = Hk::Client::GetCharFilePath(Players.FindAccountFromClientID(client), characterName);
 		global->offlineChanges.Add(std::format("User restart {} for {}", restartFile, ToNarrow(characterName)),
 		    {characterName},

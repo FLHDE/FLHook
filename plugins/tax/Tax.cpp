@@ -23,7 +23,11 @@ namespace Plugins::Tax
 	void UserCmdTax(ClientId client, Credits amount)
 	{
 		const auto& noPvpSystems = FLHookConfig::GetConst()->general.noPVPSystemsHashed;
-		if (SystemId system = Hk::Player::GetSystem(client).value(); std::ranges::find(noPvpSystems, system) != noPvpSystems.end())
+		const auto system = Hk::Player::GetSystem(client);
+		if (HasFailed(client, system))
+			return;
+
+		if (std::ranges::find(noPvpSystems, system.value()) != noPvpSystems.end())
 		{
 			PrintUserCmdText(client, L"You can't demand a tax in this system, because players can't fight here.");
 			return;
@@ -50,6 +54,9 @@ namespace Plugins::Tax
 		const auto clientTarget = clientTargetObject.value();
 		const auto seconds = Hk::Player::GetOnlineTime(clientTarget);
 		const auto targetCharacterName = Hk::Client::GetCharacterNameByID(clientTarget);
+		if (HasFailed(client, targetCharacterName))
+			return;
+
 		if (seconds.has_error() || seconds.value() < static_cast<int>(global->config.minimumPlayTime * 60))
 		{
 			PrintUserCmdText(client, L"This player is too new to pay a tax.");
@@ -70,7 +77,7 @@ namespace Plugins::Tax
 		global->taxes.push_back(tax);
 
 		const auto& config = global->config;
-		auto message = ReplaceStr(taxValue ? config.demandMessage : config.huntingMessage, L"%player", characterName.value());
+		auto message = ReplaceStr(taxValue ? config.demandMessage : config.huntingMessage, L"%player", characterName.value_or(L""));
 		message = ReplaceStr(message, L"%amount", std::to_wstring(taxValue));
 		Hk::Message::FMsg(clientTarget, config.messageStyle.Apply(message));
 
@@ -108,7 +115,7 @@ namespace Plugins::Tax
 				}
 
 				PrintUserCmdText(client, L"You paid the tax.");
-				PrintUserCmdText(it.initiatorId, std::format(L"{} paid the tax!", Hk::Client::GetCharacterNameByID(client).value()));
+				PrintUserCmdText(it.initiatorId, std::format(L"{} paid the tax!", Hk::Client::GetCharacterNameByID(client).value_or(L"")));
 				RemoveTax(it);
 				return;
 			}

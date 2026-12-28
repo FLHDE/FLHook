@@ -29,7 +29,9 @@ namespace Plugins::SolarControl
 		if (admin->HasFailed(ship))
 			return;
 
-		const uint system = Hk::Player::GetSystem(admin->GetAdminName()).value();
+		const auto system = Hk::Player::GetSystem(admin->GetAdminName());
+		if (admin->HasFailed(system))
+			return;
 
 		Vector position {};
 		Matrix orientation {};
@@ -37,7 +39,7 @@ namespace Plugins::SolarControl
 
 		for (uint i = 0; i < amount; i++)
 		{
-			CreateUserDefinedSolar(solarType, position, orientation, system, true, false);
+			CreateUserDefinedSolar(solarType, position, orientation, system.value(), true, false);
 		}
 		admin->Print(std::format("Created {} x {}.", amount, ToNarrow(solarType)));
 	}
@@ -59,13 +61,15 @@ namespace Plugins::SolarControl
 		if (admin->HasFailed(ship))
 			return;
 
-		const uint system = Hk::Player::GetSystem(admin->GetAdminName()).value();
+		const auto system = Hk::Player::GetSystem(admin->GetAdminName());
+		if (admin->HasFailed(system))
+			return;
 
 		Vector position {};
 		Matrix orientation {};
 		pub::SpaceObj::GetLocation(ship.value(), position, orientation);
 
-		CreateUserDefinedSolarFormation(formationName, position, system);
+		CreateUserDefinedSolarFormation(formationName, position, system.value());
 		admin->Print(std::format("Created the formation {}.", ToNarrow(formationName)));
 	}
 

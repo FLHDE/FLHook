@@ -81,3 +81,20 @@ TEST_CASE("A ship belongs to nobody if there is none")
 	anna.Launch();
 	CHECK(Hk::Client::GetClientIdByShip(GetShip(anna)).value() == anna.client);
 }
+
+TEST_CASE("A ship that was destroyed is nowhere")
+{
+	const Player anna(L"Anna");
+	const Player bob(L"Bob");
+	CHECK(Hk::Solar::GetLocation(anna.client, IdType::Client).error() == Error::PlayerNotInSpace);
+
+	anna.Launch();
+	bob.Launch();
+	Wait(60);
+	const uint ship = GetShip(anna);
+	CHECK(Hk::Solar::GetLocation(ship, IdType::Ship).value().first.x == Hk::Solar::GetLocation(anna.client, IdType::Client).value().first.x);
+	bob.Shoot(ship, 1000);
+	Wait(5);
+	CHECK(Hk::Solar::GetLocation(ship, IdType::Ship).error() == Error::InvalidSpaceObjId);
+	CHECK(Hk::Solar::GetLocation(ship, IdType::Equip).error() == Error::InvalidIdType);
+}

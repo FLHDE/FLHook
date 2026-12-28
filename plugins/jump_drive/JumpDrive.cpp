@@ -45,7 +45,7 @@ namespace Plugins::JumpDrive
 	{
 		constexpr float DISTANCE = 1000;
 
-		const Vector to = Hk::Solar::GetLocation(object, IdType::Solar).value().first;
+		const Vector to = Hk::Solar::GetLocation(object, IdType::Solar).value().first; // FindProblem has checked whether it is still there
 		float radius = 0;
 		Vector center {};
 		pub::SpaceObj::GetRadius(object, radius, center);
@@ -76,17 +76,22 @@ namespace Plugins::JumpDrive
 		if (!jump.drive.fuel.empty() && Hk::Player::CountCargo(client, CreateID(jump.drive.fuel.c_str())) < jump.drive.fuelAmount)
 			return std::format(L"You need {} {} to jump.", jump.drive.fuelAmount, Hk::Message::GetItemName(CreateID(jump.drive.fuel.c_str())));
 
+		const auto from = Hk::Solar::GetLocation(jump.ship, IdType::Ship);
+		if (from.has_error())
+			return Hk::Err::ErrGetText(from.error());
+
+		Vector to = jump.position;
 		if (jump.target)
 		{
-			if (Hk::Solar::GetSystemBySpaceId(jump.target) != system)
+			const auto target = Hk::Solar::GetLocation(jump.target, IdType::Solar);
+			if (target.has_error() || Hk::Solar::GetSystemBySpaceId(jump.target) != system)
 				return L"Your target is gone.";
 			if (IsJump(jump.target) && !jump.drive.usesGates)
 				return L"Your jump drive can't use jump gates and jump holes.";
+			to = target.value().first;
 		}
 
-		const Vector from = Hk::Solar::GetLocation(jump.ship, IdType::Ship).value().first;
-		const Vector to = jump.target ? Hk::Solar::GetLocation(jump.target, IdType::Solar).value().first : jump.position;
-		if (jump.drive.range > 0 && Hk::Math::Distance3D(from, to) > jump.drive.range)
+		if (jump.drive.range > 0 && Hk::Math::Distance3D(from.value().first, to) > jump.drive.range)
 			return std::format(L"This is too far away. The range of your jump drive is {:.0f}K.", jump.drive.range / 1000);
 		return L"";
 	}
@@ -120,7 +125,7 @@ namespace Plugins::JumpDrive
 		global->jumps[client] = std::move(jump);
 
 		if (const auto& message = global->config.chargingMessage; !message.empty())
-			PrintLocalUserCmdText(client, ReplaceStr(message, L"%player", Hk::Client::GetCharacterNameByID(client).value()), 15000);
+			PrintLocalUserCmdText(client, ReplaceStr(message, L"%player", Hk::Client::GetCharacterNameByID(client).value_or(L"")), 15000);
 	}
 
 	/**

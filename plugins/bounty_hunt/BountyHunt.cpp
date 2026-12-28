@@ -53,7 +53,7 @@ namespace Plugins::BountyHunt
 			return;
 		}
 
-		if (Hk::Player::GetRank(target.client).value() < global->config.minimumLevel)
+		if (Hk::Player::GetRank(target.client).value_or(0) < global->config.minimumLevel)
 		{
 			PrintUserCmdText(client, L"The level of this player is too low for a bounty.");
 			return;

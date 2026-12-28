@@ -231,6 +231,16 @@ TEST_CASE("Only bases and systems that exist have a nickname")
 	CHECK(Hk::Client::GetSystemNickByID(CreateID("no_such_system")).has_error());
 }
 
+TEST_CASE("A message to a system fails if there is no such system")
+{
+	const Player anna(L"Anna");
+	CHECK(Hk::Message::MsgS(L"li01", L"Hello").has_value());
+	CHECK(anna.Read() == Lines {L"CONSOLE: Hello"});
+	CHECK(Hk::Message::MsgS(L"no_such_system", L"Hello").error() == Error::InvalidSystem);
+	CHECK(Hk::Message::FMsgS(L"no_such_system", L"<TEXT>Hello</TEXT>").error() == Error::InvalidSystem);
+	CHECK(anna.Read().empty());
+}
+
 TEST_CASE("Plugins read their settings again")
 {
 	const LoadedPlugin plugin("template");

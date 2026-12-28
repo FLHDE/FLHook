@@ -23,13 +23,13 @@ namespace Plugins::Chat
 	{
 		if (message.find(L"#t") != -1)
 		{
-			if (clientData.targetClientId == UINT_MAX)
+			const auto targetName = Hk::Client::GetCharacterNameByID(clientData.targetClientId);
+			if (targetName.has_error())
 			{
 				PrintUserCmdText(client, L"You have not targeted a player.");
 				return false;
 			}
 
-			const auto targetName = Hk::Client::GetCharacterNameByID(clientData.targetClientId);
 			message = ReplaceStr(message, L"#t", targetName.value());
 		}
 

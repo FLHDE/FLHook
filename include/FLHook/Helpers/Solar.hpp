@@ -10,8 +10,8 @@
 enum class IdType
 {
 	Client,
-	Ship = 1,
-	Solar = 1,
+	Ship,
+	Solar,
 	Equip,
 	Arch,
 	Reputation
@@ -30,7 +30,7 @@ namespace Hk::Solar
 	 * @brief Finds where something is.
 	 * @param id A client ID, or an object in space.
 	 * @param type Which of the two it is.
-	 * @return The position and the rotation, or an error.
+	 * @return The position and the rotation, or an error if it is not in space, for example because it was destroyed.
 	 */
 	DLL cpp::result<std::pair<Vector, Matrix>, Error> GetLocation(uint id, IdType type);
 

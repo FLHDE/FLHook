@@ -51,9 +51,9 @@ namespace Plugins::Rename
 		}
 
 		// If the server finds something wrong with a player when it saves the character, it kicks them
-		const auto characterName = Hk::Client::GetCharacterNameByID(client);
-		Hk::Player::SaveChar(characterName.value());
-		if (Hk::Client::GetClientIdFromCharName(characterName.value()) == UINT_MAX)
+		const std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
+		Hk::Player::SaveChar(client);
+		if (!Hk::Client::IsValidClientID(client))
 			return;
 
 		if (!Hk::Player::CanPay(client, global->config.tagCost))
@@ -65,7 +65,7 @@ namespace Plugins::Rename
 		PrintUserCmdText(client, std::format(L"The tag {0} is yours now. Type /tag password {0} {1} and a password for the members.", tag, password));
 		AddLog(LogType::Normal,
 		    LogLevel::Info,
-		    ToNarrow(std::format(L"Tag {} created by {} ({})", tag, characterName.value(), Hk::Client::GetAccountIdByClientID(client))));
+		    ToNarrow(std::format(L"Tag {} created by {} ({})", tag, characterName, Hk::Client::GetAccountIdByClientID(client))));
 	}
 
 	void UserCmdDropTag(ClientId client, const std::wstring& tag, const std::wstring& password)

@@ -161,12 +161,11 @@ namespace Hk::Client
 	DLL cpp::result<const std::wstring, Error> GetCharFileName(const PlayerRef& player);
 
 	/**
-	 * @brief Finds the file of a character.
-	 * @param player The player, as client ID or name of the character.
-	 * @param returnValueIfNoFile Whether the name is also returned if there is no such file.
-	 * @return The name of the file without ".fl", or an error.
+	 * @brief Finds how the file of a character is called, whether it exists or not.
+	 * @param character The name of the character.
+	 * @return The name of the file without ".fl".
 	 */
-	DLL cpp::result<const std::wstring, Error> GetCharFileName(const PlayerRef& player, bool returnValueIfNoFile);
+	DLL std::wstring GetFileNameByCharName(const std::wstring& character);
 
 	/**
 	 * @brief Finds the file of a character, whether it exists or not.

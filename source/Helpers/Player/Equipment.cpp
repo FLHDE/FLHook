@@ -78,7 +78,11 @@ namespace Hk::Player
 			int result = 0;
 
 			// Items for a mission and others of the same kind crash the server or the game if they are together
-			for (const auto cargo = EnumCargo(player, result); auto& item : cargo.value())
+			const auto cargo = EnumCargo(player, result);
+			if (cargo.has_error())
+				return cpp::fail(cargo.error());
+
+			for (const auto& item : cargo.value())
 			{
 				if ((item.archId == goodId) && (item.isMission != isMission))
 				{
@@ -147,11 +151,11 @@ namespace Hk::Player
 
 	bool TakeCargo(ClientId client, uint archId, int count)
 	{
-		if (CountCargo(client, archId) < count)
-			return false;
-
 		int remainingHoldSize = 0;
 		const auto cargo = EnumCargo(client, remainingHoldSize);
+		if (cargo.has_error() || CountCargo(client, archId) < count)
+			return false;
+
 		for (const auto& item : cargo.value())
 		{
 			if (count <= 0)

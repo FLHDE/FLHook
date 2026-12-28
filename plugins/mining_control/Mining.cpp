@@ -261,10 +261,11 @@ namespace Plugins::MiningControl
 
 		const auto ship = Hk::Player::GetShip(client);
 		const auto system = Hk::Player::GetSystem(client);
-		if (ship.has_error() || system.has_error())
+		const auto location = Hk::Solar::GetLocation(client, IdType::Client);
+		if (ship.has_error() || system.has_error() || location.has_error())
 			return;
 
-		const auto [position, _] = Hk::Solar::GetLocation(ship.value(), IdType::Ship).value();
+		const auto& position = location.value().first;
 		if (const auto* zone = GetMineableZone(system.value(), position))
 			Mine(client, ship.value(), position, *zone, collisionInfo.iProjectileArchId);
 	}

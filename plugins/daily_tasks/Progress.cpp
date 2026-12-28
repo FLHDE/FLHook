@@ -125,7 +125,7 @@ namespace Plugins::DailyTasks
 				continue;
 			}
 
-			if (task.taskType == TaskType::SellItem && task.itemTarget == sellInfo.iArchId && task.baseTarget == base.value())
+			if (task.taskType == TaskType::SellItem && task.itemTarget == sellInfo.iArchId && base == task.baseTarget)
 			{
 				task.quantityCompleted += sellInfo.iCount;
 				if (task.quantityCompleted >= task.quantity)
@@ -157,7 +157,7 @@ namespace Plugins::DailyTasks
 				if (task.quantityCompleted >= task.quantity)
 					CompleteTask(client, task, remainingHoldSize - static_cast<float>(buyInfo.iCount));
 			}
-			else if (task.taskType == TaskType::SellItem && task.baseTarget == base.value() && task.itemTarget == buyInfo.iGoodId)
+			else if (task.taskType == TaskType::SellItem && base == task.baseTarget && task.itemTarget == buyInfo.iGoodId)
 			{
 				task.quantityCompleted = std::clamp(task.quantityCompleted - buyInfo.iCount, 0, task.quantity);
 				SaveTasks(account);

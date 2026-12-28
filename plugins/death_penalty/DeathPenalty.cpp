@@ -43,8 +43,8 @@ namespace Plugins::DeathPenalty
 	 */
 	bool IsInExcludedSystem(ClientId client)
 	{
-		SystemId systemId = Hk::Player::GetSystem(client).value();
-		return std::ranges::find(global->excludedSystems, systemId) != global->excludedSystems.end();
+		const auto system = Hk::Player::GetSystem(client);
+		return system.has_value() && std::ranges::find(global->excludedSystems, system.value()) != global->excludedSystems.end();
 	}
 
 	/**
@@ -54,7 +54,7 @@ namespace Plugins::DeathPenalty
 	 */
 	float GetPenalty(ClientId client)
 	{
-		const auto ship = global->shipPenalties.find(Hk::Player::GetShipID(client).value());
+		const auto ship = global->shipPenalties.find(Hk::Player::GetShipID(client).value_or(0));
 		return (ship == global->shipPenalties.end() ? global->config.penalty : ship->second) / 100.0f;
 	}
 
@@ -141,7 +141,7 @@ namespace Plugins::DeathPenalty
 					PrintUserCmdText(killerId,
 					    std::format(L"Death penalty: given {} credits from {}'s death penalty.",
 					        ToMoneyStr(killerReward),
-					        Hk::Client::GetCharacterNameByID(client).value()));
+					        Hk::Client::GetCharacterNameByID(client).value_or(L"")));
 				}
 			}
 
@@ -195,14 +195,11 @@ namespace Plugins::DeathPenalty
 		}
 
 		const auto shipValue = Hk::Player::GetShipValue(client);
-		if (shipValue.has_error())
-		{
-			PrintUserCmdText(client, Hk::Err::ErrGetText(shipValue.error()));
+		if (HasFailed(client, shipValue))
 			return;
-		}
 
 		const auto cashOwed = static_cast<uint>(static_cast<float>(shipValue.value()) * GetPenalty(client));
-		const uint playerCash = Hk::Player::GetCash(client).value();
+		const uint playerCash = Hk::Player::GetCash(client).value_or(0);
 
 		PrintUserCmdText(client, std::format(L"The death penalty for your ship will be {} credits.", ToMoneyStr(std::min(cashOwed, playerCash))));
 		PrintUserCmdText(client, L"If you would like to turn off the death penalty notices, run this command with the argument \"off\".");

@@ -8,6 +8,9 @@ TEST_CASE("Chat: players can save messages")
 	CHECK(anna.Say(L"/setmsg 5 Hello there").front() == L"Saved. Type /5 to send it.");
 	CHECK(anna.Say(L"/setmsg") == Lines {L"/5 Hello there"});
 	CHECK(anna.Say(L"/5") == Lines {L"Anna: Hello there"});
+
+	anna.Say(L"/setmsg 6 Attack #t");
+	CHECK(anna.Say(L"/6") == Lines {L"You have not targeted a player."});
 }
 
 TEST_CASE("Chat: private messages arrive, and can be answered")

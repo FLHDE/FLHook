@@ -57,16 +57,13 @@ namespace Plugins::Rename
 	void AfterCharacterSelect([[maybe_unused]] const std::string& characterFileName, ClientId& client)
 	{
 		const auto characterName = Hk::Client::GetCharacterNameByID(client);
+		if (characterName.has_error())
+			return;
+
 		if (const auto& tag = global->tagList.FindTagOfCharacter(characterName.value()); tag != global->tagList.tags.end() && !tag->renamePassword.empty())
 		{
 			tag->lastAccess = Hk::Time::GetUnixSeconds();
 		}
-	}
-
-	void ThrowIfFailed(const cpp::result<void, Error>& result)
-	{
-		if (result.has_error())
-			throw std::runtime_error(ToNarrow(Hk::Err::ErrGetText(result.error())));
 	}
 
 	/**

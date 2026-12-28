@@ -16,7 +16,9 @@ namespace Plugins::PurchaseRestrictions
 		if (iter != global->loggedItems.end())
 		{
 			const auto characterName = Hk::Client::GetCharacterNameByID(client);
-			AddLog(LogType::Normal, LogLevel::Info, std::format("Item '{}' found in cargo of {} - {}", iter->second, ToNarrow(characterName.value()), details));
+			AddLog(LogType::Normal,
+			    LogLevel::Info,
+			    std::format("Item '{}' found in cargo of {} - {}", iter->second, ToNarrow(characterName.value_or(L"")), details));
 		}
 	}
 
@@ -59,8 +61,9 @@ namespace Plugins::PurchaseRestrictions
 
 		int remainingHoldSize = 0;
 		const auto cargoList = Hk::Player::EnumCargo(client, remainingHoldSize);
-		return std::ranges::any_of(cargoList.value(),
-		    [validItem](const CargoInfo& cargo) { return cargo.isMounted && std::ranges::find(validItem->second, cargo.archId) != validItem->second.end(); });
+		return cargoList.has_value() && std::ranges::any_of(cargoList.value(), [validItem](const CargoInfo& cargo) {
+			return cargo.isMounted && std::ranges::find(validItem->second, cargo.archId) != validItem->second.end();
+		});
 	}
 
 	/**
@@ -117,7 +120,7 @@ namespace Plugins::PurchaseRestrictions
 			return;
 
 		const auto characterName = Hk::Client::GetCharacterNameByID(client);
-		AddLog(LogType::Normal, LogLevel::Info, std::format("{} attempting to buy {} without correct Id", ToNarrow(characterName.value()), id));
+		AddLog(LogType::Normal, LogLevel::Info, std::format("{} attempting to buy {} without correct Id", ToNarrow(characterName.value_or(L"")), id));
 		if (global->config.enforceRequirements)
 			DenyPurchase(client, isShip ? global->config.shipMessage : global->config.itemMessage);
 	}

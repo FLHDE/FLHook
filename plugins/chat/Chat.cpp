@@ -191,7 +191,8 @@ namespace Plugins::Chat
 	 */
 	void UserCmdDo(ClientId client, const Text& text)
 	{
-		RedText(FLHookConfig::Get()->messages.styles.deaths.Apply(text), Hk::Player::GetSystem(client).value());
+		if (const auto system = Hk::Player::GetSystem(client); !HasFailed(client, system))
+			RedText(FLHookConfig::Get()->messages.styles.deaths.Apply(text), system.value());
 	}
 
 	/**

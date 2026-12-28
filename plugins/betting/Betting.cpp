@@ -113,7 +113,11 @@ namespace Plugins::Betting
 		if (!Hk::Player::CanPay(client, amount))
 			return;
 
-		const SystemId system = Hk::Player::GetSystem(client).value();
+		const auto currentSystem = Hk::Player::GetSystem(client);
+		if (HasFailed(client, currentSystem))
+			return;
+
+		const SystemId system = currentSystem.value();
 		if (global->freeForAlls.contains(system))
 		{
 			PrintUserCmdText(client, L"There is an FFA already happening in this system.");
@@ -156,7 +160,11 @@ namespace Plugins::Betting
 			return;
 		}
 
-		const auto found = global->freeForAlls.find(Hk::Player::GetSystem(client).value());
+		const auto system = Hk::Player::GetSystem(client);
+		if (HasFailed(client, system))
+			return;
+
+		const auto found = global->freeForAlls.find(system.value());
 		if (found == global->freeForAlls.end())
 		{
 			PrintUserCmdText(client, L"There isn't an FFA in this system. Use /ffa to create one.");

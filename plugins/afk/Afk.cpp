@@ -32,11 +32,8 @@ namespace Plugins::Afk
 
 		const auto systemId = Hk::Player::GetSystem(client);
 
-		if (systemId.has_error())
-		{
-			PrintUserCmdText(client, Hk::Err::ErrGetText(systemId.error()));
+		if (HasFailed(client, systemId))
 			return;
-		}
 
 		Hk::Message::FMsgS(systemId.value(), message);
 
@@ -57,11 +54,8 @@ namespace Plugins::Afk
 		}
 
 		const auto systemId = Hk::Player::GetSystem(client);
-		if (systemId.has_error())
-		{
-			PrintUserCmdText(client, Hk::Err::ErrGetText(systemId.error()));
+		if (HasFailed(client, systemId))
 			return;
-		}
 
 		global->awayClients.erase(it);
 		const std::wstring playerName = ToWChar(Players.GetActiveCharacterName(client));

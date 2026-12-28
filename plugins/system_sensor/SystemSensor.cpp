@@ -198,7 +198,7 @@ namespace Plugins::SystemSensor
 					std::wstring systemName = Hk::Message::GetWStringFromIdS(system->strid_name);
 					const std::wstring sector = Hk::Math::VectorToSectorCoord(systemId, location.value().first);
 					PrintUserCmdText(playerId,
-					    std::format(L"{} ({}) {} in {}, sector {}", Hk::Client::GetCharacterNameByID(client).value(), client, type, systemName, sector));
+					    std::format(L"{} ({}) {} in {}, sector {}", Hk::Client::GetCharacterNameByID(client).value_or(L""), client, type, systemName, sector));
 				}
 			}
 		}

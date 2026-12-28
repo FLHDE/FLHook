@@ -350,7 +350,12 @@ namespace Plugins::WaveDefence
 	 */
 	void UserCmdWave(ClientId client)
 	{
-		const SystemId system = Hk::Player::GetSystem(client).value();
+		const auto currentSystem = Hk::Player::GetSystem(client);
+		const auto group = Hk::Player::GetGroupMembers(client);
+		if (HasFailed(client, currentSystem) || HasFailed(client, group))
+			return;
+
+		const SystemId system = currentSystem.value();
 		const auto& battlefields = global->config.battlefields;
 		const auto battlefield = std::ranges::find_if(battlefields, [system](const auto& place) { return CreateID(place.system.c_str()) == system; });
 		if (battlefield == battlefields.end())
@@ -365,7 +370,7 @@ namespace Plugins::WaveDefence
 			return;
 		}
 
-		const auto players = Hk::Player::GetGroupMembers(client).value();
+		const auto& players = group.value();
 		for (const auto& player : players)
 		{
 			if (!IsInSpace(player, system))

@@ -14,26 +14,23 @@ namespace Hk::Solar
 
 	cpp::result<std::pair<Vector, Matrix>, Error> GetLocation(uint id, IdType type)
 	{
-		switch (type)
+		if (type != IdType::Client && type != IdType::Ship && type != IdType::Solar)
+			return cpp::fail(Error::InvalidIdType);
+
+		uint object = id;
+		if (type == IdType::Client)
 		{
-			case IdType::Client: {
-				uint ship = 0;
-				pub::Player::GetShip(id, ship);
-				if (!ship)
-					return cpp::fail(Error::PlayerNotInSpace);
-				id = ship;
-			}
-				[[fallthrough]];
-			case IdType::Solar: {
-				Vector position {};
-				Matrix orientation {};
-				pub::SpaceObj::GetLocation(id, position, orientation);
-				return std::make_pair(position, orientation);
-				break;
-			}
-			default:
-				return cpp::fail(Error::InvalidIdType);
+			const auto ship = Hk::Player::GetShip(id);
+			if (ship.has_error())
+				return cpp::fail(ship.error());
+			object = ship.value();
 		}
+
+		Vector position {};
+		Matrix orientation {};
+		if (pub::SpaceObj::GetLocation(object, position, orientation) != 0)
+			return cpp::fail(Error::InvalidSpaceObjId);
+		return std::make_pair(position, orientation);
 	}
 
 	cpp::result<float, Error> GetMass(uint spaceId)

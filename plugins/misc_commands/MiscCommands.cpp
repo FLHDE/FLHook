@@ -80,15 +80,14 @@ namespace Plugins::MiscCommands
 	 */
 	void UserCmdPos(ClientId client)
 	{
-		const auto playerInfo = Hk::Admin::GetPlayerInfo(client, false);
-		if (playerInfo.has_error() || !playerInfo.value().ship)
+		const auto location = Hk::Solar::GetLocation(client, IdType::Client);
+		if (location.has_error())
 		{
 			PrintUserCmdText(client, L"You have to be in space.");
 			return;
 		}
 
-		auto [position, orientation] = Hk::Solar::GetLocation(playerInfo.value().ship, IdType::Ship).value();
-
+		const auto& [position, orientation] = location.value();
 		Vector angles = Hk::Math::MatrixToEuler(orientation);
 
 		// Whole numbers, because small negative ones would be shown as "-0"
@@ -110,19 +109,17 @@ namespace Plugins::MiscCommands
 	{
 		std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
 
-		const auto playerInfo = Hk::Admin::GetPlayerInfo(client, false);
-		if (playerInfo.has_error() || !playerInfo.value().ship)
+		const auto ship = Hk::Player::GetShip(client);
+		if (ship.has_error())
 		{
 			PrintUserCmdText(client, L"You have to be in space.");
 			return;
 		}
 
-		auto motion = Hk::Solar::GetMotion(playerInfo.value().ship);
-		if (motion.has_error())
-		{
-			PrintUserCmdText(client, Hk::Err::ErrGetText(motion.error()));
+		const auto motion = Hk::Solar::GetMotion(ship.value());
+		const auto location = Hk::Solar::GetLocation(ship.value(), IdType::Ship);
+		if (HasFailed(client, motion) || HasFailed(client, location))
 			return;
-		}
 		const auto& [dir1, dir2] = motion.value();
 
 		if (std::abs(dir1.x) > 5 || std::abs(dir1.y) > 5 || std::abs(dir1.z) > 5)
@@ -131,7 +128,7 @@ namespace Plugins::MiscCommands
 			return;
 		}
 
-		auto [position, orientation] = Hk::Solar::GetLocation(playerInfo.value().ship, IdType::Ship).value();
+		auto [position, orientation] = location.value();
 		position.x += 15;
 		position.y += 15;
 		position.z += 15;
@@ -158,11 +155,8 @@ namespace Plugins::MiscCommands
 		if (!Hk::Player::CanPay(client, global->config.dropRepCost))
 			return;
 
-		if (const auto reputation = Hk::Player::GetRep(client, repGroup.value()); reputation.has_error())
-		{
-			PrintUserCmdText(client, Hk::Err::ErrGetText(reputation.error()));
+		if (HasFailed(client, Hk::Player::GetRep(client, repGroup.value())))
 			return;
-		}
 
 		Hk::Player::SetRep(client, repGroup.value(), 0.599f);
 		PrintUserCmdText(client, L"Your reputation is lowered. Log out for this to take effect.");
@@ -207,15 +201,8 @@ namespace Plugins::MiscCommands
 	 */
 	void UserCmdValue(ClientId client)
 	{
-		auto shipValue = Hk::Player::GetShipValue(client);
-		if (shipValue.has_error())
-		{
-			PrintUserCmdText(client, Hk::Err::ErrGetText(shipValue.error()));
-		}
-		else
-		{
+		if (const auto shipValue = Hk::Player::GetShipValue(client); !HasFailed(client, shipValue))
 			PrintUserCmdText(client, std::format(L"Your ship is worth {} credits.", ToMoneyStr(static_cast<int64>(shipValue.value()))));
-		}
 	}
 
 	/**
@@ -269,7 +256,9 @@ namespace Plugins::MiscCommands
 			return;
 		}
 
-		const Vector fromShipPos = Hk::Solar::GetLocation(playerInfo.value().ship, IdType::Ship).value().first;
+		const auto adminLocation = Hk::Solar::GetLocation(playerInfo.value().ship, IdType::Ship);
+		if (admin->HasFailed(adminLocation))
+			return;
 
 		pub::Audio::Tryptich music {};
 		music.iDunno = 0;
@@ -284,13 +273,9 @@ namespace Plugins::MiscCommands
 			if (client == playerInfo.value().client)
 				continue;
 
-			const auto ship = Hk::Player::GetShip(client);
-			if (ship.has_error())
-				continue;
-
-			const Vector playerPosition = Hk::Solar::GetLocation(ship.value(), IdType::Ship).value().first;
-			// Farther than the scanner reaches
-			if (Hk::Math::Distance3D(playerPosition, fromShipPos) > 14999)
+			// Farther than the scanner reaches, or not in space
+			const auto location = Hk::Solar::GetLocation(client, IdType::Client);
+			if (location.has_error() || Hk::Math::Distance3D(location.value().first, adminLocation.value().first) > 14999)
 				continue;
 
 			count++;

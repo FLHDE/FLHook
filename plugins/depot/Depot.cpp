@@ -23,6 +23,9 @@ namespace Plugins::Depot
 		int remainingHoldSize = 0;
 		const auto cargo = Hk::Player::EnumCargo(client, remainingHoldSize);
 
+		if (cargo.has_error())
+			return {};
+
 		std::vector<CargoInfo> items;
 		for (const auto& info : cargo.value())
 		{
@@ -230,6 +233,8 @@ namespace Plugins::Depot
 
 		int remainingCargo = 0;
 		const auto cargo = Hk::Player::EnumCargo(client, remainingCargo);
+		if (HasFailed(client, cargo))
+			return;
 
 		const uint requestedCount = std::max(1u, count.value_or(1));
 

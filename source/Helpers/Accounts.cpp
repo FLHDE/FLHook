@@ -63,40 +63,36 @@ namespace Hk::Client
 		return GetAccountFolder(account) + "flhookuser.ini";
 	}
 
-	cpp::result<const std::wstring, Error> GetCharFileName(const PlayerRef& player, bool returnValueIfNoFile)
+	std::wstring GetFileNameByCharName(const std::wstring& character)
 	{
 		static const auto GetFLName = reinterpret_cast<GetFLNameFunction>(SRV_ADDR(0x66370));
 
-		std::string buffer(1024, '\0');
-
-		if (ClientId client = Hk::Client::ExtractClientID(player); client != UINT_MAX)
-		{
-			if (const auto character = GetCharacterNameByID(client); character.has_error())
-				return cpp::fail(character.error());
-
-			GetFLName(buffer.data(), ToWChar(Players.GetActiveCharacterName(client)));
-		}
-		else if ((std::holds_alternative<std::wstring>(player) && GetAccountByCharName(std::get<std::wstring>(player))) || returnValueIfNoFile)
-		{
-			GetFLName(buffer.data(), std::get<std::wstring>(player).c_str());
-		}
-		else
-		{
-			return cpp::fail(Error::InvalidClientId);
-		}
-
-		buffer.resize(1024);
-		return ToWide(buffer);
+		char fileName[1024] = "";
+		GetFLName(fileName, character.c_str());
+		return ToWide(fileName);
 	}
 
 	cpp::result<const std::wstring, Error> GetCharFileName(const PlayerRef& player)
 	{
-		return GetCharFileName(player, false);
+		if (const ClientId client = ExtractClientID(player); client != UINT_MAX)
+		{
+			const auto activeCharacter = GetCharacterNameByID(client);
+			if (activeCharacter.has_error())
+				return cpp::fail(activeCharacter.error());
+			return GetFileNameByCharName(activeCharacter.value());
+		}
+
+		const auto* character = std::get_if<std::wstring>(&player);
+		if (!character)
+			return cpp::fail(Error::InvalidClientId);
+		if (const auto account = GetAccountByCharName(*character); account.has_error())
+			return cpp::fail(account.error());
+		return GetFileNameByCharName(*character);
 	}
 
 	std::string GetCharFilePath(const CAccount* account, const std::wstring& character)
 	{
-		return GetAccountFolder(account) + ToNarrow(GetCharFileName(character, true).value()) + ".fl";
+		return GetAccountFolder(account) + ToNarrow(GetFileNameByCharName(character)) + ".fl";
 	}
 
 	cpp::result<void, Error> LockAccountAccess(CAccount* account, bool kick)

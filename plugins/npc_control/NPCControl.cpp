@@ -257,10 +257,14 @@ namespace Plugins::NPCControl
 		if (admin->HasFailed(ship))
 			return false;
 
-		const SystemId system = Hk::Player::GetSystem(admin->GetAdminName()).value();
-		const auto [position, rotation] = Hk::Solar::GetLocation(ship.value(), IdType::Ship).value();
+		const auto system = Hk::Player::GetSystem(admin->GetAdminName());
+		const auto location = Hk::Solar::GetLocation(ship.value(), IdType::Ship);
+		if (admin->HasFailed(system) || admin->HasFailed(location))
+			return false;
+
+		const auto& [position, rotation] = location.value();
 		for (uint i = 0; i < std::max(amount, 1u); i++)
-			CreateNPC(npc, position, rotation, system, true);
+			CreateNPC(npc, position, rotation, system.value(), true);
 		return true;
 	}
 
@@ -331,8 +335,11 @@ namespace Plugins::NPCControl
 		if (admin->HasFailed(ship))
 			return;
 
-		auto [position, orientation] = Hk::Solar::GetLocation(ship.value(), IdType::Ship).value();
+		const auto location = Hk::Solar::GetLocation(ship.value(), IdType::Ship);
+		if (admin->HasFailed(location))
+			return;
 
+		const Vector position = location.value().first;
 		const auto npcs = GetNpcsToSend(admin->GetAdminName(), ship.value());
 		for (const auto& npc : npcs)
 		{

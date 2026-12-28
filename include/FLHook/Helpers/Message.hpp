@@ -34,6 +34,20 @@ struct SpecialChatIds
 DLL void PrintUserCmdText(ClientId client, const std::wstring& text);
 
 /**
+ * @brief Tells a player the reason if something did not work, so that a command can stop: if (HasFailed(client, cash)) return;
+ * @param client The player.
+ * @param result What a function has returned.
+ * @return True if it did not work.
+ */
+template<typename T>
+bool HasFailed(ClientId client, const cpp::result<T, Error>& result)
+{
+	if (result.has_error())
+		PrintUserCmdText(client, Hk::Err::ErrGetText(result.error()));
+	return result.has_error();
+}
+
+/**
  * @brief Sends a message to everyone near a player, and to the player as well.
  * @param client The player.
  * @param text The text.

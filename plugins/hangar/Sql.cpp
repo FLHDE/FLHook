@@ -82,7 +82,7 @@ namespace Plugins::Hangar
 	 */
 	static std::string GetFile(const std::wstring& character)
 	{
-		return ToNarrow(Hk::Client::GetCharFileName(character, true).value());
+		return ToNarrow(Hk::Client::GetFileNameByCharName(character));
 	}
 
 	/**

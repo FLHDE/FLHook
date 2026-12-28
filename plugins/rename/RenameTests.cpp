@@ -47,6 +47,7 @@ TEST_CASE("Rename: players can move a character to another account")
 	RunAsAdmin(L"setcash Anna 7000");
 	RunAsAdmin(L"setcash Bob 5000");
 
+	CHECK(bob.Say(L"/movechar Nobody code") == Lines {L"There is no character with this name."});
 	bob.Say(L"/movechar Anna code"); // she has not allowed it yet
 	anna.Say(L"/movecode code");
 	bob.Say(L"/movechar Anna wrong");

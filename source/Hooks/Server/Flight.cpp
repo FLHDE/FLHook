@@ -62,8 +62,10 @@ namespace IServerImplHook
 		{
 			int remainingHoldSize = 0;
 			const auto cargoList = Hk::Player::EnumCargo(client, remainingHoldSize);
+			if (cargoList.has_error())
+				return;
 
-			for (auto& cargo : cargoList.value())
+			for (const auto& cargo : cargoList.value())
 			{
 				if (cargo.id == equip.sId)
 				{
@@ -209,8 +211,10 @@ namespace IServerImplHook
 	{
 		TRY_HOOK
 		{
-			const auto system = Hk::Client::GetPlayerSystem(client);
-			ProcessEvent(std::format(L"switchout char={} id={} system={}", ToWCharSafe(Players.GetActiveCharacterName(client)), client, system.value()));
+			ProcessEvent(std::format(L"switchout char={} id={} system={}",
+			    ToWCharSafe(Players.GetActiveCharacterName(client)),
+			    client,
+			    Hk::Client::GetPlayerSystem(client).value_or(L"")));
 		}
 		CATCH_HOOK({})
 	}
@@ -240,7 +244,7 @@ namespace IServerImplHook
 			ProcessEvent(std::format(L"jumpin char={} id={} system={}",
 			    ToWCharSafe(Players.GetActiveCharacterName(client.value())),
 			    client.value(),
-			    Hk::Client::GetSystemNickByID(systemId).value()));
+			    Hk::Client::GetSystemNickByID(systemId).value_or(L"")));
 		}
 		CATCH_HOOK({})
 	}

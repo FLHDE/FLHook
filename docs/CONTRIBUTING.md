@@ -87,6 +87,18 @@ DLL cpp::result<void, Error> AddCash(const PlayerRef& player, uint amount);
 - Everything else gets a plain `//`, and only if the code does not already tell it, for example why something is done.
 - Leave out authors and dates. Git knows them, and the readme names everyone who has worked on the plugins.
 
+## Errors
+
+Many functions of FLHook can fail, for example because a player has left. They return either a value or the reason, so look at it before you use the value:
+
+```cpp
+const auto cash = Hk::Player::GetCash(client);
+if (HasFailed(client, cash)) // tells the player the reason
+	return;
+```
+
+In commands for admins this is `admin->HasFailed(cash)`. If there is a value that fits as well, `Hk::Player::GetCash(client).value_or(0)` is shorter. `.value()` alone throws an exception if there is none, and FLHook then skips the rest of the function.
+
 ## Running the Tests
 
 The tests start the real server of the game inside a program, together with FLHook and all plugins. Then they do what players and admins do, and check the answers. You don't need the game for this, and nobody else can connect to that server. These commands build and run them:
@@ -107,7 +119,7 @@ New files are found by themselves. No test may need another one to run before it
 
 ## Adding a Plugin
 
-Copy `plugins\_plugin_template`, give the copy the name of your plugin, and add that name to the list of plugins in `CMakeLists.txt`. All `.cpp` files in the folder are compiled, those called `*Tests.cpp` only for the tests, and the name of the folder is the name of the DLL. Use the same name for `shortName` and for the configuration file.
+Copy `plugins\_plugin_template`, give the copy the name of your plugin, and add that name to the list of plugins in `CMakeLists.txt`. All `.cpp` files in the folder are compiled, those called `*Tests.cpp` only for the tests, and the name of the folder is the name of the DLL. Use the same name for `SetShortName` and for the configuration file.
 
 The template shows how to add settings and commands for players and admins, and how to test them. The window offers both without more work. Each setting has a `SETTING` below it, which says that it is in the file, explains it to the admins, and can say more about it: `Min(1)` is the lowest value, and `Pick(GameList::Ships)` tells which list of the game it is chosen from. `include\FLHook\Serialization\Attributes.hpp` has all of these, and `SettingTypes.hpp` next to it has types that many settings need, for example for a colored line of text. `include\FLHook\Features\Commands.hpp` explains what they can take as arguments.
 

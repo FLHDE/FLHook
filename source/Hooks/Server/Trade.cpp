@@ -16,6 +16,9 @@ namespace IServerImplHook
 
 			int remainingHoldSize = 0;
 			const auto cargoList = Hk::Player::EnumCargo(client, remainingHoldSize);
+			if (cargoList.has_error())
+				return false;
+
 			bool legalSell = false;
 			for (const auto& cargo : cargoList.value())
 			{

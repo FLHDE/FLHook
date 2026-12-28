@@ -156,8 +156,7 @@ namespace IServerImplHook
 				Hk::Player::AddToGroup(client, ClientInfo[client].groupId);
 
 			const std::wstring dir = Hk::Client::GetAccountDirName(Players.FindAccountFromClientID(client));
-			auto info = Hk::Admin::GetPlayerInfo(client, false);
-			ProcessEvent(std::format(L"login char={} accountdirname={} id={} ip={}", characterName, dir, client, info.value().ip));
+			ProcessEvent(std::format(L"login char={} accountdirname={} id={} ip={}", characterName, dir, client, Hk::Admin::GetPlayerIP(client)));
 
 			MailManager::Get()->SendMailNotification(client);
 

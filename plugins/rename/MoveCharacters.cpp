@@ -9,8 +9,8 @@ namespace Plugins::Rename
 	 */
 	void MoveCharacter(const std::wstring& destinationCharacterName, const std::wstring& movingCharacterName)
 	{
-		CAccount* account = Hk::Client::GetAccountByCharName(destinationCharacterName).value();
-		CAccount* oldAccount = Hk::Client::GetAccountByCharName(movingCharacterName).value();
+		CAccount* account = ThrowIfFailed(Hk::Client::GetAccountByCharName(destinationCharacterName));
+		const CAccount* oldAccount = ThrowIfFailed(Hk::Client::GetAccountByCharName(movingCharacterName));
 		ThrowIfFailed(Hk::Player::MoveToAccount(movingCharacterName, account));
 
 		// The time of the last rename belongs to the character
@@ -45,14 +45,14 @@ namespace Plugins::Rename
 	}
 
 	/**
-	 * @brief Checks whether the account of a character is banned.
-	 * @param characterName The name of the character.
+	 * @brief Checks whether an account is banned.
+	 * @param account The account.
 	 * @return True if that is the case.
 	 */
-	static bool IsBanned(const std::wstring& characterName)
+	static bool IsBanned(const CAccount* account)
 	{
 		std::error_code error;
-		return std::filesystem::exists(Hk::Client::GetAccountFolder(Hk::Client::GetAccountByCharName(characterName).value()) + "banned", error);
+		return std::filesystem::exists(Hk::Client::GetAccountFolder(account) + "banned", error);
 	}
 
 	void UserCmdMoveChar(ClientId client, const std::wstring& movingCharacterName, const std::wstring& code)
@@ -63,12 +63,11 @@ namespace Plugins::Rename
 			return;
 		}
 
-		std::string file = GetUserFilePath(movingCharacterName, "-movechar.ini");
-		if (file.empty())
-		{
-			PrintUserCmdText(client, Hk::Err::ErrGetText(Error::CharacterDoesNotExist));
+		const auto sourceAccount = Hk::Client::GetAccountByCharName(movingCharacterName);
+		if (HasFailed(client, sourceAccount))
 			return;
-		}
+
+		const std::string file = GetUserFilePath(movingCharacterName, "-movechar.ini");
 
 		// Without a code, the owner has not allowed anyone to move the character
 		if (std::wstring targetCode = IniGetWS(file, "Settings", "Code", L""); targetCode.empty() || targetCode != code)
@@ -77,7 +76,7 @@ namespace Plugins::Rename
 			return;
 		}
 
-		if (IsBanned(movingCharacterName))
+		if (IsBanned(sourceAccount.value()))
 		{
 			PrintUserCmdText(client, L"The account of this character is banned.");
 			return;
@@ -99,8 +98,6 @@ namespace Plugins::Rename
 			return;
 		}
 
-		const auto sourceAccount = Hk::Client::GetAccountByCharName(movingCharacterName);
-
 		Hk::Player::RemoveCash(characterName, global->config.moveCost);
 		Hk::Player::SaveChar(characterName);
 
@@ -108,7 +105,7 @@ namespace Plugins::Rename
 
 		global->offlineChanges.Add(ToNarrow(std::format(L"Move of character {} from {} to {}",
 		                               movingCharacterName,
-		                               Hk::Client::GetAccountID(sourceAccount.value()).value(),
+		                               Hk::Client::GetAccountID(sourceAccount.value()).value_or(L""),
 		                               Hk::Client::GetAccountIdByClientID(client))),
 		    {characterName, movingCharacterName},
 		    L"Moving character, please wait 10 seconds before reconnecting",

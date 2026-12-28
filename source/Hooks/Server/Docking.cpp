@@ -35,8 +35,8 @@ namespace IServerImplHook
 			ProcessEvent(std::format(L"baseenter char={} id={} base={} system={}",
 			    ToWCharSafe(Players.GetActiveCharacterName(client)),
 			    client,
-			    Hk::Client::GetBaseNickByID(baseId).value(),
-			    Hk::Client::GetPlayerSystem(client).value()));
+			    Hk::Client::GetBaseNickByID(baseId).value_or(L""),
+			    Hk::Client::GetPlayerSystem(client).value_or(L"")));
 
 			if (const wchar_t* activeName = ToWChar(Players.GetActiveCharacterName(client)); activeName)
 			{
@@ -91,8 +91,8 @@ namespace IServerImplHook
 			ProcessEvent(std::format(L"baseexit char={} id={} base={} system={}",
 			    ToWCharSafe(Players.GetActiveCharacterName(client)),
 			    client,
-			    Hk::Client::GetBaseNickByID(baseId).value(),
-			    Hk::Client::GetPlayerSystem(client).value()));
+			    Hk::Client::GetBaseNickByID(baseId).value_or(L""),
+			    Hk::Client::GetPlayerSystem(client).value_or(L"")));
 		}
 		CATCH_HOOK({})
 	}
@@ -145,7 +145,7 @@ namespace IServerImplHook
 				ProcessEvent(std::format(L"spawn char={} id={} system={}",
 				    ToWCharSafe(Players.GetActiveCharacterName(client)),
 				    client,
-				    Hk::Client::GetPlayerSystem(client).value()));
+				    Hk::Client::GetPlayerSystem(client).value_or(L"")));
 			}
 		}
 		CATCH_HOOK({})

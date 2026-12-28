@@ -35,6 +35,11 @@ namespace Hk::Player
 			return cpp::fail(client == UINT_MAX ? Error::InvalidClientId : Error::CharacterNotSelected);
 		}
 
+		const auto& character = std::get<std::wstring>(player);
+		const auto account = Hk::Client::GetAccountByCharName(character);
+		if (account.has_error())
+			return cpp::fail(account.error());
+
 		const auto file = GetCharFilePath(player);
 		if (file.has_error())
 			return cpp::fail(file.error());
@@ -45,8 +50,6 @@ namespace Hk::Player
 		OfflineChanges::EditCharFile(path, [&] { IniWrite(path, "Player", "money", " " + std::to_string(IniGetI(path, "Player", "money", -1) + amount)); });
 
 		// The server reads the save files of an account only when it logs in. If it is online, the cash is added once the player selects this character.
-		const auto& character = std::get<std::wstring>(player);
-		const auto account = Hk::Client::GetAccountByCharName(character);
 		if (const auto accountClient = Client::GetClientIdFromAccount(account.value()); accountClient.has_value())
 		{
 			auto& moneyFixes = ClientInfo[accountClient.value()].moneyFixes;
@@ -69,8 +72,12 @@ namespace Hk::Player
 		if (const auto addition = AdjustCash(player, static_cast<int>(amount)); addition.has_error())
 			return addition;
 
+		const auto cashAfter = GetCash(player);
+		if (cashAfter.has_error())
+			return cpp::fail(cashAfter.error());
+
 		// The server silently drops what is above its limit.
-		if (const uint added = GetCash(player).value() - cashBefore.value(); added != amount)
+		if (const uint added = cashAfter.value() - cashBefore.value(); added != amount)
 		{
 			AdjustCash(player, -static_cast<int>(added));
 			return cpp::fail(Error::TooManyCredits);

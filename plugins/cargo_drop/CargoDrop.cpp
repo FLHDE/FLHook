@@ -27,11 +27,15 @@ namespace Plugins::CargoDrop
 	/**
 	 * @brief Finds the place next to a ship where its cargo is dropped.
 	 * @param ship The ship.
-	 * @return The position.
+	 * @return The position, or an error if there is no such ship anymore.
 	 */
-	static Vector GetDropPosition(ShipId ship)
+	static cpp::result<Vector, Error> GetDropPosition(ShipId ship)
 	{
-		auto [position, _] = Hk::Solar::GetLocation(ship, IdType::Ship).value();
+		const auto location = Hk::Solar::GetLocation(ship, IdType::Ship);
+		if (location.has_error())
+			return cpp::fail(location.error());
+
+		Vector position = location.value().first;
 		position.x += 30.0f;
 		return position;
 	}
@@ -78,17 +82,17 @@ namespace Plugins::CargoDrop
 		const auto system = Hk::Player::GetSystem(client);
 		int remainingHoldSize = 0;
 		const auto cargo = Hk::Player::EnumCargo(client, remainingHoldSize);
-		if (system.has_error() || cargo.has_error())
+		const auto position = GetDropPosition(ship);
+		if (system.has_error() || cargo.has_error() || position.has_error())
 			return;
 
-		const auto position = GetDropPosition(ship);
 		for (const auto& item : cargo.value())
 		{
 			if (!CanBeDropped(item))
 				continue;
 
 			Hk::Player::RemoveCargo(characterName, static_cast<ushort>(item.id), item.count);
-			Server.MineAsteroid(system.value(), position, global->container, item.archId, item.count, client);
+			Server.MineAsteroid(system.value(), position.value(), global->container, item.archId, item.count, client);
 		}
 		Hk::Player::SaveChar(characterName);
 	}
@@ -146,7 +150,11 @@ namespace Plugins::CargoDrop
 		if (cargo.has_error() || ship.has_error() || shipId.has_error())
 			return;
 
-		const auto position = GetDropPosition(ship.value());
+		const auto dropPosition = GetDropPosition(ship.value());
+		if (dropPosition.has_error())
+			return;
+
+		const auto& position = dropPosition.value();
 		for (const auto& item : cargo.value())
 		{
 			if (config.dropCargo && CanBeDropped(item) && !item.isMission)

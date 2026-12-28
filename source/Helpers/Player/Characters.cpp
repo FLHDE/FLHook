@@ -46,17 +46,17 @@ namespace Hk::Player
 
 	/**
 	 * @brief Does what the server does when a player creates a character. Nobody may be logged in to the account.
-	 * @param account The account.
+	 * @param accountId The ID of the account.
 	 * @param name The name of the character.
 	 * @param info What GetNewCharacterInfo has found.
 	 */
-	static void CreateCharacter(CAccount* account, const std::wstring& name, SCreateCharacterInfo info)
+	static void CreateCharacter(const std::wstring& accountId, const std::wstring& name, SCreateCharacterInfo info)
 	{
 		// The server has room for one more client than there can be players
 		constexpr ClientId client = MAX_CLIENT_ID + 1;
 
 		SLoginInfo login {};
-		wcsncpy_s(login.wszAccount, Hk::Client::GetAccountID(account).value().c_str(), 36);
+		wcsncpy_s(login.wszAccount, accountId.c_str(), 36);
 		Players.login(login, client);
 
 		wcsncpy_s(info.wszCharname, name.c_str(), 23);
@@ -74,7 +74,11 @@ namespace Hk::Player
 		if (info.has_error())
 			return cpp::fail(info.error());
 
-		CreateCharacter(account, character, info.value());
+		const auto accountId = Hk::Client::GetAccountID(account);
+		if (accountId.has_error())
+			return cpp::fail(accountId.error());
+
+		CreateCharacter(accountId.value(), character, info.value());
 		return {};
 	}
 
@@ -100,6 +104,10 @@ namespace Hk::Player
 		if (info.has_error())
 			return cpp::fail(info.error());
 
+		const auto newAccountId = Hk::Client::GetAccountID(newAccount);
+		if (newAccountId.has_error())
+			return cpp::fail(newAccountId.error());
+
 		const std::string oldFile = Hk::Client::GetCharFilePath(oldAccount, oldName);
 		const std::string newFile = Hk::Client::GetCharFilePath(newAccount, newName);
 		const std::string copy = oldFile + ".tmp";
@@ -109,7 +117,7 @@ namespace Hk::Player
 		// While the server runs, it does not notice when files change. So it has to delete and create the characters itself.
 		// The old character has to go first. Otherwise there is no room for the new one if the account has five.
 		DeleteCharacter(oldAccount, oldName);
-		CreateCharacter(newAccount, newName, info.value());
+		CreateCharacter(newAccountId.value(), newName, info.value());
 
 		// The new character gets the file of the old one
 		if (!MoveFileEx(copy.c_str(), newFile.c_str(), MOVEFILE_REPLACE_EXISTING))

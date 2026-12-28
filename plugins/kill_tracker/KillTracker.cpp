@@ -7,14 +7,18 @@ namespace Plugins::KillTracker
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
 	/**
-	 * @brief Lists which ships of NPCs a character has destroyed.
+	 * @brief Lists which ships of NPCs a character has destroyed, and the total number of kills.
 	 * @param client The player who reads it.
-	 * @param characterFile The name of the character.
-	 * @param kills Receives how many they are.
+	 * @param character The player that it is about.
+	 * @param kills How many players they have killed.
 	 */
-	void PrintNPCKills(uint client, std::wstring& characterFile, int& kills)
+	void PrintNPCKills(uint client, const PlayerRef& character, int kills)
 	{
-		for (const auto lines = Hk::Player::ReadCharFile(characterFile); auto& line : lines.value())
+		const auto lines = Hk::Player::ReadCharFile(character);
+		if (HasFailed(client, lines))
+			return;
+
+		for (const auto& line : lines.value())
 		{
 			if (std::wstring lineName = Trim(GetParam(line, '=', 0)); lineName == L"ship_type_killed")
 			{
@@ -55,17 +59,17 @@ namespace Plugins::KillTracker
 	{
 		ClientId clientId = player ? player->client : client;
 
-		int kills = Hk::Player::GetPvpKills(clientId).value();
-		PrintUserCmdText(client, std::format(L"PvP kills: {}", kills));
-		if (const auto title = GetTitle(static_cast<uint>(std::max(kills, 0))); !title.empty())
+		const auto kills = Hk::Player::GetPvpKills(clientId);
+		const auto rank = Hk::Player::GetRank(clientId);
+		if (HasFailed(client, kills) || HasFailed(client, rank))
+			return;
+
+		PrintUserCmdText(client, std::format(L"PvP kills: {}", kills.value()));
+		if (const auto title = GetTitle(static_cast<uint>(std::max(kills.value(), 0))); !title.empty())
 			PrintUserCmdText(client, std::format(L"Title: {}", title));
 		if (global->config.showNpcKills)
-		{
-			std::wstring printCharname = Hk::Client::GetCharacterNameByID(clientId).value();
-			PrintNPCKills(client, printCharname, kills);
-		}
-		int rank = Hk::Player::GetRank(clientId).value();
-		PrintUserCmdText(client, std::format(L"Level: {}", rank));
+			PrintNPCKills(client, clientId, kills.value());
+		PrintUserCmdText(client, std::format(L"Level: {}", rank.value()));
 	}
 
 	/**
