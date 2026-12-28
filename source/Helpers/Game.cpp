@@ -58,6 +58,20 @@ void FindMemoryFunctions()
 	st6_free = reinterpret_cast<st6_free_t>(GetProcAddress(library, "free"));
 }
 
+std::optional<uint> FindFaction(const std::string& nickname)
+{
+	uint faction = UINT_MAX;
+	pub::Reputation::GetReputationGroup(faction, nickname.c_str());
+	return faction != UINT_MAX ? std::optional(faction) : std::nullopt;
+}
+
+bool IsLoadout(const std::string& nickname)
+{
+	EquipDescVector loadout; // pub::GetLoadoutID also finds those that do not exist
+	pub::GetLoadout(loadout, CreateID(nickname.c_str()));
+	return !loadout.equip.empty();
+}
+
 CEqObj* FindObject(uint spaceId)
 {
 	IObjInspectImpl* inspect = nullptr;

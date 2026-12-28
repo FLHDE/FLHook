@@ -136,11 +136,8 @@ namespace Hk::Solar
 	{
 		int reputation = 0;
 		pub::Reputation::Alloc(reputation, name, pilot);
-		uint group = UINT_MAX;
-		if (!faction.empty())
-			pub::Reputation::GetReputationGroup(group, faction.c_str());
-		if (group != UINT_MAX)
-			pub::Reputation::SetAffiliation(reputation, group);
+		if (const auto group = FindFaction(faction))
+			pub::Reputation::SetAffiliation(reputation, *group);
 		return reputation;
 	}
 

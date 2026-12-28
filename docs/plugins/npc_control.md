@@ -56,7 +56,7 @@ These are in the file `config/npc_control.json`, and in the window under *Settin
 | **NPCs**<br>`npcs` | The NPCs that admins can create with .aicreate, and that fleets and other plugins use. | see below |
 | **Fleets**<br>`fleets` | Groups of NPCs that admins can create with .aifleet. | see below |
 | **Startup NPCs**<br>`startupNpcs` | The NPCs that appear when the server starts. | see below |
-| **Random name IDs**<br>`randomNameIds` | The names for NPCs that have none. Two of these are chosen for each. | `197808` |
+| **Random name IDs**<br>`randomNameIds` | The names for NPCs that have none. Two of these are chosen for each. If the list is empty, they get names of their faction. | nothing |
 
 ### NPCs
 
@@ -282,9 +282,7 @@ These are in the file `config/npc_control.json`, and in the window under *Settin
             "voice": "pilot_f_ill_m02"
         }
     },
-    "randomNameIds": [
-        197808
-    ],
+    "randomNameIds": [],
     "startupNpcs": [
         {
             "chance": 0.0,

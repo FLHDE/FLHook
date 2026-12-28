@@ -64,6 +64,18 @@ TEST_CASE("Npcs: names fit to the faction, the ship and the pilot")
 	CHECK_FALSE(Hk::Npcs::IsVoiceOfWoman("dexter"));
 }
 
+TEST_CASE("Npcs: factions and loadouts are found by their nicknames")
+{
+	uint faction = 0;
+	pub::Reputation::GetReputationGroup(faction, "li_n_grp");
+	CHECK(FindFaction("li_n_grp") == faction);
+	CHECK(FindFaction("nobody") == std::nullopt);
+	CHECK(FindFaction("") == std::nullopt);
+	CHECK(IsLoadout("MP_ge_fighter"));
+	CHECK_FALSE(IsLoadout("nothing"));
+	CHECK_FALSE(IsLoadout(""));
+}
+
 TEST_CASE("Npcs: only ships of the traffic can dock")
 {
 	const DockListener station;

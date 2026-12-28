@@ -93,14 +93,9 @@ namespace Plugins::NPCControl
 			isValid = false;
 		};
 
-		EquipDescVector loadout;
-		pub::GetLoadout(loadout, CreateID(npc.loadout.c_str()));
-		uint faction = 0;
-		pub::Reputation::GetReputationGroup(faction, npc.faction.c_str());
-
 		check(Archetype::GetShip(CreateID(npc.ship.c_str())), "ship", npc.ship);
-		check(npc.loadout.empty() || !loadout.equip.empty(), "loadout", npc.loadout);
-		check(npc.faction.empty() || faction != UINT_MAX, "faction", npc.faction);
+		check(npc.loadout.empty() || IsLoadout(npc.loadout), "loadout", npc.loadout);
+		check(npc.faction.empty() || FindFaction(npc.faction), "faction", npc.faction);
 		check(Hk::Personalities::GetPersonality(npc.pilot).has_value(), "pilot", npc.pilot);
 		return isValid;
 	}

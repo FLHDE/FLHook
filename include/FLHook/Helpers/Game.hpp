@@ -5,6 +5,7 @@
 #include <FLHook/FLCore.hpp>
 #include <FLHook/Helpers/Memory.hpp>
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -59,6 +60,20 @@ inline std::vector<uint> CreateIDs(const std::vector<std::string>& nicknames)
 		ids.push_back(CreateID(nickname.c_str()));
 	return ids;
 }
+
+/**
+ * @brief Finds a faction.
+ * @param nickname The nickname of the faction.
+ * @return The faction, or nothing if there is none with this nickname.
+ */
+DLL std::optional<uint> FindFaction(const std::string& nickname);
+
+/**
+ * @brief Checks whether there is a loadout.
+ * @param nickname The nickname of the loadout.
+ * @return True if that is the case.
+ */
+DLL bool IsLoadout(const std::string& nickname);
 
 /**
  * @brief Finds the object of a ship or a solar, for what the functions of pub do not offer. Use it at once, because the server can remove it at any time.

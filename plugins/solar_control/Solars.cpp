@@ -40,14 +40,9 @@ namespace Plugins::SolarControl
 			isValid = false;
 		};
 
-		EquipDescVector loadout;
-		pub::GetLoadout(loadout, CreateID(solar.loadout.c_str()));
-		uint faction = 0;
-		pub::Reputation::GetReputationGroup(faction, solar.faction.c_str());
-
 		check(Archetype::GetSolar(CreateID(solar.archetype.c_str())), "archetype", solar.archetype);
-		check(solar.loadout.empty() || !loadout.equip.empty(), "loadout", solar.loadout);
-		check(solar.faction.empty() || faction != UINT_MAX, "faction", solar.faction);
+		check(solar.loadout.empty() || IsLoadout(solar.loadout), "loadout", solar.loadout);
+		check(solar.faction.empty() || FindFaction(solar.faction), "faction", solar.faction);
 		check(solar.base.empty() || Universe::get_base(CreateID(solar.base.c_str())), "base", solar.base);
 		check(solar.pilot.empty() || Hk::Personalities::GetPersonality(solar.pilot).has_value(), "pilot", solar.pilot);
 		return isValid;
