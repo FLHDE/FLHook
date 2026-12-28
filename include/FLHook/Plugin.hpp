@@ -170,6 +170,13 @@ struct PluginInfo
 	DLL void SetMayUnload(bool unload);
 
 	/**
+	 * @brief Sets a function that is called before the plugin is unloaded. A plugin with threads or connections has to end them there, because it stays in
+	 * memory as long as one of its threads runs. This is not called when the server shuts down.
+	 * @param function The function.
+	 */
+	DLL void SetBeforeUnload(void (*function)());
+
+	/**
 	 * @brief Decides whether FLHook sets the return code to its default before each call.
 	 * @param reset Whether it does.
 	 */
@@ -226,6 +233,7 @@ struct PluginInfo
 #ifdef FLHOOK
 	std::string name_, shortName_, description_;
 	bool mayUnload_ = true, resetCode_ = true;
+	void (*beforeUnload_)() = nullptr;
 	ReturnCode* returnCode_ = nullptr;
 	std::list<PluginHook> hooks_;
 	const std::vector<Command>* commands_ = nullptr;

@@ -71,6 +71,19 @@ TEST_CASE("The plugins that are loaded by default exist")
 	}
 }
 
+static bool isUnloaded = false;
+
+TEST_CASE("Plugins can do something before they are unloaded")
+{
+	{
+		const LoadedPlugin plugin("template");
+		for (const auto& data : *PluginManager::Get())
+			data->info->SetBeforeUnload(+[] { isUnloaded = true; });
+		CHECK_FALSE(isUnloaded);
+	}
+	CHECK(isUnloaded);
+}
+
 static std::string calledHooks;
 
 /** @brief A function of a plugin that writes down that it was called. */

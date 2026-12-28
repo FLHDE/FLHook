@@ -40,6 +40,17 @@ PluginCommunicator* PluginCommunicator::ImportPluginCommunicator(const std::stri
 	return el->second;
 }
 
+/**
+ * @brief Lets a plugin end what it does in the background, and removes it from the memory.
+ * @param plugin The plugin.
+ */
+static void Remove(const PluginData& plugin)
+{
+	if (plugin.info->beforeUnload_)
+		plugin.info->beforeUnload_();
+	FreeLibrary(plugin.dll);
+}
+
 /** @brief Forgets all plugins. */
 void PluginManager::ClearData(bool free)
 {
@@ -47,7 +58,7 @@ void PluginManager::ClearData(bool free)
 	{
 		for (const auto& plugin : plugins_)
 			if (plugin->mayUnload)
-				FreeLibrary(plugin->dll);
+				Remove(*plugin);
 	}
 	plugins_.clear();
 
@@ -140,7 +151,7 @@ cpp::result<std::wstring, Error> PluginManager::Unload(const std::string& name)
 	plugins_.erase(pluginIterator);
 	version_++;
 
-	FreeLibrary(dll);
+	Remove(*plugin);
 	return dllName;
 }
 
@@ -416,6 +427,12 @@ void PluginInfo::SetDescription(const char* description)
 void PluginInfo::SetMayUnload(bool unload)
 {
 	mayUnload_ = unload;
+}
+
+/** @brief Sets a function that is called before the plugin is unloaded. */
+void PluginInfo::SetBeforeUnload(void (*function)())
+{
+	beforeUnload_ = function;
 }
 
 /** @brief Decides whether FLHook sets the return code to its default before each call. */
