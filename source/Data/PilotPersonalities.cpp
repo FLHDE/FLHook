@@ -512,6 +512,15 @@ namespace Hk::Personalities
 		return pilot->second;
 	}
 
+	cpp::result<Pilot::JobStruct, Error> GetJob(const std::string& nickname)
+	{
+		const auto job = blocks<Job>.find(ToLower(nickname));
+		if (job == blocks<Job>.end())
+			return cpp::fail(Error::NicknameNotFound);
+
+		return job->second; // NOLINT(cppcoreguidelines-slicing): only the loader needs the counter in Job
+	}
+
 	void SetPilot(uint spaceId, const std::string& pilotNickname, const std::string& stateGraph)
 	{
 		const auto personality = GetPersonality(pilotNickname);

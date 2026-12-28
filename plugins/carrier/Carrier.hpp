@@ -83,14 +83,6 @@ namespace Plugins::Carrier
 		SETTING(passengers);
 	};
 
-	/** @brief A jump gate or a jump hole. */
-	struct Jump final
-	{
-		uint object = 0;
-		uint from = 0;
-		uint to = 0;
-	};
-
 	/** @brief Where a passenger wants to go. */
 	struct Destination final
 	{
@@ -108,7 +100,6 @@ namespace Plugins::Carrier
 		ReturnCode returnCode = ReturnCode::Default;
 
 		PassengerList list;
-		std::vector<Jump> jumps;                          // of all systems, as soon as somebody needs them
 		std::array<bool, MAX_CLIENT_ID + 1> isJumping {}; // through a jump gate or a jump hole
 		std::array<bool, MAX_CLIENT_ID + 1> isWaiting {}; // until they can get to the ship
 	};

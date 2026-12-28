@@ -1,5 +1,7 @@
 #include "Global.hpp"
 
+#include <queue>
+
 namespace Hk::Solar
 {
 	cpp::result<const SystemId, Error> GetSystemBySpaceId(uint spaceId)
@@ -31,6 +33,98 @@ namespace Hk::Solar
 		if (pub::SpaceObj::GetLocation(object, position, orientation) != 0)
 			return cpp::fail(Error::InvalidSpaceObjId);
 		return std::make_pair(position, orientation);
+	}
+
+	/** @brief A jump gate or a jump hole. */
+	struct Jump
+	{
+		uint object = 0;
+		uint from = 0;
+		uint to = 0;
+	};
+
+	/**
+	 * @brief Finds the jump gates and jump holes of all systems.
+	 * @return All of them.
+	 */
+	static std::vector<Jump> FindJumps()
+	{
+		std::vector<Jump> jumps;
+		for (const auto* object = CObject::FindFirst(CObject::CSOLAR_OBJECT); object; object = CObject::FindNext())
+		{
+			const auto* solar = static_cast<const CSolar*>(object);
+			const auto type = GetType(solar->get_id());
+			if (type.has_value() && type.value() & (OBJ_JUMP_GATE | OBJ_JUMP_HOLE))
+				jumps.push_back({solar->get_id(), GetSystemBySpaceId(solar->get_id()).value_or(0), solar->get_dest_system()});
+		}
+		return jumps;
+	}
+
+	uint FindNextJump(SystemId from, SystemId to)
+	{
+		static const std::vector<Jump> jumps = FindJumps();
+
+		// This goes back from the other system. So the first jump that begins in this one is on the shortest way.
+		std::set<uint> known = {to};
+		std::queue<uint> systems;
+		systems.push(to);
+		while (!systems.empty())
+		{
+			for (const auto& jump : jumps)
+			{
+				if (jump.to != systems.front() || known.contains(jump.from))
+					continue;
+				if (jump.from == from)
+					return jump.object;
+				known.insert(jump.from);
+				systems.push(jump.from);
+			}
+			systems.pop();
+		}
+		return 0;
+	}
+
+	/**
+	 * @brief Tells the players about a solar. The packet has to be a new one, because the one of the game does not have the loadout.
+	 * @param spaceId The solar.
+	 * @param info The description of the solar.
+	 */
+	static void SendToPlayers(uint spaceId, pub::SpaceObj::SolarInfo& info)
+	{
+		uint unknown = 0;
+		if (IObjInspectImpl* inspect = nullptr; GetShipInspect(spaceId, inspect, unknown))
+		{
+			auto const* solar = reinterpret_cast<CSolar const*>(inspect->cobject());
+
+			solar->launch_pos(info.vPos, info.mOrientation, 1);
+
+			// The game creates and fills the packet
+			std::array<std::byte, 0x100> packet {};
+			CallMember<void*>(SRV_ADDR(0x163F0), packet.data());
+			using FillPacket = void(__cdecl*)(void*, const CSolar*);
+			reinterpret_cast<FillPacket>(SRV_ADDR(0x27950))(packet.data(), solar);
+
+			for (const ClientId client : Hk::Client::GetClientsInSystem(info.systemId))
+				GetClientInterface()->Send_FLPACKET_SERVER_CREATESOLAR(client, reinterpret_cast<FLPACKET_CREATESOLAR&>(packet));
+		}
+	}
+
+	uint Create(pub::SpaceObj::SolarInfo& info)
+	{
+		// Make sure the system is loaded. FLHook loads every system that has a base when the server starts; a system with no base stays unloaded until a
+		// ship enters it, and until then it has no physics. A solar created there gets no collision body, and one whose model has several parts throws in
+		// server.dll while it is being created. This does nothing when the system is already loaded
+		pub::System::LoadSystem(info.systemId);
+
+		// Meanwhile, the server does not send the solar to the players. It would do so without the loadout.
+		PatchList doNotSend;
+		doNotSend.Write(SRV_ADDR(0x2A62A), {0xEB});
+
+		uint spaceId = 0;
+		if (pub::SpaceObj::CreateSolar(spaceId, info) != 0)
+			return 0;
+		SendToPlayers(spaceId, info);
+		return spaceId;
 	}
 
 	cpp::result<float, Error> GetMass(uint spaceId)

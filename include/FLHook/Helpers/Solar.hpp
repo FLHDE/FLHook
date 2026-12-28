@@ -35,6 +35,22 @@ namespace Hk::Solar
 	DLL cpp::result<std::pair<Vector, Matrix>, Error> GetLocation(uint id, IdType type);
 
 	/**
+	 * @brief Finds the next jump gate or jump hole on the shortest way to another system.
+	 * @param from The system where the way begins.
+	 * @param to The other system.
+	 * @return The jump gate or jump hole, or 0 if there is no way.
+	 */
+	DLL uint FindNextJump(SystemId from, SystemId to);
+
+	/**
+	 * @brief Creates a solar, and tells the players about it. Unlike pub::SpaceObj::CreateSolar, it works in a system that nobody has visited yet, and the
+	 * players also see the loadout.
+	 * @param info The description of the solar. Its nickname has to be a new one.
+	 * @return The solar, or 0 if it is not possible.
+	 */
+	DLL uint Create(pub::SpaceObj::SolarInfo& info);
+
+	/**
 	 * @brief Finds the mass of an object in space.
 	 * @param spaceId The object in space.
 	 * @return The mass, or an error.

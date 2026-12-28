@@ -15,6 +15,13 @@ namespace Hk::Personalities
 	DLL cpp::result<pub::AI::Personality, Error> GetPersonality(const std::string& pilotNickname);
 
 	/**
+	 * @brief Finds what a pilot does, for example whom it attacks first. Missions can give this to their pilots instead of what they normally do.
+	 * @param nickname The nickname of the job.
+	 * @return The job, or an error if there is none with this nickname.
+	 */
+	DLL cpp::result<pub::AI::Personality::JobStruct, Error> GetJob(const std::string& nickname);
+
+	/**
 	 * @brief Gives an NPC or a solar a pilot. If there is no such pilot, that is only written to the log.
 	 * @param spaceId The NPC or the solar.
 	 * @param pilotNickname The nickname of the pilot, in upper or lower case.

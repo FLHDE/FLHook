@@ -3,45 +3,15 @@
 namespace Plugins::SolarControl
 {
 	/**
-	 * @brief Tells the players about a solar. The packet has to be changed, because the one of the game does not have the loadout.
-	 * @param spaceId The solar.
-	 * @param solarInfo The description of the solar.
-	 */
-	static void SendSolarPacket(uint& spaceId, pub::SpaceObj::SolarInfo& solarInfo)
-	{
-		uint unknown = 0;
-		if (IObjInspectImpl* inspect = nullptr; GetShipInspect(spaceId, inspect, unknown))
-		{
-			auto const* solar = reinterpret_cast<CSolar const*>(inspect->cobject());
-
-			solar->launch_pos(solarInfo.vPos, solarInfo.mOrientation, 1);
-
-			// The game creates and fills the packet
-			std::array<std::byte, 0x100> packet {};
-			CallMember<void*>(SRV_ADDR(0x163F0), packet.data());
-			using FillPacket = void(__cdecl*)(void*, const CSolar*);
-			reinterpret_cast<FillPacket>(SRV_ADDR(0x27950))(packet.data(), solar);
-
-			for (const ClientId client : Hk::Client::GetClientsInSystem(solarInfo.systemId))
-				GetClientInterface()->Send_FLPACKET_SERVER_CREATESOLAR(client, reinterpret_cast<FLPACKET_CREATESOLAR&>(packet));
-		}
-	}
-
-	/**
-	 * @brief Creates a solar, and tells the players about it. The game also calls this instead of pub::SpaceObj::CreateSolar, see HookMissionSolarCreation.
+	 * @brief Creates a solar. The game also calls this instead of pub::SpaceObj::CreateSolar, see HookMissionSolarCreation.
 	 * @param spaceId Receives the ID of the solar.
 	 * @param solarInfo The description of the solar.
-	 * @return What pub::SpaceObj::CreateSolar returns.
+	 * @return 0 if it has worked.
 	 */
 	static int __cdecl CreateSolar(uint& spaceId, pub::SpaceObj::SolarInfo& solarInfo)
 	{
-		// Meanwhile, the server does not send the solar to the players. It would do so without the loadout.
-		PatchList doNotSend;
-		doNotSend.Write(SRV_ADDR(0x2A62A), {0xEB});
-
-		const int result = pub::SpaceObj::CreateSolar(spaceId, solarInfo);
-		SendSolarPacket(spaceId, solarInfo);
-		return result;
+		spaceId = Hk::Solar::Create(solarInfo);
+		return spaceId ? 0 : -1;
 	}
 
 	void HookMissionSolarCreation()
@@ -139,13 +109,7 @@ namespace Plugins::SolarControl
 
 		solarInfo.iRep = CreateReputation(archetype);
 
-		// Make sure the system is loaded. FLHook loads every system that has a base when the server starts; a system with no base stays unloaded until a
-		// ship enters it, and until then it has no physics. A solar created there gets no collision body, and one whose model has several parts throws in
-		// server.dll while it is being created. This does nothing when the system is already loaded
-		pub::System::LoadSystem(solarInfo.systemId);
-
-		uint spaceId = 0;
-		CreateSolar(spaceId, solarInfo);
+		const uint spaceId = Hk::Solar::Create(solarInfo);
 
 		if (!archetype.pilot.empty())
 			Hk::Personalities::SetPilot(spaceId, archetype.pilot, "NOTHING");

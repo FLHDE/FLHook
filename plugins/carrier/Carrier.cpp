@@ -2,8 +2,6 @@
 
 #include "Carrier.hpp"
 
-#include <queue>
-
 namespace Plugins::Carrier
 {
 	const auto global = std::make_unique<Global>();
@@ -116,45 +114,6 @@ namespace Plugins::Carrier
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	/**
-	 * @brief Finds the next jump gate or jump hole on the shortest way to another system.
-	 * @param from The system where the way begins.
-	 * @param to The other system.
-	 * @return The jump gate or jump hole, or 0 if there is no way.
-	 */
-	static uint FindNextJump(uint from, uint to)
-	{
-		if (global->jumps.empty())
-		{
-			for (const auto* object = CObject::FindFirst(CObject::CSOLAR_OBJECT); object; object = CObject::FindNext())
-			{
-				const auto* solar = static_cast<const CSolar*>(object);
-				const auto type = Hk::Solar::GetType(solar->get_id());
-				if (type.has_value() && type.value() & (OBJ_JUMP_GATE | OBJ_JUMP_HOLE))
-					global->jumps.push_back({solar->get_id(), Hk::Solar::GetSystemBySpaceId(solar->get_id()).value_or(0), solar->get_dest_system()});
-			}
-		}
-
-		// This goes back from the other system. So the first jump that begins in this one is on the shortest way.
-		std::set<uint> known = {to};
-		std::queue<uint> systems;
-		systems.push(to);
-		while (!systems.empty())
-		{
-			for (const auto& jump : global->jumps)
-			{
-				if (jump.to != systems.front() || known.contains(jump.from))
-					continue;
-				if (jump.from == from)
-					return jump.object;
-				known.insert(jump.from);
-				systems.push(jump.from);
-			}
-			systems.pop();
-		}
-		return 0;
-	}
-
-	/**
 	 * @brief Finds the system of a base.
 	 * @param base The nickname of the base.
 	 * @return The system, or 0 if there is no such base.
@@ -218,7 +177,7 @@ namespace Plugins::Carrier
 		if (!destination.base && destination.system != system)
 		{
 			// This function is called again when the ship is in the next system
-			const uint jump = FindNextJump(system, destination.system);
+			const uint jump = Hk::Solar::FindNextJump(system, destination.system);
 			if (jump && Hk::Player::InstantDock(client, jump).has_value())
 				return;
 			PrintUserCmdText(client, L"There is no way to the ship that you come from.");
@@ -462,7 +421,7 @@ namespace Plugins::Carrier
 
 		// Otherwise they would not get back
 		const uint interior = GetSystemOfBase(settings->interior);
-		if (const uint system = Players[client].systemId; !interior || (interior != system && !FindNextJump(interior, system)))
+		if (const uint system = Players[client].systemId; !interior || (interior != system && !Hk::Solar::FindNextJump(interior, system)))
 			return L"You can't dock at ships in this system.";
 		return L"";
 	}
