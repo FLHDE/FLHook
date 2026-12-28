@@ -259,11 +259,8 @@ namespace Plugins::MiscCommands
 		if (admin->HasFailed(adminLocation))
 			return;
 
-		pub::Audio::Tryptich music {};
-		music.iDunno = 0;
-		music.iDunno2 = 0;
-		music.iDunno3 = 0;
-		music.iMusicId = global->smiteMusicHash;
+		pub::Audio::Tryptich music;
+		music.overrideMusic = global->smiteMusicHash;
 		pub::Audio::SetMusic(playerInfo.value().client, music);
 
 		uint count = 0;

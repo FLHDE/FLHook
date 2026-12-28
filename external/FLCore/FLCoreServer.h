@@ -753,12 +753,15 @@ namespace pub
 
 	namespace Audio
 	{
+		// The music of a player. 0 is the music of the system.
 		struct Tryptich
 		{
-			uint iDunno;
-			uint iDunno2;
-			uint iDunno3;
-			uint iMusicId;
+			uint spaceMusic = 0;
+			uint dangerMusic = 0;
+			uint battleMusic = 0;
+			uint overrideMusic = 0; // is played instead of the other three
+			bool playOnce = false;  // only for overrideMusic
+			float crossFadeSeconds = 0;
 		};
 
 		IMPORT int CancelMusic(unsigned int);

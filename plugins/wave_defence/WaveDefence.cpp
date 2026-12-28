@@ -55,8 +55,8 @@ namespace Plugins::WaveDefence
 	 */
 	static void PlayMusic(ClientId client, const std::string& nickname)
 	{
-		pub::Audio::Tryptich music {};
-		music.iMusicId = CreateID(nickname.c_str());
+		pub::Audio::Tryptich music;
+		music.overrideMusic = CreateID(nickname.c_str());
 		pub::Audio::SetMusic(client, music);
 	}
 

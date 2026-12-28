@@ -181,6 +181,7 @@ Plugins:
 - Mark: marks and settings were not restored, and a group mark could be on the wrong ship.
 - Mining Control: bonuses were given for the wrong guns, everything that isn't a rock gave ore as well, zones without settings never recharged, and the last ore in a field was lost.
 - Misc Commands: `.smiteall`, `/me` and `/do` left out players if somebody was in the character selection.
+- Misc Commands and Wave Defence: whether their music was faded in or played only once depended on what was in the memory of the server.
 - NPC Control: about half of the values for pilots were read wrongly, so NPCs flew and fought in another way than they should. `.aicome` and `.aifollow` also called NPCs in other systems. The headsets of the pilots were never shown.
 - Rename: the same tag could be created twice, and characters with a new name or account were only known after a restart.
 - Rename, Character Restarts and Wardrobe: one player who didn't leave held up the changes of everyone else.
