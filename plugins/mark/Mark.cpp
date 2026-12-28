@@ -20,6 +20,46 @@ namespace Plugins::Mark
 	}
 
 	/**
+	 * @brief Checks whether a ship is invisible. A mark would show where it is.
+	 * @param object The object in space.
+	 * @return True if that is the case.
+	 */
+	static bool IsCloaked(uint object)
+	{
+		const auto* ship = FindObject(object);
+		return ship && ship->get_cloak_percentage() >= 1;
+	}
+
+	/**
+	 * @brief Lets a player see the mark of an object, if the object is visible.
+	 * @param client The player.
+	 * @param object The object in space.
+	 */
+	static void ShowMark(ClientId client, uint object)
+	{
+		if (!IsCloaked(object))
+			Hk::Player::MarkObj(client, object, 1);
+	}
+
+	/** @brief Hides the marks of ships that have cloaked, and shows them again when the ships are visible. */
+	void UpdateCloaked()
+	{
+		std::set<uint> cloaked;
+		for (uint client = 1; client <= MAX_CLIENT_ID; client++)
+		{
+			for (const auto object : global->marks[client].objects)
+			{
+				const bool isCloaked = IsCloaked(object);
+				if (isCloaked)
+					cloaked.insert(object);
+				if (isCloaked != global->cloaked.contains(object))
+					Hk::Player::MarkObj(client, object, isCloaked ? 0 : 1);
+			}
+		}
+		global->cloaked = std::move(cloaked);
+	}
+
+	/**
 	 * @brief Marks an object. If it is in another system, this happens when the player gets there.
 	 * @param client The player.
 	 * @param object The object in space.
@@ -35,7 +75,7 @@ namespace Plugins::Mark
 			return false;
 
 		if (sameSystem)
-			Hk::Player::MarkObj(client, object, 1);
+			ShowMark(client, object);
 
 		objects.push_back(object);
 		Hk::Client::PlaySoundEffect(client, ADD_SOUND);
@@ -81,7 +121,7 @@ namespace Plugins::Mark
 		{
 			if (Hk::Solar::GetSystemBySpaceId(object) == systemId)
 			{
-				Hk::Player::MarkObj(client.value(), object, 1);
+				ShowMark(client.value(), object);
 				marks.objects.push_back(object);
 			}
 			else
@@ -103,7 +143,7 @@ namespace Plugins::Mark
 		auto& objects = global->marks[client.value()].objects;
 		std::erase_if(objects, IsGone);
 		for (const auto object : objects)
-			Hk::Player::MarkObj(client.value(), object, 1);
+			ShowMark(client.value(), object);
 	}
 
 	/**
@@ -238,6 +278,8 @@ namespace Plugins::Mark
 		PrintUserCmdText(client, isOn ? L"You get the marks of your group now." : L"You no longer get the marks of your group.");
 	}
 
+	const std::vector<Timer> timers = {{UpdateCloaked, 1}};
+
 	const std::vector commands = {
 	    PlayerCommand({L"/mark", L"/m"}, L"", UserCmdMark, L"Marks your target, so that you see where it is, and find it at the top of the contacts."),
 	    PlayerCommand({L"/mark group", L"/gm"}, L"", UserCmdGroupMark, L"Marks your target for everyone in your group."),
@@ -263,6 +305,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->SetDescription("Players can mark objects in space for themselves or for their group, so that they stand out on the screen.");
 	info->SetMayUnload(false);
 	info->SetCommands(&commands);
+	info->SetTimers(&timers);
 	info->SetReturnCode(&global->returnCode);
 
 	using enum HookedCall;

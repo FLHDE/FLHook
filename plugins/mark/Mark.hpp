@@ -21,5 +21,6 @@ namespace Plugins::Mark
 		ReturnCode returnCode = ReturnCode::Default;
 
 		std::array<Marks, MAX_CLIENT_ID + 1> marks;
+		std::set<uint> cloaked; // marked ships that nobody can see now
 	};
 } // namespace Plugins::Mark

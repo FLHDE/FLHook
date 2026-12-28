@@ -8,6 +8,8 @@ A marked object stands out on the screen, and is at the top of the list of conta
 
 If somebody in the group is in another system, they see the mark when they get there. Players who don't want marks from their group type `/set groupmarks off`.
 
+Ships that are invisible, for example with [Cloak](cloak.md), lose their marks until they can be seen again. This comes from [Freelancer: Sirius Revival](https://github.com/Freelancer-Sirius-Revival/FLSR).
+
 The plugin has no settings. It can only be loaded when the server starts.
 
 ## Commands

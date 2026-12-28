@@ -47,6 +47,7 @@ New in the other plugins:
 - Dynamic Missions works as a plugin.
 - IP Ban: `connectionsPerIp` limits how many players can be online from the same IP address. The idea comes from Freelancer: Sirius Revival.
 - Kill Tracker: titles for the number of kills.
+- Mark: ships that are invisible lose their marks until they can be seen again, like on Freelancer: Sirius Revival.
 - NPC Control: the voice and the look of each NPC can be chosen, and NPCs answer when players hail them.
 - Purchase Restrictions: items can be bound to a player, who can't give them away.
 - Rename: `allowedSigns` and `refuseUnreadableNames` limit the letters of names, like on Freelancer: Sirius Revival. `asciiNamesOnly` is now also checked with `/rename`.
