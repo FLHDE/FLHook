@@ -222,8 +222,8 @@ namespace Plugins::Missions
 				const uint object = GetSpaceId(member);
 				if (!FindShip(object)) // Solars can't move
 					continue;
-				Vector place;
-				Matrix orientation;
+				Vector place {};
+				Matrix orientation {};
 				pub::SpaceObj::GetLocation(object, place, orientation);
 				if (rotation)
 					orientation = EulerMatrix(*rotation);

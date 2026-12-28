@@ -49,7 +49,7 @@ namespace Plugins::Missions
 		pub::Player::GetBase(client, base);
 		Waypoint place;
 		place.object = base ? GetObjectOfBase(base) : GetSpaceId({true, client});
-		Matrix rotation;
+		Matrix rotation {};
 		if (!place.object || pub::SpaceObj::GetLocation(place.object, place.position, rotation) != 0)
 			return std::nullopt;
 		pub::SpaceObj::GetSystem(place.object, place.system);
@@ -149,7 +149,7 @@ namespace Plugins::Missions
 		if (nextPlace != objective.system)
 		{
 			Waypoint jump {.object = nextPlace};
-			Matrix rotation;
+			Matrix rotation {};
 			uint nextSystem = 0;
 			pub::SpaceObj::GetLocation(nextPlace, jump.position, rotation);
 			pub::SpaceObj::GetSystem(nextPlace, jump.system);

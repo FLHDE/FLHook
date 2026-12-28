@@ -155,10 +155,10 @@ namespace Plugins::Missions
 			if (!place || place->first != system)
 				return false;
 			Vector point = place->second;
-			Matrix rotation;
+			Matrix rotation {};
 			if (!hardpoint.empty() && pub::SpaceObj::GetHardpoint(GetSpaceId(member), hardpoint.c_str(), &point, &rotation) != 0)
 				point = place->second;
-			return Hk::Math::Distance3D(position, point) < distance == isInside;
+			return (Hk::Math::Distance3D(position, point) < distance) == isInside;
 		});
 	}
 
@@ -178,12 +178,12 @@ namespace Plugins::Missions
 			return place && std::ranges::any_of(FindMembers(mission, otherName), [&](const Member& other) {
 				const uint object = GetSpaceId(other);
 				uint system = 0;
-				Vector position;
-				Matrix rotation;
+				Vector position {};
+				Matrix rotation {};
 				if (!object || other == member || pub::SpaceObj::GetSystem(object, system) != 0 || system != place->first ||
 				    pub::SpaceObj::GetLocation(object, position, rotation) != 0)
 					return false;
-				return Hk::Math::Distance3D(position, place->second) < distance == isInside;
+				return (Hk::Math::Distance3D(position, place->second) < distance) == isInside;
 			});
 		});
 	}
@@ -221,7 +221,7 @@ namespace Plugins::Missions
 		const bool isCloaked = values.ReadFlag();
 		return WhenSomebody(name, [isCloaked](const Mission&, const Member& member) {
 			auto* object = ::FindObject(GetSpaceId(member));
-			return object && object->get_cloak_percentage() >= 1 == isCloaked;
+			return object && (object->get_cloak_percentage() >= 1) == isCloaked;
 		});
 	}
 

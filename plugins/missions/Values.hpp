@@ -204,9 +204,10 @@ namespace Plugins::Missions
 		 * @return What the word stands for.
 		 */
 		template<typename T>
-		T ReadOneOf(const std::vector<std::pair<std::string_view, T>>& words, T standard)
+		T ReadOneOf(const std::vector<std::pair<std::string_view, T>>& words, const T& standard)
 		{
 			std::vector<std::string_view> names;
+			names.reserve(words.size());
 			for (const auto& [name, value] : words)
 				names.push_back(name);
 			const auto word = ReadWord(names);

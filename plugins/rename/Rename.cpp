@@ -45,7 +45,7 @@ namespace Plugins::Rename
 		const auto isLine = [](wchar_t letter) {
 			return letter == L'l' || letter == L'I';
 		};
-		if (config.refuseUnreadableNames && std::ranges::search_n(name, UNREADABLE, true, {}, isLine).size() > 0)
+		if (config.refuseUnreadableNames && !std::ranges::search_n(name, UNREADABLE, true, {}, isLine).empty())
 			return L"Names can't have so many l and I in a row, because nobody can read them.";
 		return L"";
 	}

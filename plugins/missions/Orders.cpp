@@ -181,7 +181,7 @@ namespace Plugins::Missions
 	static Order ReadGotoSpline(Values& values)
 	{
 		const bool isCruise = ReadCruise(values);
-		std::array<Vector, 4> points;
+		std::array<Vector, 4> points {};
 		for (auto& point : points)
 			point = values.ReadVector();
 		const Flight flight = ReadFlight(values, isCruise);
@@ -213,8 +213,8 @@ namespace Plugins::Missions
 			fly.iTargetId = target;
 			Fly(mission, ship, flight, fly);
 			return [target, range = flight.range](const Mission& running, uint me) {
-				Vector position;
-				Matrix rotation;
+				Vector position {};
+				Matrix rotation {};
 				return !Exists(target) || pub::SpaceObj::GetLocation(target, position, rotation) != 0 || WhenNear(position, range)(running, me);
 			};
 		};

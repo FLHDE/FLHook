@@ -193,10 +193,10 @@ namespace Plugins::Missions
 		else
 		{
 			// Not its centre has to be at the dock, but the point with which it is mounted there
-			Vector position;
-			Vector mount;
-			Matrix rotation;
-			Matrix rotationOfMount;
+			Vector position {};
+			Vector mount {};
+			Matrix rotation {};
+			Matrix rotationOfMount {};
 			uint system = 0;
 			pub::SpaceObj::GetSystem(ship, system);
 			pub::SpaceObj::GetLocation(ship, position, rotation);
@@ -360,8 +360,8 @@ namespace Plugins::Missions
 	{
 		constexpr float NEAR_DISTANCE = 10'000;
 		uint system = 0;
-		Vector position;
-		Matrix rotation;
+		Vector position {};
+		Matrix rotation {};
 		pub::SpaceObj::GetSystem(object, system);
 		pub::SpaceObj::GetLocation(object, position, rotation);
 		for (const uint client : Hk::Client::GetClientsInSystem(system))

@@ -202,7 +202,7 @@ TEST_CASE("Cloak: there are places where ships have to be visible")
 
 	const auto isBlocked = [&anna](const Vector& place) {
 		FlyTo(anna, place);
-		const auto answer = anna.Say(L"/cloak");
+		auto answer = anna.Say(L"/cloak");
 		if (answer == Lines {L"Your ship cloaks."})
 		{
 			anna.Say(L"/cloak");

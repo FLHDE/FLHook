@@ -1,5 +1,6 @@
 #pragma once
 
+#include <FLHook/FLCore.hpp>
 #include <FLHook/Helpers/Error.hpp>
 #include <FLHook/Helpers/MessageStyle.hpp>
 #include <FLHook/Types.hpp>

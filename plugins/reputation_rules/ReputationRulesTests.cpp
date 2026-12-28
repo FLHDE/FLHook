@@ -28,8 +28,8 @@ TEST_CASE("Reputation Rules: tags and items decide what factions think of a play
  */
 static void Destroy(uint ship, uint killerShip)
 {
-	const char* call = CONTENT_ADDR(0xBDA11);
-	const auto function = call + 5 + *reinterpret_cast<const int*>(call + 1);
+	char* call = CONTENT_ADDR(0xBDA11);
+	auto* function = call + 5 + *reinterpret_cast<const int*>(call + 1);
 	const uint object[] = {0, ship};
 	reinterpret_cast<void(__stdcall*)(const uint*, const uint*)>(function)(object, &killerShip);
 }
