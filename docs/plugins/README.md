@@ -37,7 +37,7 @@ See [Installation](../installation.md#which-plugins-to-start-with) for which one
 | [Misc Commands](misc_commands.md) | Small commands that need no plugin of their own: ship lights, shields, the position, the value of the ship, coins and dice, and help for ships that are stuck. |
 | [Mark](mark.md) | Players can mark objects in space for themselves or for their group, so that they stand out on the screen. |
 | [Login Sound](login_sound.md) | Plays a sound when a player logs in. It is a random one from your list. |
-| [Server Status](server_status.md) | Writes who is online and how the server is doing into a JSON file, for example for a website. |
+| [Server Status](server_status.md) | Writes who is online and how the server is doing into a JSON file, for example for a website. Can also show it in Discord. |
 <!-- end -->
 
 ## Credits, Goods and Trading

@@ -50,6 +50,7 @@ New in the other plugins:
 - Purchase Restrictions: items can be bound to a player, who can't give them away.
 - Rename: `allowedSigns` and `refuseUnreadableNames` limit the letters of names, like on Freelancer: Sirius Revival. `asciiNamesOnly` is now also checked with `/rename`.
 - Reputation Rules: `shareWithGroup` gives everyone in a group the reputation for the ships and stations that one of them destroys, like on Freelancer: Sirius Revival.
+- Server Status: `discordWebhook` shows in a channel of Discord who is online, like the bot of Freelancer: Sirius Revival.
 - Ship Customization (was Light Control): `/engine` changes the engine of a ship to an equal one.
 - Solar Control: `airlockDockRange` decides from how far away players can dock at an airlock.
 

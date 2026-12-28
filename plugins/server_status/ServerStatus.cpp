@@ -17,6 +17,9 @@ namespace Plugins::ServerStatus
 	void LoadSettings()
 	{
 		global->config = Serializer::JsonToObject<Config>();
+		global->discordMessage = Serializer::JsonToObject<DiscordMessage>();
+		global->hasDiscordProblem = false;
+		global->isDiscordOff = false;
 		const auto folder = GetFile().parent_path();
 		if (!folder.empty() && !std::filesystem::exists(folder))
 		{
@@ -92,6 +95,8 @@ namespace Plugins::ServerStatus
 	{
 		ExportJSON();
 	}
+
+	const std::vector<Timer> timers = {{UpdateDiscord, 60}};
 } // namespace Plugins::ServerStatus
 
 using namespace Plugins::ServerStatus;
@@ -106,8 +111,9 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
 	info->SetName("Server Status");
 	info->SetShortName("server_status");
-	info->SetDescription("Writes who is online and how the server is doing into a JSON file, for example for a website.");
+	info->SetDescription("Writes who is online and how the server is doing into a JSON file, for example for a website. Can also show it in Discord.");
 	info->SetSettings<Config>();
+	info->SetTimers(&timers);
 	info->SetReturnCode(&global->returnCode);
 
 	using enum HookedCall;
@@ -116,4 +122,5 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->AddHook(IServerImpl__PlayerLaunch, &AfterPlayerLaunch, After);
 	info->AddHook(IServerImpl__DisConnect, &AfterDisConnect, After);
 	info->AddHook(IServerImpl__CharacterSelect, &AfterCharacterSelect, After);
+	info->AddHook(IServerImpl__Shutdown, &SayGoodbyeToDiscord);
 }
