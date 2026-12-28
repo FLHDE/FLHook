@@ -87,9 +87,12 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	    "Kills players who disconnect while they are in a jump gate or a jump hole. If bans for some minutes are switched on in FLHook, they are "
 	    "also banned for 5 minutes.");
 	info->SetReturnCode(&global->returnCode);
-	info->AddHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	info->AddHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
-	info->AddHook(HookedCall::IServerImpl__CharacterInfoReq, &CharacterInfoReq);
-	info->AddHook(HookedCall::IServerImpl__JumpInComplete, &JumpInComplete);
-	info->AddHook(HookedCall::IServerImpl__SystemSwitchOutComplete, &SystemSwitchOutComplete);
+
+	using enum HookedCall;
+	using enum HookStep;
+	info->AddHook(FLHook__ClearClientInfo, &ClearClientInfo, After);
+	info->AddHook(IServerImpl__DisConnect, &DisConnect);
+	info->AddHook(IServerImpl__CharacterInfoReq, &CharacterInfoReq);
+	info->AddHook(IServerImpl__JumpInComplete, &JumpInComplete);
+	info->AddHook(IServerImpl__SystemSwitchOutComplete, &SystemSwitchOutComplete);
 }

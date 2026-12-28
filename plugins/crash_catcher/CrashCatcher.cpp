@@ -75,7 +75,10 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->SetSettings<Config>();
 	info->SetTimers(&timers);
 	info->SetReturnCode(&returnCode);
-	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->AddHook(HookedCall::IServerImpl__TractorObjects, &TractorObjects);
-	info->AddHook(HookedCall::IServerImpl__JettisonCargo, &JettisonCargo);
+
+	using enum HookedCall;
+	using enum HookStep;
+	info->AddHook(FLHook__LoadSettings, &LoadSettings, After);
+	info->AddHook(IServerImpl__TractorObjects, &TractorObjects);
+	info->AddHook(IServerImpl__JettisonCargo, &JettisonCargo);
 }

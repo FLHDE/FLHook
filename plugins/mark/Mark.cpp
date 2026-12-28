@@ -265,8 +265,11 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->SetMayUnload(false);
 	info->SetCommands(&commands);
 	info->SetReturnCode(&global->returnCode);
-	info->AddHook(HookedCall::IServerImpl__JumpInComplete, &JumpInComplete);
-	info->AddHook(HookedCall::IServerImpl__LaunchComplete, &LaunchComplete);
-	info->AddHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
-	info->AddHook(HookedCall::FLHook__LoadCharacterSettings, &LoadUserCharSettings, HookStep::After);
+
+	using enum HookedCall;
+	using enum HookStep;
+	info->AddHook(IServerImpl__JumpInComplete, &JumpInComplete);
+	info->AddHook(IServerImpl__LaunchComplete, &LaunchComplete);
+	info->AddHook(IServerImpl__DisConnect, &DisConnect);
+	info->AddHook(FLHook__LoadCharacterSettings, &LoadUserCharSettings, After);
 }

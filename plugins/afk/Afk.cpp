@@ -133,8 +133,11 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->SetDescription("Players can set themselves as away from the keyboard. Who writes to them is told that they are away.");
 	info->SetCommands(&commands);
 	info->SetReturnCode(&global->returnCode);
-	info->AddHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	info->AddHook(HookedCall::IChat__SendChat, &SendChat);
-	info->AddHook(HookedCall::FLHook__SendPrivateChat, &SendPrivateChat, HookStep::After);
-	info->AddHook(HookedCall::IServerImpl__SubmitChat, &SubmitChat, HookStep::After);
+
+	using enum HookedCall;
+	using enum HookStep;
+	info->AddHook(FLHook__ClearClientInfo, &ClearClientInfo, After);
+	info->AddHook(IChat__SendChat, &SendChat);
+	info->AddHook(FLHook__SendPrivateChat, &SendPrivateChat, After);
+	info->AddHook(IServerImpl__SubmitChat, &SubmitChat, After);
 }

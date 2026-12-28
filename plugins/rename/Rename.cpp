@@ -201,8 +201,11 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->SetAdminCommands(&adminCommands);
 	info->SetTimers(&timers);
 	info->SetReturnCode(&global->returnCode);
-	info->AddHook(HookedCall::IServerImpl__CharacterSelect, &AfterCharacterSelect, HookStep::After);
-	info->AddHook(HookedCall::IServerImpl__CreateNewCharacter, &CreateNewCharacter);
-	info->AddHook(HookedCall::IServerImpl__DestroyCharacter, &DeleteCharacter);
-	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+
+	using enum HookedCall;
+	using enum HookStep;
+	info->AddHook(IServerImpl__CharacterSelect, &AfterCharacterSelect, After);
+	info->AddHook(IServerImpl__CreateNewCharacter, &CreateNewCharacter);
+	info->AddHook(IServerImpl__DestroyCharacter, &DeleteCharacter);
+	info->AddHook(FLHook__LoadSettings, &LoadSettings, After);
 }

@@ -208,11 +208,14 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->SetCommands(&commands);
 	info->SetTimers(&timers);
 	info->SetReturnCode(&global->returnCode);
-	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->AddHook(HookedCall::IServerImpl__Login, &OnLogin, HookStep::After);
-	info->AddHook(HookedCall::IServerImpl__GFGoodBuy, &ItemPurchased, HookStep::After);
-	info->AddHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
-	info->AddHook(HookedCall::IServerImpl__GFGoodSell, &ItemSold, HookStep::After);
-	info->AddHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter, HookStep::After);
-	info->AddHook(HookedCall::IServerImpl__CharacterSelect, &DisplayTasksOnLaunch);
+
+	using enum HookedCall;
+	using enum HookStep;
+	info->AddHook(FLHook__LoadSettings, &LoadSettings, After);
+	info->AddHook(IServerImpl__Login, &OnLogin, After);
+	info->AddHook(IServerImpl__GFGoodBuy, &ItemPurchased, After);
+	info->AddHook(IEngine__ShipDestroyed, &ShipDestroyed);
+	info->AddHook(IServerImpl__GFGoodSell, &ItemSold, After);
+	info->AddHook(IServerImpl__BaseEnter, &BaseEnter, After);
+	info->AddHook(IServerImpl__CharacterSelect, &DisplayTasksOnLaunch);
 }

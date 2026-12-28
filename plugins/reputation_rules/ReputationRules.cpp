@@ -114,7 +114,10 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->SetDescription("Sets or limits what factions think of players who have a tag in their name, or an item mounted.");
 	info->SetSettings<Config>();
 	info->SetReturnCode(&global->returnCode);
-	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->AddHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch, HookStep::After);
-	info->AddHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter, HookStep::After);
+
+	using enum HookedCall;
+	using enum HookStep;
+	info->AddHook(FLHook__LoadSettings, &LoadSettings, After);
+	info->AddHook(IServerImpl__PlayerLaunch, &PlayerLaunch, After);
+	info->AddHook(IServerImpl__BaseEnter, &BaseEnter, After);
 }

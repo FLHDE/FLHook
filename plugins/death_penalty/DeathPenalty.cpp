@@ -226,9 +226,12 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->SetSettings<Config>();
 	info->SetCommands(&commands);
 	info->SetReturnCode(&global->returnCode);
-	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->AddHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
-	info->AddHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
-	info->AddHook(HookedCall::FLHook__LoadCharacterSettings, &LoadUserCharSettings, HookStep::After);
-	info->AddHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+
+	using enum HookedCall;
+	using enum HookStep;
+	info->AddHook(FLHook__LoadSettings, &LoadSettings, After);
+	info->AddHook(IEngine__ShipDestroyed, &ShipDestroyed);
+	info->AddHook(IServerImpl__PlayerLaunch, &PlayerLaunch);
+	info->AddHook(FLHook__LoadCharacterSettings, &LoadUserCharSettings, After);
+	info->AddHook(FLHook__ClearClientInfo, &ClearClientInfo, After);
 }

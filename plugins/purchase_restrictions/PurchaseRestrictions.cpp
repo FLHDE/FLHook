@@ -313,17 +313,20 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	    "Players need an item in their ship to buy some equipment, goods or ships. Items can also be bound to a player, so that they can not be given away.");
 	info->SetSettings<Config>();
 	info->SetReturnCode(&global->returnCode);
-	info->AddHook(HookedCall::IServerImpl__AddTradeEquip, &AddTradeEquip);
-	info->AddHook(HookedCall::IServerImpl__JettisonCargo, &JettisonCargo);
-	info->AddHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter);
-	info->AddHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	info->AddHook(HookedCall::IServerImpl__GFGoodBuy, &GFGoodBuy);
-	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->AddHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
-	info->AddHook(HookedCall::IServerImpl__ReqAddItem, &ReqAddItem);
-	info->AddHook(HookedCall::IServerImpl__ReqChangeCash, &ReqChangeCash);
-	info->AddHook(HookedCall::IServerImpl__ReqEquipment, &ReqEquipment);
-	info->AddHook(HookedCall::IServerImpl__ReqHullStatus, &ReqHullStatus);
-	info->AddHook(HookedCall::IServerImpl__ReqSetCash, &ReqSetCash);
-	info->AddHook(HookedCall::IServerImpl__ReqShipArch, &ReqShipArch);
+
+	using enum HookedCall;
+	using enum HookStep;
+	info->AddHook(IServerImpl__AddTradeEquip, &AddTradeEquip);
+	info->AddHook(IServerImpl__JettisonCargo, &JettisonCargo);
+	info->AddHook(IServerImpl__BaseEnter, &BaseEnter);
+	info->AddHook(FLHook__ClearClientInfo, &ClearClientInfo, After);
+	info->AddHook(IServerImpl__GFGoodBuy, &GFGoodBuy);
+	info->AddHook(FLHook__LoadSettings, &LoadSettings, After);
+	info->AddHook(IServerImpl__PlayerLaunch, &PlayerLaunch);
+	info->AddHook(IServerImpl__ReqAddItem, &ReqAddItem);
+	info->AddHook(IServerImpl__ReqChangeCash, &ReqChangeCash);
+	info->AddHook(IServerImpl__ReqEquipment, &ReqEquipment);
+	info->AddHook(IServerImpl__ReqHullStatus, &ReqHullStatus);
+	info->AddHook(IServerImpl__ReqSetCash, &ReqSetCash);
+	info->AddHook(IServerImpl__ReqShipArch, &ReqShipArch);
 }

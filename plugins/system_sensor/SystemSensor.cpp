@@ -295,11 +295,14 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->SetSettings<Config>();
 	info->SetCommands(&commands);
 	info->SetReturnCode(&global->returnCode);
-	info->AddHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	info->AddHook(HookedCall::IEngine__DockCall, &DockCall);
-	info->AddHook(HookedCall::IServerImpl__GoTradelane, &GoTradelane);
-	info->AddHook(HookedCall::IServerImpl__StopTradelane, &StopTradelane);
-	info->AddHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
-	info->AddHook(HookedCall::IServerImpl__JumpInComplete, &JumpInComplete);
-	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+
+	using enum HookedCall;
+	using enum HookStep;
+	info->AddHook(FLHook__ClearClientInfo, &ClearClientInfo, After);
+	info->AddHook(IEngine__DockCall, &DockCall);
+	info->AddHook(IServerImpl__GoTradelane, &GoTradelane);
+	info->AddHook(IServerImpl__StopTradelane, &StopTradelane);
+	info->AddHook(IServerImpl__PlayerLaunch, &PlayerLaunch);
+	info->AddHook(IServerImpl__JumpInComplete, &JumpInComplete);
+	info->AddHook(FLHook__LoadSettings, &LoadSettings, After);
 }

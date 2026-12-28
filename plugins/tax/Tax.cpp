@@ -196,7 +196,10 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->SetSettings<Config>();
 	info->SetCommands(&commands);
 	info->SetReturnCode(&global->returnCode);
-	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->AddHook(HookedCall::FLHook__TimerNPCAndF1Check, &F1Check);
-	info->AddHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
+
+	using enum HookedCall;
+	using enum HookStep;
+	info->AddHook(FLHook__LoadSettings, &LoadSettings, After);
+	info->AddHook(FLHook__TimerNPCAndF1Check, &F1Check);
+	info->AddHook(IServerImpl__DisConnect, &DisConnect);
 }

@@ -371,11 +371,14 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->SetAdminCommands(&adminCommands);
 	info->SetTimers(&timers);
 	info->SetReturnCode(&global->returnCode);
-	info->AddHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->AddHook(HookedCall::FLHook__TimerCheckKick, &TimerCheckKick);
-	info->AddHook(HookedCall::IServerImpl__SPObjUpdate, &SPObjUpdate);
-	info->AddHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
+
+	using enum HookedCall;
+	using enum HookStep;
+	info->AddHook(FLHook__ClearClientInfo, &ClearClientInfo, After);
+	info->AddHook(FLHook__LoadSettings, &LoadSettings, After);
+	info->AddHook(FLHook__TimerCheckKick, &TimerCheckKick);
+	info->AddHook(IServerImpl__SPObjUpdate, &SPObjUpdate);
+	info->AddHook(IServerImpl__PlayerLaunch, &PlayerLaunch);
 
 	global->communicator = new ConnectionMonitorCommunicator(ConnectionMonitorCommunicator::pluginName);
 	PluginCommunicator::ExportPluginCommunicator(global->communicator);

@@ -223,12 +223,15 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->SetDescription("Decides who can use a base, a jump gate or a jump hole. Players need a tag in their name, or an item, or they have to pay a toll.");
 	info->SetSettings<Config>();
 	info->SetReturnCode(&global->returnCode);
-	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->AddHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	info->AddHook(HookedCall::IServerImpl__RequestEvent, &RequestEvent);
-	info->AddHook(HookedCall::IServerImpl__RequestCancel, &RequestCancel, HookStep::After);
-	info->AddHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter);
-	info->AddHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
-	info->AddHook(HookedCall::IServerImpl__SystemSwitchOutComplete, &SystemSwitchOutComplete);
-	info->AddHook(HookedCall::IEngine__DockCall, &DockCall);
+
+	using enum HookedCall;
+	using enum HookStep;
+	info->AddHook(FLHook__LoadSettings, &LoadSettings, After);
+	info->AddHook(FLHook__ClearClientInfo, &ClearClientInfo, After);
+	info->AddHook(IServerImpl__RequestEvent, &RequestEvent);
+	info->AddHook(IServerImpl__RequestCancel, &RequestCancel, After);
+	info->AddHook(IServerImpl__BaseEnter, &BaseEnter);
+	info->AddHook(IServerImpl__PlayerLaunch, &PlayerLaunch);
+	info->AddHook(IServerImpl__SystemSwitchOutComplete, &SystemSwitchOutComplete);
+	info->AddHook(IEngine__DockCall, &DockCall);
 }

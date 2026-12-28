@@ -415,8 +415,10 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->SetDescription("Players can bet credits on a duel, or on a free-for-all with everyone in the system. The winner gets the pot.");
 	info->SetReturnCode(&global->returnCode);
 	info->SetCommands(&commands);
-	info->AddHook(HookedCall::IEngine__SendDeathMessage, &SendDeathMessage);
-	info->AddHook(HookedCall::IServerImpl__CharacterInfoReq, &CharacterInfoReq);
-	info->AddHook(HookedCall::IEngine__DockCall, &DockCall);
-	info->AddHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
+
+	using enum HookedCall;
+	info->AddHook(IEngine__SendDeathMessage, &SendDeathMessage);
+	info->AddHook(IServerImpl__CharacterInfoReq, &CharacterInfoReq);
+	info->AddHook(IEngine__DockCall, &DockCall);
+	info->AddHook(IServerImpl__DisConnect, &DisConnect);
 }

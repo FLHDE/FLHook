@@ -166,14 +166,15 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->SetTimers(&timers);
 	info->SetAdminCommands(&adminCommands);
 
+	using enum HookedCall;
 	using enum HookStep;
-	info->AddHook(HookedCall::IServerImpl__Startup, &Startup, After);
-	info->AddHook(HookedCall::IServerImpl__Login, &Login);
-	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, After);
-	info->AddHook(HookedCall::IServerImpl__SetTarget, &SetTarget, After);
-	info->AddHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter);
-	info->AddHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch, After);
-	info->AddHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, After);
+	info->AddHook(IServerImpl__Startup, &Startup, After);
+	info->AddHook(IServerImpl__Login, &Login);
+	info->AddHook(FLHook__LoadSettings, &LoadSettings, After);
+	info->AddHook(IServerImpl__SetTarget, &SetTarget, After);
+	info->AddHook(IServerImpl__BaseEnter, &BaseEnter);
+	info->AddHook(IServerImpl__PlayerLaunch, &PlayerLaunch, After);
+	info->AddHook(FLHook__ClearClientInfo, &ClearClientInfo, After);
 
 	global->communicator = new SolarCommunicator(SolarCommunicator::pluginName);
 	PluginCommunicator::ExportPluginCommunicator(global->communicator);

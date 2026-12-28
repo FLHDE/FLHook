@@ -109,8 +109,11 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->SetDescription("Writes who is online and how the server is doing into a JSON file, for example for a website.");
 	info->SetSettings<Config>();
 	info->SetReturnCode(&global->returnCode);
-	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->AddHook(HookedCall::IServerImpl__PlayerLaunch, &AfterPlayerLaunch, HookStep::After);
-	info->AddHook(HookedCall::IServerImpl__DisConnect, &AfterDisConnect, HookStep::After);
-	info->AddHook(HookedCall::IServerImpl__CharacterSelect, &AfterCharacterSelect, HookStep::After);
+
+	using enum HookedCall;
+	using enum HookStep;
+	info->AddHook(FLHook__LoadSettings, &LoadSettings, After);
+	info->AddHook(IServerImpl__PlayerLaunch, &AfterPlayerLaunch, After);
+	info->AddHook(IServerImpl__DisConnect, &AfterDisConnect, After);
+	info->AddHook(IServerImpl__CharacterSelect, &AfterCharacterSelect, After);
 }

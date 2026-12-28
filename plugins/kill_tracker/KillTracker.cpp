@@ -280,11 +280,14 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->SetSettings<Config>();
 	info->SetCommands(&commands);
 	info->SetReturnCode(&global->returnCode);
-	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->AddHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
-	info->AddHook(HookedCall::IEngine__AddDamageEntry, &AddDamageEntry, HookStep::After);
-	info->AddHook(HookedCall::IEngine__SendDeathMessage, &SendDeathMessage);
-	info->AddHook(HookedCall::IServerImpl__DisConnect, &Disconnect);
-	info->AddHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
-	info->AddHook(HookedCall::IServerImpl__CharacterSelect, &CharacterSelect);
+
+	using enum HookedCall;
+	using enum HookStep;
+	info->AddHook(FLHook__LoadSettings, &LoadSettings, After);
+	info->AddHook(IEngine__ShipDestroyed, &ShipDestroyed);
+	info->AddHook(IEngine__AddDamageEntry, &AddDamageEntry, After);
+	info->AddHook(IEngine__SendDeathMessage, &SendDeathMessage);
+	info->AddHook(IServerImpl__DisConnect, &Disconnect);
+	info->AddHook(IServerImpl__PlayerLaunch, &PlayerLaunch);
+	info->AddHook(IServerImpl__CharacterSelect, &CharacterSelect);
 }

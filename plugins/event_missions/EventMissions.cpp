@@ -125,8 +125,11 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->SetDescription("Missions for all players together, for example to sell an amount of goods to a base, or to destroy a number of ships of a faction.");
 	info->SetSettings<Config>();
 	info->SetReturnCode(&global->returnCode);
-	info->AddHook(HookedCall::IServerImpl__Startup, &LoadSettings, HookStep::After);
-	info->AddHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
-	info->AddHook(HookedCall::IServerImpl__GFGoodBuy, &GFGoodBuy);
-	info->AddHook(HookedCall::IServerImpl__GFGoodSell, &GFGoodSell, HookStep::After);
+
+	using enum HookedCall;
+	using enum HookStep;
+	info->AddHook(IServerImpl__Startup, &LoadSettings, After);
+	info->AddHook(IEngine__ShipDestroyed, &ShipDestroyed);
+	info->AddHook(IServerImpl__GFGoodBuy, &GFGoodBuy);
+	info->AddHook(IServerImpl__GFGoodSell, &GFGoodSell, After);
 }

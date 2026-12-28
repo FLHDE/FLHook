@@ -633,11 +633,14 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->SetSettings<Config>();
 	info->SetAdminCommands(&adminCommands);
 	info->SetReturnCode(&global->returnCode);
-	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->AddHook(HookedCall::IServerImpl__Startup, &AfterStartup, HookStep::After);
-	info->AddHook(HookedCall::IEngine__ShipDestroyed, &ShipDestroyed);
-	info->AddHook(HookedCall::IServerImpl__Hail, &Hail);
-	info->AddHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+
+	using enum HookedCall;
+	using enum HookStep;
+	info->AddHook(FLHook__LoadSettings, &LoadSettings, After);
+	info->AddHook(IServerImpl__Startup, &AfterStartup, After);
+	info->AddHook(IEngine__ShipDestroyed, &ShipDestroyed);
+	info->AddHook(IServerImpl__Hail, &Hail);
+	info->AddHook(FLHook__ClearClientInfo, &ClearClientInfo, After);
 
 	global->communicator = new NpcCommunicator(NpcCommunicator::pluginName);
 	PluginCommunicator::ExportPluginCommunicator(global->communicator);

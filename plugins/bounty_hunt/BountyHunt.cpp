@@ -212,8 +212,11 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->SetCommands(&commands);
 	info->SetTimers(&timers);
 	info->SetReturnCode(&global->returnCode);
-	info->AddHook(HookedCall::IEngine__SendDeathMessage, &SendDeathMsg);
-	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->AddHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
-	info->AddHook(HookedCall::IServerImpl__CharacterSelect, &CharacterSelect, HookStep::After);
+
+	using enum HookedCall;
+	using enum HookStep;
+	info->AddHook(IEngine__SendDeathMessage, &SendDeathMsg);
+	info->AddHook(FLHook__LoadSettings, &LoadSettings, After);
+	info->AddHook(IServerImpl__DisConnect, &DisConnect);
+	info->AddHook(IServerImpl__CharacterSelect, &CharacterSelect, After);
 }

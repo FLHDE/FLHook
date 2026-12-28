@@ -248,12 +248,15 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->SetSettings<Config>();
 	info->SetCommands(&commands);
 	info->SetReturnCode(&global->returnCode);
-	info->AddHook(HookedCall::IServerImpl__SubmitChat, &SubmitChat);
-	info->AddHook(HookedCall::IChat__SendChat, &SendChat);
-	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->AddHook(HookedCall::IServerImpl__SetTarget, &SetTarget);
-	info->AddHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
-	info->AddHook(HookedCall::IServerImpl__CharacterInfoReq, &CharacterInfoReq);
-	info->AddHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	info->AddHook(HookedCall::IServerImpl__CharacterSelect, &PlayerLogin, HookStep::After);
+
+	using enum HookedCall;
+	using enum HookStep;
+	info->AddHook(IServerImpl__SubmitChat, &SubmitChat);
+	info->AddHook(IChat__SendChat, &SendChat);
+	info->AddHook(FLHook__LoadSettings, &LoadSettings, After);
+	info->AddHook(IServerImpl__SetTarget, &SetTarget);
+	info->AddHook(IServerImpl__DisConnect, &DisConnect);
+	info->AddHook(IServerImpl__CharacterInfoReq, &CharacterInfoReq);
+	info->AddHook(FLHook__ClearClientInfo, &ClearClientInfo, After);
+	info->AddHook(IServerImpl__CharacterSelect, &PlayerLogin, After);
 }

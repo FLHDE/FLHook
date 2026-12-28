@@ -143,9 +143,12 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->SetTimers(&timers);
 	info->SetAdminCommands(&adminCommands);
 	info->SetReturnCode(&global->returnCode);
-	info->AddHook(HookedCall::IServerImpl__Startup, &LoadSettingsAfterStartup, HookStep::After);
-	info->AddHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	info->AddHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
-	info->AddHook(HookedCall::IServerImpl__MineAsteroid, &MineAsteroid);
-	info->AddHook(HookedCall::IServerImpl__SPMunitionCollision, &SPMunitionCollision);
+
+	using enum HookedCall;
+	using enum HookStep;
+	info->AddHook(IServerImpl__Startup, &LoadSettingsAfterStartup, After);
+	info->AddHook(FLHook__ClearClientInfo, &ClearClientInfo, After);
+	info->AddHook(IServerImpl__PlayerLaunch, &PlayerLaunch);
+	info->AddHook(IServerImpl__MineAsteroid, &MineAsteroid);
+	info->AddHook(IServerImpl__SPMunitionCollision, &SPMunitionCollision);
 }

@@ -311,7 +311,10 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->SetCommands(&commands);
 	info->SetTimers(&timers);
 	info->SetReturnCode(&global->returnCode);
-	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
-	info->AddHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
-	info->AddHook(HookedCall::IEngine__GuidedHit, &GuidedHit);
+
+	using enum HookedCall;
+	using enum HookStep;
+	info->AddHook(FLHook__LoadSettings, &LoadSettings, After);
+	info->AddHook(FLHook__ClearClientInfo, &ClearClientInfo, After);
+	info->AddHook(IEngine__GuidedHit, &GuidedHit);
 }
