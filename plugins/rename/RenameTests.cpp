@@ -63,3 +63,26 @@ TEST_CASE("Rename: players can move a character to another account")
 	CHECK(bob.Say(L"Hello") == Lines {L"Anna: Hello"});
 	CHECK(RunAsProgram(L"getcash Anna") == Lines {L"cash=7000\nOK\n"});
 }
+
+TEST_CASE("Rename: the letters of names can be limited")
+{
+	const LoadedPlugin plugin("rename", R"({"allowedSigns": "-[]", "refuseUnreadableNames": true})");
+	const Player anna(L"Anna");
+	CHECK(anna.Say(L"/rename Anna*") == Lines {L"Names can only have letters without accents, digits and these signs: -[]"});
+	CHECK(anna.Say(L"/rename Ann\u00e4") == Lines {L"Names can only have letters without accents, digits and these signs: -[]"});
+	CHECK(anna.Say(L"/rename lIlIlI") == Lines {L"Names can't have so many l and I in a row, because nobody can read them."});
+
+	const auto exists = [](const wchar_t* name) {
+		return Hk::Client::GetAccountByCharName(name).has_value();
+	};
+	anna.CreateCharacter(L"Anna*");
+	anna.CreateCharacter(L"lIlIlI");
+	anna.CreateCharacter(L"[XY]-Bill");
+	CHECK_FALSE(exists(L"Anna*"));
+	CHECK_FALSE(exists(L"lIlIlI"));
+	CHECK(exists(L"[XY]-Bill"));
+
+	anna.Select(L"Anna");
+	plugin.ChangeSettings(R"({"asciiNamesOnly": true})");
+	CHECK(anna.Say(L"/rename Ann\u00e4") == Lines {L"Names can only have letters without accents, digits and the usual signs."});
+}

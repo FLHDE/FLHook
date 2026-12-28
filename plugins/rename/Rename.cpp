@@ -22,6 +22,35 @@ namespace Plugins::Rename
 	}
 
 	/**
+	 * @brief Finds out why the letters of a name are not allowed.
+	 * @param name The name.
+	 * @return The reason, or an empty text if they are.
+	 */
+	static std::wstring GetProblemWithLetters(const std::wstring& name)
+	{
+		const auto& config = global->config;
+		const auto isAscii = [](wchar_t letter) {
+			return letter <= 0x7F;
+		};
+		if (config.asciiNamesOnly && !std::ranges::all_of(name, isAscii))
+			return L"Names can only have letters without accents, digits and the usual signs.";
+
+		const auto isAllowed = [&](wchar_t letter) {
+			return (isAscii(letter) && iswalnum(letter)) || config.allowedSigns.find(letter) != std::wstring::npos;
+		};
+		if (!config.allowedSigns.empty() && !std::ranges::all_of(name, isAllowed))
+			return std::format(L"Names can only have letters without accents, digits and these signs: {}", config.allowedSigns);
+
+		constexpr int UNREADABLE = 4;
+		const auto isLine = [](wchar_t letter) {
+			return letter == L'l' || letter == L'I';
+		};
+		if (config.refuseUnreadableNames && std::ranges::search_n(name, UNREADABLE, true, {}, isLine).size() > 0)
+			return L"Names can't have so many l and I in a row, because nobody can read them.";
+		return L"";
+	}
+
+	/**
 	 * @brief Called when a player creates a character. Refuses names with a tag that has a password, because these need /rename.
 	 * @param characterInfo What the player has chosen.
 	 * @param client The player.
@@ -32,8 +61,7 @@ namespace Plugins::Rename
 		const std::wstring characterName(characterInfo.wszCharname);
 		const auto tag = global->tagList.FindTagOfCharacter(characterName);
 		const bool isProtected = tag != global->tagList.tags.end() && !tag->renamePassword.empty();
-		const bool hasOtherLetters = std::ranges::any_of(characterName, [](wchar_t letter) { return letter > 0x7F; });
-		if (isProtected || (global->config.asciiNamesOnly && hasOtherLetters))
+		if (isProtected || !GetProblemWithLetters(characterName).empty())
 			RefuseNewCharacter(client);
 	}
 
@@ -94,6 +122,9 @@ namespace Plugins::Rename
 
 		if (name.length() < MINIMUM_NAME_LENGTH)
 			return std::format(L"The name has to have at least {} characters.", MINIMUM_NAME_LENGTH);
+
+		if (const auto problem = GetProblemWithLetters(name); !problem.empty())
+			return problem;
 
 		const auto& tags = global->tagList.tags;
 		const auto owned = std::ranges::find_if(tags, [&name](const auto& tag) { return name.starts_with(tag.tag) && !tag.renamePassword.empty(); });

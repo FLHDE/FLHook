@@ -46,6 +46,7 @@ New in the other plugins:
 - Kill Tracker: titles for the number of kills.
 - NPC Control: the voice and the look of each NPC can be chosen, and NPCs answer when players hail them.
 - Purchase Restrictions: items can be bound to a player, who can't give them away.
+- Rename: `allowedSigns` and `refuseUnreadableNames` limit the letters of names, like on Freelancer: Sirius Revival. `asciiNamesOnly` is now also checked with `/rename`.
 - Ship Customization (was Light Control): `/engine` changes the engine of a ship to an equal one.
 - Solar Control: `airlockDockRange` decides from how far away players can dock at an airlock.
 

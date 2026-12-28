@@ -17,6 +17,10 @@ This is also the way to give a character to somebody else. Characters of banned 
 
 What is in the [bank](bank.md) and in the [depots](depot.md) belongs to the account, so it isn't moved.
 
+## Limiting the Letters of Names
+
+**Ascii names only**, **Allowed signs** and **Refuse unreadable names** keep out names that others can't type or read. They apply to new characters and to `/rename`, and don't change the names of characters that exist. The last two come from [Freelancer: Sirius Revival](https://github.com/Freelancer-Sirius-Revival/FLSR).
+
 ## Protecting the Tag of a Clan
 
 1. The leader types `/tag create [LN] master The Liberty Navy`. This costs the **Tag cost**.
@@ -63,14 +67,18 @@ These are in the file `config/rename.json`, and in the window under *Settings* >
 | **Move cost**<br>`moveCost` | What it costs to move a character, in credits. | `0` |
 | **Tag cost**<br>`tagCost` | What it costs to protect the tag of a clan with /tag create, in credits. Only players who know its password can use it then. | `2500000` |
 | **Ascii names only**<br>`asciiNamesOnly` | Only allows letters without accents, digits and the usual signs in names. | `false` |
+| **Allowed signs**<br>`allowedSigns` | If this is not empty, names can only have letters without accents, digits and these signs, for example &()[]{}&lt;&gt;-.:='\_ | nothing |
+| **Refuse unreadable names**<br>`refuseUnreadableNames` | Refuses names with four or more l and I in a row, such as lIlIlI, because nobody can read or type them. | `false` |
 
 <details>
 <summary>The whole file with the defaults</summary>
 
 ```json
 {
+    "allowedSigns": "",
     "asciiNamesOnly": false,
     "moveCost": 0,
+    "refuseUnreadableNames": false,
     "renameCost": 0,
     "renameWaitTime": 0,
     "tagCost": 2500000

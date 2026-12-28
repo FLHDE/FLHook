@@ -73,6 +73,12 @@ namespace Plugins::Rename
 
 		bool asciiNamesOnly = false;
 		SETTING(asciiNamesOnly, "Only allows letters without accents, digits and the usual signs in names.");
+
+		std::wstring allowedSigns;
+		SETTING(allowedSigns, "If this is not empty, names can only have letters without accents, digits and these signs, for example &()[]{}<>-.:='_");
+
+		bool refuseUnreadableNames = false;
+		SETTING(refuseUnreadableNames, "Refuses names with four or more l and I in a row, such as lIlIlI, because nobody can read or type them.");
 	};
 
 	constexpr int MINIMUM_NAME_LENGTH = 3;
