@@ -43,13 +43,14 @@ static void SendDeathMessage(const std::wstring& message, uint systemId, ClientI
 		const bool isInSystem = clientSystemId == systemId;
 
 		// What the player chose with /set diemsg
-		const DIEMSGTYPE wanted = ClientInfo[client].deathMessages;
+		const ShownDeathMessages wanted = ClientInfo[client].deathMessages;
 		const bool isInvolved = client == clientVictim || client == clientKiller;
-		if (wanted == DIEMSG_NONE || (wanted == DIEMSG_SYSTEM && !isInSystem) || (wanted == DIEMSG_SELF && !isInvolved))
+		if (wanted == ShownDeathMessages::None || (wanted == ShownDeathMessages::System && !isInSystem) || (wanted == ShownDeathMessages::Self && !isInvolved))
 			continue;
 
-		const bool isSmall = ClientInfo[client].deathMessageSize == CS_SMALL;
-		const auto& [usualSize, smallSize] = isInSystem || wanted == DIEMSG_SELF ? std::tie(sameSystem, sameSystemSmall) : std::tie(normal, normalSmall);
+		const bool isSmall = ClientInfo[client].deathMessageSize == ChatSize::Small;
+		const auto& [usualSize, smallSize] =
+		    isInSystem || wanted == ShownDeathMessages::Self ? std::tie(sameSystem, sameSystemSmall) : std::tie(normal, normalSmall);
 		const auto& encoded = isSmall ? smallSize : usualSize;
 		Hk::Message::FMsgSendChat(client, encoded.data(), encoded.size());
 	}

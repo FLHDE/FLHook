@@ -123,7 +123,7 @@ namespace Hk::Client
 	cpp::result<ClientId, Error> GetClientIdByShip(const ShipId ship)
 	{
 		// 0 is no ship. All players who are not in space have it.
-		if (const auto foundClient = std::ranges::find(ClientInfo, ship, &CLIENT_INFO::ship); ship && foundClient != ClientInfo.end())
+		if (const auto foundClient = std::ranges::find(ClientInfo, ship, &ClientData::ship); ship && foundClient != ClientInfo.end())
 			return std::ranges::distance(ClientInfo.begin(), foundClient);
 
 		return cpp::fail(Error::InvalidShip);
@@ -191,15 +191,15 @@ namespace Hk::Client
 	EngineState GetEngineState(ClientId client)
 	{
 		if (ClientInfo[client].isInTradelane)
-			return ES_TRADELANE;
+			return EngineState::Tradelane;
 		else if (ClientInfo[client].isCruiseActive)
-			return ES_CRUISE;
+			return EngineState::Cruise;
 		else if (ClientInfo[client].isThrusterActive)
-			return ES_THRUSTER;
+			return EngineState::Thruster;
 		else if (!ClientInfo[client].isEngineKilled)
-			return ES_ENGINE;
+			return EngineState::Engine;
 		else
-			return ES_KILLED;
+			return EngineState::Killed;
 	}
 
 	/**
@@ -211,13 +211,13 @@ namespace Hk::Client
 	{
 		const uint hardpointType = gun->get_hp_type_by_index(0);
 		if (hardpointType == 36)
-			return ET_TORPEDO;
+			return EquipmentType::Torpedo;
 		if (hardpointType == 35)
-			return ET_CD;
+			return EquipmentType::CruiseDisruptor;
 
 		int isMissile = 0;
 		memcpy(&isMissile, reinterpret_cast<const char*>(Archetype::GetEquipment(gun->iProjectileArchId)) + 0x90, 4);
-		return isMissile ? ET_MISSILE : ET_GUN;
+		return isMissile ? EquipmentType::Missile : EquipmentType::Gun;
 	}
 
 	EquipmentType GetEqType(Archetype::Equipment* equipment)
@@ -228,29 +228,29 @@ namespace Hk::Client
 			case 0x139C38:
 				return GetGunType(static_cast<const Archetype::Gun*>(equipment));
 			case 0x139C90:
-				return ET_CM;
+				return EquipmentType::Countermeasure;
 			case 0x139BB4:
-				return ET_SHIELDGEN;
+				return EquipmentType::ShieldGenerator;
 			case 0x139BE0:
-				return ET_THRUSTER;
+				return EquipmentType::Thruster;
 			case 0x1399FC:
-				return ET_SHIELDBAT;
+				return EquipmentType::ShieldBattery;
 			case 0x1399D0:
-				return ET_NANOBOT;
+				return EquipmentType::Nanobot;
 			case 0x139CE8:
-				return ET_MUNITION;
+				return EquipmentType::Munition;
 			case 0x139C64:
-				return ET_MINE;
+				return EquipmentType::Mine;
 			case 0x139AAC:
-				return ET_ENGINE;
+				return EquipmentType::Engine;
 			case 0x13994C:
-				return ET_LIGHT;
+				return EquipmentType::Light;
 			case 0x139920:
-				return ET_SCANNER;
+				return EquipmentType::Scanner;
 			case 0x139978:
-				return ET_TRACTOR;
+				return EquipmentType::Tractor;
 			default:
-				return ET_OTHER;
+				return EquipmentType::Other;
 		}
 	}
 

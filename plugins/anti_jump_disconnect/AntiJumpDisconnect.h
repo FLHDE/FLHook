@@ -10,11 +10,11 @@ namespace Plugins::AntiJumpDisconnect
 		ReturnCode returnCode = ReturnCode::Default;
 
 		/** @brief What is known about a player. */
-		struct INFO
+		struct WarpInfo
 		{
 			bool isInWarpGate;
 		};
 
-		std::map<uint, INFO> info;
+		std::map<uint, WarpInfo> info;
 	};
 } // namespace Plugins::AntiJumpDisconnect

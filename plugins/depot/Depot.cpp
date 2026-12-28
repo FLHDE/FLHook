@@ -18,12 +18,12 @@ namespace Plugins::Depot
 	 * @param client The player.
 	 * @return The items.
 	 */
-	std::vector<CARGO_INFO> GetStorableItems(uint client)
+	std::vector<CargoInfo> GetStorableItems(uint client)
 	{
 		int remainingHoldSize = 0;
 		const auto cargo = Hk::Player::EnumCargo(client, remainingHoldSize);
 
-		std::vector<CARGO_INFO> items;
+		std::vector<CargoInfo> items;
 		for (const auto& info : cargo.value())
 		{
 			// Mission items are left out, because they would be ordinary items after they have been withdrawn.

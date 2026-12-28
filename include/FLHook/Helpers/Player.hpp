@@ -10,7 +10,7 @@
 #include <vector>
 
 /** @brief An item of a player, in the cargo hold or mounted on the ship. */
-struct CARGO_INFO
+struct CargoInfo
 {
 	uint id;
 	int count;
@@ -146,7 +146,7 @@ namespace Hk::Player
 	 * @param remainingHoldSize Receives how much still fits in the cargo hold.
 	 * @return The cargo and the equipment, or an error.
 	 */
-	DLL cpp::result<const std::list<CARGO_INFO>, Error> EnumCargo(const std::variant<uint, std::wstring>& player, int& remainingHoldSize);
+	DLL cpp::result<const std::list<CargoInfo>, Error> EnumCargo(const std::variant<uint, std::wstring>& player, int& remainingHoldSize);
 
 	/**
 	 * @brief Takes something from the ship of a player.

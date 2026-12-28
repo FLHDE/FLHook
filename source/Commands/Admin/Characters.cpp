@@ -150,7 +150,7 @@ static void RemoveCargo(CCmds* admin, const CharacterName& player, uint id, uint
 	if (admin->HasFailed(cargo))
 		return;
 
-	const auto item = std::ranges::find(cargo.value(), id, &CARGO_INFO::id);
+	const auto item = std::ranges::find(cargo.value(), id, &CargoInfo::id);
 	if (item == cargo.value().end())
 	{
 		if (admin->IsProgram())

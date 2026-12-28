@@ -5,13 +5,13 @@
 namespace Hk::Ini
 {
 	/** @brief What FLHook and the plugins have stored for a character. */
-	struct FLHOOK_PLAYER_DATA
+	struct CharacterData
 	{
 		std::string characterFileName;
 		std::map<std::wstring, std::wstring> lines;
 	};
 
-	std::map<uint, FLHOOK_PLAYER_DATA> clients;
+	std::map<uint, CharacterData> clients;
 
 	std::string GetSavedLines(ClientId client)
 	{

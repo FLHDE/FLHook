@@ -85,12 +85,12 @@ namespace Plugins::SystemSensor
 					std::wstring result;
 					switch (Hk::Client::GetEqType(equipment))
 					{
-						case ET_GUN:
-						case ET_MISSILE:
-						case ET_CD:
-						case ET_CM:
-						case ET_TORPEDO:
-						case ET_OTHER:
+						case EquipmentType::Gun:
+						case EquipmentType::Missile:
+						case EquipmentType::CruiseDisruptor:
+						case EquipmentType::Countermeasure:
+						case EquipmentType::Torpedo:
+						case EquipmentType::Other:
 							if (!items.empty())
 								items += L", ";
 							result = Hk::Message::GetWStringFromIdS(equipment->iIdsName);

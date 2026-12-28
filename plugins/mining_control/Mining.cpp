@@ -8,9 +8,9 @@ namespace Plugins::MiningControl
 	 * @param archId The item.
 	 * @return True if that is the case.
 	 */
-	static bool ContainsEquipment(const std::list<CARGO_INFO>& cargoList, uint archId)
+	static bool ContainsEquipment(const std::list<CargoInfo>& cargoList, uint archId)
 	{
-		return std::ranges::any_of(cargoList, [archId](const CARGO_INFO& item) { return item.isMounted && item.archId == archId; });
+		return std::ranges::any_of(cargoList, [archId](const CargoInfo& item) { return item.isMounted && item.archId == archId; });
 	}
 
 	/**
@@ -21,7 +21,7 @@ namespace Plugins::MiningControl
 	 * @param cargoList The cargo and the equipment.
 	 * @return True if that is the case.
 	 */
-	static bool CanGetBonus(const PlayerBonus& bonus, uint reputation, uint shipId, const std::list<CARGO_INFO>& cargoList)
+	static bool CanGetBonus(const PlayerBonus& bonus, uint reputation, uint shipId, const std::list<CargoInfo>& cargoList)
 	{
 		return (bonus.faction.empty() || bonus.factionId == reputation) &&
 		    (bonus.ships.empty() || std::ranges::find(bonus.shipIds, shipId) != bonus.shipIds.end()) &&

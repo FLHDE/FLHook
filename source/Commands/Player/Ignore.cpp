@@ -18,7 +18,7 @@ static void SaveIgnoreList(ClientId client)
  * @param ignored One entry of the list.
  * @return The text for the player.
  */
-static std::wstring DescribeIgnored(const IGNORE_INFO& ignored)
+static std::wstring DescribeIgnored(const IgnoreInfo& ignored)
 {
 	const bool isTag = ignored.flags.find(L'i') != std::wstring::npos;
 	const bool onlyPrivate = ignored.flags.find(L'p') != std::wstring::npos;
@@ -68,7 +68,7 @@ static void AddToIgnoreList(ClientId client, const std::wstring& name, const std
 		return;
 	}
 
-	std::erase_if(list, [&name](const IGNORE_INFO& ignored) { return ToLower(ignored.character) == ToLower(name); });
+	std::erase_if(list, [&name](const IgnoreInfo& ignored) { return ToLower(ignored.character) == ToLower(name); });
 	list.push_back({name, flags});
 	SaveIgnoreList(client);
 	PrintUserCmdText(client, std::format(L"You now ignore {}.", DescribeIgnored(list.back())));

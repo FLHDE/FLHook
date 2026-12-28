@@ -46,7 +46,7 @@ namespace Hk::Client
 		if (!account || !account->wszAccId)
 			return L"";
 
-		static const auto GetFLName = reinterpret_cast<_GetFLName>(SRV_ADDR(0x66370));
+		static const auto GetFLName = reinterpret_cast<GetFLNameFunction>(SRV_ADDR(0x66370));
 
 		char folder[1024] = "";
 		GetFLName(folder, account->wszAccId);
@@ -65,7 +65,7 @@ namespace Hk::Client
 
 	cpp::result<const std::wstring, Error> GetCharFileName(const std::variant<uint, std::wstring>& player, bool returnValueIfNoFile)
 	{
-		static const auto GetFLName = reinterpret_cast<_GetFLName>(SRV_ADDR(0x66370));
+		static const auto GetFLName = reinterpret_cast<GetFLNameFunction>(SRV_ADDR(0x66370));
 
 		std::string buffer(1024, '\0');
 

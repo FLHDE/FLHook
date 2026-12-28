@@ -2,14 +2,14 @@
 
 namespace Hk::Player
 {
-	cpp::result<const std::list<CARGO_INFO>, Error> EnumCargo(const std::variant<uint, std::wstring>& player, int& remainingHoldSize)
+	cpp::result<const std::list<CargoInfo>, Error> EnumCargo(const std::variant<uint, std::wstring>& player, int& remainingHoldSize)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
 		if (client == UINT_MAX || Client::IsInCharSelectMenu(client))
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
-		std::list<CARGO_INFO> cargo;
+		std::list<CargoInfo> cargo;
 
 		for (const auto& item : Players[client].equipDescList.equip)
 			cargo.push_back({item.sId, static_cast<int>(item.iCount), item.iArchId, item.fHealth, item.bMission, item.bMounted, item.szHardPoint});
@@ -124,7 +124,7 @@ namespace Hk::Player
 	 * @param archId The ID of the wanted item.
 	 * @return True if that is the case.
 	 */
-	static bool IsInHold(const CARGO_INFO& item, uint archId)
+	static bool IsInHold(const CargoInfo& item, uint archId)
 	{
 		return item.archId == archId && !item.isMounted && !item.isMission;
 	}
@@ -191,7 +191,7 @@ namespace Hk::Player
 	{
 		int remainingHoldSize = 0;
 		const auto cargo = EnumCargo(client, remainingHoldSize);
-		return cargo.has_value() && std::ranges::any_of(cargo.value(), [archId](const CARGO_INFO& item) { return item.isMounted && item.archId == archId; });
+		return cargo.has_value() && std::ranges::any_of(cargo.value(), [archId](const CargoInfo& item) { return item.isMounted && item.archId == archId; });
 	}
 
 	cpp::result<void, Error> SetEquip(const std::variant<uint, std::wstring>& player, const st6::list<EquipDesc>& equip)
@@ -229,7 +229,7 @@ namespace Hk::Player
 			items.insert(items.end(), hardpoint, hardpoint + packetItem.szHardPointLen);
 		}
 
-		FLPACKET* packet = FLPACKET::Create(sizeof(FlPacketSetEquipment::count) + items.size(), FLPACKET::FLPACKET_SERVER_SETEQUIPMENT);
+		FLPacket* packet = FLPacket::Create(sizeof(FlPacketSetEquipment::count) + items.size(), FLPacket::FLPACKET_SERVER_SETEQUIPMENT);
 		auto* setEquipment = reinterpret_cast<FlPacketSetEquipment*>(packet->content);
 		setEquipment->count = static_cast<ushort>(equip.size());
 		std::ranges::copy(items, setEquipment->items);

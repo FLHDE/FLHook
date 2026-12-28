@@ -30,18 +30,18 @@ extern DLL HMODULE contentDll;
 /** @brief Finds an address in remoteclient.dll. The argument is the distance from where it was loaded. */
 #define RC_ADDR(a) ModuleAddress(remoteClientDll, a)
 
-using _RCSendChatMsg = void(__stdcall*)(uint id, uint to, uint size, void* rdl);
-using _CRCAntiCheat = void(__stdcall*)();
-using _GetFLName = int(__cdecl*)(char* buffer, const wchar_t* text);
-using _GetShipInspect = bool(__cdecl*)(uint& ship, class IObjInspectImpl*& inspect, uint& unknown);
+using SendChatMsgFunction = void(__stdcall*)(uint id, uint to, uint size, void* rdl);
+using CRCAntiCheatFunction = void(__stdcall*)();
+using GetFLNameFunction = int(__cdecl*)(char* buffer, const wchar_t* text);
+using GetShipInspectFunction = bool(__cdecl*)(uint& ship, class IObjInspectImpl*& inspect, uint& unknown);
 
 // Objects and functions of the game
 extern DLL CDPServer* directPlayServer;
-extern DLL _GetShipInspect GetShipInspect;
+extern DLL GetShipInspectFunction GetShipInspect;
 extern DLL char* flServerData;
 extern DLL CDPClientProxy** clientProxyArray;
-extern DLL _RCSendChatMsg RCSendChatMsg;
-extern DLL _CRCAntiCheat CRCAntiCheat;
+extern DLL SendChatMsgFunction RCSendChatMsg;
+extern DLL CRCAntiCheatFunction CRCAntiCheat;
 extern DLL IClientImpl* fakeClient;
 extern DLL IClientImpl* hookClient;
 extern DLL char* oldClient;

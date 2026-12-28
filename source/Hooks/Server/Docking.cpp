@@ -10,7 +10,7 @@ namespace IServerImplHook
 	{
 		const std::wstring characterName = ToLower(ToWChar(Players.GetActiveCharacterName(client)));
 		auto& pending = ClientInfo[client].moneyFixes;
-		const auto entry = std::ranges::find(pending, characterName, &MONEY_FIX::character);
+		const auto entry = std::ranges::find(pending, characterName, &MoneyFix::character);
 		if (entry == pending.end())
 			return;
 

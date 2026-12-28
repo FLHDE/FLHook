@@ -8,7 +8,7 @@
 #pragma pack(push, 1)
 
 /** @brief A packet with any size. Create makes one, and SendTo sends it. */
-class FLPACKET
+class FLPacket
 {
   private:
 	uint Size;
@@ -23,7 +23,7 @@ class FLPACKET
 	 * @param kind The number of the packet.
 	 * @return The packet.
 	 */
-	static FLPACKET* Create(uint size, byte type, byte kind);
+	static FLPacket* Create(uint size, byte type, byte kind);
 
   public:
 	// The content, which goes on after this one byte. Cast it to a struct that fits the kind of the packet.
@@ -244,7 +244,7 @@ class FLPACKET
 	 * @param kind Which packet.
 	 * @return The packet.
 	 */
-	DLL static FLPACKET* Create(uint size, CommonPacket kind);
+	DLL static FLPacket* Create(uint size, CommonPacket kind);
 
 	/**
 	 * @brief Creates a packet that only the server sends. SendTo frees it.
@@ -252,7 +252,7 @@ class FLPACKET
 	 * @param kind Which packet.
 	 * @return The packet.
 	 */
-	DLL static FLPACKET* Create(uint size, ServerPacket kind);
+	DLL static FLPacket* Create(uint size, ServerPacket kind);
 
 	/**
 	 * @brief Creates a packet that only the client sends. SendTo frees it.
@@ -260,7 +260,7 @@ class FLPACKET
 	 * @param kind Which packet.
 	 * @return The packet.
 	 */
-	DLL static FLPACKET* Create(uint size, ClientPacket kind);
+	DLL static FLPacket* Create(uint size, ClientPacket kind);
 
 	/**
 	 * @brief Sends the packet to a player, and frees its memory.

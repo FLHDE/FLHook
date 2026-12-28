@@ -166,7 +166,7 @@ namespace Hk::Message
 	bool IsIgnored(ClientId client, const std::wstring& sender, bool isPrivate)
 	{
 		const std::wstring name = ToLower(sender);
-		return std::ranges::any_of(ClientInfo[client].ignoreList, [&](const IGNORE_INFO& ignore) {
+		return std::ranges::any_of(ClientInfo[client].ignoreList, [&](const IgnoreInfo& ignore) {
 			if (!isPrivate && ignore.flags.find(L'p') != std::wstring::npos)
 				return false;
 
@@ -179,16 +179,16 @@ namespace Hk::Message
 	{
 		uint format = 0;
 		const auto& info = ClientInfo[client];
-		if (info.chatSize == CS_SMALL)
+		if (info.chatSize == ChatSize::Small)
 			format = 0x90;
-		else if (info.chatSize == CS_BIG)
+		else if (info.chatSize == ChatSize::Big)
 			format = 0x10;
 
-		if (info.chatStyle == CST_BOLD)
+		if (info.chatStyle == ChatStyle::Bold)
 			format += 0x01;
-		else if (info.chatStyle == CST_ITALIC)
+		else if (info.chatStyle == ChatStyle::Italic)
 			format += 0x02;
-		else if (info.chatStyle == CST_UNDERLINE)
+		else if (info.chatStyle == ChatStyle::Underline)
 			format += 0x04;
 		return std::format(L"{:02X}", format);
 	}

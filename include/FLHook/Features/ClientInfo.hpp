@@ -8,33 +8,33 @@
 #include <string>
 
 /** @brief Whose death messages a player wants to see. */
-enum DIEMSGTYPE
+enum class ShownDeathMessages
 {
-	DIEMSG_ALL = 0,
-	DIEMSG_SYSTEM = 1,
-	DIEMSG_NONE = 2,
-	DIEMSG_SELF = 3,
+	All = 0,
+	System = 1,
+	None = 2,
+	Self = 3,
 };
 
 /** @brief How large the chat is. */
-enum CHATSIZE
+enum class ChatSize
 {
-	CS_DEFAULT = 0,
-	CS_SMALL = 1,
-	CS_BIG = 2,
+	Default = 0,
+	Small = 1,
+	Big = 2,
 };
 
 /** @brief The font of the chat. */
-enum CHATSTYLE
+enum class ChatStyle
 {
-	CST_DEFAULT = 0,
-	CST_BOLD = 1,
-	CST_ITALIC = 2,
-	CST_UNDERLINE = 3,
+	Default = 0,
+	Bold = 1,
+	Italic = 2,
+	Underline = 3,
 };
 
 /** @brief Credits that a character gets the next time it is selected. */
-struct MONEY_FIX
+struct MoneyFix
 {
 	std::wstring character;
 	uint amount;
@@ -44,24 +44,24 @@ struct MONEY_FIX
 	 * @param other The other one.
 	 * @return True if that is the case.
 	 */
-	bool operator==(const MONEY_FIX& other) const { return character.compare(other.character) == 0; };
+	bool operator==(const MoneyFix& other) const { return character.compare(other.character) == 0; };
 };
 
 /** @brief Somebody whose messages a player does not want to see. */
-struct IGNORE_INFO
+struct IgnoreInfo
 {
 	std::wstring character;
 	std::wstring flags;
 };
 
 /** @brief What FLHook keeps about a player. */
-struct CLIENT_INFO
+struct ClientData
 {
 	uint ship = 0;         // 0 on a base
 	mstime spawnTime = 0;  // when they have left the base
 	DamageList lastDamage; // who has damaged them last, for the death message
 
-	std::list<MONEY_FIX> moneyFixes;
+	std::list<MoneyFix> moneyFixes;
 	uint tradePartner = 0;
 
 	bool isCruiseActive = false;
@@ -80,12 +80,12 @@ struct CLIENT_INFO
 	mstime f1Time = 0;               // when somebody who has pressed F1 gets there, or 0
 	mstime f1DisconnectTime = 0;     // when the ship of somebody who has left disappears, or 0
 
-	std::list<IGNORE_INFO> ignoreList;
+	std::list<IgnoreInfo> ignoreList;
 
-	DIEMSGTYPE deathMessages = DIEMSG_ALL;
-	CHATSIZE deathMessageSize = CS_DEFAULT;
-	CHATSIZE chatSize = CS_DEFAULT;
-	CHATSTYLE chatStyle = CST_DEFAULT;
+	ShownDeathMessages deathMessages = ShownDeathMessages::All;
+	ChatSize deathMessageSize = ChatSize::Default;
+	ChatSize chatSize = ChatSize::Default;
+	ChatStyle chatStyle = ChatStyle::Default;
 
 	uint connects = 0; // goes up with each player who gets this ID
 	uint groupId = 0;  // their group before they went to the character menu
@@ -101,4 +101,4 @@ struct CLIENT_INFO
 };
 
 // What FLHook keeps about each player
-extern DLL std::array<CLIENT_INFO, MAX_CLIENT_ID + 1> ClientInfo;
+extern DLL std::array<ClientData, MAX_CLIENT_ID + 1> ClientInfo;

@@ -108,7 +108,7 @@ namespace IServerImplHook
 			return false;
 		}
 
-		if (std::ranges::none_of(cargoList.value(), [](const CARGO_INFO& cargo) { return cargo.count < 0; }))
+		if (std::ranges::none_of(cargoList.value(), [](const CargoInfo& cargo) { return cargo.count < 0; }))
 			return true;
 
 		AddCheaterLog(characterName, "Negative good-count, likely to have cheated in the past");

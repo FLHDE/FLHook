@@ -70,7 +70,7 @@ namespace IServerImplHook
 					Archetype::Equipment* equipment = Archetype::GetEquipment(cargo.archId);
 					EquipmentType equipmentType = Hk::Client::GetEqType(equipment);
 
-					if (equipmentType == ET_ENGINE)
+					if (equipmentType == EquipmentType::Engine)
 					{
 						ClientInfo[client].isEngineKilled = !equip.bActivate;
 						if (!equip.bActivate)

@@ -60,7 +60,7 @@ namespace Plugins::PurchaseRestrictions
 		int remainingHoldSize = 0;
 		const auto cargoList = Hk::Player::EnumCargo(client, remainingHoldSize);
 		return std::ranges::any_of(cargoList.value(),
-		    [validItem](const CARGO_INFO& cargo) { return cargo.isMounted && std::ranges::find(validItem->second, cargo.archId) != validItem->second.end(); });
+		    [validItem](const CargoInfo& cargo) { return cargo.isMounted && std::ranges::find(validItem->second, cargo.archId) != validItem->second.end(); });
 	}
 
 	/**
@@ -177,7 +177,7 @@ namespace Plugins::PurchaseRestrictions
 		if (cargoList.has_error())
 			return;
 
-		const auto item = std::ranges::find(cargoList.value(), jettison.iSlot, &CARGO_INFO::id);
+		const auto item = std::ranges::find(cargoList.value(), jettison.iSlot, &CargoInfo::id);
 		if (item == cargoList.value().end() || !IsBound(item->archId))
 			return;
 

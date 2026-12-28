@@ -12,18 +12,18 @@ namespace IEngineHook
 	}
 
 	/** @brief The reputation with a faction, while the server reads a character file. */
-	struct LOAD_REP_DATA
+	struct SavedReputation
 	{
 		uint factionId;
 		float attitude;
 	};
 
 	/** @brief The reputations that were read so far. */
-	struct REP_DATA_LIST
+	struct SavedReputationList
 	{
 		uint unknown;
-		LOAD_REP_DATA* begin;
-		LOAD_REP_DATA* end;
+		SavedReputation* begin;
+		SavedReputation* end;
 	};
 
 	/**
@@ -32,12 +32,12 @@ namespace IEngineHook
 	 * @param reputation The next one.
 	 * @return False if it has to be left out.
 	 */
-	bool __stdcall LoadReputationFromCharacterFile(REP_DATA_LIST* savedReputations, LOAD_REP_DATA* reputation)
+	bool __stdcall LoadReputationFromCharacterFile(SavedReputationList* savedReputations, SavedReputation* reputation)
 	{
 		if (reputation->factionId == 0xFFFFFFFF)
 			return false; // there is no such faction
 
-		LOAD_REP_DATA* saved = savedReputations->begin;
+		SavedReputation* saved = savedReputations->begin;
 
 		while (saved != savedReputations->end)
 		{

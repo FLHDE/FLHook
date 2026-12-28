@@ -178,7 +178,8 @@ namespace Plugins::ConnectionMonitor
 
 		auto& connection = global->connections[client];
 
-		if (global->config.lagUpdates && connection.lastObjectUpdate && (Hk::Client::GetEngineState(client) != ES_TRADELANE) && (updateInfo.cState != 7))
+		if (global->config.lagUpdates && connection.lastObjectUpdate && (Hk::Client::GetEngineState(client) != EngineState::Tradelane) &&
+		    (updateInfo.cState != 7))
 		{
 			const auto timeDifference = static_cast<uint>(timeNow - connection.lastObjectUpdate);
 			const auto timestampDifference = static_cast<uint>(timestamp - connection.lastObjectTimestamp);

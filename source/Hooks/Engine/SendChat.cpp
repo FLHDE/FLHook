@@ -1,7 +1,7 @@
 ﻿#include "Hooks/Engine/Engine.hpp"
 #include "Helpers/Helpers.hpp"
 
-_RCSendChatMsg RCSendChatMsg;
+SendChatMsgFunction RCSendChatMsg;
 
 void IEngineHook::SendChatPacket(ClientId client, ClientId clientTo, uint size, const void* rdl)
 {

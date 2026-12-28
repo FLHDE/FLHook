@@ -50,7 +50,7 @@ namespace Hk::Player
 		if (const auto accountClient = Client::GetClientIdFromAccount(account.value()); accountClient.has_value())
 		{
 			auto& moneyFixes = ClientInfo[accountClient.value()].moneyFixes;
-			const MONEY_FIX moneyFix {ToLower(character), static_cast<uint>(amount)};
+			const MoneyFix moneyFix {ToLower(character), static_cast<uint>(amount)};
 			if (const auto existing = std::ranges::find(moneyFixes, moneyFix); existing != moneyFixes.end())
 				existing->amount += moneyFix.amount;
 			else

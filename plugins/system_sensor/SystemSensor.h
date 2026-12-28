@@ -32,7 +32,7 @@ namespace Plugins::SystemSensor
 	/** @brief What a player gets from the sensors, and what the sensors have seen of them. */
 	struct ActiveNetwork
 	{
-		std::list<CARGO_INFO> lastScanList;
+		std::list<CargoInfo> lastScanList;
 		NetworkId availableNetworkId = 0;
 		NetworkId lastScanNetworkId = 0;
 		bool inJumpGate = false;

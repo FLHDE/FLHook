@@ -9,8 +9,8 @@ namespace StartupCache
 	static int charactersLoaded = 0;
 
 	// The function of server.dll that reads a name
-	using _ReadCharacterName = int(__stdcall*)(const char* filename, st6::wstring* name);
-	_ReadCharacterName readCharacterName;
+	using ReadCharacterNameFunction = int(__stdcall*)(const char* filename, st6::wstring* name);
+	ReadCharacterNameFunction readCharacterName;
 
 	// The names of the characters, by the folder and the file
 	static std::map<std::string, std::wstring> cache;

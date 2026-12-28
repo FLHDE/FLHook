@@ -52,12 +52,12 @@ namespace Plugins::Autobuy
 	};
 
 	const std::vector<AmmoType> ammoTypes = {
-	    {ET_MINE, L"Mines", &AutobuyInfo::mines},
-	    {ET_CM, L"Countermeasures", &AutobuyInfo::countermeasures},
-	    {ET_TORPEDO, L"Torpedoes", &AutobuyInfo::torpedoes},
-	    {ET_CD, L"Cruise Disrupters", &AutobuyInfo::cruiseDisruptors},
-	    {ET_MISSILE, L"Missiles", &AutobuyInfo::missiles},
-	    {ET_GUN, L"Shells", &AutobuyInfo::shells},
+	    {EquipmentType::Mine, L"Mines", &AutobuyInfo::mines},
+	    {EquipmentType::Countermeasure, L"Countermeasures", &AutobuyInfo::countermeasures},
+	    {EquipmentType::Torpedo, L"Torpedoes", &AutobuyInfo::torpedoes},
+	    {EquipmentType::CruiseDisruptor, L"Cruise Disrupters", &AutobuyInfo::cruiseDisruptors},
+	    {EquipmentType::Missile, L"Missiles", &AutobuyInfo::missiles},
+	    {EquipmentType::Gun, L"Shells", &AutobuyInfo::shells},
 	};
 
 	/**
@@ -87,9 +87,9 @@ namespace Plugins::Autobuy
 	 * @param itemArchetypeId The item.
 	 * @return The number.
 	 */
-	int PlayerGetAmmoCount(const std::list<CARGO_INFO>& cargoList, uint itemArchetypeId)
+	int PlayerGetAmmoCount(const std::list<CargoInfo>& cargoList, uint itemArchetypeId)
 	{
-		if (auto foundCargo = std::ranges::find_if(cargoList, [itemArchetypeId](const CARGO_INFO& cargo) { return cargo.archId == itemArchetypeId; });
+		if (auto foundCargo = std::ranges::find_if(cargoList, [itemArchetypeId](const CargoInfo& cargo) { return cargo.archId == itemArchetypeId; });
 		    foundCargo != cargoList.end())
 		{
 			return foundCargo->count;
@@ -233,7 +233,7 @@ namespace Plugins::Autobuy
 	 * @param limit How many the player should have.
 	 * @param description What the player is told about it.
 	 */
-	static void AddToCart(std::list<AutobuyCartItem>& cart, const std::list<CARGO_INFO>& cargo, uint archId, int limit, const std::wstring& description)
+	static void AddToCart(std::list<AutobuyCartItem>& cart, const std::list<CargoInfo>& cargo, uint archId, int limit, const std::wstring& description)
 	{
 		if (const int missing = limit - PlayerGetAmmoCount(cargo, archId); missing > 0)
 			cart.push_back({archId, static_cast<uint>(missing), description});
@@ -246,7 +246,7 @@ namespace Plugins::Autobuy
 	 * @param cargo The cargo of the player.
 	 * @return The shopping list.
 	 */
-	static std::list<AutobuyCartItem> FillCart(ClientId client, const AutobuyInfo& clientInfo, const std::list<CARGO_INFO>& cargo)
+	static std::list<AutobuyCartItem> FillCart(ClientId client, const AutobuyInfo& clientInfo, const std::list<CargoInfo>& cargo)
 	{
 		std::list<AutobuyCartItem> cart;
 

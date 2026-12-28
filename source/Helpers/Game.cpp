@@ -13,8 +13,8 @@ HMODULE contentDll = nullptr;
 CDPClientProxy** clientProxyArray; // the connection of each client, with its ping and address
 CDPServer* directPlayServer;
 char* flServerData; // for the load of the server
-_CRCAntiCheat CRCAntiCheat;
-_GetShipInspect GetShipInspect;
+CRCAntiCheatFunction CRCAntiCheat;
+GetShipInspectFunction GetShipInspect;
 
 // The game uses another C library than FLHook. What one of them has reserved, the other cannot free.
 st6_malloc_t st6_malloc;
@@ -47,8 +47,8 @@ void FindGame()
 	clientProxyArray = reinterpret_cast<CDPClientProxy**>(connections + 0x10);
 	ReadProcMem(DALIB_ADDR(0xA284), &directPlayServer, sizeof(CDPServer*));
 	ReadProcMem(FLSERVER_ADDR(0x277EC), &flServerData, sizeof(char*));
-	CRCAntiCheat = reinterpret_cast<_CRCAntiCheat>(SRV_ADDR(0x6FAF0));
-	GetShipInspect = reinterpret_cast<_GetShipInspect>(SRV_ADDR(0x206C0));
+	CRCAntiCheat = reinterpret_cast<CRCAntiCheatFunction>(SRV_ADDR(0x6FAF0));
+	GetShipInspect = reinterpret_cast<GetShipInspectFunction>(SRV_ADDR(0x206C0));
 }
 
 void FindMemoryFunctions()

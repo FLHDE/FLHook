@@ -19,7 +19,7 @@ namespace Plugins::CargoDrop
 	 * @param item The item.
 	 * @return True if that is the case.
 	 */
-	static bool CanBeDropped(const CARGO_INFO& item)
+	static bool CanBeDropped(const CargoInfo& item)
 	{
 		return !item.isMounted && std::ranges::find(global->neverDropped, item.archId) == global->neverDropped.end();
 	}

@@ -9,34 +9,34 @@
 #include <vector>
 
 /** @brief What the engine of a ship does. */
-enum EngineState
+enum class EngineState
 {
-	ES_CRUISE,
-	ES_THRUSTER,
-	ES_ENGINE,
-	ES_KILLED,
-	ES_TRADELANE
+	Cruise,
+	Thruster,
+	Engine,
+	Killed,
+	Tradelane
 };
 
 /** @brief What kind of equipment something is. */
-enum EquipmentType
+enum class EquipmentType
 {
-	ET_GUN,
-	ET_TORPEDO,
-	ET_CD,
-	ET_MISSILE,
-	ET_MINE,
-	ET_CM,
-	ET_SHIELDGEN,
-	ET_THRUSTER,
-	ET_SHIELDBAT,
-	ET_NANOBOT,
-	ET_MUNITION,
-	ET_ENGINE,
-	ET_OTHER,
-	ET_SCANNER,
-	ET_TRACTOR,
-	ET_LIGHT
+	Gun,
+	Torpedo,
+	CruiseDisruptor,
+	Missile,
+	Mine,
+	Countermeasure,
+	ShieldGenerator,
+	Thruster,
+	ShieldBattery,
+	Nanobot,
+	Munition,
+	Engine,
+	Other,
+	Scanner,
+	Tractor,
+	Light
 };
 
 namespace Hk::Client
