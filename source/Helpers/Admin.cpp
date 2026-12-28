@@ -202,9 +202,15 @@ namespace Hk::Admin
 		using GetFuses = void*(__cdecl*)();
 		void* fuses = reinterpret_cast<GetFuses>(SRV_ADDR(0x1D390))();
 
-		const char* entry = nullptr;
+		struct Entry
+		{
+			std::array<const Entry*, 3> others;
+			uint id;
+			Fuse* fuse;
+		};
+		const Entry* entry = nullptr;
 		CallMember<void*>(SRV_ADDR(0x35D10), fuses, &entry, &fuseId);
-		return *reinterpret_cast<Fuse* const*>(entry + 0x10);
+		return entry->id == fuseId ? entry->fuse : nullptr; // if there is none, this is the end of the map
 	}
 
 	CEqObj* GetEqObjFromObjRW(IObjRW* object)
@@ -215,12 +221,16 @@ namespace Hk::Admin
 	bool LightFuse(IObjRW* ship, uint fuseId, float delay, float lifetime, float skip)
 	{
 		constexpr uint wholeShip = 0;
+		if (!GetFuseFromID(fuseId))
+			return false;
 		return CallVirtual<bool>(0x1E4, ship, lifetime, &fuseId, wholeShip, delay, skip);
 	}
 
 	bool UnLightFuse(IObjRW* ship, uint fuseId)
 	{
 		constexpr uint wholeShip = 0;
+		if (!GetFuseFromID(fuseId))
+			return false;
 		return CallVirtual<bool>(0x1E8, ship, &fuseId, wholeShip, 0.0f);
 	}
 } // namespace Hk::Admin

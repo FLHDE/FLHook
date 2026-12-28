@@ -126,7 +126,7 @@ namespace Hk::Admin
 	/**
 	 * @brief Finds a fuse, which is an effect that can burn on a ship.
 	 * @param fuseId The ID of the fuse.
-	 * @return The fuse.
+	 * @return The fuse, or null if there is none.
 	 */
 	DLL Fuse* GetFuseFromID(uint fuseId);
 
