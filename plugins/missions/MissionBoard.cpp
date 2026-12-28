@@ -87,11 +87,9 @@ namespace Plugins::Missions
 		if (!offer.ships.empty() && !offer.ships.contains(ship))
 			return false;
 
-		uint group = UINT_MAX;
-		pub::Reputation::GetReputationGroup(group, offer.faction.c_str());
 		float reputation = 0;
-		if (group != UINT_MAX)
-			pub::Reputation::GetGroupFeelingsTowards(Players[client].iReputation, group, reputation);
+		if (const auto faction = FindFaction(offer.faction))
+			pub::Reputation::GetGroupFeelingsTowards(Players[client].iReputation, *faction, reputation);
 		return reputation > LOWEST_REPUTATION;
 	}
 
@@ -152,11 +150,9 @@ namespace Plugins::Missions
 		system.append_system(offer.system);
 		Append(packet, system);
 
-		uint group = UINT_MAX;
 		uint nameOfGroup = 0;
-		pub::Reputation::GetReputationGroup(group, offer.faction.c_str());
-		if (group != UINT_MAX)
-			pub::Reputation::GetGroupName(group, nameOfGroup);
+		if (const auto group = FindFaction(offer.faction))
+			pub::Reputation::GetGroupName(*group, nameOfGroup);
 		FmtStr faction(FACTION_TEXT, nullptr);
 		faction.append_string(nameOfGroup);
 		Append(packet, faction);

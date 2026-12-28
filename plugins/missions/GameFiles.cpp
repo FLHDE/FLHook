@@ -99,10 +99,8 @@ namespace Plugins::Missions
 				empathy->events[ToLower(std::string(ini.get_value_string(0)))] = ini.get_value_float(1);
 			else if (ini.is_value("empathy_rate"))
 			{
-				uint faction = UINT_MAX;
-				pub::Reputation::GetReputationGroup(faction, ini.get_value_string(0));
-				if (faction != UINT_MAX)
-					empathy->others[faction] = ini.get_value_float(1);
+				if (const auto faction = FindFaction(ini.get_value_string(0)))
+					empathy->others[*faction] = ini.get_value_float(1);
 			}
 		});
 	}
@@ -161,14 +159,13 @@ namespace Plugins::Missions
 			pub::Reputation::SetReputation(reputation, group, std::clamp(value + difference, std::min(value, -LIMIT), std::max(value, LIMIT)));
 		};
 
-		uint group = UINT_MAX;
-		pub::Reputation::GetReputationGroup(group, faction.c_str());
-		if (group == UINT_MAX)
+		const auto group = FindFaction(faction);
+		if (!group)
 			return;
-		adjust(group, change);
+		adjust(*group, change);
 		for (const auto& [other, rate] : Find(files->empathies, CreateID(faction.c_str())).others)
 		{
-			if (other != group)
+			if (other != *group)
 				adjust(other, change * rate);
 		}
 	}

@@ -78,6 +78,13 @@ colour = red
 
 [Something]
 nickname = 5
+
+[MsnSolar]
+nickname = wreck
+system = li01
+archetype = largestation1
+loadout = nothing
+faction = nobody
 )");
 	const std::vector<std::string> expected {"test.ini, line 4: 'yes' is not one of these: active, inactive.",
 	    "test.ini, line 8: there is no system with the name 'li09'.",
@@ -86,6 +93,8 @@ nickname = 5
 	    "test.ini, line 13: there is no condition with the name 'Cnd_nothing'.",
 	    "test.ini, line 16: 'colour' does not belong into [trigger].",
 	    "test.ini, line 18: there is no section [something].",
+	    "test.ini, line 25: there is no loadout with the name 'nothing'.",
+	    "test.ini, line 26: there is no faction with the name 'nobody'.",
 	    "test.ini, line 14: the mission has no trigger with the name 'end'."};
 	CHECK(TakeWarnings() == expected);
 	CHECK(RunAsAdmin(L"missionlist") == Lines {L"broken: is not running", L"1 mission"});
