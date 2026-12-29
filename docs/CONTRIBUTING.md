@@ -163,7 +163,7 @@ cmake --preset default
 cmake --build --preset installer
 ```
 
-This compiles FLHook and all plugins, and creates `dist\FLHook-<version>-setup.exe`. The version is the one of the first section in `CHANGELOG.md`. What the installer does is in `installer\FLHook.iss`.
+This compiles FLHook and all plugins, and creates `dist\FLHook-setup.exe`. Its version is the one of the first section in `CHANGELOG.md`. What the installer does is in `installer\FLHook.iss`.
 
 To try it without any questions and windows, start it with `/VERYSILENT /SUPPRESSMSGBOXES /CURRENTUSER /DIR=<folder> /LOG=<file>`. The log then has everything that it would have said.
 
