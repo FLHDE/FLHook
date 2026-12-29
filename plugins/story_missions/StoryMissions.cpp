@@ -160,13 +160,32 @@ namespace Plugins::StoryMissions
 	}
 
 	/**
-	 * @brief Ends the mission when its player leaves.
+	 * @brief Ends the mission when its player leaves the server or goes to the list of characters. The game does this as well, but not if the player was moved to
+	 * another system during the mission. It would crash later because of a mission without a player.
 	 * @param client The player.
 	 */
-	void ClearClientInfo(ClientId& client)
+	void EndMission(ClientId client)
 	{
 		if (global->controllerId && client == global->client)
 			DestroyController(global->controllerId);
+	}
+
+	/**
+	 * @brief Called before a player leaves the server.
+	 * @param client The player.
+	 */
+	void DisConnect(ClientId& client, [[maybe_unused]] const enum EFLConnection& state)
+	{
+		EndMission(client);
+	}
+
+	/**
+	 * @brief Called before a player gets to the list of characters.
+	 * @param client The player.
+	 */
+	void CharacterInfoReq(ClientId& client, [[maybe_unused]] const bool& unknown)
+	{
+		EndMission(client);
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -261,5 +280,6 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	using enum HookedCall;
 	using enum HookStep;
 	info->AddHook(FLHook__LoadSettings, &LoadSettings, After);
-	info->AddHook(FLHook__ClearClientInfo, &ClearClientInfo, After);
+	info->AddHook(IServerImpl__DisConnect, &DisConnect);
+	info->AddHook(IServerImpl__CharacterInfoReq, &CharacterInfoReq);
 }

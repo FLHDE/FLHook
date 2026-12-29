@@ -40,3 +40,24 @@ TEST_CASE("Story Missions: a mission can be ended before it is over")
 	Wait(10); // unloading the plugin has ended the mission, so the game does not call it
 	CHECK(GetShip(bob) != 0);
 }
+
+TEST_CASE("Story Missions: a mission ends with its player, also after they were moved to another system")
+{
+	const LoadedPlugin plugin("story_missions");
+	for (const bool isLeaving : {true, false})
+	{
+		{
+			const Player anna(L"Anna");
+			anna.Launch();
+			(void)RunAsAdmin(L"storystart Anna mission_01a");
+			(void)RunAsAdmin(L"beam Anna li03_01_base");
+			if (isLeaving)
+				anna.Leave();
+			else
+				anna.GoToCharacterList();
+			CHECK(RunAsAdmin(L"storystop") == Lines {L"No mission is running."});
+		}
+		Wait(1);
+		const Player bob(L"Bob"); // has the client ID that Anna had
+	}
+}

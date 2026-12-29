@@ -197,6 +197,7 @@ Plugins:
 - Status File: a letter such as ü in the name of a ship or system left the list of players empty.
 - Ship Customization: some lights could be changed without paying.
 - Solar Control: stations of missions had no loadout, solars in systems without a base could crash the server, and solars could appear again at each login.
+- Story Missions: if the player had been moved to another system during a mission, it stayed after they had left, and crashed the server later.
 - System Sensor: was switched off when the player entered a trade lane or a jump gate.
 - Tax: worked only in peaceful systems instead of everywhere else. Leaving the server to avoid a tax had no consequences, and `/pay` could lose the credits.
 
