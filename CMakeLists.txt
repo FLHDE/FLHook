@@ -19,7 +19,11 @@ set(VCPKG_TARGET_TRIPLET x86-windows-static-md CACHE STRING "")
 set(VCPKG_APPLOCAL_DEPS OFF CACHE BOOL "")
 set(CMAKE_MAP_IMPORTED_CONFIG_RELEASEWITHDEBUG Release)
 
-project(FLHook LANGUAGES CXX)
+# The version is the one of the first section in the changelog. After a change there, "cmake --preset default" is necessary.
+file(STRINGS CHANGELOG.md version REGEX "^## " LIMIT_COUNT 1)
+string(SUBSTRING "${version}" 3 -1 version)
+
+project(FLHook VERSION ${version} LANGUAGES CXX)
 
 if(NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
 	message(FATAL_ERROR "Freelancer is a 32-bit program, so FLHook has to be built with the 32-bit MSVC compiler. Use \"cmake --preset default\".")
@@ -58,6 +62,12 @@ function(copy_to_server target folder)
 	add_custom_command(TARGET ${target} POST_BUILD VERBATIM
 		COMMAND "${CMAKE_COMMAND}" "-DFILE=$<TARGET_FILE:${target}>" "-DPDB=$<TARGET_PDB_FILE:${target}>" "-DFOLDER=${folder}" -DCONFIG=$<CONFIG>
 			-P "${CMAKE_SOURCE_DIR}/cmake/CopyToServer.cmake")
+endfunction()
+
+# Lets Windows and the installer know the version of a DLL or program.
+function(add_version target description)
+	configure_file(cmake/Version.rc.in "${PROJECT_BINARY_DIR}/${target}.rc" @ONLY)
+	target_sources(${target} PRIVATE "${PROJECT_BINARY_DIR}/${target}.rc")
 endfunction()
 
 # FLHook.dll
@@ -210,6 +220,7 @@ target_link_options(FLHook PRIVATE $<$<CONFIG:Release>:/LTCG> /OPT:ICF /DYNAMICB
 set_target_properties(FLHook PROPERTIES
 	RUNTIME_OUTPUT_DIRECTORY "${dist}"
 	PDB_OUTPUT_DIRECTORY "${dist}")
+add_version(FLHook "FLHook: HD Edition")
 copy_to_server(FLHook .)
 
 # Plugins. Each folder in this list becomes plugins/<folder>.dll, made of all the .cpp files in it.
@@ -299,6 +310,7 @@ set_target_properties(FLWatcher PROPERTIES
 	MSVC_RUNTIME_LIBRARY MultiThreaded
 	RUNTIME_OUTPUT_DIRECTORY "${dist}"
 	PDB_OUTPUT_DIRECTORY "${dist}")
+add_version(FLWatcher "Starts the server of Freelancer, and again if it crashes or hangs")
 copy_to_server(FLWatcher .)
 
 # Tests. This is FLHook as a program, which uses the real DLLs of the game in tests/game. See "Running the Tests" in docs/CONTRIBUTING.md.
