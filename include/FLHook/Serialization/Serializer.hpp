@@ -349,6 +349,20 @@ class Serializer
 	}
 
 	/**
+	 * @brief Copies a file as it is now, before something in it could get lost.
+	 * @param fileName The name of the file.
+	 * @param ending What is added to the name for the copy. An earlier copy is replaced.
+	 * @return A sentence that says where the copy is, or that there is none.
+	 */
+	static std::string KeepCopy(const std::string& fileName, const std::string& ending)
+	{
+		const std::string copy = fileName + ending;
+		// Not std::filesystem::copy_file, which needs a function that older versions of Wine don't have
+		const bool copied = CopyFileA(fileName.c_str(), copy.c_str(), FALSE);
+		return copied ? std::format("The file has been copied to {}.", copy) : std::format("The file could not be copied to {}.", copy);
+	}
+
+	/**
 	 * @brief Called when a file exists but its contents could not be used. The file itself is left alone, but some plugins save to it again later (e.g. when a
 	 * player changes something), so a copy is kept as well.
 	 * @param fileName The name of the file.
@@ -356,14 +370,8 @@ class Serializer
 	 */
 	static void KeepUnreadableFile(const std::string& fileName, const std::string& problem)
 	{
-		const std::string copy = fileName + ".invalid";
-		// Not std::filesystem::copy_file, which needs a function that older versions of Wine don't have
-		const bool copied = CopyFileA(fileName.c_str(), copy.c_str(), FALSE);
-
-		const std::string message = std::format("Unable to load {}: {}. Some or all of its settings are at their defaults. {}",
-		    fileName,
-		    problem,
-		    copied ? std::format("The file has been copied to {}.", copy) : std::format("The file could not be copied to {}.", copy));
+		const std::string message =
+		    std::format("Unable to load {}: {}. Some or all of its settings are at their defaults. {}", fileName, problem, KeepCopy(fileName, ".invalid"));
 		Console::ConErr(message);
 		AddLog(LogType::Normal, LogLevel::Err, message);
 	}
@@ -495,6 +503,10 @@ class Serializer
 				FindUnknown(json, WriteValue(result), "", unknown);
 				if (!unknown.empty())
 					Console::ConWarn(std::format("{} has settings that don't exist, so they are removed: {}", fileName, unknown));
+
+				// It is saved again below, for example without the settings that a new version of FLHook doesn't have anymore
+				if (!unknown.empty() || !mistakes.empty())
+					Console::ConWarn(KeepCopy(fileName, ".old"));
 			}
 			else
 			{

@@ -88,7 +88,7 @@ TEST_CASE("Choices and colors are words in the file")
 	CHECK(settings.size == Size::Small);
 	CHECK(settings.color == MessageColor::Red);
 	const auto console = TakeConsole();
-	REQUIRE(console.size() == 2);
+	REQUIRE(console.size() == 3);
 	CHECK(console[0].ends_with(R"(tests.json: size can't be "huge" (it can be Small, Large), so it is "Small")"));
 	CHECK(console[1].ends_with(R"(tests.json: color can't be 255 (a color looks like "#FF8000"), so it is "#FF0000")"));
 
@@ -101,6 +101,23 @@ TEST_CASE("Choices and colors are words in the file")
 	std::filesystem::remove("tests.json");
 	CHECK(json["size"] == "Large");
 	CHECK(json["color"] == "#FF0000");
+}
+
+TEST_CASE("There is a copy of settings that are removed from the file")
+{
+	std::filesystem::remove("tests.json.old");
+	(void)Read(R"({"hour": 7})");
+	CHECK_FALSE(std::filesystem::exists("tests.json.old"));
+
+	for (const std::string text : {R"({"hour": 7, "minute": 30})", R"({"hour": 7, "ships": {"x": {"captain": "Trent"}}})", R"({"hour": 24})"})
+	{
+		(void)TakeConsole();
+		(void)Read(text);
+		CHECK(TakeConsole().back().ends_with("The file has been copied to tests.json.old."));
+		std::ifstream copy("tests.json.old");
+		CHECK(std::string((std::istreambuf_iterator<char>(copy)), {}) == text);
+	}
+	std::filesystem::remove("tests.json.old");
 }
 
 TEST_CASE("The window changes settings in the way that they are in the file")

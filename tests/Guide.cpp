@@ -579,6 +579,7 @@ TEST_CASE("Guide: the commands in the text exist")
 	    "/p",
 	    "/conn", // an argument of FLServer, and an example for a setting
 	    ".invalid",
+	    ".old",
 	    ".ini", // the endings of files
 	    "/group",
 	    "/local",

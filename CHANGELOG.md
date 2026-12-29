@@ -65,6 +65,7 @@ New in the other plugins:
 - Choices, colors and formats are words in the settings files, for example `"AtLeast"`, `"#FFA500"` and `"Bold"`, instead of numbers.
 - `.reloadplugin` lets a plugin read its settings without unloading it, so for example open bounties are kept.
 - A mistake in a settings file no longer resets everything in it. The file is kept, and the console says what is wrong.
+- Before FLHook removes something from a settings file, for example because a new version doesn't have this setting anymore, it makes a copy with `.old` at the end of the name.
 - Answers are in plain sentences instead of `ERR` and `OK`. Only programs on the admin socket still get those.
 - `/help` lists every command that is switched on, page by page. `/help <command>` explains it.
 - The admin socket stays closed until the password `SuperSecret` has been replaced.

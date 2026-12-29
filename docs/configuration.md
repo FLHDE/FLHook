@@ -28,7 +28,9 @@ If there is a mistake in a file, the console says what is wrong:
 
 - If the file can't be read at all, for example because a comma is missing, all settings are at their defaults until you have corrected it. FLHook leaves the file as it is, and makes a copy with `.invalid` at the end of the name.
 - If a value isn't allowed, such as a chance of 200 percent, this setting goes back to its default.
-- Settings that don't exist are removed from the file, for example if you have misspelled the name.
+- Settings that don't exist are removed from the file, for example if you have misspelled the name, or if a new version of FLHook doesn't have them anymore.
+
+In the last two cases, FLHook first makes a copy of the file with `.old` at the end of the name. So if you update FLHook and something is missing afterwards, look there.
 
 Where you can choose between several things, the files have the same words as the window, but without spaces. For example, *At least* is `"AtLeast"`. If you misspell one, the console says which words there are.
 
