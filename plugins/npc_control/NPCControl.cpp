@@ -134,8 +134,7 @@ namespace Plugins::NPCControl
 		Console::ConDebug(std::format("Spawning npc '{}'", ToNarrow(name)));
 		const Npc& archetype = global->config.npcs[name];
 
-		pub::SpaceObj::ShipInfo shipInfo;
-		memset(&shipInfo, 0, sizeof(shipInfo));
+		pub::SpaceObj::ShipInfo shipInfo {};
 		shipInfo.iFlag = 1;
 		shipInfo.iSystem = systemId;
 		shipInfo.shipArchetype = CreateID(archetype.ship.c_str());

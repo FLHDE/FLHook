@@ -233,8 +233,7 @@ namespace Plugins::Missions
 		if (const auto job = Hk::Personalities::GetJob(npc.job); job.has_value())
 			personality.value().Job = job.value();
 
-		pub::SpaceObj::ShipInfo info;
-		memset(&info, 0, sizeof(info));
+		pub::SpaceObj::ShipInfo info {};
 		info.iFlag = 1;
 		info.iSystem = npc.place.system;
 		info.shipArchetype = ship->archetype;
