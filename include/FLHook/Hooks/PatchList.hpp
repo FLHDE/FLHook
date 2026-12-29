@@ -107,6 +107,18 @@ class PatchList
 	}
 
 	/**
+	 * @brief Lets a call that gets its function from a pointer ("call dword ptr [...]", 6 bytes) go to another function.
+	 * @param address The address of the call.
+	 * @param function The new function.
+	 */
+	template<typename Function>
+	void CallInsteadOfPointer(char* address, Function function)
+	{
+		Call(address, function);
+		Write(address + 5, {0x90});
+	}
+
+	/**
 	 * @brief Replaces what is at an address with a jump.
 	 * @param address The address.
 	 * @param function The function that it jumps to.

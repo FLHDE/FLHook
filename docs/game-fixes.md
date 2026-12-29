@@ -8,6 +8,8 @@ FLHook catches known crashes of FLServer, and writes them to `EXE\logs\crashes.l
 
 One of these mistakes locked players out: with several characters and a lot of different cargo, the server could crash each time they logged in. With FLHook they can play again, and nothing has to be deleted from their characters.
 
+Characters could also be lost: the game deletes the old file of a character before it puts the new one in its place, and doesn't check if that works. If a virus scanner was just looking at the file, the player got back an old character, or none at all. FLHook replaces the file in one step, and tries again for a moment. If it still doesn't work, the old file stays and the reason is in `EXE\logs\FLHook.log`.
+
 In case the server crashes after all, FLHook also saves characters a minute after they have picked up or dropped cargo. That way less is lost, and nobody has the same cargo twice.
 
 ## What Players Notice

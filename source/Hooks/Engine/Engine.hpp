@@ -25,7 +25,7 @@ namespace IEngineHook
 	extern FARPROC originalUpdateFile;
 
 	/**
-	 * @brief Replaces the function that saves a character. Adds the section [flhook], and encrypts the file unless the settings say otherwise.
+	 * @brief Replaces the function that saves a character. Remembers whose file it is for ReplaceCharacterFile, which the function calls.
 	 * @param player The data of the player.
 	 * @param filename The name of the file.
 	 * @param saveTime The time of the game.
@@ -33,6 +33,23 @@ namespace IEngineHook
 	 * @return What the function of the game returns, which is 0 if it failed.
 	 */
 	int __fastcall UpdateFile(PlayerData* player, void*, char* filename, const wchar_t* saveTime, int unknown);
+
+	/**
+	 * @brief Opens the file into which the game writes a character, also if another program, for example a virus scanner, uses it at this moment.
+	 * @param path The file.
+	 * @param mode What the game wants to do with it, like for fopen.
+	 * @return The file, or null if it can't be opened.
+	 */
+	FILE* __cdecl OpenNewCharacterFile(const char* path, const char* mode);
+
+	/**
+	 * @brief Adds the section [flhook] to the new file of a character, encrypted unless the settings say otherwise, and puts it in the place of the old one.
+	 * The game would delete the old one first, and not notice if one of the two fails. The player would get back an old character then, or none.
+	 * @param newFile What the game has written.
+	 * @param characterFile The file of the character.
+	 * @return 0, or -1 if the old file is still there.
+	 */
+	int __cdecl ReplaceCharacterFile(const char* newFile, const char* characterFile);
 
 	// Damage.cpp
 	extern FARPROC originalGuidedHit;

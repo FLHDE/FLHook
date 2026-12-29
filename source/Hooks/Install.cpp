@@ -48,6 +48,11 @@ void InstallHooksBeforeStartup()
 	// Save the [flhook] section of character files
 	patches.ReplaceCall(SRV_ADDR(0x6C547), UpdateFile, &originalUpdateFile);
 	patches.ReplaceCall(SRV_ADDR(0x6C9CD), UpdateFile);
+	// They are saved, even if another program uses the file for a moment. The game does not delete the old file before (_unlink) anymore.
+	for (const DWORD call : {0x6CF80, 0x6E112})
+		patches.CallInsteadOfPointer(SRV_ADDR(call), OpenNewCharacterFile);
+	patches.Write(SRV_ADDR(0x6E16D), {0x90, 0x90, 0x90, 0x90, 0x90, 0x90});
+	patches.CallInsteadOfPointer(SRV_ADDR(0x6E183), ReplaceCharacterFile);
 
 	// Room for as many players as possible, and one more to allow renames: mov ecx, MAX_CLIENT_ID + 1. How many can join is set after the start.
 	patches.Write(SRV_ADDR(0x64BC3), {0xB9, MAX_CLIENT_ID + 1, 0, 0, 0, 0x90});

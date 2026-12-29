@@ -1,5 +1,6 @@
 #include "Test.hpp"
 #include "Hooks/Engine/Engine.hpp"
+#include <thread>
 
 /** @brief Switches a fix off until the end of the block, to see the mistake of the game. */
 class SwitchedOff
@@ -231,4 +232,59 @@ TEST_CASE("A new ship only keeps the nanobots and shield batteries that fit in, 
 	CHECK(buy("li_freighter_package") == std::tuple {0, 3, 3u, 8 * 50 + 2 * 40u});
 	CHECK(buy("ge_fighter_package") == std::tuple {8, 5, 4u, 0u}); // there is room for 10 of each
 	CHECK(buy("commodity_gold") == std::tuple {8, 5, 4u, 0u});     // no ship
+}
+
+/** @brief Opens a file, so that nobody else can write to it, delete or replace it. A virus scanner does that with files that have just been written. */
+class UsedByAnotherProgram
+{
+	HANDLE file_;
+
+  public:
+	explicit UsedByAnotherProgram(const std::string& path)
+	    : file_(CreateFileA(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr))
+	{
+		REQUIRE(file_ != INVALID_HANDLE_VALUE);
+	}
+	~UsedByAnotherProgram() { CloseHandle(file_); }
+	UsedByAnotherProgram(const UsedByAnotherProgram&) = delete;
+	UsedByAnotherProgram& operator=(const UsedByAnotherProgram&) = delete;
+};
+
+TEST_CASE("Characters are saved, even if another program uses their files for a moment")
+{
+	const Player anna(L"Anna");
+	anna.Launch();
+	(void)RunAsAdmin(L"savechar Anna");
+	const std::string characterFile = Hk::Client::GetCharFilePath(Players[anna.client].Account, L"Anna");
+	const std::string newFile = std::filesystem::path(characterFile).parent_path().parent_path().string() + "\\temp.fl";
+	const auto isSaved = [](std::wstring_view line) {
+		const auto lines = RunAsAdmin(L"readcharfile Anna");
+		return std::ranges::any_of(lines, [line](const auto& text) { return text.find(line) != std::wstring::npos; });
+	};
+
+	int cash = 1000;
+	for (const auto& file : {characterFile, newFile})
+	{
+		CAPTURE(file);
+		cash++;
+		(void)RunAsAdmin(std::format(L"setcash Anna {}", cash));
+		auto usedFile = std::make_unique<UsedByAnotherProgram>(file);
+		std::thread otherProgram([&usedFile] {
+			Sleep(50);
+			usedFile.reset();
+		});
+		(void)RunAsAdmin(L"savechar Anna");
+		otherProgram.join();
+		CHECK(isSaved(std::format(L"money = {}", cash)));
+	}
+
+	// If it takes too long, at least the old file stays
+	(void)RunAsAdmin(L"setcash Anna 5000");
+	{
+		const UsedByAnotherProgram usedFile(characterFile);
+		(void)RunAsAdmin(L"savechar Anna");
+		CHECK(isSaved(std::format(L"money = {}", cash)));
+	}
+	(void)RunAsAdmin(L"savechar Anna");
+	CHECK(isSaved(L"money = 5000"));
 }
