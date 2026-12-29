@@ -122,26 +122,36 @@ namespace Plugins::Discord
 	/** @brief Sends what there is, until the connection has ended. */
 	void WebSocket::Connection::Write()
 	{
-		std::unique_lock lock(mutex);
 		while (true)
 		{
-			hasChanged.wait(lock, [this] { return isClosed || isOpen && (!toSend.empty() || closeWith); });
-			if (isClosed)
-				return;
-
-			if (toSend.empty())
+			std::optional<std::string> text;
+			ushort code = 0;
 			{
-				const auto code = *closeWith;
-				lock.unlock();
+				std::unique_lock lock(mutex);
+				hasChanged.wait(lock, [this] { return isClosed || isOpen && (!toSend.empty() || closeWith); });
+				if (isClosed)
+					return;
+
+				if (toSend.empty())
+				{
+					code = *closeWith;
+				}
+				else
+				{
+					text = std::move(toSend.front());
+					toSend.pop_front();
+				}
+			}
+
+			// The rest needs no lock, because the thread of the server must not wait for the network
+			if (!text)
+			{
 				WinHttpWebSocketShutdown(socket.get(), code, nullptr, 0); // the web server answers, which ends the other thread
 				return;
 			}
 
-			auto text = std::move(toSend.front());
-			toSend.pop_front();
-			lock.unlock(); // the thread of the server must not wait for the network. If this does not work, the other thread notices it too.
-			WinHttpWebSocketSend(socket.get(), WINHTTP_WEB_SOCKET_UTF8_MESSAGE_BUFFER_TYPE, text.data(), static_cast<DWORD>(text.size()));
-			lock.lock();
+			// If this does not work, the other thread notices it too
+			WinHttpWebSocketSend(socket.get(), WINHTTP_WEB_SOCKET_UTF8_MESSAGE_BUFFER_TYPE, text->data(), static_cast<DWORD>(text->size()));
 		}
 	}
 
