@@ -171,6 +171,8 @@ namespace IServerImplHook
 		BeforeDisConnect(client, connection);
 		if (!skip)
 			CALL_SERVER(Server.DisConnect(client, connection));
+		if (client <= MAX_CLIENT_ID)
+			ClientInfo[client].ship = 0;
 		CallPluginsAfter(HookedCall::IServerImpl__DisConnect, client, connection);
 	}
 } // namespace IServerImplHook

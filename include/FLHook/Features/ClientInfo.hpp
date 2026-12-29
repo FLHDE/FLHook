@@ -57,7 +57,7 @@ struct IgnoreInfo
 /** @brief What FLHook keeps about a player. */
 struct ClientData
 {
-	uint ship = 0;         // 0 on a base
+	uint ship = 0;         // 0 if they are not in space
 	mstime spawnTime = 0;  // when they have left the base
 	DamageList lastDamage; // who has damaged them last, for the death message
 

@@ -126,6 +126,7 @@ void TimerNPCAndF1Check()
 			{ // they have pressed F1 in space, and the wait is over
 				Server.CharacterInfoReq(client, false);
 				ClientInfo[client].f1Time = 0;
+				ClientInfo[client].ship = 0;
 			}
 			else if (ClientInfo[client].f1DisconnectTime && (Hk::Time::GetUnixMiliseconds() >= ClientInfo[client].f1DisconnectTime))
 			{

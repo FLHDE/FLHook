@@ -113,3 +113,36 @@ TEST_CASE("A ship that was destroyed is nowhere")
 	CHECK(Hk::Solar::GetLocation(ship, IdType::Ship).error() == Error::InvalidSpaceObjId);
 	CHECK(Hk::Solar::GetLocation(ship, IdType::Equip).error() == Error::InvalidIdType);
 }
+
+TEST_CASE("A player who is not in space has no ship")
+{
+	const Player anna(L"Anna");
+	Player bob(L"Bob");
+	anna.Launch();
+	const auto launch = [&] {
+		bob.Launch();
+		anna.Target(GetShip(bob));
+		CHECK(Hk::Player::GetTargetClientID(anna.client).value() == bob.client);
+	};
+	const auto isGone = [&] {
+		return ClientInfo[bob.client].ship == 0 && Hk::Player::GetTargetClientID(anna.client).has_error();
+	};
+
+	launch();
+	(void)RunAsAdmin(L"beam Bob li01_01_base");
+	bob.Land("li01_01_base");
+	CHECK(isGone());
+
+	launch();
+	bob.GoToCharacterList();
+	Wait(1); // the server takes the ship out of space
+	CHECK(isGone());
+	bob.Select(L"Bob");
+
+	// Commands for the player who is targeted must not find somebody without a name
+	launch();
+	bob.Leave();
+	CHECK(isGone());
+	bob.ComeBack();
+	bob.Select(L"Bob");
+}

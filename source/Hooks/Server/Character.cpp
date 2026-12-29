@@ -57,6 +57,7 @@ namespace IServerImplHook
 			return;
 		if (!skip)
 			CALL_SERVER_OR(failed = true, Server.CharacterInfoReq(client, unknown1));
+		ClientInfo[client].ship = 0;
 		if (failed)
 		{
 			HandleFailedCharacterInfoReq(client);

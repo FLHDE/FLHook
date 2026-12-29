@@ -61,6 +61,7 @@ namespace IServerImplHook
 		CHECK_FOR_DISCONNECT;
 		if (!skip)
 			CALL_SERVER(Server.BaseEnter(baseId, client));
+		ClientInfo[client].ship = 0;
 		AfterBaseEnter(baseId, client);
 		CallPluginsAfter(HookedCall::IServerImpl__BaseEnter, baseId, client);
 	}
