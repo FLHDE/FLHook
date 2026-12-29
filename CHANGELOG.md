@@ -126,6 +126,7 @@ Crashes and stability:
 - Crash Catcher, which is now a part of FLHook, didn't catch crashes, and one of its patches had switched off a part of the NPC behaviour.
 - A mistake of the game: accounts with several characters and a lot of different cargo could crash the server at every login. It depended on what was at byte 10,240 of their character list. FLHook prevents that now.
 - A mistake of the game: characters could be lost, or go back to an earlier state, if another program (for example a virus scanner) used their file while the server saved them. FLHook replaces the file in one step now, and tries again.
+- If somebody gave credits to a player whose game was still loading, the server thought that the player was on their last base, although they were in space.
 - The server crashed after Solar Control had been unloaded.
 - Crashes in `/showscan` without a scan, and in Startup Solars if another plugin was missing.
 - FLHook wrote behind the end of its list of players when a character was created.

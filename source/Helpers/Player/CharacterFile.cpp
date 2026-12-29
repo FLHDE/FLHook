@@ -88,7 +88,13 @@ namespace Hk::Player
 		// Meanwhile, the server saves although this is not single player
 		PatchList alwaysSave;
 		alwaysSave.Write(SRV_ADDR(0x7EFA8), {0x90, 0x90});
+
+		// The server puts characters on their last base if they are neither on one nor in space, which is so while their game still loads. They would fly
+		// after that, but also be on the base for the server.
+		const uint baseId = Players[client].baseId;
 		pub::Save(client, 1);
+		if (Hk::Client::IsValidClientID(client))
+			Players[client].baseId = baseId;
 		return {};
 	}
 

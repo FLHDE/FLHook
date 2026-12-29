@@ -184,3 +184,25 @@ TEST_CASE("Players can give credits to others")
 	CHECK(Hk::Player::GetCash(anna.client).value() == 500000);
 	CHECK(Hk::Player::GetCash(bob.client).value() == 999999999);
 }
+
+TEST_CASE("Players can get credits while their game still loads")
+{
+	const Player anna(L"Anna");
+	const Player bob(L"Bob");
+	(void)RunAsAdmin(L"setcash Bob 1000");
+	anna.Launch();
+	Wait(1);
+
+	anna.GoToCharacterList();
+	Wait(1);
+	anna.Select(L"Anna"); // appears in space again when the game has loaded
+	const uint cash = Hk::Player::GetCash(anna.client).value();
+	(void)bob.Say(L"/givecash Anna 100");
+	CHECK(Hk::Player::GetCash(anna.client).value() == cash + 100);
+
+	// They are only in space, and not on their last base too
+	anna.Launch();
+	Wait(5);
+	CHECK(FindShip(GetShip(anna)) != nullptr);
+	CHECK(Hk::Player::GetCurrentBase(anna.client).has_error());
+}
