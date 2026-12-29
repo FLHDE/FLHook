@@ -128,6 +128,7 @@ Crashes and stability:
 - A mistake of the game: characters could be lost, or go back to an earlier state, if another program (for example a virus scanner) used their file while the server saved them. FLHook replaces the file in one step now, and tries again.
 - Commands for the player who is targeted, for example `/duel`, caused an exception if that player had just left the server.
 - If somebody gave credits to a player whose game was still loading, the server thought that the player was on their last base, although they were in space.
+- If a player was moved to two bases at once, for example by a program on the admin socket, they were on the first base, but in the system of the second. They could not undock then. FLHook refuses the second move now.
 - The server crashed after Solar Control had been unloaded.
 - Crashes in `/showscan` without a scan, and in Startup Solars if another plugin was missing.
 - FLHook wrote behind the end of its list of players when a character was created.

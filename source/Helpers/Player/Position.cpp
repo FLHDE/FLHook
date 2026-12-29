@@ -92,6 +92,14 @@ namespace Hk::Player
 		return false;
 	}
 
+	static std::set<uint> landingPlayers; // since the last update
+
+	/** @brief Called after each update, when the players who were landing are on their bases. */
+	void EndLandings()
+	{
+		landingPlayers.clear();
+	}
+
 	/** @brief Moves a player to a base. */
 	cpp::result<void, Error> Beam(const PlayerRef& player, const IdOrName& targetBase)
 	{
@@ -102,6 +110,12 @@ namespace Hk::Player
 		if (const auto ship = Hk::Player::GetShip(client); ship.has_error())
 		{
 			return cpp::fail(ship.error());
+		}
+
+		// The ship is only gone after the next update. Another landing before that would put them on the first base, but in the system of the second.
+		if (landingPlayers.contains(client))
+		{
+			return cpp::fail(Error::PlayerNotInSpace);
 		}
 
 		if (std::holds_alternative<std::wstring>(targetBase))
@@ -133,6 +147,7 @@ namespace Hk::Player
 		}
 
 		pub::Player::ForceLand(client, baseId);
+		landingPlayers.insert(client);
 
 		// In another system, the player has to select the character again
 		if (base->systemId != systemId)

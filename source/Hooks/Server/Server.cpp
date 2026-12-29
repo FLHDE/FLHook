@@ -4,8 +4,9 @@
 #include "Features/Heartbeat.hpp"
 #include "Features/ShutdownTimer.hpp"
 #include "Features/StartupCache.hpp"
-#include "Helpers/Game.hpp"
 #include "Features/Timers.hpp"
+#include "Helpers/Game.hpp"
+#include "Helpers/Player/Player.hpp"
 
 namespace IServerImplHook
 {
@@ -120,7 +121,10 @@ namespace IServerImplHook
 		auto [result, skip] = CallPluginsBefore<int>(HookedCall::IServerImpl__Update);
 		BeforeUpdate();
 		if (!skip)
+		{
 			CALL_SERVER(result = Server.Update());
+			Hk::Player::EndLandings();
+		}
 		CallPluginsAfter(HookedCall::IServerImpl__Update);
 		return result;
 	}

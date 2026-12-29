@@ -55,4 +55,7 @@ namespace Hk::Player
 	 * @return True if it is for FindBestPath, so the player must not get it.
 	 */
 	bool KeepBestPath(const BestPathInfo& path);
+
+	/** @brief Called after each update, when the players who were landing are on their bases. They can be moved again as soon as they are in space. */
+	void EndLandings();
 } // namespace Hk::Player

@@ -50,6 +50,32 @@ TEST_CASE("Programs can change the credits of a character")
 	CHECK(RunAsProgram(L"getcash Anna") == Lines {L"cash=6001\nOK\n"});
 }
 
+/** @brief Checks that a player is on a base, and that the server knows the right system. */
+static void CheckPlace(const Player& player, const std::string& base)
+{
+	const auto& data = Players[player.client];
+	CHECK(data.baseId == CreateID(base.c_str()));
+	CHECK(data.systemId == Universe::get_base(data.baseId)->systemId);
+}
+
+TEST_CASE("A player who is being beamed to a base can't be beamed to another one")
+{
+	const Player anna(L"Anna");
+	anna.Launch();
+	CHECK(RunAsProgram(L"beam Anna li03_01_base").back().starts_with(L"Moved to "));
+	CHECK(RunAsProgram(L"beam Anna Newark") == Lines {L"ERR: The player is not in space."}); // before the ship is gone
+	anna.Land("li03_01_base");
+	CheckPlace(anna, "li03_01_base");
+	anna.Launch();
+
+	CHECK(RunAsProgram(L"beam Anna li03_01_base").back().starts_with(L"Moved to "));
+	CHECK(RunAsProgram(L"beam Anna Newark") == Lines {L"ERR: The player is not in space."});
+	anna.Land("li03_01_base");
+	CheckPlace(anna, "li03_01_base");
+	anna.Launch();
+	CHECK(RunAsProgram(L"beam Anna Newark") == Lines {L"Moved to Newark Station\nOK"});
+}
+
 TEST_CASE("Programs can beam a player to a base by its name")
 {
 	const Player anna(L"Anna");
@@ -58,6 +84,8 @@ TEST_CASE("Programs can beam a player to a base by its name")
 	anna.Launch();
 	CHECK(RunAsProgram(L"beam Anna Nowhere") == Lines {L"ERR: There is no such base."});
 	CHECK(RunAsProgram(L"beam Anna Newark") == Lines {L"Moved to Newark Station\nOK"});
+	anna.Land("li01_02_base");
+	anna.Launch();
 
 	// There is another Planet Manhattan, which is not in space
 	CHECK(RunAsProgram(L"beam Anna Manhattan") == Lines {L"Moved to Planet Manhattan\nOK"});
