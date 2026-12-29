@@ -373,7 +373,7 @@ begin
 	else
 		Text := Text + 'This is an older FLHook, whose settings don''t fit. The new one starts with its default settings, so you have to set it up again. '
 			+ 'The old settings are in the backup.';
-	Text := Text + #13#10#13#10 + 'Plugins by others are only in the backup afterwards. Copy them back if they were made for FLHook {#Version}.' + #13#10#13#10
+	Text := Text + #13#10#13#10 + 'Plugins by others are only in the backup afterwards. Copy them back if they were made for FLHook HDE {#Version}.' + #13#10#13#10
 		+ 'The accounts and characters of the players are not changed.';
 	OldFilesPage.MsgLabel.Caption := Text;
 	OldFilesPage.MsgLabel.AdjustHeight;
