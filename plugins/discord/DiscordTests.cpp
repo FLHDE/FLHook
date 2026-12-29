@@ -45,6 +45,19 @@ class FakeDiscord : public FakeWebServer
 		return request.text.empty() ? nlohmann::json() : request.GetJson()["d"];
 	}
 
+	/**
+	 * @brief Waits for a heartbeat that names the last event. The time of the first one is random, so it can also come before the bot knows of an event. That
+	 * one is only answered.
+	 * @return Whether it was sent.
+	 */
+	bool WaitForHeartbeat()
+	{
+		if (WaitForMessage(1) == 1)
+			return true;
+		Send(R"({"op": 11})");
+		return WaitForMessage(1) == 1;
+	}
+
 	/** @brief Waits until the bot has connected, and says hello. */
 	void Greet()
 	{
@@ -127,23 +140,23 @@ TEST_CASE("Discord: the bot stays online")
 
 	SUBCASE("It sends a heartbeat regularly")
 	{
-		CHECK(discord.WaitForMessage(1) == 1);
+		CHECK(discord.WaitForHeartbeat());
 		discord.Send(R"({"op": 11})");
 		Wait(1);
 		Sleep(50);
-		CHECK(discord.WaitForMessage(1) == 1);
+		CHECK(discord.WaitForHeartbeat());
 		CHECK(discord.CountWebSockets() == 1);
 	}
 
 	SUBCASE("It also sends one if Discord asks for it")
 	{
 		discord.Send(R"({"op": 1, "d": null})");
-		CHECK(discord.WaitForMessage(1) == 1);
+		CHECK(discord.WaitForHeartbeat());
 	}
 
 	SUBCASE("It connects again if Discord does not answer, and goes on where it was")
 	{
-		CHECK(discord.WaitForMessage(1) == 1);
+		CHECK(discord.WaitForHeartbeat());
 		REQUIRE(discord.WaitFor([](const WebRequest& request) { return request.text == "close 4000"; }).path == "/?v=10&encoding=json");
 		REQUIRE(discord.WaitFor("socket", "/again/?v=10&encoding=json").text == "open");
 	}
