@@ -55,6 +55,8 @@ GitHub checks every pull request to `master`, and `master` itself after each cha
 msbuild build\FLHook.slnx -t:ClangTidy -p:Configuration=Release -p:ClangTidyChecks=-clang-analyzer-* -p:ClangTidyToolExeAdditionalOptions=--warnings-as-errors=* -m
 ```
 
+GitHub uses `.github\workflows\checks.yml` for this, which finds the same but is faster, because it checks several files of a project at once.
+
 To check a single plugin, use its project instead, such as `build\arena.vcxproj`, and add `-p:Platform=Win32`.
 
 To check that each header for plugins works on its own, which it has to, use this command:
