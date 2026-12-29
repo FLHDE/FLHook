@@ -35,6 +35,7 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
 | **Maximum group size**<br>`maxGroupSize` | The most players in a group. | `8` |
 | **Keep groups**<br>`persistGroup` | Players stay in their group when they switch to another character. | `false` |
 | **Reserved slots**<br>`reservedSlots` | How many places on the server are only for players with a reserved slot. | `0` |
+| **More server lists**<br>`moreListServers` | The server also appears in the lists of these servers on the internet, for example gun.freeport7.org. FLServer itself only knows the one in freelancer.ini. Used when the server starts. | nothing |
 | **Damage of missiles to bases**<br>`torpMissileBaseDamageMultiplier` | The damage that missiles and torpedoes do to bases is multiplied by this. | `1` |
 | **Log what is slow**<br>`logPerformanceTimers` | Writes to the log if something in FLHook takes too long. | `false` |
 | **Switched-off commands**<br>`disabledCommands` | Players can't use these commands, and /help doesn't show them. For example, /bank stands for all commands that start with it. | nothing |
@@ -237,6 +238,7 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
         "localTime": false,
         "logPerformanceTimers": false,
         "maxGroupSize": 8,
+        "moreListServers": [],
         "noBeamBases": [
             "br_m_beryllium_miner",
             "br_m_hydrocarbon_miner",

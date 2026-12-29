@@ -113,6 +113,7 @@ add_library(FLHook SHARED
 	source/Features/ClientInfo.cpp
 	source/Features/DeathMessages.cpp
 	source/Features/Heartbeat.cpp
+	source/Features/ListServers.cpp
 	source/Features/Mail.cpp
 	source/Features/OfflineChanges.cpp
 	source/Features/PlayerDamage.cpp

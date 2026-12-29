@@ -3,6 +3,7 @@
 #include "Admin/AdminSocket.hpp"
 #include "Features/AddressBans.hpp"
 #include "Features/ClientInfo.hpp"
+#include "Features/ListServers.hpp"
 #include "Commands/Commands.hpp"
 #include "Helpers/Game.hpp"
 #include "Helpers/Helpers.hpp"
@@ -132,6 +133,7 @@ void InitFLHookBeforeFirstUpdate()
 	{
 		FindGameObjects();
 		AddressBans::Start();
+		ListServers::Start();
 
 		InstallHooksBeforeFirstUpdate();
 
@@ -172,6 +174,7 @@ static DWORD WINAPI FLHookUnload(LPVOID /*unused*/)
 void FLHookShutdown()
 {
 	AddressBans::Stop();
+	ListServers::Stop();
 
 	RemoveHooks();
 	PluginManager::Get()->UnloadAll();

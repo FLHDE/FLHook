@@ -56,6 +56,22 @@ FLServer and FLHook run in Wine. The steps are the same as on Windows [without t
 - **Some parts of Windows**, which [winetricks](https://github.com/Winetricks/winetricks) installs: `winetricks directplay mfc42 riched30`. In the [forum of The Starport](https://the-starport.com/forums/post/61258), others who run FLServer in Wine recommend these. The first one is for the connections of the players, and without the last one, FLServer can crash when it is closed.
 - **A display.** FLServer and FLHook have windows, so they don't start without one. This can be a desktop that you open with remote desktop or VNC. If you never want to see the windows, a virtual display such as Xvfb is enough. Then set `openWindow` to `false`, and use the [admin socket](admin-socket.md) or the commands in the game.
 
+## The Server List
+
+Players find servers in the game under *Multiplayer* > *Internet*. The list server of Microsoft that Freelancer uses for this is gone, but there are two others:
+
+| Address | Website |
+| --- | --- |
+| `gun.fllistserver.com` | [FLListServer](https://fllistserver.com) |
+| `gun.freeport7.org` | [Freeport 7](https://servers.freeport7.org) |
+
+Players only see the list that their own game uses, so it is best to be in both:
+
+1. Open `EXE\freelancer.ini`. In the section `[ListServer]`, change the line that starts with `hostname` to `hostname = gun.fllistserver.com`. Freelancer: HD Edition already has this.
+2. Add `gun.freeport7.org` to *More server lists* in the [settings of FLHook](reference/settings.md#general).
+3. FLServer asks for the settings of the server when it starts for the first time. Switch on *Make Your Server Internet Accessible* there. To change it later, close FLWatcher and the server, and start `FLServer.exe` once yourself, which asks again.
+4. Start the server again. The console says when the server is in the list of Freeport 7. For the other one, FLServer says it in its own window.
+
 ## Which Plugins to Start With
 
 Without any plugin, FLHook already [corrects mistakes of the game](game-fixes.md) such as known crashes. All plugins are in the folder `plugins`, but at first only these are switched on, because they are a good start for any server:

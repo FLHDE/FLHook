@@ -62,6 +62,12 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		uint reservedSlots = 0;
 		SETTING(reservedSlots, "How many places on the server are only for players with a reserved slot.");
 
+		std::vector<std::string> moreListServers;
+		SETTING(moreListServers,
+		    "The server also appears in the lists of these servers on the internet, for example gun.freeport7.org. FLServer itself only knows the one in "
+		    "freelancer.ini. Used when the server starts.",
+		    Title("More server lists"));
+
 		float torpMissileBaseDamageMultiplier = 1.0f;
 		SETTING(
 		    torpMissileBaseDamageMultiplier, "The damage that missiles and torpedoes do to bases is multiplied by this.", Title("Damage of missiles to bases"));

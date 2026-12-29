@@ -13,6 +13,7 @@ The first version of FLHook: HD Edition. It is based on FLHook 4.0.33, but most 
 ### New
 - A window to control the server, instead of the console. It shows the players and the chat, switches plugins on and off, has a form for every admin command, and explains every setting. Bases, ships, items and factions can be chosen from lists. With `openWindow` set to `false`, the console is back.
 - An installer. It checks the server, installs FLHook with all plugins and what they need, and keeps a backup of the FLHook that was there before.
+- The server can be in several server lists at once. FLServer only knows one, and `moreListServers` adds others.
 - A guide for admins in the folder `docs`, with a page for each plugin. It also lists what is said in all voice lines and cutscenes of the game.
 - FLWatcher: a small program that starts the server, and starts it again if it crashes or hangs. It works on Windows and Linux, and has nothing to set up. It also adds FLHook to `dacomsrv.ini`.
 - Daily restarts at the times that you choose. You also decide when players are warned, and with which text. `/nextrestart` shows them how long it is until then.
