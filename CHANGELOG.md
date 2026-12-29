@@ -179,7 +179,7 @@ Plugins:
 - Anti Jump Disconnect: players whose ship was already gone were not banned.
 - Arena: characters were loaded twice, and the way back was lost if the jump back failed.
 - Autobuy: credits could go below zero, the cargo hold could be filled with ammo, and some ammo was bought twice. Bases that belong to nobody sell too. Each character has its own choice.
-- Betting: both players pay when a duel is accepted, so nobody can avoid it. A free-for-all without opponents is paid back. A docking that is refused or cancelled no longer ends a duel.
+- Betting: both players pay when a duel is accepted, so nobody can avoid it. A free-for-all without opponents is paid back. A docking that is refused or cancelled no longer ends a duel. A player who leaves the server gives up the free-for-alls in all systems, not only in one.
 - Bounty Hunt: taking back a bounty removed all newer ones as well, only the first of several was paid, the time left was wrong, and a bounty never ended if the character that got the credits had been deleted.
 - Cargo Drop: the container from the settings was ignored, and cargo was dropped twice after a reload.
 - Chat: messages with swear words were sent anyway. `/reply` could reach somebody else after a player had changed the character.

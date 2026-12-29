@@ -85,6 +85,31 @@ TEST_CASE("Betting: whoever starts a free-for-all that nobody joins gets the cre
 	CHECK(bob.Say(L"/ffa accept") == Lines {L"There isn't an FFA in this system. Use /ffa to create one."});
 }
 
+TEST_CASE("Betting: whoever leaves gives up the free-for-alls in all systems")
+{
+	const LoadedPlugin plugin("betting");
+	const Player anna(L"Anna");
+	const Player bob(L"Bob");
+	const Player cleo(L"Cleo");
+	for (const auto* player : {&anna, &bob, &cleo})
+		player->Launch();
+	RunAsAdmin(L"beam Bob li03_01_base");
+	bob.Land("li03_01_base");
+	bob.Launch();
+
+	anna.Say(L"/ffa 100");
+	RunAsAdmin(L"beam Anna li03_01_base");
+	anna.Land("li03_01_base");
+	anna.Launch();
+	bob.Say(L"/ffa 300");
+	anna.Say(L"/ffa accept");
+	CHECK(GetCash(anna) == 600);
+
+	anna.GoToCharacterList();
+	CHECK(GetCash(bob) == 1300);
+	CHECK(cleo.Say(L"/ffa accept") == Lines {L"There isn't an FFA in this system. Use /ffa to create one."});
+}
+
 TEST_CASE("Betting: a player only gives up a duel when a base lets them dock")
 {
 	const LoadedPlugin plugin("betting");

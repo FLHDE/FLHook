@@ -56,7 +56,7 @@ namespace Plugins::Betting
 	}
 
 	/**
-	 * @brief Takes a player out of the FFA, because they have died or given up. Pays the winner if only one is left.
+	 * @brief Takes a player out of the FFAs in all systems, because they have died or given up. Pays the winner if only one is left.
 	 * @param client The player.
 	 * @return False if they were not in one.
 	 */
@@ -67,8 +67,9 @@ namespace Plugins::Betting
 		};
 
 		bool wasPlaying = false;
-		for (auto entry = global->freeForAlls.begin(); entry != global->freeForAlls.end(); ++entry)
+		for (auto next = global->freeForAlls.begin(); next != global->freeForAlls.end();)
 		{
+			const auto entry = next++;
 			auto& [system, freeForAll] = *entry;
 			auto& contestants = freeForAll.contestants;
 
@@ -76,11 +77,12 @@ namespace Plugins::Betting
 			if (contestant == contestants.end() || !isPlaying(*contestant))
 				continue;
 
+			wasPlaying = true;
 			if (freeForAll.entries == 1)
 			{
 				CancelFreeForAll(system, freeForAll, client);
 				global->freeForAlls.erase(entry);
-				return true;
+				continue;
 			}
 
 			contestant->second.loser = true;
@@ -90,9 +92,7 @@ namespace Plugins::Betting
 			{
 				EndFreeForAll(freeForAll, std::ranges::find_if(contestants, isPlaying)->first);
 				global->freeForAlls.erase(entry);
-				return true;
 			}
-			wasPlaying = true;
 		}
 		return wasPlaying;
 	}
