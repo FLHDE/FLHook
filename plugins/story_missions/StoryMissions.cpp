@@ -160,8 +160,8 @@ namespace Plugins::StoryMissions
 	}
 
 	/**
-	 * @brief Ends the mission when its player leaves the server or goes to the list of characters. The game does this as well, but not if the player was moved to
-	 * another system during the mission. It would crash later because of a mission without a player.
+	 * @brief Ends the mission when its player leaves the server or goes to the list of characters. The game does this as well, but not if the player was moved
+	 * to another system during the mission. It would crash later because of a mission without a player.
 	 * @param client The player.
 	 */
 	void EndMission(ClientId client)

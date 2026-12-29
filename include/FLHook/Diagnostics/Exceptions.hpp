@@ -40,7 +40,7 @@ struct SEHException
 	{
 		// The function that has crashed can have left numbers in the registers for calculations. Without free registers, all later results would be wrong, for
 		// example the positions of ships.
-		__asm emms
+		__asm { emms }
 		throw SEHException(code, pointers);
 	}
 };

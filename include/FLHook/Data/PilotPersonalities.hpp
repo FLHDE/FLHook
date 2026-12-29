@@ -36,6 +36,6 @@ namespace Hk::Personalities
 	 * @param stateGraph Decides how it behaves, for example "FIGHTER".
 	 * @param type Whether it is on its own or follows a leader.
 	 */
-	DLL void SetPersonality(uint spaceId, const pub::AI::Personality& personality, const std::string& stateGraph,
-	    pub::StateGraph::Type type = pub::StateGraph::TYPE_STANDARD);
+	DLL void SetPersonality(
+	    uint spaceId, const pub::AI::Personality& personality, const std::string& stateGraph, pub::StateGraph::Type type = pub::StateGraph::TYPE_STANDARD);
 } // namespace Hk::Personalities
