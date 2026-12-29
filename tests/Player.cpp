@@ -103,7 +103,8 @@ void Player::Launch() const
 	const auto& data = Players[client];
 	const uint base = data.baseId;
 	GetServer().RequestCreateShip(client);
-	GetServer().BaseExit(base, client);
+	if (base) // the server disconnects those who leave a base on which they are not
+		GetServer().BaseExit(base, client);
 	GetServer().PlayerLaunch(data.iCreatedShipId, client);
 	GetServer().LaunchComplete(base, data.shipId);
 }

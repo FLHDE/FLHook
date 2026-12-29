@@ -9,6 +9,7 @@ namespace FakeNetwork
 	static PatchList fakes;
 	static std::map<CDPClientProxy*, std::vector<Packet>> packets;
 	static std::map<CDPClientProxy*, DPN_CONNECTION_INFO> connections;
+	static std::set<CDPClientProxy*> closed; // by the server, which does not know yet that they are gone
 
 	/**
 	 * @brief Replaces a function of the game.
@@ -114,7 +115,7 @@ namespace FakeNetwork
 	}
 
 	/**
-	 * @brief Forgets the packets of a player who leaves.
+	 * @brief Forgets the packets of a player who leaves. If the server has kicked them, it is told by TellWhoIsGone.
 	 * @param connection The connection of the player.
 	 * @return That it has worked.
 	 */
@@ -122,6 +123,7 @@ namespace FakeNetwork
 	{
 		packets.erase(connection);
 		connections.erase(connection);
+		closed.insert(connection);
 		return true;
 	}
 
@@ -188,26 +190,6 @@ namespace FakeNetwork
 		return IDIGNORE;
 	}
 
-	/** @brief Replaces the functions of the game that use the network. */
-	void Install()
-	{
-		const auto* game = "dalib.dll";
-		Replace(game, "??0CDPServer@@QAE@XZ", CreateServer);
-		Replace(game, "?BeginHosting@CDPServer@@QAE_NI@Z", Accept);
-		Replace(game, "?SetMaxPlayers@CDPServer@@QAEXH@Z", Ignore);
-		Replace(game, "?SetPassword@CDPServer@@QAEXPBG@Z", Ignore);
-		Replace(game, "?SetSessionName@CDPServer@@QAEXPBG@Z", Ignore);
-		Replace(game, "?SetEnumResponse@CDPServer@@QAE_NPAXK@Z", AcceptTwo);
-		Replace(game, "?DispatchMsgs@CDPServer@@QAEXXZ", +[] {});
-		Replace(game, "?Send@CDPClientProxy@@QAE_NPAXK@Z", Send);
-		Replace(game, "?Disconnect@CDPClientProxy@@QAE_NXZ", Close);
-		Replace(game, "?GetConnectionStats@CDPClientProxy@@QAE_NPAU_DPN_CONNECTION_INFO@@@Z", GetStatistics);
-		Replace(game, "?GetLinkSaturation@CDPClientProxy@@QAENXZ", +[] { return 0.0; });
-		Replace(game, "?GetSendQBytes@CDPClientProxy@@QAEIXZ", +[] { return 0u; });
-		Replace(game, "?GetSendQSize@CDPClientProxy@@QAEIXZ", +[] { return 0u; });
-		Replace("user32.dll", "MessageBoxA", PrintMessage);
-	}
-
 	/**
 	 * @brief Calls one of the virtual functions that the game calls when DirectPlay has a new connection or has lost one.
 	 * @param connection The connection.
@@ -219,10 +201,41 @@ namespace FakeNetwork
 		reinterpret_cast<void(__fastcall*)(CDPClientProxy*, Unused, void*)>(functions[function])(connection, nullptr, nullptr);
 	}
 
+	/** @brief Stands in for the function that the server calls in each update to get messages. They only say whose connection the server has closed. */
+	static void TellWhoIsGone()
+	{
+		for (auto* connection : std::exchange(closed, {}))
+		{
+			if (std::ranges::find(clientProxyArray, clientProxyArray + MAX_CLIENT_ID, connection) != clientProxyArray + MAX_CLIENT_ID)
+				Call(connection, 2);
+		}
+	}
+
+	/** @brief Replaces the functions of the game that use the network. */
+	void Install()
+	{
+		const auto* game = "dalib.dll";
+		Replace(game, "??0CDPServer@@QAE@XZ", CreateServer);
+		Replace(game, "?BeginHosting@CDPServer@@QAE_NI@Z", Accept);
+		Replace(game, "?SetMaxPlayers@CDPServer@@QAEXH@Z", Ignore);
+		Replace(game, "?SetPassword@CDPServer@@QAEXPBG@Z", Ignore);
+		Replace(game, "?SetSessionName@CDPServer@@QAEXPBG@Z", Ignore);
+		Replace(game, "?SetEnumResponse@CDPServer@@QAE_NPAXK@Z", AcceptTwo);
+		Replace(game, "?DispatchMsgs@CDPServer@@QAEXXZ", TellWhoIsGone);
+		Replace(game, "?Send@CDPClientProxy@@QAE_NPAXK@Z", Send);
+		Replace(game, "?Disconnect@CDPClientProxy@@QAE_NXZ", Close);
+		Replace(game, "?GetConnectionStats@CDPClientProxy@@QAE_NPAU_DPN_CONNECTION_INFO@@@Z", GetStatistics);
+		Replace(game, "?GetLinkSaturation@CDPClientProxy@@QAENXZ", +[] { return 0.0; });
+		Replace(game, "?GetSendQBytes@CDPClientProxy@@QAEIXZ", +[] { return 0u; });
+		Replace(game, "?GetSendQSize@CDPClientProxy@@QAEIXZ", +[] { return 0u; });
+		Replace("user32.dll", "MessageBoxA", PrintMessage);
+	}
+
 	/** @brief Connects somebody to the server. */
 	uint Connect()
 	{
 		auto* connection = directPlayServer->CreateClientProxy();
+		closed.erase(connection); // of somebody else, who had the same memory
 		Call(connection, 1);
 		return *reinterpret_cast<uint*>(reinterpret_cast<char*>(connection) + 0x68);
 	}
