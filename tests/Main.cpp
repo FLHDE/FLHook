@@ -188,7 +188,9 @@ static void StartServer()
 	Check(DALib::Startup(nullptr, "DACOMsrv.ini"), "DALib::Startup");
 	DALib::OpenData("..\\DATA");
 	SetIsMPServer(true);
-	LoadLibraryA("dpnet.dll");
+	Check(LoadLibraryA("dpnet.dll"), "Loading dpnet.dll");
+	WSADATA winsockData;
+	Check(WSAStartup(MAKEWORD(2, 2), &winsockData) == 0, "WSAStartup"); // the real dpnet.dll does this as well
 
 	WatchServer(true);
 

@@ -368,6 +368,11 @@ add_library(test_names MODULE EXCLUDE_FROM_ALL tests/world/names.rc)
 set_target_properties(test_names PROPERTIES FOLDER Tests OUTPUT_NAME resources LINKER_LANGUAGE CXX LINK_FLAGS /NOENTRY
 	LIBRARY_OUTPUT_DIRECTORY "${tests_folder}/EXE")
 
+# Stands in for DirectPlay, which not every Windows has
+add_library(fake_dpnet MODULE EXCLUDE_FROM_ALL tests/world/dpnet.rc)
+set_target_properties(fake_dpnet PROPERTIES FOLDER Tests OUTPUT_NAME dpnet LINKER_LANGUAGE CXX LINK_FLAGS /NOENTRY
+	LIBRARY_OUTPUT_DIRECTORY "${tests_folder}/EXE")
+
 # What FLWatcher starts in the tests
 add_executable(fake_server EXCLUDE_FROM_ALL watcher/FakeServer.cpp)
 target_include_directories(fake_server PRIVATE source)
@@ -377,7 +382,7 @@ add_custom_target(all_tests
 	COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different tests/game "${tests_folder}/EXE"
 	COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different tests/world "${tests_folder}"
 	WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
-	DEPENDS tests test_names fake_server ${tested_plugins})
+	DEPENDS tests test_names fake_dpnet fake_server ${tested_plugins})
 set_target_properties(all_tests PROPERTIES FOLDER Tests)
 
 # Creates the tables in docs again. See "Updating the Guide" in docs/CONTRIBUTING.md.

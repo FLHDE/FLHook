@@ -121,8 +121,6 @@ TEST_CASE("Admin socket: programs have to log in")
 
 TEST_CASE("Admin socket: a port that is in use does not close the others")
 {
-	WSADATA winsockData;
-	WSAStartup(MAKEWORD(2, 0), &winsockData);
 	const SOCKET other = socket(AF_INET, SOCK_STREAM, 0);
 	const auto address = GetAddress(UNICODE_PORT);
 	REQUIRE(::bind(other, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) == 0);

@@ -1,0 +1,2 @@
+// An empty DLL. FLHook wants to find DirectPlay when the server starts, but not every Windows has it, for example that of GitHub.
+// The tests don't need more than that, because FakeNetwork.cpp stands in for the network.
