@@ -61,20 +61,34 @@ jobs:
         run: cmake --build --preset installer
 
   clang-tidy:
-    name: Likely mistakes (clang-tidy)
+    name: Likely mistakes (clang-tidy, part ${{ matrix.part }} of 3)
     runs-on: windows-2025-vs2026
+    strategy:
+      fail-fast: false # so that all parts show what they have found
+      matrix:
+        part: [ 1, 2, 3 ]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/cache@v6
         with:
           path: ~/AppData/Local/vcpkg/archives
           key: vcpkg-${{ hashFiles('vcpkg.json', 'cmake/triplets/*') }}
-      - run: cmake --preset default
-      # The exact version, because this step is not from GitHub itself
-      - uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v3.0.0
-      # -warnAsError has no effect on what clang-tidy finds, so that is an option of its own
-      - run: msbuild build/FLHook.slnx -t:ClangTidy -p:Configuration=Release "-p:ClangTidyChecks=-clang-analyzer-*" "-p:ClangTidyToolExeAdditionalOptions=--warnings-as-errors=*" -m -warnAsError
-        shell: pwsh
+      # In a project of Visual Studio, clang-tidy would check one file after the other. With Ninja, CMake writes a list of all files
+      # and their options instead, so that several can be checked at once.
+      - name: List the files
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set VS=%%i
+          echo CLANG_TIDY=%VS%\VC\Tools\Llvm\x64\bin\clang-tidy.exe>> "%GITHUB_ENV%"
+          set VCPKG=%VCPKG_ROOT%
+          call "%VS%\VC\Auxiliary\Build\vcvarsamd64_x86.bat"
+          rem Visual Studio has a vcpkg of its own, which would not find what is in the cache
+          set VCPKG_ROOT=%VCPKG%
+          cmake -B build -G Ninja -DCMAKE_CXX_COMPILER=cl -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON
+      - name: Check a third of them
+        run: |
+          git ls-files '*.cpp' ':!external' | awk 'NR % 3 == ${{ matrix.part }} % 3' |
+            xargs -P "$(nproc)" -n 1 "$CLANG_TIDY" -p build --quiet --warnings-as-errors='*'
 
   clang-format:
     name: Code layout (clang-format)
