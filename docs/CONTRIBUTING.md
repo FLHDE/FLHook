@@ -45,7 +45,7 @@ To work in Visual Studio, run the first command and then open the solution that 
 
 ## Checking the Code
 
-GitHub checks every pull request to `master`: it builds FLHook, runs the tests, and looks at the code with clang-tidy and clang-format. A warning counts as an error. You can do the same on your computer before you push.
+GitHub checks every pull request to `master`, and `master` itself after each change: it builds FLHook, runs the tests, and looks at the code with clang-tidy and clang-format. A warning counts as an error. You can do the same on your computer before you push.
 
 `.clang-format` says how the code is laid out. Visual Studio uses it when you press *Ctrl+K, Ctrl+D*.
 
