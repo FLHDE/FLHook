@@ -92,12 +92,12 @@ namespace Hk::Player
 		return false;
 	}
 
-	static std::set<uint> landingPlayers; // since the last update
+	static std::set<uint> landingPlayers; // their ships are still in space
 
-	/** @brief Called after each update, when the players who were landing are on their bases. */
-	void EndLandings()
+	/** @brief Called with each update. Forgets the players whose ships are gone by now. */
+	void CheckLandings()
 	{
-		landingPlayers.clear();
+		std::erase_if(landingPlayers, [](ClientId client) { return Hk::Player::GetShip(client).has_error(); });
 	}
 
 	/** @brief Moves a player to a base. */
@@ -112,7 +112,7 @@ namespace Hk::Player
 			return cpp::fail(ship.error());
 		}
 
-		// The ship is only gone after the next update. Another landing before that would put them on the first base, but in the system of the second.
+		// The game takes the ship out of space a moment later. Another landing before that would put them on the first base, but in the system of the second.
 		if (landingPlayers.contains(client))
 		{
 			return cpp::fail(Error::PlayerNotInSpace);

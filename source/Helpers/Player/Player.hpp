@@ -56,6 +56,6 @@ namespace Hk::Player
 	 */
 	bool KeepBestPath(const BestPathInfo& path);
 
-	/** @brief Called after each update, when the players who were landing are on their bases. They can be moved again as soon as they are in space. */
-	void EndLandings();
+	/** @brief Called with each update. Forgets the players who were landing and whose ships are gone by now, so that they can be moved again later. */
+	void CheckLandings();
 } // namespace Hk::Player

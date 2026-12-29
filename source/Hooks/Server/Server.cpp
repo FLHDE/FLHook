@@ -78,6 +78,8 @@ namespace IServerImplHook
 			firstTime = false;
 		}
 
+		Hk::Player::CheckLandings();
+
 		const auto currentTime = Hk::Time::GetUnixMiliseconds();
 		for (auto& timer : timers)
 		{
@@ -121,10 +123,7 @@ namespace IServerImplHook
 		auto [result, skip] = CallPluginsBefore<int>(HookedCall::IServerImpl__Update);
 		BeforeUpdate();
 		if (!skip)
-		{
 			CALL_SERVER(result = Server.Update());
-			Hk::Player::EndLandings();
-		}
 		CallPluginsAfter(HookedCall::IServerImpl__Update);
 		return result;
 	}

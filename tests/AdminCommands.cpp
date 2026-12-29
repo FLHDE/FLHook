@@ -69,6 +69,8 @@ TEST_CASE("A player who is being beamed to a base can't be beamed to another one
 	anna.Launch();
 
 	CHECK(RunAsProgram(L"beam Anna li03_01_base").back().starts_with(L"Moved to "));
+	IServerImplHook::Update(); // no time passes, so the ship is still there
+	CHECK(GetShip(anna) != 0);
 	CHECK(RunAsProgram(L"beam Anna Newark") == Lines {L"ERR: The player is not in space."});
 	anna.Land("li03_01_base");
 	CheckPlace(anna, "li03_01_base");
