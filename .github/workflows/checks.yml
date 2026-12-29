@@ -34,7 +34,12 @@ jobs:
           key: vcpkg-${{ hashFiles('vcpkg.json', 'cmake/triplets/*') }}
       - run: cmake --preset default
       - run: cmake --build --preset tests
-      - run: ctest --preset tests
+      - id: ctest
+        run: ctest --preset tests
+      - name: Show the failed tests in the pull request
+        if: failure() && steps.ctest.conclusion == 'failure'
+        run: |
+          sed -nE '/\): (FATAL )?ERROR: /{N; s/\r?\n */%0A/; s/^(.*)\(([0-9]+)\): (FATAL )?ERROR: /::error file=\1,line=\2::/p}' build/Testing/Temporary/LastTest.log
 
   release:
     name: Release build without warnings
