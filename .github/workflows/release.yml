@@ -1,6 +1,6 @@
 name: Release
 
-# Creates a draft of a release, with a zip file for the EXE folder of a server. The version and the text are the first section of CHANGELOG.md.
+# Creates a draft of a release, with an installer and a zip file for the EXE folder of a server. The version and the text are the first section of CHANGELOG.md.
 # See "Making a Release" in docs/CONTRIBUTING.md.
 on: workflow_dispatch
 
@@ -42,6 +42,10 @@ jobs:
           cmake --build --preset tests
           ctest --preset tests
 
+      # Inno Setup is already on this computer of GitHub
+      - name: Create the installer
+        run: cmake --build --preset installer
+
       - name: Create the draft
         run: |
           cd dist/Release
@@ -51,7 +55,7 @@ jobs:
           if [ "$(gh release view "v$VERSION" --json isDraft --jq .isDraft)" = true ]; then
             gh release delete "v$VERSION" --yes
           fi
-          gh release create "v$VERSION" "FLHook-$VERSION.zip" --draft --target "$GITHUB_SHA" --title "FLHook: HD Edition $VERSION" --notes-file notes.md
+          gh release create "v$VERSION" "dist/FLHook-$VERSION-setup.exe" "FLHook-$VERSION.zip" --draft --target "$GITHUB_SHA" --title "FLHook: HD Edition $VERSION" --notes-file notes.md
 
       # Without these, nobody can read the crash dumps of this version
       - uses: actions/upload-artifact@v7

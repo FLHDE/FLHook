@@ -95,11 +95,26 @@ The best time is while the server is stopped, because then nothing changes durin
 
 ## Updating
 
-1. Make a backup.
+1. Make a [backup](#backups) of the characters.
 2. Close FLWatcher, and then stop the server.
-3. Extract the zip file of the [new version](https://github.com/FLHDE/FLHook/releases) into `EXE`, and replace all files. New plugins stay off until you switch them on.
-4. Start FLWatcher, and look for red lines in the console of FLHook.
+3. Start the [installer of the new version](installation.md#installing-it-on-windows), and choose the folder of the server.
+4. Start FLWatcher, and look for red and yellow lines in the console of FLHook.
 
-`FLHook.dll`, `FLWatcher.exe` and all plugins have to be from the same version. If you have plugins of others, they have to be compiled again for it.
+The installer first puts what is there into a folder such as `EXE\FLHook backup 2026-12-29`, with the date of that day:
 
-Settings files stay as they are. New settings are added with their default values, and those that no longer exist are removed.
+| What | What happens to it |
+| --- | --- |
+| FLHook, FLWatcher and all plugins | They move into the backup, and the new ones are installed. New plugins stay off until you switch them on. |
+| Plugins by others | They are only in the backup then. They have to be compiled again for the new version. |
+| Settings of FLHook: HD Edition | They stay as they are, and the backup has a copy. |
+| Settings of FLHook 4.0 and older | They move into the backup, because they don't fit. The server starts with the default settings. |
+
+When the server starts, new settings are added with their default values, and those that no longer exist are removed. Before that, FLHook makes a [copy of the file](configuration.md#changing-them-with-a-text-editor) with `.old` at the end of the name.
+
+If you use the zip file, make a backup of `EXE` yourself, and replace all files with those from the zip file. `FLHook.dll`, `FLWatcher.exe` and all plugins have to be from the same version.
+
+### Going Back to the Old Version
+
+1. Close FLWatcher, and then stop the server.
+2. Delete `FLHook.dll`, `FLWatcher.exe` and the folder `plugins` in `EXE`, and also `FLHook.json` and the folder `config` if the backup has them.
+3. Move everything from the folder of the backup into `EXE`.

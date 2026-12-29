@@ -4,18 +4,21 @@
 
 - Freelancer with the **1.1 patch**. Freelancer: HD Edition already has it. With version 1.0, the server crashes.
 - Windows 10, Windows Server 2016 or newer. Linux works too, with Wine.
-- The [Visual C++ Redistributable](https://aka.ms/vc14/vc_redist.x86.exe) for x86, also on a 64-bit Windows.
-- `FLHook-<version>.zip` from the [releases](https://github.com/FLHDE/FLHook/releases).
+- `FLHook-<version>-setup.exe` from the [releases](https://github.com/FLHDE/FLHook/releases), or the zip file for Linux.
 
 In this guide, `EXE` is the folder of the game that contains `FLServer.exe`, for example `C:\Program Files (x86)\Microsoft Games\Freelancer\EXE`.
 
 ## Installing It on Windows
 
-1. Install the Visual C++ Redistributable.
-2. Extract the zip file into `EXE`. `FLHook.dll` and `FLWatcher.exe` have to be next to `FLServer.exe`, and the plugins in `EXE\plugins`.
-3. Start `FLWatcher.exe`. It starts the server, and [starts it again](operating.md#flwatcher) after a crash. If Windows warns about an unknown program, click on *More info* and *Run anyway*.
+1. Shut down the server if it is running. If FLWatcher is running too, close it first.
+2. Start `FLHook-<version>-setup.exe`. If Windows warns about an unknown program, click on *More info* and *Run anyway*.
+3. Choose the folder of the game. The installer checks that there is a server with the 1.1 patch in it.
+4. When it is done, start the server with `FLWatcher.exe`, which is in `EXE` now. It also [starts the server again](operating.md#flwatcher) after a crash.
+5. If this server has never run before, FLServer first asks for its name and some other settings. Fill them in, and click on *OK*.
 
-The first time, FLWatcher also adds `FLHook.dll` to the section `[Libraries]` of `EXE\dacomsrv.ini`, because FLServer only loads what is in there. If you never use FLWatcher, add this line yourself, at the end of the section.
+If the server already has an older FLHook, the installer [replaces it and keeps a backup](operating.md#updating).
+
+The installer also adds FLHook to the libraries that the server loads, and installs the Visual C++ Redistributable from Microsoft if it is missing or too old.
 
 If everything is right, the [window of FLHook](window.md) opens next to the one of FLServer. The first start creates these:
 
@@ -31,9 +34,21 @@ The user who starts the server has to be able to write to `EXE`. In `C:\Program 
 
 If the window doesn't open, see [Troubleshooting](troubleshooting.md#flhook-does-not-start).
 
+### Installing It without the Installer
+
+1. Install the [Visual C++ Redistributable](https://aka.ms/vc14/vc_redist.x86.exe) for x86, also on a 64-bit Windows.
+2. Extract `FLHook-<version>.zip` into `EXE`. `FLHook.dll` and `FLWatcher.exe` have to be next to `FLServer.exe`, and the plugins in `EXE\plugins`.
+3. Start `FLWatcher.exe`.
+
+The first time, FLWatcher also adds `FLHook.dll` to the section `[Libraries]` of `EXE\dacomsrv.ini`, because FLServer only loads what is in there. If you never use FLWatcher, add this line yourself, at the end of the section.
+
+### Removing It
+
+Shut down the server. Delete the line `FLHook.dll` in `EXE\dacomsrv.ini`, and then `FLHook.dll`, `FLHook.json`, `FLWatcher.exe` and the folders `plugins` and `config` in `EXE`.
+
 ## Installing It on Linux
 
-FLServer and FLHook run in Wine. The steps are the same as on Windows, and you also need this:
+FLServer and FLHook run in Wine. The steps are the same as on Windows [without the installer](#installing-it-without-the-installer), and you also need this:
 
 - **The 32-bit part of Wine.** On a 64-bit Debian, for example, that is the package `wine32`, after `dpkg --add-architecture i386`.
 - **The game.** Copy the complete folder from a computer where it is installed and patched.

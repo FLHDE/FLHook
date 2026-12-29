@@ -313,6 +313,23 @@ set_target_properties(FLWatcher PROPERTIES
 add_version(FLWatcher "Starts the server of Freelancer, and again if it crashes or hangs")
 copy_to_server(FLWatcher .)
 
+# The installer. It contains everything from above, and the Visual C++ Redistributable of the compiler that was used.
+
+set(x86 "ProgramFiles(x86)") # the name of the variable can't be written directly
+find_program(ISCC iscc PATHS "$ENV{ProgramFiles}/Inno Setup 7" "$ENV{${x86}}/Inno Setup 7" "$ENV{${x86}}/Inno Setup 6"
+	"$ENV{LOCALAPPDATA}/Programs/Inno Setup 7" "$ENV{LOCALAPPDATA}/Programs/Inno Setup 6")
+string(REGEX REPLACE "/Tools/MSVC/.*" "/Redist/MSVC/${CMAKE_VS_PLATFORM_TOOLSET}/vc_redist.x86.exe" redistributable "${CMAKE_CXX_COMPILER}")
+if(ISCC)
+	add_custom_target(installer VERBATIM
+		COMMAND "${ISCC}" /Qp "/DRedistributable=${redistributable}" "${CMAKE_SOURCE_DIR}/installer/FLHook.iss")
+else()
+	add_custom_target(installer VERBATIM
+		COMMAND "${CMAKE_COMMAND}" -E echo "Install Inno Setup, then run \"cmake --preset default\" again."
+		COMMAND "${CMAKE_COMMAND}" -E false)
+endif()
+add_dependencies(installer FLHook FLWatcher ${plugins})
+set_target_properties(installer PROPERTIES FOLDER Installer)
+
 # Tests. This is FLHook as a program, which uses the real DLLs of the game in tests/game. See "Running the Tests" in docs/CONTRIBUTING.md.
 
 find_package(doctest CONFIG REQUIRED)

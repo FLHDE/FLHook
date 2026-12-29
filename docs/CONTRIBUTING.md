@@ -154,11 +154,24 @@ A test fails if you forget it, or if a page mentions a command or has a link to 
 
 The tables are between two comments, for example `<!-- settings of bank -->` and `<!-- end -->`. `<!-- file examples/missions/rescue.ini -->` shows a file of the folder `docs` in the same way. A new plugin needs a page `docs\plugins\<short name>.md` with a description, settings and commands like this, and a place in one of the lists in `docs\plugins\README.md`.
 
+## Building the Installer
+
+The installer is made with [Inno Setup](https://jrsoftware.org/isinfo.php), version 6.7 or newer. Install it, for example with `winget install JRSoftware.InnoSetup`, and then:
+
+```
+cmake --preset default
+cmake --build --preset installer
+```
+
+This compiles FLHook and all plugins, and creates `dist\FLHook-<version>-setup.exe`. The version is the one of the first section in `CHANGELOG.md`. What the installer does is in `installer\FLHook.iss`.
+
+To try it without any questions and windows, start it with `/VERYSILENT /SUPPRESSMSGBOXES /CURRENTUSER /DIR=<folder> /LOG=<file>`. The log then has everything that it would have said.
+
 ## Making a Release
 
 1. Describe the changes in a new section at the top of `CHANGELOG.md`. Its title is the version, for example `## 1.1.0`.
-2. On GitHub, open *Actions* > *Release*, and click on *Run workflow*. This compiles FLHook, runs the tests, and creates a draft of the release. Its text is the new section of the changelog, and it has a zip file with everything that belongs into `EXE`.
-3. Extract the zip file on a server, and try it.
+2. On GitHub, open *Actions* > *Release*, and click on *Run workflow*. This compiles FLHook, runs the tests, and creates a draft of the release. Its text is the new section of the changelog, and it has the installer and a zip file with everything that belongs into `EXE`.
+3. Install it on a server, and try it.
 4. Click on *Publish* in the draft. Until then, only those who can change the repository see it. If something is wrong, run the workflow again instead, which replaces the draft.
 
 The `.pdb` files that belong to the release are in *Artifacts* on the page of the run. The crash dumps of servers can't be read without them, and GitHub deletes them after 90 days, so keep a copy.

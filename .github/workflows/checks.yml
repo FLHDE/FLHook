@@ -49,6 +49,8 @@ jobs:
       - run: cmake --build --preset release -- -warnAsError
       - name: Every header for plugins works on its own
         run: cmake --build build --config Release --target FLHook_verify_interface_header_sets -- -m -warnAsError
+      - name: The installer can be created
+        run: cmake --build --preset installer
 
   clang-tidy:
     name: clang-tidy

@@ -25,6 +25,14 @@
             "nativeToolOptions": [ "/m" ]
         },
         {
+            "name": "installer",
+            "displayName": "Installer",
+            "configurePreset": "default",
+            "configuration": "Release",
+            "targets": [ "installer" ],
+            "nativeToolOptions": [ "/m" ]
+        },
+        {
             "name": "tests",
             "displayName": "Tests",
             "configurePreset": "default",
