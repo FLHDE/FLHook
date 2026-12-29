@@ -58,7 +58,7 @@ jobs:
         run: cmake --build --preset installer
 
   clang-tidy:
-    name: clang-tidy
+    name: Likely mistakes (clang-tidy)
     runs-on: windows-2025-vs2026
     steps:
       - uses: actions/checkout@v7
@@ -73,7 +73,7 @@ jobs:
         shell: pwsh
 
   clang-format:
-    name: clang-format
+    name: Code layout (clang-format)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
