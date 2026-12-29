@@ -19,6 +19,7 @@ This guide is for everyone who runs a server. If you want to change FLHook itsel
 | Page | What it is about |
 | --- | --- |
 | [Installation](installation.md) | What you need, installing it on Windows and Linux, and which plugins to start with |
+| [Docker](docker.md) | A complete server for Linux, which is ready in a few minutes |
 | [The Window](window.md) | What each tab is for |
 | [Configuration](configuration.md) | Where the settings are, how to change them, and what colors and formats there are |
 | [Admins](admins.md) | Making someone an admin, their rights, and where commands can be typed |

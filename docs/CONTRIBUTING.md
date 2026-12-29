@@ -167,12 +167,36 @@ This compiles FLHook and all plugins, and creates `dist\FLHook-<version>-setup.e
 
 To try it without any questions and windows, start it with `/VERYSILENT /SUPPRESSMSGBOXES /CURRENTUSER /DIR=<folder> /LOG=<file>`. The log then has everything that it would have said.
 
+## Docker Image
+
+The [image](docker.md) has two parts, both in the folder `docker`:
+
+| File | Image | What is in it |
+| --- | --- | --- |
+| `server.Dockerfile` | `ghcr.io/flhde/freelancer-server:1.1` | The server of Freelancer with the 1.1 patch, and old DLLs of Windows. This never changes. |
+| `Dockerfile` | `ghcr.io/flhde/flhook` | The first image, Debian with Wine, and FLHook |
+
+The workflow *Docker* on GitHub creates the second one after each release, with the current versions of Debian, Wine and the Visual C++ Redistributable. It starts a server with `docker/test.sh`, and only publishes the image if everything works. If one of the others has an important correction between two releases, start the workflow by hand under *Actions* > *Docker*. It replaces the image of the newest release.
+
+To create the image yourself, you need Docker with Linux containers. For the first part, you also need the server of Freelancer in a folder: install only the server from the CD, and then the 1.1 patch. This is only necessary if the image isn't published yet:
+
+```
+docker build -f docker/server.Dockerfile --build-context game=<folder of the server> -t ghcr.io/flhde/freelancer-server:1.1 docker
+```
+
+Then compile FLHook, and create and test the second part:
+
+```
+docker build --build-context flhook=dist/Release -t flhook docker
+docker/test.sh flhook
+```
+
 ## Making a Release
 
 1. Describe the changes in a new section at the top of `CHANGELOG.md`. Its title is the version, for example `## 1.1.0`.
 2. On GitHub, open *Actions* > *Release*, and click on *Run workflow*. This compiles FLHook, runs the tests, and creates a draft of the release. Its text is the new section of the changelog, and it has the installer and a zip file with everything that belongs into `EXE`.
 3. Install it on a server, and try it.
-4. Click on *Publish* in the draft. Until then, only those who can change the repository see it. If something is wrong, run the workflow again instead, which replaces the draft.
+4. Click on *Publish* in the draft. Until then, only those who can change the repository see it. If something is wrong, run the workflow again instead, which replaces the draft. After that, GitHub also creates the [Docker image](#docker-image) of this version.
 
 The `.pdb` files that belong to the release are in *Artifacts* on the page of the run. The crash dumps of servers can't be read without them, and GitHub deletes them after 90 days, so keep a copy.
 

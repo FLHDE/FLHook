@@ -606,8 +606,8 @@ TEST_CASE("Guide: the commands in the text exist")
 	static const std::regex command("`([/.][a-z]+)");
 	for (const auto& path : GetPages())
 	{
-		if (path.filename() == "CONTRIBUTING.md")
-			continue; // it is not about commands
+		if (path.filename() == "CONTRIBUTING.md" || path.filename() == "docker.md")
+			continue; // these are not about commands, and have folders of Linux that look like some
 
 		const auto page = Read(path);
 		for (std::sregex_iterator match(page.begin(), page.end(), command); match != std::sregex_iterator(); ++match)

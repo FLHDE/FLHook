@@ -48,6 +48,8 @@ Shut down the server. Delete the line `FLHook.dll` in `EXE\dacomsrv.ini`, and th
 
 ## Installing It on Linux
 
+The easiest way is the [Docker image](docker.md), which has the server, FLHook and Wine. The rest of this section is for servers without Docker, for example with a mod.
+
 FLServer and FLHook run in Wine. The steps are the same as on Windows [without the installer](#installing-it-without-the-installer), and you also need this:
 
 - **The 32-bit part of Wine.** On a 64-bit Debian, for example, that is the package `wine32`, after `dpkg --add-architecture i386`.
