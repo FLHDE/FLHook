@@ -1,5 +1,21 @@
 # FLHook: HD Edition
 
+[![Checks](https://github.com/FLHDE/FLHook/actions/workflows/checks.yml/badge.svg?branch=master&event=push)](https://github.com/FLHDE/FLHook/actions/workflows/checks.yml?query=branch%3Amaster)
+[![Discord](https://img.shields.io/discord/873144025350295612?label=Discord&logo=discord&logoColor=white&color=5865F2)](https://discord.gg/HkAeTaFVQk)
+[![Maintained](https://img.shields.io/badge/Maintained%3F-yes-green.svg)](https://github.com/FLHDE/FLHook/graphs/commit-activity)
+[![License](https://img.shields.io/github/license/FLHDE/FLHook)](LICENSE)
+
+[![Quality gate status](https://sonarcloud.io/api/project_badges/measure?project=FLHDE_FLHook&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=FLHDE_FLHook)
+[![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=FLHDE_FLHook&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=FLHDE_FLHook)
+[![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=FLHDE_FLHook&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=FLHDE_FLHook)
+[![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=FLHDE_FLHook&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=FLHDE_FLHook)
+[![Reliability issues](https://sonarcloud.io/api/project_badges/measure?project=FLHDE_FLHook&metric=software_quality_reliability_issues)](https://sonarcloud.io/summary/new_code?id=FLHDE_FLHook)
+[![Security issues](https://sonarcloud.io/api/project_badges/measure?project=FLHDE_FLHook&metric=software_quality_security_issues)](https://sonarcloud.io/summary/new_code?id=FLHDE_FLHook)
+[![Maintainability issues](https://sonarcloud.io/api/project_badges/measure?project=FLHDE_FLHook&metric=software_quality_maintainability_issues)](https://sonarcloud.io/summary/new_code?id=FLHDE_FLHook)
+[![Technical Debt](https://sonarcloud.io/api/project_badges/measure?project=FLHDE_FLHook&metric=sqale_index)](https://sonarcloud.io/summary/new_code?id=FLHDE_FLHook)
+[![Duplicated Lines (%)](https://sonarcloud.io/api/project_badges/measure?project=FLHDE_FLHook&metric=duplicated_lines_density)](https://sonarcloud.io/summary/new_code?id=FLHDE_FLHook)
+[![Lines of code](https://sonarcloud.io/api/project_badges/measure?project=FLHDE_FLHook&metric=ncloc)](https://sonarcloud.io/summary/new_code?id=FLHDE_FLHook)
+
 FLHook adds to the server of Freelancer what it lacks: commands for players and admins, bans, daily restarts, protection against known crashes, a program that starts the server again if it crashes or hangs, and a window to control all of this. More than 40 plugins add banks, bounties, crafting, new rules and much more.
 
 ![The window of FLHook with the list of players](docs/images/window.png)
