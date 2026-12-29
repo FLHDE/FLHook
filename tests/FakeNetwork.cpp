@@ -194,11 +194,25 @@ namespace FakeNetwork
 	 * @brief Calls one of the virtual functions that the game calls when DirectPlay has a new connection or has lost one.
 	 * @param connection The connection.
 	 * @param function The number of the function.
+	 * @param argument What the function gets.
 	 */
-	static void Call(CDPClientProxy* connection, int function)
+	static void Call(CDPClientProxy* connection, int function, uint argument = 0)
 	{
 		const auto* functions = *reinterpret_cast<void***>(connection);
-		reinterpret_cast<void(__fastcall*)(CDPClientProxy*, Unused, void*)>(functions[function])(connection, nullptr, nullptr);
+		reinterpret_cast<void(__fastcall*)(CDPClientProxy*, Unused, uint)>(functions[function])(connection, nullptr, argument);
+	}
+
+	/**
+	 * @brief Tells the server that a player has gone, and deletes the connection. The game does both when DirectPlay has lost it.
+	 * @param connection The connection.
+	 */
+	static void End(CDPClientProxy* connection)
+	{
+		Call(connection, 2);
+		packets.erase(connection);
+		connections.erase(connection);
+		closed.erase(connection);
+		Call(connection, 4, 1); // the destructor, which also frees the memory
 	}
 
 	/** @brief Stands in for the function that the server calls in each update to get messages. They only say whose connection the server has closed. */
@@ -207,7 +221,7 @@ namespace FakeNetwork
 		for (auto* connection : std::exchange(closed, {}))
 		{
 			if (std::ranges::find(clientProxyArray, clientProxyArray + MAX_CLIENT_ID, connection) != clientProxyArray + MAX_CLIENT_ID)
-				Call(connection, 2);
+				End(connection);
 		}
 	}
 
@@ -235,7 +249,6 @@ namespace FakeNetwork
 	uint Connect()
 	{
 		auto* connection = directPlayServer->CreateClientProxy();
-		closed.erase(connection); // of somebody else, who had the same memory
 		Call(connection, 1);
 		return *reinterpret_cast<uint*>(reinterpret_cast<char*>(connection) + 0x68);
 	}
@@ -244,7 +257,7 @@ namespace FakeNetwork
 	void Disconnect(uint client)
 	{
 		if (auto* connection = clientProxyArray[client - 1]) // otherwise the player was kicked
-			Call(connection, 2);
+			End(connection);
 	}
 
 	/** @brief Finds what the server has sent to a player since the last time. */
