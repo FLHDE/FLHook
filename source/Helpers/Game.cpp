@@ -33,8 +33,8 @@ static HMODULE FindModule(const std::string& name)
 	return dll;
 }
 
-/** @brief Finds the DLLs and objects of the game. */
-void FindGame()
+/** @brief Finds the DLLs of the game and functions in them. */
+void FindGameFunctions()
 {
 	serverDll = FindModule("server");
 	remoteClientDll = FindModule("remoteclient");
@@ -43,13 +43,18 @@ void FindGame()
 	dalibDll = FindModule("dalib");
 	contentDll = FindModule("content");
 
+	CRCAntiCheat = reinterpret_cast<CRCAntiCheatFunction>(SRV_ADDR(0x6FAF0));
+	GetShipInspect = reinterpret_cast<GetShipInspectFunction>(SRV_ADDR(0x206C0));
+}
+
+/** @brief Finds the objects of the game for the connections and the load. */
+void FindGameObjects()
+{
 	char* connections = nullptr;
 	ReadProcMem(RC_ADDR(0x43D74), &connections, sizeof(char*));
 	clientProxyArray = reinterpret_cast<CDPClientProxy**>(connections + 0x10);
 	ReadProcMem(DALIB_ADDR(0xA284), &directPlayServer, sizeof(CDPServer*));
 	ReadProcMem(FLSERVER_ADDR(0x277EC), &flServerData, sizeof(char*));
-	CRCAntiCheat = reinterpret_cast<CRCAntiCheatFunction>(SRV_ADDR(0x6FAF0));
-	GetShipInspect = reinterpret_cast<GetShipInspectFunction>(SRV_ADDR(0x206C0));
 }
 
 /** @brief Finds the functions with which the game allocates memory. */

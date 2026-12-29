@@ -110,11 +110,14 @@ void WatchServer(bool isWatched)
 	heartbeat = isWatched ? CreateEventA(nullptr, FALSE, FALSE, Heartbeat::GetName(GetCurrentProcessId()).c_str()) : nullptr;
 }
 
-/** @brief Writes the settings of FLHook. No plugins are loaded at the start. */
-static void WriteSettings()
+/**
+ * @brief Writes the settings of FLHook. The plugins have their default settings.
+ * @param loadAllPlugins Whether FLHook loads all plugins when it starts, or none.
+ */
+static void WriteSettings(bool loadAllPlugins)
 {
 	std::filesystem::remove_all("config");
-	std::ofstream("FLHook.json") << R"({"plugins": {"loadAllPlugins": false, "plugins": []}})";
+	std::ofstream("FLHook.json") << std::format(R"({{"plugins": {{"loadAllPlugins": {}, "plugins": []}}}})", loadAllPlugins);
 }
 
 /**
@@ -130,11 +133,45 @@ static void Check(bool isOk, const char* what)
 	std::exit(1);
 }
 
+/** @brief Writes settings for the plugins that create something when the server starts. What their default settings need is not in the world of the tests. */
+static void WriteSettingsForStart()
+{
+	std::filesystem::create_directory("config");
+	std::ofstream("config/npc_control.json")
+	    << R"({"npcs": {"guard": {"ship": "ge_fighter", "loadout": "MP_ge_fighter", "faction": "li_n_grp", "pilot": "pilot_pirate_ace"}}, "fleets": {},
+		"startupNpcs": [{"npc": "guard", "system": "li01", "position": {"x": 0, "y": 5000, "z": 0}, "chance": 100}]})";
+	std::ofstream("config/solar_control.json")
+	    << R"({"solars": {"station": {"archetype": "largestation1", "faction": "li_n_grp", "nameId": 1}}, "formations": {"stations": [{"solar": "station"}]},
+		"startupSolars": [{"solar": "station", "system": "li01", "position": {"x": 0, "y": 9000, "z": 0}, "chance": 100}]})";
+	std::ofstream("config/startup_solars.json")
+	    << R"({"families": [{"name": "Stations", "formations": [{"formation": "stations", "npcs": {"guard": 1}}], "locations": [{"system": "li03"}],
+		"chance": 100, "count": 1}]})";
+}
+
+/** @brief Checks that all plugins have started without an error, and unloads them. Each test loads those that it needs. */
+static void EndStartOfPlugins()
+{
+	bool hasErrors = false;
+	for (const auto& line : TakeConsole())
+	{
+		if (line.find("ERR") == std::string::npos)
+			continue;
+		std::cerr << line << '\n';
+		hasErrors = true;
+	}
+	Check(!hasErrors, "Starting the server with all plugins");
+
+	PluginManager::Get()->UnloadAll();
+	WriteSettings(false);
+	FLHookConfig::Get()->plugins.loadAllPlugins = false;
+}
+
 /** @brief Does what FLServer.exe does when it starts. FLHook starts like it always does, because the server calls it. */
 static void StartServer()
 {
 	std::filesystem::remove_all("save");
-	WriteSettings();
+	WriteSettings(true); // some mistakes only happen if the plugins are there before the server starts, as they usually are
+	WriteSettingsForStart();
 	fakes.Jump(&AdminConsole::Open, +[] {});
 	fakes.Jump(&AdminConsole::Write, Write);
 	fakes.Jump(&Hk::Time::GetUnixMiliseconds, GetTime);
@@ -162,6 +199,7 @@ static void StartServer()
 	info.bAllowNewAccounts = true;
 	Check(IServerImplHook::Startup(info), "Starting the server");
 	IServerImplHook::Update();
+	EndStartOfPlugins();
 }
 
 /**

@@ -4,6 +4,7 @@
 #include "Features/Heartbeat.hpp"
 #include "Features/ShutdownTimer.hpp"
 #include "Features/StartupCache.hpp"
+#include "Helpers/Game.hpp"
 #include "Features/Timers.hpp"
 
 namespace IServerImplHook
@@ -22,6 +23,13 @@ namespace IServerImplHook
 	 */
 	static void AfterStartup(const SStartupInfo& startupInfo)
 	{
+		// Before the plugins are called, because some create ships and stations then
+		TRY_HOOK
+		{
+			FindGameFunctions();
+		}
+		CATCH_HOOK({})
+
 		// How many players can join. FLHook has made room for more than that.
 		WriteProcMem(SRV_ADDR(0xB0264), &startupInfo.iMaxPlayers, sizeof(startupInfo.iMaxPlayers));
 

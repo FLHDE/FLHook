@@ -130,7 +130,7 @@ void InitFLHookBeforeFirstUpdate()
 {
 	try
 	{
-		FindGame();
+		FindGameObjects();
 		AddressBans::Start();
 
 		InstallHooksBeforeFirstUpdate();
