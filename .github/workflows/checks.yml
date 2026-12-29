@@ -67,7 +67,8 @@ jobs:
           path: ~/AppData/Local/vcpkg/archives
           key: vcpkg-${{ hashFiles('vcpkg.json', 'cmake/triplets/*') }}
       - run: cmake --preset default
-      - uses: microsoft/setup-msbuild@v3
+      # The exact version, because this step is not from GitHub itself
+      - uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v3.0.0
       # -warnAsError has no effect on what clang-tidy finds, so that is an option of its own
       - run: msbuild build/FLHook.slnx -t:ClangTidy -p:Configuration=Release "-p:ClangTidyChecks=-clang-analyzer-*" "-p:ClangTidyToolExeAdditionalOptions=--warnings-as-errors=*" -m -warnAsError
         shell: pwsh
