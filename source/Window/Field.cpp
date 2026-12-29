@@ -9,7 +9,7 @@
 namespace Window
 {
 	constexpr size_t LONG_LIST = 60;
-	constexpr auto LINE_END = L"\r\n";
+	constexpr std::wstring_view LINE_END = L"\r\n";
 
 	/**
 	 * @brief Finds something in a list of the game.
@@ -70,8 +70,10 @@ namespace Window
 		while (start < text.size())
 		{
 			const auto end = std::min(text.find(LINE_END, start), text.size());
-			result += (start ? LINE_END : L"") + function(text.substr(start, end - start));
-			start = end + wcslen(LINE_END);
+			if (start)
+				result += LINE_END;
+			result += function(text.substr(start, end - start));
+			start = end + LINE_END.size();
 		}
 		return result;
 	}

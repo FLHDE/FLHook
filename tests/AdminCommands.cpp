@@ -9,12 +9,13 @@
  */
 static Lines WithoutHostNames(Lines lines)
 {
+	using Text = std::wstring_view;
 	for (auto& line : lines)
 	{
-		for (const auto& [before, after] : {std::pair {L"host=", L" ping"}, std::pair {L"Host: ", L", Ping"}})
+		for (const auto& [before, after] : {std::pair<Text, Text> {L"host=", L" ping"}, std::pair<Text, Text> {L"Host: ", L", Ping"}})
 		{
 			if (const auto start = line.find(before); start != std::wstring::npos)
-				line.erase(start + wcslen(before), line.find(after, start) - start - wcslen(before));
+				line.erase(start + before.size(), line.find(after, start) - start - before.size());
 		}
 	}
 	return lines;

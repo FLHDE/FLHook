@@ -234,7 +234,7 @@ namespace Hk::Player
 
 			// Items in the cargo hold have no hardpoint. The length of a name includes the null at its end.
 			const auto* hardpoint = reinterpret_cast<const byte*>(item.szHardPoint.value);
-			packetItem.szHardPointLen = item.is_internal() ? 0 : static_cast<ushort>(strlen(item.szHardPoint.value) + 1);
+			packetItem.szHardPointLen = item.is_internal() ? 0 : static_cast<ushort>(std::string_view(item.szHardPoint.value).size() + 1);
 
 			const auto* data = reinterpret_cast<const byte*>(&packetItem);
 			items.insert(items.end(), data, data + sizeof(packetItem));
