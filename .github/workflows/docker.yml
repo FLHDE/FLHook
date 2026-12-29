@@ -26,8 +26,8 @@ jobs:
       - name: Download the newest release
         run: |
           version=$(gh release view --json tagName --jq '.tagName | ltrimstr("v")')
-          gh release download "v$version" --pattern "FLHook-$version.zip"
-          unzip -q "FLHook-$version.zip" -d flhook
+          gh release download "v$version" --pattern FLHook.zip
+          unzip -q FLHook.zip -d flhook
           echo "VERSION=$version" >> "$GITHUB_ENV"
 
       - name: Log in

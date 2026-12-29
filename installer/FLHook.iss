@@ -1,4 +1,4 @@
-; Creates dist\FLHook-<version>-setup.exe, which installs FLHook and all plugins into the server of a Freelancer that is already there.
+; Creates dist\FLHook-setup.exe, which installs FLHook and all plugins into the server of a Freelancer that is already there.
 ; "cmake --build --preset installer" compiles everything and runs this. See "Building the Installer" in docs/CONTRIBUTING.md.
 
 #ifndef Redistributable
@@ -18,7 +18,7 @@ AppPublisher=FLHDE
 AppPublisherURL=https://github.com/FLHDE/FLHook
 VersionInfoVersion={#Version}
 OutputDir=..\dist
-OutputBaseFilename=FLHook-{#Version}-setup
+OutputBaseFilename=FLHook-setup
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern

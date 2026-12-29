@@ -49,13 +49,14 @@ jobs:
       - name: Create the draft
         run: |
           cd dist/Release
-          cmake -E tar cf "../../FLHook-$VERSION.zip" --format=zip FLHook.dll FLWatcher.exe plugins/*.dll
+          cmake -E tar cf ../../FLHook.zip --format=zip FLHook.dll FLWatcher.exe plugins/*.dll
           cd ../..
           # An earlier draft of the same version is replaced
           if [ "$(gh release view "v$VERSION" --json isDraft --jq .isDraft)" = true ]; then
             gh release delete "v$VERSION" --yes
           fi
-          gh release create "v$VERSION" "dist/FLHook-$VERSION-setup.exe" "FLHook-$VERSION.zip" --draft --target "$GITHUB_SHA" --title "FLHook: HD Edition $VERSION" --notes-file notes.md
+          # The files have the same names in every release, because the buttons in the readme lead to those of the newest one
+          gh release create "v$VERSION" dist/FLHook-setup.exe FLHook.zip --draft --target "$GITHUB_SHA" --title "FLHook: HD Edition $VERSION" --notes-file notes.md
 
       # Without these, nobody can read the crash dumps of this version
       - uses: actions/upload-artifact@v7

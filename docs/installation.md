@@ -4,14 +4,14 @@
 
 - Freelancer with the **1.1 patch**. Freelancer: HD Edition already has it. With version 1.0, the server crashes.
 - Windows 10, Windows Server 2016 or newer. Linux works too, with Wine.
-- `FLHook-<version>-setup.exe` from the [releases](https://github.com/FLHDE/FLHook/releases), or the zip file for Linux.
+- `FLHook-setup.exe` from the [releases](https://github.com/FLHDE/FLHook/releases), or the zip file for Linux.
 
 In this guide, `EXE` is the folder of the game that contains `FLServer.exe`, for example `C:\Program Files (x86)\Microsoft Games\Freelancer\EXE`.
 
 ## Installing It on Windows
 
 1. Shut down the server if it is running. If FLWatcher is running too, close it first.
-2. Start `FLHook-<version>-setup.exe`. If Windows warns about an unknown program, click on *More info* and *Run anyway*.
+2. Start `FLHook-setup.exe`. If Windows warns about an unknown program, click on *More info* and *Run anyway*.
 3. Choose the folder of the game. The installer checks that there is a server with the 1.1 patch in it.
 4. When it is done, start the server with `FLWatcher.exe`, which is in `EXE` now. It also [starts the server again](operating.md#flwatcher) after a crash.
 5. If this server has never run before, FLServer first asks for its name and some other settings. Fill them in, and click on *OK*.
@@ -37,7 +37,7 @@ If the window doesn't open, see [Troubleshooting](troubleshooting.md#flhook-does
 ### Installing It without the Installer
 
 1. Install the [Visual C++ Redistributable](https://aka.ms/vc14/vc_redist.x86.exe) for x86, also on a 64-bit Windows.
-2. Extract `FLHook-<version>.zip` into `EXE`. `FLHook.dll` and `FLWatcher.exe` have to be next to `FLServer.exe`, and the plugins in `EXE\plugins`.
+2. Extract `FLHook.zip` into `EXE`. `FLHook.dll` and `FLWatcher.exe` have to be next to `FLServer.exe`, and the plugins in `EXE\plugins`.
 3. Start `FLWatcher.exe`.
 
 The first time, FLWatcher also adds `FLHook.dll` to the section `[Libraries]` of `EXE\dacomsrv.ini`, because FLServer only loads what is in there. If you never use FLWatcher, add this line yourself, at the end of the section.
