@@ -65,6 +65,8 @@ namespace ListServers
 		Connection(FLServerDocument& server, const std::string& host) : wrapper("..\\exe\\gundll.dll", server.game, host.c_str(), server.port, GetGameVersion())
 		{
 		}
+		Connection(const Connection&) = delete;
+		Connection& operator=(const Connection&) = delete;
 	};
 
 	/** @brief A list server from the settings. */
