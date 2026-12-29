@@ -182,6 +182,31 @@ TEST_CASE("Admins get plain answers")
 	CHECK(RunAsProgram(L"xyz").front().starts_with(L"ERR "));
 }
 
+TEST_CASE("Admins can move ships in their system")
+{
+	const Player anna(L"Anna");
+	const Player bob(L"Bob");
+	bob.Launch();
+	(void)RunAsAdmin(L"setadmin Anna superadmin");
+	for (const auto* command : {L".move 1000 2000 3000", L".chase Bob", L".pull Bob"})
+		CHECK(anna.Say(command) == Lines {L"You have to be in space."});
+
+	anna.Launch();
+	const auto getPlace = [](const Player& player) {
+		return Hk::Solar::GetLocation(GetShip(player), IdType::Ship).value().first;
+	};
+	CHECK(anna.Say(L".move 1000 2000 3000") == Lines {L"Moved you to 1000 2000 3000."});
+	CHECK(Hk::Math::Distance3D(getPlace(anna), {1000, 2000, 3000}) < 1);
+	CHECK(anna.Say(L".move 4000000000 0 0") == Lines {L"This position is outside of the system."});
+	CHECK(anna.Say(L".move 0 nan 0") != Lines {L"Moved you to 0 nan 0."});
+	CHECK(Hk::Math::Distance3D(getPlace(anna), {1000, 2000, 3000}) < 1);
+
+	CHECK(anna.Say(L".pull Bob") == Lines {L"Moved Bob to you."});
+	CHECK(Hk::Math::Distance3D(getPlace(bob), {1000, 2400, 3000}) < 1);
+	CHECK(anna.Say(L".chase Bob") == Lines {L"Moved you to Bob."});
+	CHECK(Hk::Math::Distance3D(getPlace(anna), {1000, 2500, 3000}) < 1);
+}
+
 TEST_CASE("Admins read what a command has done, and to whom")
 {
 	const Player anna(L"Anna");

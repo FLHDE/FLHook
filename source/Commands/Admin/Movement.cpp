@@ -35,6 +35,12 @@ static void Chase(CCmds* admin, const CharacterName& player)
 	if (admin->HasFailed(adminInfo))
 		return;
 
+	if (adminInfo.value().ship == 0)
+	{
+		admin->Fail("You have to be in space.");
+		return;
+	}
+
 	const auto target = Hk::Admin::GetPlayerInfo(player, false);
 	if (target.has_error() || target.value().ship == 0)
 	{
@@ -108,6 +114,20 @@ static void Move(CCmds* admin, float x, float y, float z)
 	const auto adminInfo = Hk::Admin::GetPlayerInfo(admin->GetAdminName(), false);
 	if (admin->HasFailed(adminInfo))
 		return;
+
+	if (adminInfo.value().ship == 0)
+	{
+		admin->Fail("You have to be in space.");
+		return;
+	}
+
+	// The server kicks players who are farther away
+	constexpr float LIMIT = 1e6f;
+	if (!(std::abs(x) < LIMIT && std::abs(y) < LIMIT && std::abs(z) < LIMIT))
+	{
+		admin->Fail("This position is outside of the system.");
+		return;
+	}
 
 	Vector position {};
 	Matrix orientation {};

@@ -149,7 +149,7 @@ Admin commands:
 - `.setcash` without an amount took all credits.
 - FLHook looked for a ban at the player who had the same client ID before. So a banned player could get in, and the next player was refused instead.
 - `.beam` could choose a base with the same name that isn't in space, and allowed 14 of the bases that damage an account.
-- `.pull` didn't work.
+- `.pull` didn't work. `.move` accepted places far outside of the system, from which the server crashes, and `.move` and `.chase` also ran for admins on a base.
 - `.printminezones` was missing.
 - Messages to a system and to everyone had lost their colors.
 - Commands for the targeted player didn't work.
