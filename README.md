@@ -18,6 +18,10 @@
 
 FLHook adds to the server of Freelancer what it lacks: commands for players and admins, bans, daily restarts, protection against known crashes, a program that starts the server again if it crashes or hangs, and a window to control all of this. More than 40 plugins add banks, bounties, crafting, new rules and much more.
 
+[![Download the installer for Windows](docs/images/download-installer.svg)](https://github.com/FLHDE/FLHook/releases/latest/download/FLHook-setup.exe)
+[![Download the zip file](docs/images/download-zip.svg)](https://github.com/FLHDE/FLHook/releases/latest/download/FLHook.zip)
+[![Get the Docker image](docs/images/download-docker.svg)](docs/docker.md)
+
 ![The window of FLHook with the list of players](docs/images/window.png)
 
 **[Read the guide](docs/README.md)** to install it and to run a server with it.
