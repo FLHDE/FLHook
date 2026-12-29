@@ -1,9 +1,12 @@
 name: Checks
 
-# Checks every pull request to master. In the settings of the repository, a rule for master can require "All checks", so that only
-# pull requests can be merged that pass. docs/CONTRIBUTING.md tells how to run the same checks on your own computer.
+# Checks every pull request to master, and master itself after each change, which the badge in the readme shows.
+# In the settings of the repository, a rule for master can require "All checks", so that only pull requests can be merged that pass.
+# docs/CONTRIBUTING.md tells how to run the same checks on your own computer.
 on:
   pull_request:
+    branches: [ master ]
+  push:
     branches: [ master ]
   workflow_dispatch:
 
