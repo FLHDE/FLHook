@@ -16,7 +16,6 @@
 #include "FLCoreDefs.h"
 #include "FLCoreCommon.h"
 
-#pragma warning(disable : 5030)
 #pragma comment(lib, "FLCoreServer.lib")
 
 #define POPUPDIALOG_BUTTONS_LEFT_YES 1
@@ -374,50 +373,50 @@ class IMPORT CPlayerGroup
 	unsigned char data[OBJECT_DATA_SIZE];
 };
 
-struct IMPORT [[Hook, ServerCall]] IServerImpl
+struct IMPORT IServerImpl
 {
 	IServerImpl(const IServerImpl&);
 	IServerImpl();
 	IServerImpl& operator=(const IServerImpl&);
 
 	// N.B. Do not modify order, vtable ordering is fixed by Server.dll
-	[[DisconnectCheck]] virtual void FireWeapon(uint client, const XFireWeaponInfo& fwi);
-	[[CallInner, DisconnectCheck]] virtual void ActivateEquip(uint client, const XActivateEquip& aq);
-	[[CallInner, DisconnectCheck]] virtual void ActivateCruise(uint client, const XActivateCruise& ac);
-	[[CallInner, DisconnectCheck]] virtual void ActivateThrusters(uint client, const XActivateThrusters& at);
+	virtual void FireWeapon(uint client, const XFireWeaponInfo& fwi);
+	virtual void ActivateEquip(uint client, const XActivateEquip& aq);
+	virtual void ActivateCruise(uint client, const XActivateCruise& ac);
+	virtual void ActivateThrusters(uint client, const XActivateThrusters& at);
 	virtual void SetTarget(uint client, const XSetTarget& st);
 	virtual void TractorObjects(uint client, const XTractorObjects& to);
-	[[CallInner, CallCatch]] virtual void GoTradelane(uint client, const XGoTradelane& gt);
-	[[CallInner]] virtual void StopTradelane(uint client, uint shipID, uint tradelaneRing1, uint tradelaneRing2);
+	virtual void GoTradelane(uint client, const XGoTradelane& gt);
+	virtual void StopTradelane(uint client, uint shipID, uint tradelaneRing1, uint tradelaneRing2);
 	virtual void JettisonCargo(uint client, const XJettisonCargo& jc);
-	[[CallInner, CallInnerAfter]] virtual bool Startup(const SStartupInfo& si);
-	[[CallInnerAfter, NoPluginsAfter]] virtual void Shutdown();
-	[[CallInner, NoLog]] virtual int Update();
-	[[NoHook]] virtual void ElapseTime(float);
-	[[NoHook]] virtual void __nullopt1();
-	[[NoHook]] virtual bool SwapConnections(EFLConnection, EFLConnection);
-	[[NoHook]] virtual void __nullopt2();
-	[[CallInner]] virtual void DisConnect(uint client, EFLConnection conn);
-	[[DisconnectCheck, CallInner(true), CallInnerAfter]] virtual void OnConnect(uint client);
-	[[CallInnerAfter]] virtual void Login(const SLoginInfo& li, uint client);
-	[[DisconnectCheck, CallInner(true), CallCatch]] virtual void CharacterInfoReq(uint client, bool);
-	[[DisconnectCheck, CallInner(true), CallInnerAfter]] virtual void CharacterSelect(const CHARACTER_ID& cid, uint client);
-	[[NoHook]] virtual void __nullopt3();
+	virtual bool Startup(const SStartupInfo& si);
+	virtual void Shutdown();
+	virtual int Update();
+	virtual void ElapseTime(float);
+	virtual void __nullopt1();
+	virtual bool SwapConnections(EFLConnection, EFLConnection);
+	virtual void __nullopt2();
+	virtual void DisConnect(uint client, EFLConnection conn);
+	virtual void OnConnect(uint client);
+	virtual void Login(const SLoginInfo& li, uint client);
+	virtual void CharacterInfoReq(uint client, bool);
+	virtual void CharacterSelect(const CHARACTER_ID& cid, uint client);
+	virtual void __nullopt3();
 	virtual void CreateNewCharacter(const SCreateCharacterInfo&, uint client);
 	virtual void DestroyCharacter(struct CHARACTER_ID const&, uint client);
-	[[NoHook]] virtual void CharacterSkipAutosave(uint);
+	virtual void CharacterSkipAutosave(uint);
 	virtual void ReqShipArch(uint archID, uint client);
 	virtual void ReqHullStatus(float status, uint client);
 	virtual void ReqCollisionGroups(const st6::list<CollisionGroupDesc>& collisionGroups, uint client);
 	virtual void ReqEquipment(const EquipDescList& edl, uint client);
-	[[NoHook]] virtual void ReqCargo(const EquipDescList&, uint);
+	virtual void ReqCargo(const EquipDescList&, uint);
 	virtual void ReqAddItem(uint goodID, const char* hardpoint, int count, float status, bool mounted, uint client);
 	virtual void ReqRemoveItem(ushort slotID, int count, uint client);
 	virtual void ReqModifyItem(ushort slotID, const char* hardpoint, int count, float status, bool mounted, uint client);
 	virtual void ReqSetCash(int cash, uint client);
 	virtual void ReqChangeCash(int cashAdd, uint client);
-	[[DisconnectCheck, CallInner, CallInnerAfter]] virtual void BaseEnter(uint baseID, uint client);
-	[[DisconnectCheck, CallInner, CallInnerAfter]] virtual void BaseExit(uint baseID, uint client);
+	virtual void BaseEnter(uint baseID, uint client);
+	virtual void BaseExit(uint baseID, uint client);
 	virtual void LocationEnter(uint locationID, uint client);
 	virtual void LocationExit(uint locationID, uint client);
 	virtual void BaseInfoRequest(unsigned int, unsigned int, bool);
@@ -427,20 +426,20 @@ struct IMPORT [[Hook, ServerCall]] IServerImpl
 	virtual void MissionResponse(unsigned int, unsigned long, bool, uint client);
 	virtual void TradeResponse(unsigned char const*, int, uint client);
 	virtual void GFGoodBuy(const SGFGoodBuyInfo&, uint client);
-	[[CallInner(true), DisconnectCheck]] virtual void GFGoodSell(const SGFGoodSellInfo&, uint client);
-	[[CallInnerAfter]] virtual void SystemSwitchOutComplete(uint shipID, uint client);
-	[[CallInner, CallInnerAfter, DisconnectCheck]] virtual void PlayerLaunch(uint shipID, uint client);
-	[[CallInner]] virtual void LaunchComplete(uint baseID, uint shipID);
-	[[CallInnerAfter]] virtual void JumpInComplete(uint systemID, uint shipID);
+	virtual void GFGoodSell(const SGFGoodSellInfo&, uint client);
+	virtual void SystemSwitchOutComplete(uint shipID, uint client);
+	virtual void PlayerLaunch(uint shipID, uint client);
+	virtual void LaunchComplete(uint baseID, uint shipID);
+	virtual void JumpInComplete(uint systemID, uint shipID);
 	virtual void Hail(unsigned int, unsigned int, unsigned int);
-	[[CallInner(true), NoLog, DisconnectCheck]] virtual void SPObjUpdate(const SSPObjUpdateInfo& ui, uint client);
-	[[CallInner, DisconnectCheck]] virtual void SPMunitionCollision(const SSPMunitionCollisionInfo& mci, uint client);
-	[[NoHook]] virtual void SPBadLandsObjCollision(const SSPBadLandsObjCollisionInfo&, uint);
-	[[DisconnectCheck]] virtual void SPObjCollision(const SSPObjCollisionInfo& oci, uint client);
+	virtual void SPObjUpdate(const SSPObjUpdateInfo& ui, uint client);
+	virtual void SPMunitionCollision(const SSPMunitionCollisionInfo& mci, uint client);
+	virtual void SPBadLandsObjCollision(const SSPBadLandsObjCollisionInfo&, uint);
+	virtual void SPObjCollision(const SSPObjCollisionInfo& oci, uint client);
 	virtual void SPRequestUseItem(const SSPUseItem& ui, uint client);
 	virtual void SPRequestInvincibility(uint shipID, bool enable, InvincibilityReason reason, uint client);
-	[[NoHook]] virtual void SaveGame(const CHARACTER_ID&, const ushort*, uint);
-	[[NoHook]] virtual void MissionSaveB(uint, ulong);
+	virtual void SaveGame(const CHARACTER_ID&, const ushort*, uint);
+	virtual void MissionSaveB(uint, ulong);
 	// eventType: 0 = docking, 1 = formation
 	virtual void RequestEvent(int eventType, uint shipID, uint dockTarget, uint, ulong, uint client);
 	// eventType: 0 = docking, 1 = formation
@@ -452,31 +451,31 @@ struct IMPORT [[Hook, ServerCall]] IServerImpl
 	virtual void SetManeuver(uint client, const XSetManeuver& sm);
 	virtual void InterfaceItemUsed(uint, uint);
 	virtual void AbortMission(uint client, uint);
-	[[NoHook]] virtual void RTCDone(uint, uint);
+	virtual void RTCDone(uint, uint);
 	virtual void SetWeaponGroup(uint client, uchar*, int);
 	virtual void SetVisitedState(uint client, uchar*, int);
 	virtual void RequestBestPath(uint client, uchar*, int);
 	virtual void RequestPlayerStats(uint client, uchar*, int);
-	[[NoHook]] virtual void PopUpDialog(uint, uint);
+	virtual void PopUpDialog(uint, uint);
 	virtual void RequestGroupPositions(uint client, uchar*, int);
-	[[NoHook]] virtual void SetMissionLog(uint, uchar*, int);
+	virtual void SetMissionLog(uint, uchar*, int);
 	virtual void SetInterfaceState(uint client, uchar*, int);
 	virtual void RequestRankLevel(uint client, uchar*, int);
-	[[CallInner]] virtual void InitiateTrade(uint client1, uint client2);
-	[[CallInnerAfter, DisconnectCheck]] virtual void TerminateTrade(uint client, int accepted);
+	virtual void InitiateTrade(uint client1, uint client2);
+	virtual void TerminateTrade(uint client, int accepted);
 	virtual void AcceptTrade(uint client, bool);
 	virtual void SetTradeMoney(uint client, ulong);
 	virtual void AddTradeEquip(uint client, const EquipDesc& ed);
 	virtual void DelTradeEquip(uint client, const EquipDesc& ed);
 	virtual void RequestTrade(uint, uint);
 	virtual void StopTradeRequest(uint client);
-	[[NoHook]] virtual void ReqDifficultyScale(float, uint);
-	[[NoHook]] virtual unsigned int GetServerID();
-	[[NoHook]] virtual char const* GetServerSig();
-	[[NoHook]] virtual void DumpPacketStats(const char*);
-	[[Disable]] virtual void Dock(const uint&, const uint&);
+	virtual void ReqDifficultyScale(float, uint);
+	virtual unsigned int GetServerID();
+	virtual char const* GetServerSig();
+	virtual void DumpPacketStats(const char*);
+	virtual void Dock(const uint&, const uint&);
 
-	[[CallInner(true), Semaphore(g_InSubmitChat), Address(-0x08)]] virtual void SubmitChat(
+	virtual void SubmitChat(
 	    CHAT_ID cidFrom, ulong size, const void* rdlReader, CHAT_ID cidTo, int);
 
   public:
