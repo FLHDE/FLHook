@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="228" height="44" viewBox="0 0 228 44" role="img" aria-label="Download the installer for Windows">
+  <rect x="0.5" y="0.5" width="227" height="43" rx="7" fill="#1f883d" stroke="#1a7f37"/>
+  <g transform="translate(16 13) scale(0.75)" fill="#fff">
+    <path d="M1 3.6L10.6 2.3v9.2H1zM11.8 2.1L23 .6v10.9H11.8zM1 12.6h9.6v9.2L1 20.5zM11.8 12.6H23v10.9l-11.2-1.5z"/>
+  </g>
+  <text x="44" y="27.5" fill="#fff" font-size="16" font-weight="600" font-family="'Segoe UI', -apple-system, Roboto, 'Noto Sans', Helvetica, Arial, sans-serif">Download for Windows</text>
+</svg>
