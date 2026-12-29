@@ -477,7 +477,11 @@ namespace Plugins::Missions
 		return [=](const Mission& mission, ActiveTrigger& trigger, const Event& event) -> std::optional<Member> {
 			const bool isRightHit = event.type == EventType::Hit && event.weapon != HitKind::Any && (surface == HitKind::Any || surface == event.surface) &&
 			    (weapon == HitKind::Any || weapon == event.weapon);
-			if (!isRightHit || !IsAttack(mission, trigger, event, name, attacker, isVictim) || ++trigger.count < target)
+			if (!isRightHit || !IsAttack(mission, trigger, event, name, attacker, isVictim))
+				return std::nullopt;
+
+			trigger.count++;
+			if (trigger.count < target)
 				return std::nullopt;
 			return isVictim ? event.who : event.by;
 		};
