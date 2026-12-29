@@ -12,8 +12,8 @@ fail() {
 
 wait_until_ready() { # <how often the server has started in this container>
 	for _ in $(seq 90); do
-		if [ "$(docker logs "$name" 2>&1 | grep -cF "The server is ready.")" = "$1" ]; then return; fi
-		if [ "$(docker inspect -f '{{.State.Running}}' "$name")" = false ]; then fail "The container has ended"; fi
+		if [[ "$(docker logs "$name" 2>&1 | grep -cF "The server is ready.")" = "$1" ]]; then return; fi
+		if [[ "$(docker inspect -f '{{.State.Running}}' "$name")" = false ]]; then fail "The container has ended"; fi
 		sleep 1
 	done
 	fail "The server doesn't start"
@@ -26,7 +26,7 @@ create() { # <more options>
 stop() {
 	docker stop -t 60 "$name" > /dev/null
 	docker logs "$name" 2>&1 | grep -qF "the characters are saved." || fail "The server was not closed properly"
-	[ "$(docker inspect -f '{{.State.ExitCode}}' "$name")" = 0 ] || fail "The container has ended with an error"
+	[[ "$(docker inspect -f '{{.State.ExitCode}}' "$name")" = 0 ]] || fail "The container has ended with an error"
 	if docker logs "$name" 2>&1 | grep -E "\[(error|critical)\]"; then fail "The log has errors"; fi
 }
 

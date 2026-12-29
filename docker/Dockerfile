@@ -6,7 +6,7 @@ FROM ${SERVER} AS server
 # The current Visual C++ Redistributable, without its installer
 FROM debian:trixie-slim AS runtime
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates cabextract curl
-RUN curl -fsSLo /redistributable.exe https://aka.ms/vc14/vc_redist.x86.exe \
+RUN curl --proto '=https' -fsSLo /redistributable.exe https://aka.ms/vc14/vc_redist.x86.exe \
 	&& mkdir /cabinets /system32 \
 	&& cabextract -q -d /cabinets /redistributable.exe \
 	&& for cabinet in /cabinets/a*; do cabextract -q -d /cabinets -F '*140*.dll_x86' "$cabinet" 2>/dev/null || true; done \

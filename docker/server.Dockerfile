@@ -11,7 +11,7 @@ ENV WINEPREFIX=/wine WINEARCH=win32 WINEDEBUG=-all
 # Microsoft doesn't offer this file anymore, and the archive that winetricks uses instead takes an hour. Winetricks checks its hash too.
 RUN mkdir -p ~/.cache/winetricks/directx9 \
 	&& cd ~/.cache/winetricks/directx9 \
-	&& curl -fsSLO https://files.holarse-linuxgaming.de/mirrors/microsoft/directx_feb2010_redist.exe \
+	&& curl --proto '=https' -fsSLO https://files.holarse-linuxgaming.de/mirrors/microsoft/directx_feb2010_redist.exe \
 	&& echo "f6d191e89a963d7cca34f169d30f49eab99c1ed3bb92da73ec43617caaa1e93f  directx_feb2010_redist.exe" | sha256sum -c
 RUN xvfb-run -a sh /usr/local/bin/winetricks -q directplay mfc42 riched30 \
 	&& mkdir /system32 \

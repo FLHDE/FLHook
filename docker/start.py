@@ -81,7 +81,7 @@ def write_server_settings():
 
 def change_registry(has_screen):
     """Tells FLServer that the license is accepted, and Wine whether there is a screen."""
-    changes = Path("/tmp/changes.reg")
+    changes = Path.home() / "changes.reg"
     changes.write_text(
         "REGEDIT4\n\n"
         "[HKEY_CURRENT_USER\\Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0]\n"
@@ -99,7 +99,7 @@ def open_screen(password):
     """Creates a screen that can be opened in the browser. Anybody with the password controls the server there."""
     if len(password) < 6:
         fail("WINDOW_PASSWORD needs at least 6 characters. Only the first 8 count.")
-    file = Path("/tmp/password")
+    file = Path.home() / "password"
     file.write_bytes(subprocess.run(["tigervncpasswd", "-f"], input=password.encode(), stdout=subprocess.PIPE, check=True).stdout)
     file.chmod(0o600)
 
