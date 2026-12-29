@@ -121,6 +121,19 @@ To run only some of them, start the program yourself, for example `build\tests\R
 
 New files are found by themselves. No test may need another one to run before it. `AllCommands.cpp` runs every command of FLHook and of all plugins, including new ones, and finds those that fail or don't answer.
 
+### Playing for Hours
+
+`Stress.cpp` loads all plugins and lets eight players do random things: they fly, fight, trade, jump, chat, type commands and leave again. It finds crashes, mistakes on the console, ships at impossible places and memory that is never freed. It does not run with the others, because it takes as long as you want:
+
+```
+cd build\tests\ReleaseWithDebug\EXE
+set STRESS_MINUTES=30
+set STRESS_SEED=7
+tests.exe -tc=Stress* --no-skip
+```
+
+Ten minutes are about 15 hours on the server. Another `STRESS_SEED` lets the players do other things. Every 2,000 steps, all of them leave, and the test prints how much memory is in use then. If something went wrong, everything that the players did until the break is in a file such as `stress to step 4000.log` next to `tests.exe`, or in `stress.log` if the server has crashed. If a new setting is needed before your plugin does something, add it to `SETTINGS` at the top of the file.
+
 ## Adding a Plugin
 
 Copy `plugins\_plugin_template`, give the copy the name of your plugin, and add that name to the list of plugins in `CMakeLists.txt`. All `.cpp` files in the folder are compiled, those called `*Tests.cpp` only for the tests, and the name of the folder is the name of the DLL. Use the same name for `SetShortName` and for the configuration file.
