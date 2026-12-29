@@ -46,11 +46,11 @@ static std::ofstream history; // what the players did since the last break, in c
  */
 static std::string Describe(const void* address)
 {
-	HMODULE module = nullptr;
+	HMODULE dll = nullptr;
 	std::array<char, MAX_PATH> file {};
-	GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, static_cast<const char*>(address), &module);
-	GetModuleFileNameA(module, file.data(), file.size());
-	return std::format("{}+{:#x}", std::filesystem::path(file.data()).filename().string(), static_cast<const char*>(address) - reinterpret_cast<char*>(module));
+	GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, static_cast<const char*>(address), &dll);
+	GetModuleFileNameA(dll, file.data(), file.size());
+	return std::format("{}+{:#x}", std::filesystem::path(file.data()).filename().string(), static_cast<const char*>(address) - reinterpret_cast<char*>(dll));
 }
 
 /**

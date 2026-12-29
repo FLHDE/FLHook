@@ -64,7 +64,7 @@ void WriteMiniDump(SEHException* ex)
 struct CodeLocation
 {
 	uint offset = 0;
-	std::string module; // the complete path
+	std::string dll; // the complete path
 };
 
 /**
@@ -74,14 +74,14 @@ struct CodeLocation
  */
 static CodeLocation GetCodeLocation(uint address)
 {
-	HMODULE module = nullptr;
-	GetModuleHandleEx(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<const char*>(address), &module);
-	if (!module)
+	HMODULE dll = nullptr;
+	GetModuleHandleEx(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<const char*>(address), &dll);
+	if (!dll)
 		return {};
 
 	char path[MAX_PATH] = "";
-	GetModuleFileName(module, path, sizeof(path));
-	return {address - reinterpret_cast<uint>(module), path};
+	GetModuleFileName(dll, path, sizeof(path));
+	return {address - reinterpret_cast<uint>(dll), path};
 }
 
 /**
@@ -107,11 +107,11 @@ static void AddCppExceptionLog(const EXCEPTION_RECORD& exception, const _CONTEXT
 
 	// C++ throws its exceptions with RaiseException in kernel32, so that would always be the address. ebp leads to the function that has thrown it.
 	const uint* frame = *reinterpret_cast<uint**>(context.Ebp);
-	const auto [offset, module] = GetCodeLocation(frame[1]);
+	const auto [offset, dll] = GetCodeLocation(frame[1]);
 
 	AddLog(LogType::Normal,
 	    LogLevel::Debug,
-	    std::format("Name=\"{}\" Message=\"{}\" Offset=0x{:08X} Module=\"{}\"", name, message, offset, module.substr(module.rfind('\\') + 1)));
+	    std::format("Name=\"{}\" Message=\"{}\" Offset=0x{:08X} Module=\"{}\"", name, message, offset, dll.substr(dll.rfind('\\') + 1)));
 }
 
 /** @brief Writes details about a crash to the log. */
@@ -127,8 +127,8 @@ void AddExceptionInfoLog(SEHException* ex)
 		const EXCEPTION_RECORD& exception = ex->record;
 		const _CONTEXT& registers = ex->context;
 
-		const auto [offset, module] = GetCodeLocation(reinterpret_cast<uint>(exception.ExceptionAddress));
-		AddLog(LogType::Normal, LogLevel::Debug, std::format("Code={:X} Offset={:X} Module=\"{}\"", exception.ExceptionCode, offset, module));
+		const auto [offset, dll] = GetCodeLocation(reinterpret_cast<uint>(exception.ExceptionAddress));
+		AddLog(LogType::Normal, LogLevel::Debug, std::format("Code={:X} Offset={:X} Module=\"{}\"", exception.ExceptionCode, offset, dll));
 
 		constexpr DWORD cppException = 0xE06D7363;
 		if (exception.ExceptionCode == cppException && exception.NumberParameters == 3)
