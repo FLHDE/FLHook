@@ -41,8 +41,9 @@ namespace Watcher
 	/**
 	 * @brief Adds FLHook.dll to the libraries that the server loads, if it isn't in dacomsrv.ini yet. Whoever has switched it off there with a ; keeps that.
 	 * @param folder The folder of the server.
+	 * @return True if the server loads FLHook.dll now.
 	 */
-	void AddFLHook(const std::filesystem::path& folder);
+	bool AddFLHook(const std::filesystem::path& folder);
 
 	/**
 	 * @brief Starts a server, or takes over the one that already runs, and waits until it has ended. One that hangs is ended.

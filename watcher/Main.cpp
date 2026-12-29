@@ -16,7 +16,8 @@ static int Fail(const std::string& text)
 
 /**
  * @brief Watches the server in the folder of this program, until somebody closes the program. The server runs on then.
- * @return 1 if there is nothing to watch.
+ * With the argument --add-flhook, it only adds FLHook to the libraries that the server loads.
+ * @return 1 if there is nothing to watch, or if FLHook can't be added.
  */
 int main()
 {
@@ -31,12 +32,15 @@ int main()
 	const auto server = folder / "FLServer.exe";
 	if (!std::filesystem::exists(server))
 		return Fail("FLWatcher.exe has to be in the same folder as FLServer.exe.");
+	const std::wstring ownArguments = PathGetArgsW(GetCommandLineW());
+	if (ownArguments == L"--add-flhook") // the installer uses this
+		return Watcher::AddFLHook(folder) ? 0 : 1;
 	if (!Watcher::OpenLog(folder / "logs" / "FLWatcher.log"))
 		return Fail("FLWatcher runs already, or it can't write to logs\\FLWatcher.log.");
 	Watcher::AddFLHook(folder);
 
 	// Without -c, FLServer waits until somebody presses OK
-	const auto arguments = std::wstring(L"-c ") + PathGetArgsW(GetCommandLineW());
+	const auto arguments = L"-c " + ownArguments;
 
 	std::chrono::seconds pause {};
 	while (true)

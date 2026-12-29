@@ -175,11 +175,12 @@ TEST_CASE("FLWatcher adds FLHook to the libraries that the server loads")
 	std::filesystem::create_directories(folder);
 	std::filesystem::remove(folder / "FLHook.dll");
 
-	const auto start = [&folder](const std::string& ini) {
+	bool isLoaded = false;
+	const auto start = [&folder, &isLoaded](const std::string& ini) {
 		std::ofstream(folder / "dacomsrv.ini", std::ios::binary) << ini;
 		const std::ostringstream output;
 		auto* console = std::cout.rdbuf(output.rdbuf());
-		Watcher::AddFLHook(folder);
+		isLoaded = Watcher::AddFLHook(folder);
 		std::cout.rdbuf(console);
 		std::ifstream file(folder / "dacomsrv.ini", std::ios::binary);
 		return std::string((std::istreambuf_iterator<char>(file)), {});
@@ -188,14 +189,19 @@ TEST_CASE("FLWatcher adds FLHook to the libraries that the server loads")
 	const std::string before = "[DACOM]\r\nDllPath = .\\\r\n\r\n[Libraries]\r\nreadfile.dll\r\nx86math.dll\r\n";
 	const std::string after = "\r\n[System]\r\n";
 	CHECK(start(before + after) == before + after); // without FLHook.dll, the server could not start with it
+	CHECK_FALSE(isLoaded);
 	std::ofstream(folder / "FLHook.dll") << "FLHook";
 	const auto added = start(before + after);
 	CHECK(added == before + "FLHook.dll\r\n" + after);
+	CHECK(isLoaded);
 	CHECK(start(added) == added);
+	CHECK(isLoaded);
 
 	CHECK(start("[LIBRARIES]\nreadfile.dll") == "[LIBRARIES]\nreadfile.dll\nFLHook.dll");
 	CHECK(start("[Libraries]\n;flhook.dll\n") == "[Libraries]\n;flhook.dll\n"); // an admin wants it like that
+	CHECK_FALSE(isLoaded);
 	CHECK(start("[System]\n") == "[System]\n");
+	CHECK_FALSE(isLoaded);
 	std::filesystem::remove_all(folder);
 }
 

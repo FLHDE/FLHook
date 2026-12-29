@@ -61,11 +61,11 @@ namespace Watcher
 	}
 
 	/** @brief Adds FLHook.dll to the libraries that the server loads, if it isn't in dacomsrv.ini yet. */
-	void AddFLHook(const std::filesystem::path& folder)
+	bool AddFLHook(const std::filesystem::path& folder)
 	{
 		std::error_code error;
 		if (!std::filesystem::exists(folder / "FLHook.dll", error))
-			return;
+			return false;
 
 		const auto file = folder / "dacomsrv.ini";
 		std::ifstream input(file, std::ios::binary);
@@ -79,12 +79,11 @@ namespace Watcher
 			next = std::min(text.find('\n', start), text.size() - 1) + 1;
 			auto line = text.substr(start, next - start);
 			std::ranges::transform(line, line.begin(), [](unsigned char letter) { return static_cast<char>(std::tolower(letter)); });
-			if (line.find("flhook.dll") != std::string::npos)
-				return;
-
 			const auto first = line.find_first_not_of(" \t\r\n");
 			if (first == std::string::npos)
 				continue;
+			if (line.find("flhook.dll") != std::string::npos)
+				return line[first] != ';';
 			if (line[first] == '[')
 				isInSection = line.compare(first, 11, "[libraries]") == 0;
 			if (isInSection)
@@ -93,7 +92,7 @@ namespace Watcher
 		if (end == 0)
 		{
 			Log("FLHook.dll can't be added to dacomsrv.ini, because the file has no section [Libraries].");
-			return;
+			return false;
 		}
 
 		const std::string lineEnd = text.find("\r\n") != std::string::npos ? "\r\n" : "\n";
@@ -103,6 +102,7 @@ namespace Watcher
 		output.close();
 		Log(output ? "Added FLHook.dll to dacomsrv.ini, so that the server loads it."
 		           : "FLHook.dll can't be added to dacomsrv.ini. Add it yourself, at the end of [Libraries].");
+		return !output.fail();
 	}
 
 	/**
