@@ -344,6 +344,7 @@ TEST_CASE("Discord: the players and a channel can read each other")
 
 		FLHookConfig::Get()->messages.defaultChat = FLHookConfig::ChatRange::Universe;
 		anna.Say(L"Normal chat");
+		FLHookConfig::Get()->messages.defaultChat = FLHookConfig::ChatRange::System;
 		CHECK(discord.WaitFor(isMessage).GetJson()["content"] == "**Anna**: Normal chat");
 	}
 
