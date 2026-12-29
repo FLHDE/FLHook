@@ -6,7 +6,7 @@ namespace Window
 	using Kind = SettingInfo::Kind;
 	using nlohmann::json;
 
-	constexpr auto LINE_END = L"\r\n";
+	constexpr std::wstring_view LINE_END = L"\r\n";
 
 	/** @brief Makes the name of a setting readable. */
 	std::wstring GetReadableName(const std::string& name)
@@ -134,8 +134,8 @@ namespace Window
 			case Kind::List: {
 				std::wstring lines;
 				for (const auto& item : value)
-					lines += ToText(info.parts.front(), item) + LINE_END;
-				return lines.substr(0, lines.empty() ? 0 : lines.size() - wcslen(LINE_END));
+					lines.append(ToText(info.parts.front(), item)).append(LINE_END);
+				return lines.substr(0, lines.empty() ? 0 : lines.size() - LINE_END.size());
 			}
 			default:
 				return L"";
