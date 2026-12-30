@@ -84,7 +84,7 @@ static void GetAdmin(CCmds* admin, const CharacterName& player)
  * @param player The name of the character.
  * @param rights The names of the rights, separated by commas.
  */
-static void SetAdmin(CCmds* admin, const CharacterName& player, const Text& rights)
+static void SetAdmin(CCmds* admin, const CharacterName& player, const Rights& rights)
 {
 	admin->Answer(Hk::Admin::SetAdmin(player, rights), std::format("Made {} an admin with the rights {}.", ToNarrow(player), ToNarrow(rights)));
 }

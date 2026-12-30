@@ -259,8 +259,8 @@ namespace Window
 			{
 				for (const auto& player : GetSnapshot().players)
 					items.push_back(player.name);
+				std::ranges::sort(items, [](const auto& left, const auto& right) { return _wcsicmp(left.c_str(), right.c_str()) < 0; });
 			}
-			std::ranges::sort(items, [](const auto& left, const auto& right) { return _wcsicmp(left.c_str(), right.c_str()) < 0; });
 
 			size_t length = 0;
 			for (const auto& item : items)

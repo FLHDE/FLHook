@@ -8,6 +8,7 @@
 
 #include <memory>
 #include <string>
+#include <vector>
 
 /** @brief What an admin may do. */
 enum AdminRights : uint
@@ -29,6 +30,12 @@ enum AdminRights : uint
 	RIGHT_SPECIAL2 = (1 << 12),
 	RIGHT_SPECIAL3 = (1 << 13),
 };
+
+/**
+ * @brief Finds the names of the rights, for example for the command setadmin.
+ * @return The names in lower case. The first one is superadmin.
+ */
+DLL std::vector<std::wstring> GetRightNames();
 
 /**
  * @brief Sends an event to the programs that are connected to the admin socket, and to the plugins.

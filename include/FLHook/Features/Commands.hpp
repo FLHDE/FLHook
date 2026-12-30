@@ -30,6 +30,7 @@
 //     CharacterName                     the same, or the whole name of a character that is offline
 //     Nickname<GameList::Systems>       the nickname of something of the game, e.g. of a system
 //     BaseName                          the name or the nickname of a base, only as the last argument
+//     Rights                            what an admin may do, e.g. "cash,kickban", only as the last argument
 //     std::optional of any of these     an argument that may be left out, only after those that may not
 //
 // The usage is what /help shows. It has <> around arguments that are needed, and [] around those that can be left out. FLHook reports it when the
@@ -74,6 +75,11 @@ struct Nickname : std::wstring
 
 /** @brief The name of a base, or a part of it. */
 struct BaseName : Text
+{
+};
+
+/** @brief What an admin may do: the names of one or more rights, with commas between them. */
+struct Rights : Text
 {
 };
 
@@ -155,6 +161,14 @@ DLL void ReadArgument(CommandInput& input, size_t index, std::wstring& value);
  * @param value Receives the rest of the line.
  */
 DLL void ReadArgument(CommandInput& input, size_t index, Text& value);
+
+/**
+ * @brief Reads what an admin may do.
+ * @param input What has been typed, and by whom.
+ * @param index The number of the first word.
+ * @param value Receives the names of the rights in lower case, with commas between them.
+ */
+DLL void ReadArgument(CommandInput& input, size_t index, Rights& value);
 
 /**
  * @brief Reads the name of a character, who does not have to be online.
@@ -277,8 +291,8 @@ struct ArgumentInfo
 
 	Kind kind = Kind::Word;
 	bool isOptional = false;
-	GameList list = GameList::None; // if it is a nickname
-	std::vector<std::wstring> choices;
+	GameList list = GameList::None;    // if it is a nickname
+	std::vector<std::wstring> choices; // for a text, these are only suggestions
 };
 
 /** @brief A command for players or admins. */
@@ -356,6 +370,11 @@ ArgumentInfo DescribeArgument()
 	ArgumentInfo info;
 	info.isOptional = IsOptionalArgument<Argument>;
 	info.list = ListOfArgument<T>;
+	if constexpr (std::is_same_v<T, Rights>)
+	{
+		info.choices = GetRightNames();
+		info.choices.insert(info.choices.begin() + 1, L"kickban,msg,other"); // what the guide recommends for a moderator
+	}
 	if constexpr (IsTextArgument<T>)
 		info.kind = Kind::Text;
 	else if constexpr (std::is_same_v<T, bool>)
