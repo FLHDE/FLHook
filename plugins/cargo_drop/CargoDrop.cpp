@@ -75,9 +75,8 @@ namespace Plugins::CargoDrop
 	 * @brief Drops everything that is not mounted into space.
 	 * @param client The player.
 	 * @param ship The ship.
-	 * @param characterName The name of the character.
 	 */
-	static void DropCargo(ClientId client, ShipId ship, const std::wstring& characterName)
+	static void DropCargo(ClientId client, ShipId ship)
 	{
 		const auto system = Hk::Player::GetSystem(client);
 		int remainingHoldSize = 0;
@@ -91,10 +90,10 @@ namespace Plugins::CargoDrop
 			if (!CanBeDropped(item))
 				continue;
 
-			Hk::Player::RemoveCargo(characterName, static_cast<ushort>(item.id), item.count);
+			Hk::Player::RemoveCargo(client, static_cast<ushort>(item.id), item.count);
 			Server.MineAsteroid(system.value(), position.value(), global->container, item.archId, item.count, client);
 		}
-		Hk::Player::SaveChar(characterName);
+		Hk::Player::SaveChar(client);
 	}
 
 	/** @brief Punishes the players who disconnect in space. Is called regularly. */
@@ -122,7 +121,7 @@ namespace Plugins::CargoDrop
 
 			// The rest only happens if somebody is there to profit from it
 			if (config.dropCargo && Hk::Player::IsInRange(client, config.range))
-				DropCargo(client, ship.value(), characterName);
+				DropCargo(client, ship.value());
 			if (config.kill && Hk::Player::IsInRange(client, config.range))
 				pub::SpaceObj::SetRelativeHealth(ship.value(), 0.0f);
 		}

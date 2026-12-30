@@ -1,3 +1,4 @@
+#include "Helpers/Player/CharacterEditor.hpp"
 #include "Helpers/Player/Player.hpp"
 
 namespace Hk::Player
@@ -103,21 +104,7 @@ namespace Hk::Player
 	/** @brief Moves a player to a base. */
 	cpp::result<void, Error> Beam(const PlayerRef& player, const IdOrName& targetBase)
 	{
-		ClientId client = Hk::Client::ExtractClientID(player);
-		RETURN_IF_OFFLINE(client);
 		uint baseId = 0;
-
-		if (const auto ship = Hk::Player::GetShip(client); ship.has_error())
-		{
-			return cpp::fail(ship.error());
-		}
-
-		// The game takes the ship out of space a moment later. Another landing before that would put them on the first base, but in the system of the second.
-		if (landingPlayers.contains(client))
-		{
-			return cpp::fail(Error::PlayerNotInSpace);
-		}
-
 		if (std::holds_alternative<std::wstring>(targetBase))
 		{
 			const std::string baseName = ToNarrow(std::get<std::wstring>(targetBase));
@@ -132,20 +119,36 @@ namespace Hk::Player
 			baseId = std::get<uint>(targetBase);
 		}
 
-		if (std::ranges::find(FLHookConfig::GetConst()->general.noBeamBasesHashed, baseId) != FLHookConfig::GetConst()->general.noBeamBasesHashed.end())
+		const auto& forbidden = FLHookConfig::GetConst()->general.noBeamBasesHashed;
+		if (std::ranges::find(forbidden, baseId) != forbidden.end())
 		{
 			return cpp::fail(Error::InvalidBaseName);
 		}
 
-		uint systemId = 0;
-		pub::Player::GetSystem(client, systemId);
 		const Universe::IBase* base = Universe::get_base(baseId);
-
-		if (!base)
+		const auto nickname = Client::GetBaseNickByID(baseId);
+		if (!base || nickname.has_error())
 		{
 			return cpp::fail(Error::InvalidBase);
 		}
 
+		ClientId client = Hk::Client::ExtractClientID(player);
+		if (client == UINT_MAX)
+			return CharacterEditor::Change(player, [&nickname](CharacterDetails& details) { details.base = ToNarrow(nickname.value()); });
+
+		if (const auto ship = Hk::Player::GetShip(client); ship.has_error())
+		{
+			return cpp::fail(ship.error());
+		}
+
+		// The game takes the ship out of space a moment later. Another landing before that would put them on the first base, but in the system of the second.
+		if (landingPlayers.contains(client))
+		{
+			return cpp::fail(Error::PlayerNotInSpace);
+		}
+
+		uint systemId = 0;
+		pub::Player::GetSystem(client, systemId);
 		pub::Player::ForceLand(client, baseId);
 		landingPlayers.insert(client);
 

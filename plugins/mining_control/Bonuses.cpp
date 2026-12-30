@@ -48,12 +48,13 @@ namespace Plugins::MiningControl
 
 		if (!bonus.faction.empty())
 		{
-			pub::Reputation::GetReputationGroup(bonus.factionId, bonus.faction.c_str());
-			if (bonus.factionId == UINT_MAX)
+			const auto faction = FindFaction(bonus.faction);
+			if (!faction)
 			{
 				Console::ConErr(std::format("{}: reputation not valid", bonus.faction));
 				return false;
 			}
+			bonus.factionId = *faction;
 		}
 
 		for (const auto& ship : bonus.ships)

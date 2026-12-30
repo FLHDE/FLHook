@@ -1,5 +1,6 @@
 #pragma once
 
+#include <FLHook/Data/CharacterFile.hpp>
 #include <FLHook/FLCore.hpp>
 #include <FLHook/Helpers/Error.hpp>
 
@@ -126,7 +127,7 @@ namespace Hk::Player
 	DLL cpp::result<void, Error> TempBan(const PlayerRef& player, uint duration);
 
 	/**
-	 * @brief Moves a player to a base.
+	 * @brief Moves a player to a base. If the character is offline, its file is changed, and whoever is on the account is kicked.
 	 * @param player The player, as client ID or name of the character.
 	 * @param base The base, as ID or nickname.
 	 * @return An error if it did not work.
@@ -144,12 +145,12 @@ namespace Hk::Player
 	 * @brief Finds what is in the ship of a player.
 	 * @param player The player, as client ID or name of the character.
 	 * @param remainingHoldSize Receives how much still fits in the cargo hold.
-	 * @return The cargo and the equipment, or an error.
+	 * @return The cargo and the equipment, or an error. If the character is offline, this is only the cargo, and the IDs are the places in the file.
 	 */
 	DLL cpp::result<const std::list<CargoInfo>, Error> EnumCargo(const PlayerRef& player, int& remainingHoldSize);
 
 	/**
-	 * @brief Takes something from the ship of a player.
+	 * @brief Takes something from the ship of a player. If the character is offline, its file is changed, and whoever is on the account is kicked.
 	 * @param player The player, as client ID or name of the character.
 	 * @param cargoId The number that the item has in this ship, see EnumCargo.
 	 * @param count How many.
@@ -158,7 +159,7 @@ namespace Hk::Player
 	DLL cpp::result<void, Error> RemoveCargo(const PlayerRef& player, ushort cargoId, int count);
 
 	/**
-	 * @brief Puts something in the cargo hold of a player.
+	 * @brief Puts something in the cargo hold of a player. If the character is offline, its file is changed, and whoever is on the account is kicked.
 	 * @param player The player, as client ID or name of the character.
 	 * @param goodId The ID of the good.
 	 * @param count How many.
@@ -168,7 +169,7 @@ namespace Hk::Player
 	DLL cpp::result<void, Error> AddCargo(const PlayerRef& player, uint goodId, int count, bool isMission);
 
 	/**
-	 * @brief Puts something in the cargo hold of a player.
+	 * @brief Puts something in the cargo hold of a player. If the character is offline, its file is changed, and whoever is on the account is kicked.
 	 * @param player The player, as client ID or name of the character.
 	 * @param good The good, as ID or nickname.
 	 * @param count How many.
@@ -260,7 +261,8 @@ namespace Hk::Player
 	DLL cpp::result<void, Error> SetReservedSlot(const PlayerRef& player, bool reservedSlot);
 
 	/**
-	 * @brief Sets the reputation of a player to that of a new character.
+	 * @brief Sets the reputation of a player to that of a new character. If the character is offline, its file is changed, and whoever is on the account is
+	 * kicked.
 	 * @param player The player, as client ID or name of the character.
 	 * @return An error if it did not work.
 	 */
@@ -274,7 +276,7 @@ namespace Hk::Player
 	DLL cpp::result<std::vector<GroupMember>, Error> GetGroupMembers(const PlayerRef& player);
 
 	/**
-	 * @brief Sets what a faction thinks of a player.
+	 * @brief Sets what a faction thinks of a player. If the character is offline, its file is changed, and whoever is on the account is kicked.
 	 * @param player The player, as client ID or name of the character.
 	 * @param repGroup The nickname of the faction.
 	 * @param value From -1 (hostile) to 1 (friendly).
@@ -283,7 +285,7 @@ namespace Hk::Player
 	DLL cpp::result<void, Error> SetRep(const PlayerRef& player, const std::wstring& repGroup, float value);
 
 	/**
-	 * @brief Finds what a faction thinks of a player.
+	 * @brief Finds what a faction thinks of a player. This also works if the character is offline.
 	 * @param player The player, as client ID or name of the character.
 	 * @param repGroup The faction, as ID or nickname.
 	 * @return From -1 (hostile) to 1 (friendly), or an error.
@@ -291,7 +293,14 @@ namespace Hk::Player
 	DLL cpp::result<float, Error> GetRep(const PlayerRef& player, const IdOrName& repGroup);
 
 	/**
-	 * @brief Reads the file of a character.
+	 * @brief Reads the file of a character, as the server has last saved it.
+	 * @param player The player, as client ID or name of the character.
+	 * @return The content, or an error.
+	 */
+	DLL cpp::result<CharacterFile, Error> ReadCharacter(const PlayerRef& player);
+
+	/**
+	 * @brief Reads the file of a character, as the server has last saved it.
 	 * @param player The player, as client ID or name of the character.
 	 * @return The lines of the file, or an error.
 	 */

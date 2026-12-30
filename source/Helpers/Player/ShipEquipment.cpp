@@ -1,7 +1,7 @@
-#include "Features/ShipEquipment.hpp"
+#include "Helpers/Player/ShipEquipment.hpp"
 #include "Helpers/Player/Player.hpp"
 
-namespace ShipEquipment
+namespace Hk::ShipEquipment
 {
 	/**
 	 * @brief Finds for which types of hardpoints a piece of equipment is made.
@@ -212,15 +212,21 @@ namespace ShipEquipment
 		return equipment;
 	}
 
+	/** @brief Finds how a good can be in a cargo hold. */
+	std::optional<CargoType> GetCargoType(const GoodInfo* good)
+	{
+		const auto* equipment = good ? Archetype::GetEquipment(good->iArchId) : nullptr;
+		return equipment ? std::optional<CargoType>({good->iArchId, equipment->fVolume, Player::IsCombinable(good)}) : std::nullopt;
+	}
+
 	/** @brief Finds what can be in a cargo hold. */
 	std::vector<CargoType> GetCargoTypes(const GameLists& lists)
 	{
 		std::vector<CargoType> types;
 		for (const auto& item : lists.Get(GameList::Equipment))
 		{
-			const auto* equipment = Archetype::GetEquipment(item.id);
-			if (const auto* good = GoodList_get()->find_by_archetype(item.id); equipment && good)
-				types.push_back({item.id, equipment->fVolume, Hk::Player::IsCombinable(good)});
+			if (const auto type = GetCargoType(GoodList_get()->find_by_archetype(item.id)))
+				types.push_back(*type);
 		}
 		return types;
 	}
@@ -252,4 +258,4 @@ namespace ShipEquipment
 		}
 		return volume;
 	}
-} // namespace ShipEquipment
+} // namespace Hk::ShipEquipment

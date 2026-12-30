@@ -1,4 +1,4 @@
-#include "Features/CharacterEditor.hpp"
+#include "Helpers/Player/CharacterEditor.hpp"
 #include "Helpers/Player/Player.hpp"
 
 namespace Hk::Player
@@ -6,20 +6,25 @@ namespace Hk::Player
 	/** @brief Sets the reputation of a player to that of a new character. */
 	cpp::result<void, Error> ResetRep(const PlayerRef& player)
 	{
-		ClientId client = Hk::Client::ExtractClientID(player);
-		RETURN_IF_OFFLINE(client);
-
 		const auto reputations = CharacterEditor::GetFirstReputation();
 		if (reputations.empty())
 			return cpp::fail(Error::MpNewCharacterFileNotFoundOrInvalid);
+
+		ClientId client = Hk::Client::ExtractClientID(player);
+		if (client == UINT_MAX)
+		{
+			return CharacterEditor::Change(player, [&reputations](CharacterDetails& details) {
+				for (const auto& [faction, value] : reputations)
+					details.reputation[faction] = value;
+			});
+		}
 
 		int playerReputation = 0;
 		pub::Player::GetRep(client, playerReputation);
 		for (const auto& [faction, value] : reputations)
 		{
-			uint repGroupId = 0;
-			pub::Reputation::GetReputationGroup(repGroupId, faction.c_str());
-			pub::Reputation::SetReputation(playerReputation, repGroupId, value);
+			if (const auto factionId = FindFaction(faction))
+				pub::Reputation::SetReputation(playerReputation, *factionId, value);
 		}
 		return {};
 	}
@@ -27,42 +32,46 @@ namespace Hk::Player
 	/** @brief Sets what a faction thinks of a player. */
 	cpp::result<void, Error> SetRep(const PlayerRef& player, const std::wstring& repGroup, float value)
 	{
-		ClientId client = Hk::Client::ExtractClientID(player);
-		RETURN_IF_OFFLINE(client);
-
-		uint repGroupId = 0;
-		pub::Reputation::GetReputationGroup(repGroupId, ToNarrow(repGroup).c_str());
-		if (repGroupId == -1)
+		const auto nickname = ToNarrow(repGroup);
+		const auto factionId = FindFaction(nickname);
+		if (!factionId)
 			return cpp::fail(Error::InvalidRepGroup);
+
+		ClientId client = Hk::Client::ExtractClientID(player);
+		if (client == UINT_MAX)
+			return CharacterEditor::Change(player, [&](CharacterDetails& details) { details.reputation[ToLower(nickname)] = value; });
 
 		int playerReputation = 0;
 		pub::Player::GetRep(client, playerReputation);
-		pub::Reputation::SetReputation(playerReputation, repGroupId, value);
+		pub::Reputation::SetReputation(playerReputation, *factionId, value);
 		return {};
 	}
 
 	/** @brief Finds what a faction thinks of a player. */
 	cpp::result<float, Error> GetRep(const PlayerRef& player, const IdOrName& repGroup)
 	{
-		ClientId client = Hk::Client::ExtractClientID(player);
-		RETURN_IF_OFFLINE(client);
+		const auto* nickname = std::get_if<std::wstring>(&repGroup);
+		const auto factionId = nickname ? FindFaction(ToNarrow(*nickname)) : std::get<uint>(repGroup);
+		if (!factionId)
+			return cpp::fail(Error::InvalidRepGroup);
 
-		uint repGroupId = 0;
-		if (std::holds_alternative<std::wstring>(repGroup))
+		ClientId client = Hk::Client::ExtractClientID(player);
+		if (client == UINT_MAX)
 		{
-			pub::Reputation::GetReputationGroup(repGroupId, ToNarrow(std::get<std::wstring>(repGroup)).c_str());
-			if (repGroupId == UINT_MAX)
+			const auto character = CharacterEditor::Read(player);
+			if (character.has_error())
+				return cpp::fail(character.error());
+			const auto& reputations = character.value().reputation;
+			const auto found = std::ranges::find_if(reputations, [&](const auto& reputation) { return FindFaction(reputation.first) == factionId; });
+			if (found == reputations.end())
 				return cpp::fail(Error::InvalidRepGroup);
-		}
-		else
-		{
-			repGroupId = std::get<uint>(repGroup);
+			return found->second;
 		}
 
 		int playerReputation = 0;
 		pub::Player::GetRep(client, playerReputation);
 		float playerFactionReputation = 0;
-		pub::Reputation::GetGroupFeelingsTowards(playerReputation, repGroupId, playerFactionReputation);
+		pub::Reputation::GetGroupFeelingsTowards(playerReputation, *factionId, playerFactionReputation);
 		return playerFactionReputation;
 	}
 

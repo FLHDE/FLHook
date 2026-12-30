@@ -1,5 +1,5 @@
 #pragma once
-#include "Features/ShipEquipment.hpp"
+#include "Helpers/Player/ShipEquipment.hpp"
 #include "Window/Controls.hpp"
 
 namespace Window

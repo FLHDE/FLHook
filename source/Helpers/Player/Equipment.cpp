@@ -1,13 +1,36 @@
+#include "Helpers/Player/CharacterEditor.hpp"
 #include "Helpers/Player/Player.hpp"
 
 namespace Hk::Player
 {
+	/**
+	 * @brief Finds the cargo of a character who is offline.
+	 * @param player The name of the character.
+	 * @param remainingHoldSize Receives how much still fits in the cargo hold.
+	 * @return The cargo, or an error. The IDs are the places in the file, starting with 1.
+	 */
+	static cpp::result<const std::list<CargoInfo>, Error> EnumOfflineCargo(const PlayerRef& player, int& remainingHoldSize)
+	{
+		const auto character = CharacterEditor::Read(player);
+		if (character.has_error())
+			return cpp::fail(character.error());
+
+		const auto& details = character.value();
+		std::list<CargoInfo> cargo;
+		for (const auto& item : details.cargo)
+			cargo.emplace_back(static_cast<uint>(cargo.size() + 1), static_cast<int>(item.count), item.archetype, item.health, item.isMission, false);
+		const auto* ship = Archetype::GetShip(details.ship);
+		remainingHoldSize = static_cast<int>((ship ? ship->fHoldSize : 0) - ShipEquipment::GetVolume(details.cargo));
+		return cargo;
+	}
+
 	/** @brief Finds what is in the ship of a player. */
 	cpp::result<const std::list<CargoInfo>, Error> EnumCargo(const PlayerRef& player, int& remainingHoldSize)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
-
-		if (client == UINT_MAX || Client::IsInCharSelectMenu(client))
+		if (client == UINT_MAX)
+			return EnumOfflineCargo(player, remainingHoldSize);
+		if (Client::IsInCharSelectMenu(client))
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
 		std::list<CargoInfo> cargo;
@@ -25,8 +48,18 @@ namespace Hk::Player
 	cpp::result<void, Error> RemoveCargo(const PlayerRef& player, ushort cargoId, int count)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
-
-		if (client == UINT_MAX || Hk::Client::IsInCharSelectMenu(client))
+		if (client == UINT_MAX)
+		{
+			return CharacterEditor::Change(player, [&](CharacterDetails& details) {
+				if (cargoId == 0 || cargoId > details.cargo.size())
+					return;
+				const auto item = details.cargo.begin() + cargoId - 1;
+				item->count -= std::min(item->count, static_cast<uint>(std::max(count, 0)));
+				if (item->count == 0)
+					details.cargo.erase(item);
+			});
+		}
+		if (Hk::Client::IsInCharSelectMenu(client))
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
 		int hold = 0;
@@ -46,25 +79,53 @@ namespace Hk::Player
 		return {};
 	}
 
+	/** @brief Finds a good. */
+	uint GetGoodId(const std::wstring& good)
+	{
+		uint goodId = ToInt(good);
+		if (!goodId)
+			pub::GetGoodID(goodId, ToNarrow(good).c_str());
+		return goodId;
+	}
+
 	/** @brief Checks whether many of a good are one item in a ship. */
 	bool IsCombinable(const GoodInfo* good)
 	{
 		return reinterpret_cast<const char*>(good)[0x70] != 0;
 	}
 
+	/**
+	 * @brief Puts something in the cargo hold of a character who is offline.
+	 * @param player The name of the character.
+	 * @param good The good.
+	 * @param count How many.
+	 * @param isMission Whether it belongs to a mission.
+	 * @return An error if it did not work.
+	 */
+	static cpp::result<void, Error> AddOfflineCargo(const PlayerRef& player, const GoodInfo* good, uint count, bool isMission)
+	{
+		constexpr uint MAX_SINGLE_ITEMS = 1000; // Things like weapons need no room, but each of them is a line in the file
+
+		const auto type = ShipEquipment::GetCargoType(good);
+		if (!type)
+			return cpp::fail(Error::InvalidGood);
+		if (!type->isCombinable && count > MAX_SINGLE_ITEMS)
+			return cpp::fail(Error::NotEnoughRoom);
+		return CharacterEditor::Change(player, [&](CharacterDetails& details) { ShipEquipment::AddCargo(details.cargo, *type, count, isMission); });
+	}
+
 	/** @brief Puts something in the cargo hold of a player. */
 	cpp::result<void, Error> AddCargo(const PlayerRef& player, uint goodId, int count, bool isMission)
 	{
-		ClientId client = Hk::Client::ExtractClientID(player);
-
-		if (client == UINT_MAX || Hk::Client::IsInCharSelectMenu(client))
-			return cpp::fail(Error::PlayerNotLoggedIn);
-
-		const GoodInfo* good = nullptr;
-		if (!(good = GoodList::find_by_id(goodId)))
+		const auto* good = GoodList::find_by_id(goodId);
+		if (!good)
 			return cpp::fail(Error::InvalidGood);
 
-		const bool isMultiCount = IsCombinable(good);
+		ClientId client = Hk::Client::ExtractClientID(player);
+		if (client == UINT_MAX)
+			return AddOfflineCargo(player, good, static_cast<uint>(std::max(count, 0)), isMission);
+		if (Hk::Client::IsInCharSelectMenu(client))
+			return cpp::fail(Error::PlayerNotLoggedIn);
 
 		uint baseId = 0;
 		pub::Player::GetBase(client, baseId);
@@ -81,7 +142,7 @@ namespace Hk::Player
 				return cpp::fail(Error::PlayerNotLoggedIn);
 		}
 
-		if (isMultiCount)
+		if (IsCombinable(good))
 		{
 			int result = 0;
 
@@ -122,13 +183,7 @@ namespace Hk::Player
 	/** @brief Puts something in the cargo hold of a player. */
 	cpp::result<void, Error> AddCargo(const PlayerRef& player, const std::wstring& good, int count, bool isMission)
 	{
-		uint goodId = ToInt(good);
-		if (!goodId)
-			pub::GetGoodID(goodId, ToNarrow(good).c_str());
-		if (!goodId)
-			return cpp::fail(Error::InvalidGood);
-
-		return AddCargo(player, goodId, count, isMission);
+		return AddCargo(player, GetGoodId(good), count, isMission);
 	}
 
 	/**
@@ -392,17 +447,6 @@ namespace Hk::Player
 	}
 
 	/**
-	 * @brief Splits a line of the file of a character, like "cargo = 2215091209, 5", at the equals sign.
-	 * @param line The line.
-	 * @return What is before and after it.
-	 */
-	static std::pair<std::wstring, std::wstring> SplitLine(const std::wstring& line)
-	{
-		const auto equalsSign = line.find(L'=');
-		return {Trim(line.substr(0, equalsSign)), equalsSign == std::wstring::npos ? L"" : Trim(line.substr(equalsSign + 1))};
-	}
-
-	/**
 	 * @brief Finds what a base pays for goods or equipment.
 	 * @param baseId The base.
 	 * @param archId The ID of the item.
@@ -444,7 +488,7 @@ namespace Hk::Player
 	{
 		if (ClientId client = Hk::Client::ExtractClientID(player); client != UINT_MAX && !Hk::Client::IsInCharSelectMenu(client))
 		{
-			// It does not matter whether this works. If something is wrong with the file, ReadCharFile reports it.
+			// It does not matter whether this works. If something is wrong with the file, ReadCharacter reports it.
 			SaveChar(player);
 
 			if (!Hk::Client::IsValidClientID(client))
@@ -453,32 +497,21 @@ namespace Hk::Player
 			}
 		}
 
-		const auto characterFile = ReadCharFile(player);
-		if (characterFile.has_error())
-		{
-			return cpp::fail(characterFile.error());
-		}
+		const auto character = ReadCharacter(player);
+		if (character.has_error())
+			return cpp::fail(character.error());
 
-		uint baseId = 0;
-		for (const auto& line : characterFile.value())
-		{
-			if (const auto [key, value] = SplitLine(line); (key == L"base" || key == L"last_base") && !value.empty())
-			{
-				baseId = CreateID(ToNarrow(value).c_str());
-				break;
-			}
-		}
+		const auto& file = character.value();
+		auto base = file.Get("base");
+		if (base.empty())
+			base = file.Get("last_base");
+		const uint baseId = base.empty() ? 0 : CreateID(base.c_str());
 
-		double total = 0;
-		for (const auto& line : characterFile.value())
+		double total = ToUInt(file.Get("money")) + GetHullResaleValue(ToUInt(file.Get("ship_archetype")));
+		for (const auto* key : {"equip", "cargo"})
 		{
-			const auto [key, value] = SplitLine(line);
-			if (key == L"money")
-				total += ToUInt(value);
-			else if (key == L"ship_archetype")
-				total += GetHullResaleValue(ToUInt(value));
-			else if (key == L"cargo" || key == L"equip")
-				total += GetResaleValue(baseId, ToUInt(GetParam(value, L',', 0)), ToUInt(Trim(GetParam(value, L',', 1))));
+			for (const auto& item : file.GetAll(key))
+				total += GetResaleValue(baseId, ToUInt(GetParam(item, ',', 0)), ToUInt(Trim(GetParam(item, ',', 1))));
 		}
 		return static_cast<uint>(total);
 	}

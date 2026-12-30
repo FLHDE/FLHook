@@ -1,7 +1,7 @@
-#include "Features/CharacterEditor.hpp"
+#include "Helpers/Player/CharacterEditor.hpp"
 #include "Helpers/Player/Player.hpp"
 
-namespace CharacterEditor
+namespace Hk::CharacterEditor
 {
 	/**
 	 * @brief Reads an ID. The server writes numbers, but the files of new characters have nicknames.
@@ -96,27 +96,19 @@ namespace CharacterEditor
 		return position;
 	}
 
-	/** @brief Checks whether somebody plays with a character right now. */
-	bool IsOnline(const std::wstring& character)
-	{
-		return Hk::Client::ExtractClientID(character) != UINT_MAX;
-	}
-
 	/** @brief Reads a character. */
-	cpp::result<CharacterDetails, Error> Read(const std::wstring& character)
+	cpp::result<CharacterDetails, Error> Read(const PlayerRef& player)
 	{
-		if (IsOnline(character))
-			Hk::Player::SaveChar(character);
+		const auto name = Client::ExtractCharacterName(player);
+		if (name.has_error())
+			return cpp::fail(name.error());
+		Player::SaveChar(player); // This does nothing if nobody plays with the character
+		const auto file = Player::ReadCharacter(player);
+		if (file.has_error())
+			return cpp::fail(file.error());
 
-		const auto account = Hk::Client::GetAccountByCharName(character);
-		if (account.has_error())
-			return cpp::fail(account.error());
-		const auto file = CharacterFile::Read(Hk::Client::GetCharFilePath(account.value(), character));
-		if (!file.IsValid())
-			return cpp::fail(Error::CouldNotDecodeCharFile);
-
-		auto details = GetDetails(file);
-		details.name = character;
+		auto details = GetDetails(file.value());
+		details.name = name.value();
 		if (!details.base.empty())
 			details.position = GetPlaceAbove(details.base);
 		return details;
@@ -170,7 +162,7 @@ namespace CharacterEditor
 	{
 		if (details.base.empty())
 		{
-			const auto system = Hk::Client::GetSystemNickByID(CreateID(details.system.c_str()));
+			const auto system = Client::GetSystemNickByID(CreateID(details.system.c_str()));
 			if (system.has_error())
 				return cpp::fail(system.error());
 			file.Set("system", {ToNarrow(system.value())});
@@ -183,8 +175,8 @@ namespace CharacterEditor
 		const auto* base = Universe::get_base(CreateID(details.base.c_str()));
 		if (!base)
 			return cpp::fail(Error::InvalidBase);
-		const auto system = Hk::Client::GetSystemNickByID(base->systemId);
-		const auto nickname = Hk::Client::GetBaseNickByID(base->baseId);
+		const auto system = Client::GetSystemNickByID(base->systemId);
+		const auto nickname = Client::GetBaseNickByID(base->baseId);
 		if (system.has_error() || nickname.has_error())
 			return cpp::fail(Error::InvalidBase);
 
@@ -295,21 +287,23 @@ namespace CharacterEditor
 	/** @brief Saves what is different. */
 	cpp::result<void, Error> Save(const CharacterDetails& before, const CharacterDetails& after)
 	{
-		if (after.credits == before.credits && AreAtSamePlace(before, after) && HaveSameShip(before, after) && after.reputation == before.reputation)
+		const bool isAtOtherPlace = !AreAtSamePlace(before, after);
+		const bool hasOtherItems = !HaveSameShip(before, after);
+		if (after.credits == before.credits && !isAtOtherPlace && !hasOtherItems && after.reputation == before.reputation)
 			return {}; // Nobody has to be kicked for this
 
 		if (auto check = Check(before, after); check.has_error())
 			return check;
 
-		return Hk::Player::EditCharFile(before.name, [&](CharacterFile& file) -> cpp::result<void, Error> {
+		return Player::EditCharFile(before.name, [&](CharacterFile& file) -> cpp::result<void, Error> {
 			if (after.credits != before.credits)
 				file.Set("money", {std::to_string(after.credits)});
-			if (!AreAtSamePlace(before, after))
+			if (isAtOtherPlace)
 			{
 				if (auto result = WritePlace(file, after); result.has_error())
 					return result;
 			}
-			if (!HaveSameShip(before, after))
+			if (hasOtherItems)
 			{
 				if (!HaveSameShip(before, GetDetails(file)))
 					return cpp::fail(Error::ChangedMeanwhile);
@@ -324,14 +318,13 @@ namespace CharacterEditor
 	}
 
 	/** @brief Reads a character, changes it and saves it. */
-	cpp::result<void, Error> Change(const std::wstring& character, const std::function<cpp::result<void, Error>(CharacterDetails&)>& change)
+	cpp::result<void, Error> Change(const PlayerRef& player, const std::function<void(CharacterDetails&)>& change)
 	{
-		const auto before = Read(character);
+		const auto before = Read(player);
 		if (before.has_error())
 			return cpp::fail(before.error());
 		auto after = before.value();
-		if (auto result = change(after); result.has_error())
-			return result;
+		change(after);
 		return Save(before.value(), after);
 	}
 
@@ -340,4 +333,4 @@ namespace CharacterEditor
 	{
 		return GetDetails(CharacterFile::Read("mpnewcharacter.fl")).reputation;
 	}
-} // namespace CharacterEditor
+} // namespace Hk::CharacterEditor

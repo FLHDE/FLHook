@@ -1,5 +1,5 @@
 #include "Test.hpp"
-#include "Features/CharacterEditor.hpp"
+#include "Helpers/Player/CharacterEditor.hpp"
 #include "Helpers/Player/Player.hpp"
 
 // The admin commands for characters whose players are offline, and what the window uses to change them.
@@ -33,7 +33,7 @@ static const GameLists& GetLists()
  */
 static CharacterDetails Read(const std::wstring& character)
 {
-	const auto details = CharacterEditor::Read(character);
+	const auto details = Hk::CharacterEditor::Read(character);
 	REQUIRE(details.has_value());
 	return details.value();
 }
@@ -119,6 +119,56 @@ TEST_CASE("Admin commands change characters whose players are offline")
 	CHECK(Hk::Player::GetRep(anna.client, L"fc_x_grp").value() == doctest::Approx(-0.3));
 }
 
+TEST_CASE("The helpers for players do the same for a character who is offline")
+{
+	Player anna(L"Anna");
+	anna.Leave();
+	const std::wstring name = L"Anna";
+	const auto gold = CreateID("commodity_gold");
+	const auto countGold = [&] {
+		int remainingHoldSize = 0;
+		const auto cargo = Hk::Player::EnumCargo(name, remainingHoldSize);
+		REQUIRE(cargo.has_value());
+		int count = 0;
+		for (const auto& item : cargo.value())
+			count += item.archId == gold ? item.count : 0;
+		return std::pair {count, remainingHoldSize};
+	};
+
+	const auto [noGold, room] = countGold();
+	CHECK(noGold == 0);
+	CHECK(Hk::Player::AddCargo(name, L"commodity_gold", 5, false).has_value());
+	CHECK(Hk::Player::AddCargo(name, gold, 1, false).has_value());
+	CHECK(countGold().first == 6);
+	CHECK(countGold().second < room);
+
+	int remainingHoldSize = 0;
+	const auto cargo = Hk::Player::EnumCargo(name, remainingHoldSize).value();
+	const auto id = static_cast<ushort>(std::ranges::find(cargo, gold, &CargoInfo::archId)->id);
+	CHECK(Hk::Player::RemoveCargo(name, id, -1).has_value());
+	CHECK(Hk::Player::RemoveCargo(name, 1000, 1).has_value()); // there is no such item, so nothing happens
+	CHECK(countGold().first == 6);
+	CHECK(Hk::Player::RemoveCargo(name, id, 2).has_value());
+	CHECK(countGold().first == 4);
+	CHECK(Hk::Player::RemoveCargo(name, id, 100).has_value());
+	CHECK(countGold() == std::pair {0, room});
+
+	CHECK(Hk::Player::SetRep(name, L"fc_x_grp", 0.25f).has_value());
+	CHECK(Hk::Player::GetRep(name, L"fc_x_grp").value() == doctest::Approx(0.25));
+	CHECK(Hk::Player::ResetRep(name).has_value());
+	CHECK(Hk::Player::GetRep(name, L"fc_x_grp").value() == doctest::Approx(-0.3));
+	CHECK(Hk::Player::Beam(name, L"li01_02_base").has_value());
+	CHECK(Hk::Player::ReadCharacter(name).value().Get("base") == "li01_02_base");
+
+	const std::wstring nobody = L"Nobody";
+	CHECK(Hk::Player::EnumCargo(nobody, remainingHoldSize).has_error());
+	CHECK(Hk::Player::AddCargo(nobody, gold, 1, false).has_error());
+	CHECK(Hk::Player::RemoveCargo(nobody, 1, 1).has_error());
+	CHECK(Hk::Player::GetRep(nobody, L"fc_x_grp").has_error());
+	CHECK(Hk::Player::SetRep(nobody, L"fc_x_grp", 0).has_error());
+	CHECK(Hk::Player::Beam(nobody, L"li01_02_base").has_error());
+}
+
 TEST_CASE("A character can be moved into space, and get another ship with other equipment")
 {
 	Player anna(L"Anna");
@@ -130,10 +180,10 @@ TEST_CASE("A character can be moved into space, and get another ship with other 
 	after.position = {1000, 200, -3000};
 	after.credits = 1234;
 	after.ship = CreateID("li_elite");
-	after.equipment = ShipEquipment::GetStandard(CreateID("ge_fighter"));
+	after.equipment = Hk::ShipEquipment::GetStandard(CreateID("ge_fighter"));
 	after.equipment.push_back({CreateID("li_gun01_mark02"), "HpWeapon01"});
 	after.cargo = {{.archetype = CreateID("commodity_gold"), .count = 3}};
-	REQUIRE(CharacterEditor::Save(before, after).has_value());
+	REQUIRE(Hk::CharacterEditor::Save(before, after).has_value());
 
 	anna.ComeBack();
 	anna.Select(L"Anna");
@@ -157,26 +207,26 @@ TEST_CASE("Nothing is saved if a character is wrong, or if the player has bought
 	const auto before = Read(L"Anna");
 	auto after = before;
 	after.ship = CreateID("no_ship");
-	CHECK(CharacterEditor::Save(before, after).error() == Error::InvalidShip);
+	CHECK(Hk::CharacterEditor::Save(before, after).error() == Error::InvalidShip);
 
 	after = before;
 	after.cargo.push_back({.archetype = CreateID("no_cargo")});
-	CHECK(CharacterEditor::Save(before, after).error() == Error::InvalidGood);
+	CHECK(Hk::CharacterEditor::Save(before, after).error() == Error::InvalidGood);
 
 	after.cargo = {{.archetype = CreateID("commodity_gold"), .count = 100'000}};
-	CHECK(CharacterEditor::Save(before, after).error() == Error::NotEnoughRoom);
+	CHECK(Hk::CharacterEditor::Save(before, after).error() == Error::NotEnoughRoom);
 	CHECK(IsOnline(anna));
 
 	RunAsAdmin(L"addcargo Anna commodity_gold 1");
 	after.cargo = {{.archetype = CreateID("commodity_gold"), .count = 2}};
-	CHECK(CharacterEditor::Save(before, after).error() == Error::ChangedMeanwhile);
+	CHECK(Hk::CharacterEditor::Save(before, after).error() == Error::ChangedMeanwhile);
 	CHECK_FALSE(IsOnline(anna));
 	CHECK(Read(L"Anna").cargo.size() == 1);
 
 	// This does not depend on the ship
 	after = before;
 	after.credits = 777;
-	CHECK(CharacterEditor::Save(before, after).has_value());
+	CHECK(Hk::CharacterEditor::Save(before, after).has_value());
 	CHECK(Read(L"Anna").credits == 777);
 	CHECK(Read(L"Anna").cargo.size() == 1);
 }
@@ -264,13 +314,13 @@ TEST_CASE("No character is moved to an account that has no room for all of them"
 TEST_CASE("An admin can only choose equipment that fits, and the rest of the ship is not lost")
 {
 	const auto ship = CreateID("ge_fighter");
-	auto equipment = ShipEquipment::GetStandard(ship);
+	auto equipment = Hk::ShipEquipment::GetStandard(ship);
 	CHECK(equipment.size() == 2);
 	equipment.push_back({CreateID("li_gun01_mark01"), "HpWeapon01"});
 	equipment.push_back({CreateID("SmallWhite"), "HpRunningLight01"});
 	equipment.push_back({CreateID("no_longer_there"), "HpWeapon09"});
 
-	const auto layout = ShipEquipment::GetLayout(ship, equipment, GetLists());
+	const auto layout = Hk::ShipEquipment::GetLayout(ship, equipment, GetLists());
 	CHECK(layout.holdSize == 50);
 	const auto check = [&layout](const std::string& hardpoint, const std::string& kind, const char* item, const std::vector<const char*>& choices) {
 		CAPTURE(hardpoint);
@@ -293,9 +343,9 @@ TEST_CASE("An admin can only choose equipment that fits, and the rest of the shi
 	const auto gun = std::ranges::find(layout.slots, "HpWeapon01", &ShipSlot::hardpoint);
 	CHECK(std::ranges::find(gun->choices, CreateID("engine")) == gun->choices.end());
 	CHECK(std::ranges::find(gun->choices, CreateID("li_freighter_shield")) == gun->choices.end());
-	const auto freighter = ShipEquipment::GetLayout(CreateID("li_freighter"), {}, GetLists());
+	const auto freighter = Hk::ShipEquipment::GetLayout(CreateID("li_freighter"), {}, GetLists());
 	CHECK(std::ranges::find(freighter.slots, "HpShield01", &ShipSlot::hardpoint)->choices == std::vector<uint> {CreateID("li_freighter_shield")});
-	CHECK(ShipEquipment::GetLayout(CreateID("no_ship"), {}, GetLists()).slots.empty());
+	CHECK(Hk::ShipEquipment::GetLayout(CreateID("no_ship"), {}, GetLists()).slots.empty());
 }
 
 TEST_CASE("A character keeps the mail with a new name")

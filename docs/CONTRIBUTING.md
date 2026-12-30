@@ -36,7 +36,7 @@ To work in Visual Studio, run the first command and then open the solution that 
 - `source\Admin`: the console, the admin socket and admins in the game.
 - `source\Window`: the window of FLHook. It runs on its own thread, so it only sees copies of what is in the game (`Snapshot`), and everything it does runs later on the thread of the game (`AdminConsole::RunLater`).
 - `source\Helpers`: the functions of the namespace `Hk`, which plugins use as well.
-- `source\Data`: what FLHook reads from the files of the game.
+- `source\Data`: what FLHook reads from the files of the game, and the files of characters.
 - `source\Diagnostics`: logs, crash dumps and measuring.
 - `tests`: the tests of FLHook itself, and what all tests need. See [Running the Tests](#running-the-tests).
 - `watcher`: FLWatcher, the small program that starts the server again. It doesn't use anything of FLHook except the name of the event in `source\Features\Heartbeat.hpp`, which FLHook sets every 10 seconds to show that the server doesn't hang.

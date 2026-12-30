@@ -22,7 +22,7 @@ namespace Plugins::CommunityGoals
 		for (auto& [name, goal] : global->config.npcGoals)
 		{
 			goal.systemId = CreateID(goal.system.c_str());
-			pub::Reputation::GetReputationGroup(goal.factionId, goal.faction.c_str());
+			goal.factionId = FindFaction(goal.faction).value_or(UINT_MAX);
 		}
 
 		Console::ConInfo(std::format("CargoGoalSettings loaded [{}]", global->config.cargoGoals.size()));

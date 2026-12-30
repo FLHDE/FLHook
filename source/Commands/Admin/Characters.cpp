@@ -1,5 +1,4 @@
 #include "Commands/Commands.hpp"
-#include "Features/CharacterEditor.hpp"
 #include "Helpers/Player/Player.hpp"
 
 /**
@@ -63,16 +62,7 @@ static void AddCash(CCmds* admin, const CharacterName& player, Credits amount)
  */
 static void ResetRep(CCmds* admin, const CharacterName& player)
 {
-	const auto resetOffline = [](CharacterDetails& details) -> cpp::result<void, Error> {
-		const auto reputation = CharacterEditor::GetFirstReputation();
-		if (reputation.empty())
-			return cpp::fail(Error::MpNewCharacterFileNotFoundOrInvalid);
-		for (const auto& [faction, value] : reputation)
-			details.reputation[faction] = value;
-		return {};
-	};
-	admin->Answer(CharacterEditor::IsOnline(player) ? Hk::Player::ResetRep(player) : CharacterEditor::Change(player, resetOffline),
-	    std::format("Set the reputation of {} back to that of a new character.", ToNarrow(player)));
+	admin->Answer(Hk::Player::ResetRep(player), std::format("Set the reputation of {} back to that of a new character.", ToNarrow(player)));
 }
 
 /**
@@ -84,15 +74,7 @@ static void ResetRep(CCmds* admin, const CharacterName& player)
  */
 static void SetRep(CCmds* admin, const CharacterName& player, const Nickname<GameList::Factions>& repGroup, float value)
 {
-	const auto setOffline = [&](CharacterDetails& details) -> cpp::result<void, Error> {
-		uint faction = 0;
-		pub::Reputation::GetReputationGroup(faction, ToNarrow(repGroup).c_str());
-		if (faction == UINT_MAX)
-			return cpp::fail(Error::InvalidRepGroup);
-		details.reputation[ToLower(ToNarrow(repGroup))] = value;
-		return {};
-	};
-	admin->Answer(CharacterEditor::IsOnline(player) ? Hk::Player::SetRep(player, repGroup, value) : CharacterEditor::Change(player, setOffline),
+	admin->Answer(Hk::Player::SetRep(player, repGroup, value),
 	    std::format("Set the reputation of {} with {} to {}.", ToNarrow(player), ToNarrow(Hk::Message::GetFactionName(repGroup)), value));
 }
 
@@ -104,46 +86,13 @@ static void SetRep(CCmds* admin, const CharacterName& player, const Nickname<Gam
  */
 static void GetRep(CCmds* admin, const CharacterName& player, const Nickname<GameList::Factions>& repGroup)
 {
-	const auto getOffline = [&]() -> cpp::result<float, Error> {
-		const auto details = CharacterEditor::Read(player);
-		if (details.has_error())
-			return cpp::fail(details.error());
-		const auto& reputations = details.value().reputation;
-		const auto found = reputations.find(ToLower(ToNarrow(repGroup)));
-		if (found == reputations.end())
-			return cpp::fail(Error::InvalidRepGroup);
-		return found->second;
-	};
-	const auto reputation = CharacterEditor::IsOnline(player) ? Hk::Player::GetRep(player, repGroup) : getOffline();
+	const auto reputation = Hk::Player::GetRep(player, repGroup);
 	if (admin->HasFailed(reputation))
 		return;
 
 	admin->Print(std::format("feelings={}", reputation.value()),
 	    std::format("The reputation of {} with {} is {}.", ToNarrow(player), ToNarrow(Hk::Message::GetFactionName(repGroup)), reputation.value()));
 	admin->Ok();
-}
-
-/**
- * @brief Finds the cargo of a character.
- * @param player The name of the character.
- * @param holdSize Receives how much room is left.
- * @return The cargo, or an error. If the character is offline, the IDs are only the places in the file.
- */
-static cpp::result<const std::list<CargoInfo>, Error> GetCargo(const CharacterName& player, int& holdSize)
-{
-	if (CharacterEditor::IsOnline(player))
-		return Hk::Player::EnumCargo(player, holdSize);
-
-	const auto details = CharacterEditor::Read(player);
-	if (details.has_error())
-		return cpp::fail(details.error());
-
-	std::list<CargoInfo> cargo;
-	for (const auto& item : details.value().cargo)
-		cargo.push_back({static_cast<uint>(cargo.size() + 1), static_cast<int>(item.count), item.archetype, item.health, item.isMission, false});
-	const auto* ship = Archetype::GetShip(details.value().ship);
-	holdSize = static_cast<int>((ship ? ship->fHoldSize : 0) - ShipEquipment::GetVolume(details.value().cargo));
-	return cargo;
 }
 
 /**
@@ -154,7 +103,7 @@ static cpp::result<const std::list<CargoInfo>, Error> GetCargo(const CharacterNa
 static void EnumCargo(CCmds* admin, const CharacterName& player)
 {
 	int holdSize = 0;
-	const auto cargo = GetCargo(player, holdSize);
+	const auto cargo = Hk::Player::EnumCargo(player, holdSize);
 	if (admin->HasFailed(cargo))
 		return;
 
@@ -171,8 +120,6 @@ static void EnumCargo(CCmds* admin, const CharacterName& player)
 	admin->Ok();
 }
 
-constexpr uint MAX_SINGLE_ITEMS = 1000; // Things like weapons need no room, but each of them is a line in the file
-
 /**
  * @brief The command addcargo: puts something in the cargo hold of a character.
  * @param admin Who has typed the command.
@@ -183,23 +130,8 @@ constexpr uint MAX_SINGLE_ITEMS = 1000; // Things like weapons need no room, but
  */
 static void AddCargo(CCmds* admin, const CharacterName& player, const Nickname<GameList::Goods>& goodName, uint count, std::optional<uint> mission)
 {
-	uint goodId = ToInt(goodName);
-	if (!goodId)
-		pub::GetGoodID(goodId, ToNarrow(goodName).c_str());
-	const bool isMission = mission.value_or(0) != 0;
-	const auto addOffline = [&](CharacterDetails& details) -> cpp::result<void, Error> {
-		const auto* good = GoodList::find_by_id(goodId);
-		const auto* equipment = good ? Archetype::GetEquipment(good->iArchId) : nullptr;
-		if (!equipment)
-			return cpp::fail(Error::InvalidGood);
-		const CargoType type {good->iArchId, equipment->fVolume, Hk::Player::IsCombinable(good)};
-		if (!type.isCombinable && count > MAX_SINGLE_ITEMS)
-			return cpp::fail(Error::NotEnoughRoom);
-		ShipEquipment::AddCargo(details.cargo, type, count, isMission);
-		return {};
-	};
-	admin->Answer(CharacterEditor::IsOnline(player) ? Hk::Player::AddCargo(player, goodId, static_cast<int>(count), isMission)
-	                                                : CharacterEditor::Change(player, addOffline),
+	const uint goodId = Hk::Player::GetGoodId(goodName);
+	admin->Answer(Hk::Player::AddCargo(player, goodId, static_cast<int>(count), mission.value_or(0) != 0),
 	    std::format("Added {} x {} to the cargo of {}.", count, GetGoodName(goodId), ToNarrow(player)));
 }
 
@@ -213,7 +145,7 @@ static void AddCargo(CCmds* admin, const CharacterName& player, const Nickname<G
 static void RemoveCargo(CCmds* admin, const CharacterName& player, uint id, uint count)
 {
 	int holdSize = 0;
-	const auto cargo = GetCargo(player, holdSize);
+	const auto cargo = Hk::Player::EnumCargo(player, holdSize);
 	if (admin->HasFailed(cargo))
 		return;
 
@@ -229,15 +161,7 @@ static void RemoveCargo(CCmds* admin, const CharacterName& player, uint id, uint
 
 	const uint removed = std::min(count, static_cast<uint>(item->count)); // there are no more than that
 	const auto name = GetGoodName(item->archId);
-	const auto removeOffline = [&](CharacterDetails& details) -> cpp::result<void, Error> {
-		const auto existing = details.cargo.begin() + id - 1;
-		existing->count -= removed;
-		if (existing->count == 0)
-			details.cargo.erase(existing);
-		return {};
-	};
-	admin->Answer(CharacterEditor::IsOnline(player) ? Hk::Player::RemoveCargo(player, static_cast<ushort>(id), static_cast<int>(removed))
-	                                                : CharacterEditor::Change(player, removeOffline),
+	admin->Answer(Hk::Player::RemoveCargo(player, static_cast<ushort>(id), static_cast<int>(removed)),
 	    std::format("Removed {} x {} from the cargo of {}.", removed, name, ToNarrow(player)));
 }
 

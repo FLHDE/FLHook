@@ -56,3 +56,23 @@ TEST_CASE("Kill Tracker: kills in a row are only counted for one character")
 	bob.Launch();
 	CHECK(Kill(bob, anna)[1] == L"Bob2 has killed Anna");
 }
+
+TEST_CASE("Kill Tracker: the ships of NPCs are counted from the file of the character")
+{
+	const LoadedPlugin plugin("kill_tracker", R"({"showNpcKills": true})");
+	Player anna(L"Anna");
+	anna.Leave();
+	const auto file = Hk::Player::ReadCharacter(L"Anna");
+	REQUIRE(file.has_value());
+	const auto kills = std::format("\r\n[mPlayer]\r\nship_type_killed = {}, 3\r\nship_type_killed = 1, 2\r\n", CreateID("ge_fighter"));
+	REQUIRE(Hk::Player::WriteCharFile(L"Anna", ToWide(file.value().ToText() + kills)).has_value());
+
+	anna.ComeBack();
+	anna.Select(L"Anna");
+	const auto lines = anna.Say(L"/kills");
+	REQUIRE(lines.size() == 4);
+	CHECK(lines[0] == L"PvP kills: 0");
+	CHECK(lines[1].starts_with(L"NPC kills: "));
+	CHECK(lines[1].ends_with(L" 3"));
+	CHECK(lines[2] == L"Total kills: 5"); // the other ship doesn't exist anymore
+}
