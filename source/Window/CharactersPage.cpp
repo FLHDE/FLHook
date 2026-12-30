@@ -81,7 +81,7 @@ namespace Window
 			        shipId ? snapshot.GetName(GameList::Ships, static_cast<uint>(*shipId)) : snapshot.GetName(GameList::Ships, character.ship),
 			        snapshot.GetName(GameList::Systems, character.system),
 			        snapshot.GetName(GameList::Bases, character.base),
-			        WithSeparators(character.credits),
+			        ToMoneyStr(character.credits),
 			        std::to_wstring(character.level),
 			        character.lastSeen,
 			        character.account}};

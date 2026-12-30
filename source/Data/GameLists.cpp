@@ -48,7 +48,7 @@ void GameLists::ReadFile(const std::string& path, GameList list, std::initialize
 		}
 
 		// Ships are goods as well, but they can't be in a cargo hold
-		if (item.nickname.empty() || _stricmp(category.c_str(), "ship") == 0 || _stricmp(category.c_str(), "shiphull") == 0)
+		if (item.nickname.empty() || IsSameText(category, "ship") || IsSameText(category, "shiphull"))
 			continue;
 
 		if (!shipOfLoadout.empty())
@@ -196,9 +196,8 @@ void GameLists::Finish()
 
 	for (auto& list : lists_)
 	{
-		std::ranges::sort(list, [](const auto& left, const auto& right) { return _stricmp(left.nickname.c_str(), right.nickname.c_str()) < 0; });
-		const auto repeated =
-		    std::ranges::unique(list, [](const auto& left, const auto& right) { return _stricmp(left.nickname.c_str(), right.nickname.c_str()) == 0; });
+		std::ranges::sort(list, IsTextBefore, &GameListItem::nickname);
+		const auto repeated = std::ranges::unique(list, IsSameText, &GameListItem::nickname);
 		list.erase(repeated.begin(), repeated.end());
 		for (auto& item : list)
 			item.id = CreateID(item.nickname.c_str());

@@ -174,7 +174,7 @@ namespace ListServers
 			auto& server = **reinterpret_cast<FLServerDocument**>(FLSERVER_ADDR(0x278B8));
 			for (auto& listServer : listServers)
 			{
-				if (!server.host || _stricmp(listServer.host.c_str(), server.host) != 0)
+				if (!server.host || !IsSameText(listServer.host, server.host))
 					Update(server, listServer);
 			}
 		}

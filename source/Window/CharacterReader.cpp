@@ -15,7 +15,7 @@ namespace Window
 		if (comma == std::string::npos)
 			return L"";
 
-		const FILETIME time {strtoul(text.c_str() + comma + 1, nullptr, 10), strtoul(text.c_str(), nullptr, 10)};
+		const FILETIME time {ToUInt(text.substr(comma + 1)), ToUInt(text.substr(0, comma))};
 		FILETIME local {};
 		SYSTEMTIME parts {};
 		if (!FileTimeToLocalFileTime(&time, &local) || !FileTimeToSystemTime(&local, &parts))
@@ -40,8 +40,8 @@ namespace Window
 		character.ship = ToWide(file.Get("ship_archetype"));
 		character.system = ToWide(file.Get("system"));
 		character.base = ToWide(file.Get("base"));
-		character.credits = strtoul(file.Get("money").c_str(), nullptr, 10);
-		character.level = strtoul(file.Get("rank").c_str(), nullptr, 10);
+		character.credits = ToUInt(file.Get("money"));
+		character.level = ToUInt(file.Get("rank"));
 		character.lastSeen = DescribeTime(file.Get("tstamp"));
 		return character;
 	}

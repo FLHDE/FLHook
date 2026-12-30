@@ -10,7 +10,7 @@ namespace CharacterEditor
 	 */
 	static uint ToId(const std::string& text)
 	{
-		return IsNumber(text) ? strtoul(text.c_str(), nullptr, 10) : CreateID(text.c_str());
+		return IsNumber(text) ? ToUInt(text) : CreateID(text.c_str());
 	}
 
 	/**
@@ -30,14 +30,13 @@ namespace CharacterEditor
 	}
 
 	/**
-	 * @brief Reads a number that can be missing.
-	 * @param text The text.
-	 * @param otherwise The number if there is none.
-	 * @return The number.
+	 * @brief Reads how damaged something is.
+	 * @param text The number, or an empty text if it is not damaged.
+	 * @return From 0 (destroyed) to 1 (not damaged).
 	 */
-	static float ToFloat(const std::string& text, float otherwise)
+	static float ToHealth(const std::string& text)
 	{
-		return text.empty() ? otherwise : strtof(text.c_str(), nullptr);
+		return text.empty() ? 1 : ToFloat(text);
 	}
 
 	/**
@@ -48,29 +47,29 @@ namespace CharacterEditor
 	static CharacterDetails GetDetails(const CharacterFile& file)
 	{
 		CharacterDetails details;
-		details.credits = strtoul(file.Get("money").c_str(), nullptr, 10);
+		details.credits = ToUInt(file.Get("money"));
 		details.system = file.Get("system");
 		details.base = file.Get("base");
 		const auto position = SplitValue(file.Get("pos"), 3);
-		details.position = {ToFloat(position[0], 0), ToFloat(position[1], 0), ToFloat(position[2], 0)};
+		details.position = {ToFloat(position[0]), ToFloat(position[1]), ToFloat(position[2])};
 		details.ship = ToId(file.Get("ship_archetype"));
 
 		for (const auto& line : file.GetAll("equip"))
 		{
 			const auto parts = SplitValue(line, 3);
 			// The files of new characters say "internal"
-			const auto hardpoint = _stricmp(parts[1].c_str(), "internal") == 0 ? "" : parts[1];
-			details.equipment.push_back({ToId(parts[0]), hardpoint, 1, ToFloat(parts[2], 1)});
+			const auto hardpoint = IsSameText(parts[1], "internal") ? "" : parts[1];
+			details.equipment.push_back({ToId(parts[0]), hardpoint, 1, ToHealth(parts[2])});
 		}
 		for (const auto& line : file.GetAll("cargo"))
 		{
 			const auto parts = SplitValue(line, 5);
-			details.cargo.push_back({ToId(parts[0]), "", static_cast<uint>(strtoul(parts[1].c_str(), nullptr, 10)), ToFloat(parts[2], 1), parts[4] == "1"});
+			details.cargo.push_back({ToId(parts[0]), "", ToUInt(parts[1]), ToHealth(parts[2]), parts[4] == "1"});
 		}
 		for (const auto& line : file.GetAll("house"))
 		{
 			const auto parts = SplitValue(line, 2);
-			details.reputation[ToLower(parts[1])] = ToFloat(parts[0], 0);
+			details.reputation[ToLower(parts[1])] = ToFloat(parts[0]);
 		}
 		return details;
 	}
@@ -157,11 +156,8 @@ namespace CharacterEditor
 	 */
 	static bool AreAtSamePlace(const CharacterDetails& left, const CharacterDetails& right)
 	{
-		const auto isSame = [](const std::string& first, const std::string& second) {
-			return _stricmp(first.c_str(), second.c_str()) == 0;
-		};
 		const bool isSamePosition = left.position.x == right.position.x && left.position.y == right.position.y && left.position.z == right.position.z;
-		return isSame(left.base, right.base) && isSame(left.system, right.system) && (!left.base.empty() || isSamePosition);
+		return IsSameText(left.base, right.base) && IsSameText(left.system, right.system) && (!left.base.empty() || isSamePosition);
 	}
 
 	/**
@@ -242,8 +238,7 @@ namespace CharacterEditor
 		auto groups = file.GetAll("wg");
 		std::erase_if(groups, [&details](const std::string& group) {
 			const auto hardpoint = SplitValue(group, 2)[1];
-			return std::ranges::none_of(
-			    details.equipment, [&hardpoint](const CharacterItem& item) { return _stricmp(item.hardpoint.c_str(), hardpoint.c_str()) == 0; });
+			return std::ranges::none_of(details.equipment, [&hardpoint](const CharacterItem& item) { return IsSameText(item.hardpoint, hardpoint); });
 		});
 		file.Set("wg", groups);
 	}
@@ -263,8 +258,7 @@ namespace CharacterEditor
 				continue;
 
 			const auto line = std::format("{}, {}", value, faction);
-			const auto existing =
-			    std::ranges::find_if(lines, [&faction](const std::string& text) { return _stricmp(SplitValue(text, 2)[1].c_str(), faction.c_str()) == 0; });
+			const auto existing = std::ranges::find_if(lines, [&faction](const std::string& text) { return IsSameText(SplitValue(text, 2)[1], faction); });
 			if (existing == lines.end())
 				lines.push_back(line);
 			else
