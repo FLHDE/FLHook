@@ -31,6 +31,9 @@ void GameLists::ReadFile(const std::string& path, GameList list, std::initialize
 	{
 		if (headers.begin() != headers.end() && std::ranges::none_of(headers, [&ini](const char* header) { return ini.is_header(header); }))
 			continue;
+		// These are parts of weapons, which nobody can mount or own
+		if (list == GameList::Equipment && (ini.is_header("Motor") || ini.is_header("Explosion")))
+			continue;
 
 		GameListItem item;
 		std::string shipOfLoadout;

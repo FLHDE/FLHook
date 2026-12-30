@@ -311,6 +311,18 @@ TEST_CASE("No character is moved to an account that has no room for all of them"
 	CHECK(Read(L"Anna2").name == L"Anna2");
 }
 
+TEST_CASE("The game knows everything in the list of equipment")
+{
+	// For each other ID, FLServer opens a log file and writes a line, for which the server can stand still for several seconds
+	const auto& equipment = GetLists().Get(GameList::Equipment);
+	CHECK_FALSE(equipment.empty());
+	for (const auto& item : equipment)
+	{
+		CAPTURE(item.nickname);
+		CHECK(Archetype::GetEquipment(item.id));
+	}
+}
+
 TEST_CASE("An admin can only choose equipment that fits, and the rest of the ship is not lost")
 {
 	const auto ship = CreateID("ge_fighter");
