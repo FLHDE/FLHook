@@ -103,15 +103,6 @@ namespace Window
 		return text.empty() || *end || !std::isfinite(number) ? std::nullopt : std::optional(number);
 	}
 
-	/** @brief Writes a large number so that it can be read easily. */
-	std::wstring WithSeparators(uint number)
-	{
-		auto text = std::to_wstring(number);
-		for (int i = static_cast<int>(text.size()) - 3; i > 0; i -= 3)
-			text.insert(i, L",");
-		return text;
-	}
-
 	/** @brief Takes the text apart. */
 	Search::Search(const std::wstring& text)
 	{
@@ -347,7 +338,7 @@ namespace Window
 	static bool IsBefore(const std::wstring& left, const std::wstring& right)
 	{
 		const auto read = [](std::wstring text) {
-			std::erase(text, L','); // of WithSeparators
+			std::erase(text, L','); // of ToMoneyStr
 			return ReadNumber(text);
 		};
 		const auto leftNumber = read(left);

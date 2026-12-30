@@ -23,24 +23,13 @@ namespace Window
 		return gameLists ? gameLists->Get(list) : empty;
 	}
 
-	/**
-	 * @brief Compares two nicknames. The lists are sorted like this.
-	 * @param left The first one.
-	 * @param right The second one.
-	 * @return True if the first one comes before the second one.
-	 */
-	static bool IsNicknameBefore(const std::string& left, const std::string& right)
-	{
-		return _stricmp(left.c_str(), right.c_str()) < 0;
-	}
-
 	/** @brief Finds something of the game by its nickname. */
 	const GameListItem* Snapshot::Find(GameList list, const std::wstring& nickname) const
 	{
 		const auto name = ToNarrow(nickname);
 		const auto& items = GetList(list);
-		const auto item = std::ranges::lower_bound(items, name, IsNicknameBefore, &GameListItem::nickname);
-		return item == items.end() || IsNicknameBefore(name, item->nickname) ? nullptr : &*item;
+		const auto item = std::ranges::lower_bound(items, name, IsTextBefore, &GameListItem::nickname);
+		return item == items.end() || !IsSameText(name, item->nickname) ? nullptr : &*item;
 	}
 
 	/** @brief Finds something of the game by its ID. */
@@ -151,7 +140,7 @@ namespace Window
 		}
 		AddCommands(*catalog, "FLHook", GetCoreAdminCommands());
 		AddPlayerCommands(*catalog, GetCorePlayerCommands());
-		std::ranges::sort(catalog->playerCommands, IsNicknameBefore, &GameListItem::nickname);
+		std::ranges::sort(catalog->playerCommands, IsTextBefore, &GameListItem::nickname);
 		return catalog;
 	}
 

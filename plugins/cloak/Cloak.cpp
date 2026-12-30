@@ -64,8 +64,7 @@ namespace Plugins::Cloak
 	static void RemoveCloaks(ClientId client)
 	{
 		const auto isItem = [](const Device& device) {
-			return std::ranges::any_of(
-			    global->config.devices, [&device](const Device& other) { return _stricmp(other.item.c_str(), device.device.c_str()) == 0; });
+			return std::ranges::any_of(global->config.devices, [&device](const Device& other) { return IsSameText(other.item, device.device); });
 		};
 		for (const auto& device : global->config.devices)
 		{

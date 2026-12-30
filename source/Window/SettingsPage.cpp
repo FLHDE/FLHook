@@ -303,7 +303,7 @@ namespace Window
 				{
 					for (const auto& entry : (*document)->edited.at(name).items())
 						info.options.push_back(entry.key());
-					std::ranges::sort(info.options, [](const auto& left, const auto& right) { return _stricmp(left.c_str(), right.c_str()) < 0; });
+					std::ranges::sort(info.options, IsTextBefore);
 				}
 				else
 					info.source.clear(); // the other plugin is not there, so nothing is known about its names

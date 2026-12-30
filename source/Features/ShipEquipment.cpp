@@ -120,8 +120,7 @@ namespace ShipEquipment
 				continue;
 			for (const auto& hardpoint : *hardpoints)
 			{
-				auto slot =
-				    std::ranges::find_if(slots, [&hardpoint](const ShipSlot& other) { return _stricmp(other.hardpoint.c_str(), hardpoint.value) == 0; });
+				auto slot = std::ranges::find_if(slots, [&hardpoint](const ShipSlot& other) { return IsSameText(other.hardpoint, hardpoint.value); });
 				if (slot == slots.end())
 					slot = slots.insert(slots.end(), {hardpoint.value});
 				slot->kind = GetKind(type); // For a torpedo and a cruise disruptor, this is the torpedo
@@ -148,7 +147,7 @@ namespace ShipEquipment
 			if (slots[index].choices.empty())
 				slots[index].choices = choices;
 		}
-		std::ranges::sort(slots, [](const auto& left, const auto& right) { return _stricmp(left.hardpoint.c_str(), right.hardpoint.c_str()) < 0; });
+		std::ranges::sort(slots, IsTextBefore, &ShipSlot::hardpoint);
 		return slots;
 	}
 
@@ -169,7 +168,7 @@ namespace ShipEquipment
 			const auto type = archetypeOfItem ? archetypeOfItem->get_class_type() : Archetype::ROOT;
 			const auto kind = GetKind(type);
 			const auto slot = std::ranges::find_if(layout.slots, [&](const ShipSlot& other) {
-				const bool isSame = _stricmp(other.hardpoint.c_str(), item.hardpoint.c_str()) == 0 && (!item.hardpoint.empty() || other.kind == kind);
+				const bool isSame = IsSameText(other.hardpoint, item.hardpoint) && (!item.hardpoint.empty() || other.kind == kind);
 				return isSame && (!isMounted || !other.item.archetype);
 			});
 			if (slot != layout.slots.end())

@@ -25,7 +25,7 @@ namespace Hk::Player
 		const auto file = ReadCharacter(player);
 		if (file.has_error())
 			return cpp::fail(file.error());
-		return ToInt(ToWide(file.value().Get("total_time_played", "mplayer")));
+		return ToInt(file.value().Get("total_time_played", "mplayer"));
 	}
 
 	/** @brief Counts how many players a player has killed. */

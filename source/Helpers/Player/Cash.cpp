@@ -21,7 +21,7 @@ namespace Hk::Player
 		const auto file = ReadCharacter(player);
 		if (file.has_error())
 			return cpp::fail(file.error());
-		return ToUInt(ToWide(file.value().Get("money")));
+		return ToUInt(file.value().Get("money"));
 	}
 
 	/** @brief Gives credits to a character or takes them away. */
@@ -49,7 +49,7 @@ namespace Hk::Player
 		if (file.has_error())
 			return cpp::fail(file.error());
 
-		file.value().Set("money", {std::to_string(ToInt(ToWide(file.value().Get("money"))) + amount)});
+		file.value().Set("money", {std::to_string(ToInt(file.value().Get("money")) + amount)});
 		if (!file.value().Write(Client::GetCharFilePath(account.value(), character)))
 			return cpp::fail(Error::CouldNotEncodeCharFile);
 

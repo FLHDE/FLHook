@@ -7,9 +7,9 @@
 #include <FLHook/Windows.hpp>
 
 #include <algorithm>
+#include <concepts>
 #include <cstdlib>
 #include <format>
-#include <locale>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -41,6 +41,16 @@ inline int ToInt(const std::wstring& text)
  * @param text The text.
  * @return The number, or 0 if there is none.
  */
+inline int ToInt(const std::string& text)
+{
+	return strtol(text.c_str(), nullptr, 10);
+}
+
+/**
+ * @brief Reads a whole number.
+ * @param text The text.
+ * @return The number, or 0 if there is none.
+ */
 inline int64 ToInt64(const std::wstring& text)
 {
 	return text.empty() ? 0 : wcstoll(text.c_str(), nullptr, 10);
@@ -58,6 +68,16 @@ inline uint ToUInt(const std::wstring& text)
 		return 0;
 	}
 	return wcstoul(text.c_str(), nullptr, 10);
+}
+
+/**
+ * @brief Reads a whole number.
+ * @param text The text.
+ * @return The number, or 0 if there is none or it is negative.
+ */
+inline uint ToUInt(const std::string& text)
+{
+	return text.find('-') == std::string::npos ? strtoul(text.c_str(), nullptr, 10) : 0;
 }
 
 /**
@@ -298,17 +318,18 @@ TString ReplaceStr(const TString& source, const TTStr& searchForRaw, const TTTSt
 }
 
 /**
- * @brief Writes a number the way the language of Windows does, e.g. "5,000".
+ * @brief Writes a large number so that it can be read easily.
  * @param cash The number.
- * @return The text.
+ * @return For example "5,000".
  */
-template<typename T>
+template<std::integral T>
 std::wstring ToMoneyStr(T cash)
 {
-	std::wstringstream stream;
-	stream.imbue(std::locale(""));
-	stream << std::fixed << cash;
-	return stream.str();
+	auto text = std::to_wstring(cash);
+	const int first = text.starts_with(L'-') ? 1 : 0;
+	for (int i = static_cast<int>(text.size()) - 3; i > first; i -= 3)
+		text.insert(i, 1, L',');
+	return text;
 }
 
 /**
@@ -319,6 +340,16 @@ std::wstring ToMoneyStr(T cash)
 inline float ToFloat(const std::wstring& string)
 {
 	return wcstof(string.c_str(), nullptr);
+}
+
+/**
+ * @brief Reads a number.
+ * @param string The text.
+ * @return The number, or 0 if there is none.
+ */
+inline float ToFloat(const std::string& string)
+{
+	return strtof(string.c_str(), nullptr);
 }
 
 /**
@@ -341,6 +372,28 @@ inline std::string ToLower(std::string string)
 {
 	std::ranges::transform(string, string.begin(), [](unsigned char letter) { return static_cast<char>(tolower(letter)); });
 	return string;
+}
+
+/**
+ * @brief Compares two texts, for example nicknames. Small and large letters are the same.
+ * @param left The first text.
+ * @param right The second text.
+ * @return True if they are the same.
+ */
+inline bool IsSameText(const std::string& left, const std::string& right)
+{
+	return _stricmp(left.c_str(), right.c_str()) == 0;
+}
+
+/**
+ * @brief Compares two texts to sort them. Small and large letters are the same.
+ * @param left The first text.
+ * @param right The second text.
+ * @return True if the first one comes before the second one.
+ */
+inline bool IsTextBefore(const std::string& left, const std::string& right)
+{
+	return _stricmp(left.c_str(), right.c_str()) < 0;
 }
 
 /**

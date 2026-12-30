@@ -67,13 +67,6 @@ namespace Window
 	 */
 	std::optional<double> ReadNumber(const std::wstring& text);
 
-	/**
-	 * @brief Writes a large number so that it can be read easily. A table still sorts it as a number.
-	 * @param number The number.
-	 * @return For example "5,000".
-	 */
-	std::wstring WithSeparators(uint number);
-
 	/** @brief What was typed into a field to search. */
 	class Search
 	{

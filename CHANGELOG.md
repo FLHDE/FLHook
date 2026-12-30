@@ -22,6 +22,7 @@ What has changed since [2027R1-rc1](https://github.com/FLHDE/FLHook/releases/tag
 - `rename` lost the mail of the character. Only `/rename` of the plugin Rename kept it.
 - A character could get lost if a plugin moved it to an account that already had five.
 - Rename: the time between two renames was forgotten when a character moved to another account, but not when it was deleted. So a new character with the same name could not be renamed at once.
+- Amounts of credits looked different if Windows was not in English, for example 5.000. Now they always have commas.
 - NPC Control: the example of an NPC that appears when the server starts looked at Planet Manhattan instead of away from it. This is only different on new servers.
 
 ## 2027R1-rc1

@@ -538,8 +538,7 @@ namespace Plugins::Missions
 				if (mission)
 					CheckReferences(*mission, notes);
 				mission = &missions.emplace_back(ReadMission(section, notes));
-				if (std::ranges::count_if(missions, [mission](const auto& other) { return _stricmp(other.nickname.c_str(), mission->nickname.c_str()) == 0; }) >
-				    1)
+				if (std::ranges::count_if(missions, [mission](const auto& other) { return IsSameText(other.nickname, mission->nickname); }) > 1)
 					notes.AddMistake(section.number, std::format("there is another mission with the name '{}'.", mission->nickname));
 
 				// NPCs can use a kind that comes later in the file, so these are read first
@@ -570,7 +569,7 @@ namespace Plugins::Missions
 		std::vector<std::filesystem::path> files;
 		for (const auto& entry : std::filesystem::directory_iterator(folder, error))
 		{
-			if (_stricmp(entry.path().extension().string().c_str(), ".ini") == 0)
+			if (IsSameText(entry.path().extension().string(), ".ini"))
 				files.push_back(entry.path());
 		}
 		std::ranges::sort(files);

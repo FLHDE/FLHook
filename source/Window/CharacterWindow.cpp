@@ -185,7 +185,7 @@ namespace Window
 				return;
 
 			auto after = *before_;
-			after.credits = wcstoul(credits_->GetValue().c_str(), nullptr, 10);
+			after.credits = ToUInt(credits_->GetValue());
 			after.base.clear();
 			if (place_->GetValue() == IN_SPACE)
 			{
@@ -195,7 +195,7 @@ namespace Window
 				};
 				after.position = {getNumber(0), getNumber(1), getNumber(2)};
 			}
-			else if (after.base = ToNarrow(base_->GetValue()); _stricmp(after.base.c_str(), before_->base.c_str()) == 0)
+			else if (after.base = ToNarrow(base_->GetValue()); IsSameText(after.base, before_->base))
 				after.system = before_->system;
 			after.ship = equipment_.GetShip();
 			after.equipment = equipment_.GetEquipment();
