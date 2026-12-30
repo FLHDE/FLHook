@@ -66,6 +66,38 @@ TEST_CASE("Rename: players can move a character to another account")
 	CHECK(RunAsProgram(L"getcash Anna") == Lines {L"cash=7000\nOK\n"});
 }
 
+TEST_CASE("Rename: the time of the last rename stays with the character")
+{
+	const LoadedPlugin plugin("rename", R"({"renameCost": 0})");
+	Player anna(L"Anna");
+	const Player bob(L"Bob");
+	const auto getTime = [](const std::wstring& account) {
+		return IniGetS(Hk::Client::GetAccountFolder(Hk::Client::GetAccountByCharName(account).value()) + "rename.ini", "General", "Cleo", "");
+	};
+	anna.Say(L"/rename Cleo");
+	Wait(LONG_ENOUGH);
+	anna.ComeBack();
+	anna.CreateCharacter(L"Anna2");
+	const auto time = getTime(L"Anna2");
+	CHECK(time.size() == 10);
+
+	RunAsAdmin(L"movechar Cleo Bob");
+	CHECK(getTime(L"Bob") == time);
+	CHECK(getTime(L"Anna2").empty());
+
+	// A new character with this name can be renamed at once, also if the files are encrypted
+	RunAsAdmin(L"movechar Cleo Anna2");
+	CHECK(getTime(L"Anna2") == time);
+	const auto path = Hk::Client::GetCharFilePath(Hk::Client::GetAccountByCharName(L"Cleo").value(), L"Cleo");
+	auto text = CharacterFile::Read(path).ToText();
+	std::ofstream(path, std::ios::binary) << FlcEncode(text);
+	anna.ComeBack();
+	CHARACTER_ID file {};
+	strcpy_s(file.szCharFilename, std::filesystem::path(path).filename().string().c_str());
+	GetServer().DestroyCharacter(file, anna.client);
+	CHECK(getTime(L"Anna2").empty());
+}
+
 TEST_CASE("Rename: the letters of names can be limited")
 {
 	const LoadedPlugin plugin("rename", R"({"allowedSigns": "-[]", "refuseUnreadableNames": true})");

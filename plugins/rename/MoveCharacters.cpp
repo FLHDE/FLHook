@@ -10,9 +10,9 @@ namespace Plugins::Rename
 
 		const std::string oldFile = Hk::Client::GetAccountFolder(oldAccount) + "rename.ini";
 		const std::string name = ToNarrow(newName);
-		if (const std::wstring lastRename = IniGetWS(oldFile, "General", name, L""); !lastRename.empty())
+		if (const std::string lastRename = IniGetS(oldFile, "General", name, ""); !lastRename.empty())
 		{
-			IniWriteW(Hk::Client::GetAccountFolder(newAccount) + "rename.ini", "General", name, lastRename);
+			IniWrite(Hk::Client::GetAccountFolder(newAccount) + "rename.ini", "General", name, lastRename);
 			IniDelete(oldFile, "General", name);
 		}
 	}
