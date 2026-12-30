@@ -225,6 +225,12 @@ namespace Hk::Client
 	DLL cpp::result<void, Error> UnlockAccountAccess(CAccount* account);
 
 	/**
+	 * @brief Kicks whoever is logged in to an account, also if they have not chosen a character yet.
+	 * @param account The account.
+	 */
+	DLL void KickFromAccount(CAccount* account);
+
+	/**
 	 * @brief Plays a sound for a player.
 	 * @param client The player.
 	 * @param soundId The ID of the sound.

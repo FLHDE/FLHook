@@ -66,12 +66,7 @@ namespace Hk::Player
 		if (account.has_error())
 			return cpp::fail(account.error());
 
-		if (Client::GetClientIdFromAccount(account.value()).has_value())
-		{
-			Client::LockAccountAccess(account.value(), true); // this kicks the player too
-			Client::UnlockAccountAccess(account.value());
-		}
-
+		Client::KickFromAccount(account.value());
 		const std::filesystem::path path = Client::GetCharFilePath(account.value(), character);
 		auto file = CharacterFile::Read(path);
 		if (!file.IsValid())
@@ -108,24 +103,15 @@ namespace Hk::Player
 	/** @brief Replaces the file of a character. */
 	cpp::result<void, Error> WriteCharFile(const PlayerRef& player, std::wstring data)
 	{
-		std::wstring character;
-		if (ClientId client = Client::ExtractClientID(player); client != UINT_MAX)
-		{
-			const auto name = Client::GetCharacterNameByID(client);
-			if (name.has_error())
-				return cpp::fail(name.error());
-			character = name.value();
-		}
-		else if (const auto* name = std::get_if<std::wstring>(&player))
-			character = *name;
-		else
-			return cpp::fail(Error::InvalidClientId);
+		const auto character = Client::ExtractCharacterName(player);
+		if (character.has_error())
+			return cpp::fail(character.error());
 
 		std::string text;
 		for (size_t end = 0; (end = data.find(L"\\n")) != std::wstring::npos; data.erase(0, end + 2))
 			text += ToNarrow(data.substr(0, end)) + "\n";
 		text += ToNarrow(data);
-		return EditCharFile(character, [&text](CharacterFile& file) -> cpp::result<void, Error> {
+		return EditCharFile(character.value(), [&text](CharacterFile& file) -> cpp::result<void, Error> {
 			file = CharacterFile(text);
 			return {};
 		});
