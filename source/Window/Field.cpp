@@ -11,32 +11,17 @@ namespace Window
 	constexpr size_t LONG_LIST = 60;
 	constexpr std::wstring_view LINE_END = L"\r\n";
 
-	/**
-	 * @brief Finds something in a list of the game.
-	 * @param list The list.
-	 * @param nickname The nickname.
-	 * @return The entry, or null if there is none.
-	 */
-	static const GameListItem* FindItem(GameList list, const std::wstring& nickname)
-	{
-		const auto name = ToNarrow(nickname);
-		const auto& items = GetSnapshot().GetList(list);
-		const auto item = std::ranges::lower_bound(
-		    items, name, [](const auto& left, const auto& right) { return _stricmp(left.c_str(), right.c_str()) < 0; }, &GameListItem::nickname);
-		return item == items.end() || _stricmp(item->nickname.c_str(), name.c_str()) != 0 ? nullptr : &*item;
-	}
-
 	/** @brief Adds the name that players see to a nickname, if there is one. */
 	std::wstring AddName(GameList list, const std::wstring& nickname)
 	{
-		const auto* item = list == GameList::PlayerCommands ? nullptr : FindItem(list, nickname); // The command itself says enough
+		const auto* item = list == GameList::PlayerCommands ? nullptr : GetSnapshot().Find(list, nickname); // The command itself says enough
 		return !item || item->name.empty() ? nickname : std::format(L"{} ({})", item->name, nickname);
 	}
 
 	/** @brief Checks whether a nickname is in a list. */
 	bool IsKnown(GameList list, const std::wstring& nickname)
 	{
-		return nickname.empty() || GetSnapshot().GetList(list).empty() || FindItem(list, nickname);
+		return nickname.empty() || GetSnapshot().GetList(list).empty() || GetSnapshot().Find(list, nickname);
 	}
 
 	/**
@@ -53,7 +38,7 @@ namespace Window
 
 		// Names can have brackets too
 		const auto nickname = text.substr(start + 2, text.size() - start - 3);
-		return FindItem(list, nickname) ? nickname : text;
+		return GetSnapshot().Find(list, nickname) ? nickname : text;
 	}
 
 	/**
@@ -363,6 +348,22 @@ namespace Window
 		MoveWindow(control_, x, y + label, width - button, hasList ? Scale(ROW * 14) : Scale(GetHeight()) - label, TRUE);
 		if (search_)
 			MoveWindow(search_, x + width - button + gap, y + label, button - gap, Scale(ROW), TRUE);
+	}
+
+	/** @brief Shows or hides the field. */
+	void Field::Show(bool isVisible) const
+	{
+		for (HWND control : {label_, control_, search_})
+			ShowWindow(control, isVisible ? SW_SHOW : SW_HIDE); // which does nothing if there is no such control
+	}
+
+	/** @brief Calls a function when one of the choices is chosen. */
+	void Field::OnChoice(std::function<void()> handler) const
+	{
+		panel_.OnCommand(control_, [handler = std::move(handler)](UINT event) {
+			if (event == CBN_SELCHANGE)
+				handler();
+		});
 	}
 
 	/** @brief Reads what was entered. */

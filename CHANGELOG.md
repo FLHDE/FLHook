@@ -5,6 +5,7 @@
 What has changed since [2027R1-rc1](https://github.com/FLHDE/FLHook/releases/tag/v2027R1-rc1). That page also tells what is new compared to FLHook 4.0.
 
 ### New
+- The window has a tab with [all characters](docs/window.md#characters), also those whose players are offline. You can search them, and change their place, credits, ship, equipment, cargo and reputation. The last change can be undone. The idea comes from DS Account Manager.
 - `movechar` moves a character to another account, or all characters of an account at once. This is for players who [no longer get into their old account](docs/moderation.md#players-who-have-lost-their-account).
 - `beam`, `setrep`, `getrep`, `resetrep`, `enumcargo`, `addcargo` and `removecargo` also work for characters who are offline.
 - `restorechar` undoes the last change to a character who was offline.

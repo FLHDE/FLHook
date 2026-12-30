@@ -45,6 +45,12 @@ namespace Window
 	std::unique_ptr<Page> CreatePlayersPage();
 
 	/**
+	 * @brief Creates the page with all characters.
+	 * @return The page.
+	 */
+	std::unique_ptr<Page> CreateCharactersPage();
+
+	/**
 	 * @brief Creates the page with the chat.
 	 * @return The page.
 	 */

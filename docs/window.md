@@ -12,6 +12,26 @@ The window can only be minimised, so that nobody stops the server by accident. T
 
 This lists who is online. Choose a player, and then what you want to do with them. Some things need more, such as the base to beam them to or the reason for a kick.
 
+## Characters
+
+![The tab Characters](images/window-characters.png)
+
+This lists every character on the server, also those whose players are offline. The search looks at everything in the table, so you can type a name, a ship, a base or the folder of an account.
+
+- **Edit** or a double click opens a window to change the character:
+
+  ![A character in the window to change it](images/window-character.png)
+
+  The character can be moved to any base or into space, and get other credits, another ship, other equipment, cargo and reputation. For each place on the ship, only what fits there is offered. A new ship comes with the equipment that it has when players buy it.
+- **Move to account** gives a character to somebody else, or to the same player on a [new account](moderation.md#players-who-have-lost-their-account).
+- **Undo a change** brings the character back to how it was before an admin has last changed it. What the player has done since then is lost. If that was a mistake, use it again.
+
+While somebody plays, the server overwrites the files of their characters. So whoever is on the account is kicked when you save something, and can come back right away. If you only want to give credits or cargo to somebody who is online, use the tab *Players*, which doesn't kick them.
+
+The commands `beam`, `setrep`, `resetrep`, `addcargo` and `removecargo` also work for characters who are offline.
+
+This is based on the idea of DS Account Manager by cannon, josh, ktstgt and M1C, which many servers have used for this until now.
+
 ## Chat
 
 ![The tab Chat](images/window-chat.png)

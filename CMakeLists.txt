@@ -186,6 +186,9 @@ add_library(FLHook SHARED
 	source/Hooks/Server/ServerInterface.cpp
 	source/Hooks/Server/Trade.cpp
 	source/Settings.cpp
+	source/Window/CharacterReader.cpp
+	source/Window/CharactersPage.cpp
+	source/Window/CharacterWindow.cpp
 	source/Window/ChatPage.cpp
 	source/Window/CommandForm.cpp
 	source/Window/CommandsPage.cpp
@@ -195,6 +198,7 @@ add_library(FLHook SHARED
 	source/Window/Picker.cpp
 	source/Window/PlayersPage.cpp
 	source/Window/PluginsPage.cpp
+	source/Window/Popup.cpp
 	source/Window/ServerPage.cpp
 	source/Window/SettingsForm.cpp
 	source/Window/SettingsPage.cpp
