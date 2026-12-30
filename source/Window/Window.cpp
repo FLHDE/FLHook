@@ -415,7 +415,7 @@ namespace Window
 		const SIZE size {std::min<LONG>(Scale(1200), screen.right - screen.left), std::min<LONG>(Scale(800), screen.bottom - screen.top)};
 
 		MainWindow main;
-		main.Create(nullptr, L"FLHook", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, WS_EX_CONTROLPARENT, size);
+		main.Create(nullptr, FULL_NAME, WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, WS_EX_CONTROLPARENT, size);
 		if (!main.Handle())
 			return 1;
 

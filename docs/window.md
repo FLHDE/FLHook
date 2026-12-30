@@ -1,6 +1,6 @@
 # The Window
 
-FLHook opens its own window next to the one of FLServer. At the top it shows how many players are online, the load of the server, whether NPCs appear, and how long the server has been running. A load of more than 100 ms is too much, because players notice that.
+FLHook opens its own window next to the one of FLServer. Its title tells which version of FLHook the server has. At the top it shows how many players are online, the load of the server, whether NPCs appear, and how long the server has been running. A load of more than 100 ms is too much, because players notice that.
 
 The console is always at the bottom. It shows what happens, and you can type all [commands for admins](reference/admin-commands.md) there, with or without the dot at the start. `help` lists them.
 

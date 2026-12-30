@@ -6,6 +6,9 @@
 
 // FLHook.cpp
 
+/** @brief The name of FLHook with its version, for titles and messages. */
+extern const wchar_t* const FULL_NAME;
+
 /** @brief Prepares FLHook before the server starts. */
 void InitFLHookBeforeStartup();
 
