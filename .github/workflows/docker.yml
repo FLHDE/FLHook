@@ -1,13 +1,15 @@
 name: Docker
 
-# Builds the Docker image of the newest release, and tries it before others get it. See "Docker Image" in docs/CONTRIBUTING.md.
+# Builds the Docker image of a release or a release candidate, and tries it before others get it.
+# Somebody who starts this by hand gets the newest one. If that is still a draft, the image is only tried, but not published.
+# See "Docker Image" in docs/CONTRIBUTING.md.
 on:
   release:
     types: [ published ]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # without this, drafts are invisible
   packages: write
 
 concurrency:
@@ -15,6 +17,7 @@ concurrency:
 
 env:
   GH_TOKEN: ${{ github.token }}
+  TAG: ${{ github.event.release.tag_name }} # empty if somebody starts this by hand
   IMAGE: ghcr.io/flhde/flhook
 
 jobs:
@@ -23,21 +26,26 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Download the newest release
+      - name: Download the release
         run: |
-          version=$(gh release view --json tagName --jq '.tagName | ltrimstr("v")')
-          gh release download "v$version" --pattern FLHook.zip
+          tag=${TAG:-$(gh release list --limit 1 --json tagName --jq '.[0].tagName')}
+          gh release download "$tag" --pattern FLHook.zip
           unzip -q FLHook.zip -d flhook
-          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "VERSION=${tag#v}" >> "$GITHUB_ENV"
+          echo "IS_DRAFT=$(gh release view "$tag" --json isDraft --jq .isDraft)" >> "$GITHUB_ENV"
 
       - name: Log in
         run: echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
 
       - name: Create the image
-        run: docker build --pull --no-cache --build-context flhook=flhook -t "$IMAGE:$VERSION" -t "$IMAGE:latest" docker
+        run: docker build --pull --no-cache --build-context flhook=flhook -t "$IMAGE:$VERSION" docker
 
       - name: Start a server from it
         run: docker/test.sh "$IMAGE:$VERSION"
 
+      # Servers with "latest" don't get candidates
       - name: Publish it
-        run: docker push --all-tags "$IMAGE"
+        if: env.IS_DRAFT == 'false'
+        run: |
+          if [[ "$VERSION" != *-rc* ]]; then docker tag "$IMAGE:$VERSION" "$IMAGE:latest"; fi
+          docker push --all-tags "$IMAGE"

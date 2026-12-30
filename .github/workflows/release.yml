@@ -55,8 +55,10 @@ jobs:
           if [ "$(gh release view "v$VERSION" --json isDraft --jq .isDraft)" = true ]; then
             gh release delete "v$VERSION" --yes
           fi
+          # GitHub doesn't count a candidate as the newest release
+          if [[ "$VERSION" = *-rc* ]]; then candidate=--prerelease; fi
           # The files have the same names in every release, because the buttons in the readme lead to those of the newest one
-          gh release create "v$VERSION" dist/FLHook-setup.exe FLHook.zip --draft --target "$GITHUB_SHA" --title "FLHook: HD Edition $VERSION" --notes-file notes.md
+          gh release create "v$VERSION" dist/FLHook-setup.exe FLHook.zip --draft $candidate --target "$GITHUB_SHA" --title "FLHook: HD Edition $VERSION" --notes-file notes.md
 
       # Without these, nobody can read the crash dumps of this version
       - uses: actions/upload-artifact@v7

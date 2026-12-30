@@ -92,7 +92,7 @@ docker compose up -d
 
 This gets the newest version of FLHook, and the versions of Wine and Linux that were current when it was released. The server restarts if there is something new, so players are disconnected for a moment. Settings and characters are kept.
 
-`latest` is always the newest version. To stay on one version, use its name instead, for example `ghcr.io/flhde/flhook:2027R1`.
+`latest` is always the newest version, but never a release candidate. To stay on one version, or to try a candidate, use its name instead, for example `ghcr.io/flhde/flhook:2027R1` or `ghcr.io/flhde/flhook:2027R1-rc1`.
 
 ## Mods
 
