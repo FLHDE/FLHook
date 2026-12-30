@@ -14,6 +14,16 @@ namespace Plugins::Chat
 		}
 	}
 
+	/**
+	 * @brief Checks whether somebody can get a private message.
+	 * @param client The player, or UINT_MAX for nobody.
+	 * @return False if there is no player, or if they are in the character menu.
+	 */
+	static bool IsReachable(uint client)
+	{
+		return client != UINT_MAX && !Hk::Client::IsInCharSelectMenu(client);
+	}
+
 	/** @brief Remembers which player was targeted last. */
 	void SetTarget(const ClientId& client, struct XSetTarget const& target)
 	{
@@ -26,7 +36,7 @@ namespace Plugins::Chat
 	void UserCmdReplyToLastPMSender(ClientId client, const std::optional<Text>& message)
 	{
 		const uint sender = global->info[client].lastSenderId;
-		if (sender == UINT_MAX)
+		if (!IsReachable(sender))
 		{
 			PrintUserCmdText(client, L"Nobody who is online has sent you a private message.");
 			return;
@@ -46,7 +56,7 @@ namespace Plugins::Chat
 	void UserCmdSendToLastTarget(ClientId client, const Text& message)
 	{
 		const uint target = global->info[client].targetClientId;
-		if (target == UINT_MAX)
+		if (!IsReachable(target))
 		{
 			PrintUserCmdText(client, L"You have not targeted a player.");
 			return;

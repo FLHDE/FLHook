@@ -46,12 +46,14 @@ namespace Plugins::Chat
 	}
 
 	/**
-	 * @brief The player goes to the list of characters, and is somebody else after that.
+	 * @brief Called before a player selects a character. With another one they are somebody else, but not if they have the same one again after a death.
+	 * @param characterFileName The character file.
 	 * @param client The player.
 	 */
-	void CharacterInfoReq(ClientId& client, const bool&)
+	void BeforeCharacterSelect(const std::string& characterFileName, ClientId& client)
 	{
-		ForgetPlayer(client);
+		if (characterFileName != Players[client].charFile.szCharFilename)
+			ForgetPlayer(client);
 	}
 
 	/** @brief Reads the settings, and the saved messages of the players who are online. */
@@ -257,7 +259,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->AddHook(FLHook__LoadSettings, &LoadSettings, After);
 	info->AddHook(IServerImpl__SetTarget, &SetTarget);
 	info->AddHook(IServerImpl__DisConnect, &DisConnect);
-	info->AddHook(IServerImpl__CharacterInfoReq, &CharacterInfoReq);
+	info->AddHook(IServerImpl__CharacterSelect, &BeforeCharacterSelect);
 	info->AddHook(FLHook__ClearClientInfo, &ClearClientInfo, After);
 	info->AddHook(IServerImpl__CharacterSelect, &PlayerLogin, After);
 }

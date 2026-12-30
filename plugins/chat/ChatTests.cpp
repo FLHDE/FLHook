@@ -84,10 +84,38 @@ TEST_CASE("Chat: answers don't reach a player who has chosen another character s
 	const LoadedPlugin plugin("chat");
 	const Player anna(L"Anna");
 	const Player bob(L"Bob");
+	bob.CreateCharacter(L"Berta");
 	bob.Say(L"/pm Anna Hello");
 
 	bob.GoToCharacterList();
 	CHECK(anna.Say(L"/r Hi") == Lines {L"Nobody who is online has sent you a private message."});
+	bob.Select(L"Berta");
+	CHECK(anna.Say(L"/r Hi") == Lines {L"Nobody who is online has sent you a private message."});
+}
+
+TEST_CASE("Chat: answers still reach a player who has died")
+{
+	const LoadedPlugin plugin("chat");
+	const Player anna(L"Anna");
+	const Player bob(L"Bob");
+	bob.Launch();
+	anna.Launch();
+	anna.Target(GetShip(bob));
+	bob.Say(L"/pm Anna Hello");
+
+	DestroyShip(bob, DamageCause::Collision);
+	bob.GoToCharacterList(); // the game does this before it selects the same character again
+	Wait(1);
+	CHECK(anna.Say(L"/r") == Lines {L"Nobody who is online has sent you a private message."});
+	CHECK(anna.Say(L"/target Hi") == Lines {L"You have not targeted a player."});
+	bob.Select(L"Bob");
+	(void)bob.Read();
+
+	CHECK(anna.Say(L"/r") == Lines {L"The last private message is from Bob."});
+	anna.Say(L"/r Hi");
+	CHECK(bob.Read() == Lines {L"Anna: Hi"});
+	anna.Say(L"/target Are you there?");
+	CHECK(bob.Read() == Lines {L"Anna: Are you there?"});
 }
 
 TEST_CASE("Chat: players who swear are warned twice")
