@@ -50,12 +50,8 @@ COPY --from=flhook --chown=freelancer plugins/*.dll /server/EXE/plugins/
 COPY --from=flhook --chown=freelancer config/restarts/*.fl /server/restarts/
 COPY start.py /usr/local/bin/start.py
 
-# Microsoft's list server is gone. What has to survive an update of the image is in /data.
-RUN sed -i 's/^hostname = fllistserver.zone.msn.com .*/hostname = gun.fllistserver.com\r/' /server/EXE/freelancer.ini \
-	&& grep -q '^hostname = gun.fllistserver.com' /server/EXE/freelancer.ini \
-	&& cd /server/EXE && wine FLWatcher.exe --add-flhook && wineserver -w \
-	&& ln -s /data/config /data/logs /data/FLHook.json . \
-	&& sed -i 's/^\[DACOM\].*/&\nSavePath = Z:\\data\\players\r/' dacom.ini && grep -q '^SavePath' dacom.ini
+# What has to survive an update of the image is in /data. start.py changes the files of the game, because a mod can have its own.
+RUN cd /server/EXE && wine FLWatcher.exe --add-flhook && wineserver -w && ln -s /data/config /data/logs /data/FLHook.json .
 
 VOLUME /data
 EXPOSE 2302/udp 6080/tcp

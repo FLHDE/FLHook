@@ -1,6 +1,6 @@
 # A Server with Docker
 
-The Docker image has everything that a server needs: the server of Freelancer with the 1.1 patch, FLHook with all plugins, and Wine to run them on Linux. The universe is that of the original game, so players don't need a mod. The settings are the same as after a [normal installation](installation.md), with the same plugins switched on.
+The Docker image has everything that a server needs: the server of Freelancer with the 1.1 patch, FLHook with all plugins, and Wine to run them on Linux. The universe is that of the original game, so players don't need a mod, but you can also add [your own](#mods). The settings are the same as after a [normal installation](installation.md), with the same plugins switched on.
 
 ## What You Need
 
@@ -96,4 +96,20 @@ This gets the newest version of FLHook, and the versions of Wine and Linux that 
 
 ## Mods
 
-The image only has the original universe. For a mod, or for [Freelancer: HD Edition](https://github.com/FLHDE/freelancer-hd-edition), use a [normal installation](installation.md).
+To use a mod, put it into a folder next to `compose.yaml`, for example `mod`, and add the last line of this to `compose.yaml`:
+
+```yaml
+    volumes:
+      - freelancer:/data
+      - ./mod:/mod:ro
+```
+
+Then use `docker compose up -d`, and after changes in the folder `docker compose restart`.
+
+- The folder needs at least one of the folders `DATA`, `DLLS` and `EXE`, like Freelancer itself. Their files replace those of the original game, and all others stay. So it can be only the files that the mod changes, or a complete server. Everything else in the folder is ignored.
+- If it has settings for FLHook, `EXE/FLHook.json` and the folder `EXE/config`, a new server starts with them. After that, only the [files in `/data`](#files) count.
+- FLHook and its plugins are always those of the image. If the folder has other plugins in `EXE/plugins`, they are added.
+- Everybody needs the right to read the files. `chmod -R a+rX mod` gives it to them.
+- The server never changes anything in the folder, so it can also be a Git repository.
+
+[Freelancer: HD Edition](https://github.com/FLHDE/freelancer-hd-edition) has not been tried like this yet. Use a [normal installation](installation.md) for it.

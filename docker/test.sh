@@ -47,7 +47,8 @@ if docker run --rm "$image" > /dev/null 2>&1; then
 	exit 1
 fi
 
-trap 'docker rm -f "$name" > /dev/null; docker volume rm "$name" > /dev/null; docker network rm "$name" > /dev/null' EXIT
+mod=$(mktemp -d)
+trap 'docker rm -f "$name" > /dev/null; docker volume rm "$name" > /dev/null; docker network rm "$name" > /dev/null; rm -r "$mod"' EXIT
 docker network create --internal "$name" > /dev/null # without the internet
 
 echo "With windows"
@@ -70,5 +71,33 @@ docker rm "$name" > /dev/null
 create
 wait_until_ready 1
 ask_for_name "Test server"
+stop
+
+echo "With an empty folder for a mod"
+if docker run --rm -e ACCEPT_EULA=yes --volume "$mod:/mod:ro" "$image" > /dev/null 2>&1; then
+	echo "FAILED: The server starts"
+	exit 1
+fi
+
+echo "A new server with a mod"
+docker rm "$name" > /dev/null
+docker volume rm "$name" > /dev/null
+mkdir -p "$mod/Data" "$mod/EXE/plugins"
+docker run --rm --entrypoint cat "$image" /server/DATA/initialworld.ini > "$mod/Data/InitialWorld.ini"
+echo '{"general": {"maxGroupSize": 5}}' > "$mod/EXE/FLHook.json"
+echo "The plugin of the image has to be used, and not this" > "$mod/EXE/plugins/afk.dll"
+chmod -R a+rX "$mod"
+create --volume "$mod:/mod:ro"
+wait_until_ready 1
+ask_for_name "Freelancer Server"
+docker exec "$name" grep -q '"maxGroupSize": 5' /data/FLHook.json || fail "The settings of the mod were not copied"
+# shellcheck disable=SC2016 # this is for the shell in the container
+files=$(docker exec "$name" sh -c 'for process in $(pgrep -if "flserver\.exe"); do readlink "/proc/$process/cwd" "/proc/$process/cwd/../data/initialworld.ini" || true; done')
+grep -qx /mod/Data/InitialWorld.ini <<< "$files" || fail "The server doesn't use the files of the mod, but $files"
+stop
+
+echo "The same container with a mod again"
+docker start "$name" > /dev/null
+wait_until_ready 2
 stop
 echo "Everything works"
