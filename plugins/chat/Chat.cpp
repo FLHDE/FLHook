@@ -19,7 +19,7 @@ namespace Plugins::Chat
 	 * @param characterFileName The character file.
 	 * @param client The player.
 	 */
-	static void PlayerLogin([[maybe_unused]] const std::string_view& characterFileName, ClientId& client)
+	static void PlayerLogin([[maybe_unused]] const std::string& characterFileName, ClientId& client)
 	{
 		LoadMsgs(client);
 		if (!::ClientInfo[client].isRespawning)

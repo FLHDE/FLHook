@@ -119,7 +119,7 @@ namespace Plugins::DailyTasks
 	 * @param characterFileName The character file.
 	 * @param client The player.
 	 */
-	void DisplayTasksOnLaunch([[maybe_unused]] const std::string_view& characterFileName, ClientId& client)
+	void DisplayTasksOnLaunch([[maybe_unused]] const std::string& characterFileName, ClientId& client)
 	{
 		if (global->config.showOnLogin && !ClientInfo[client].isRespawning)
 		{
