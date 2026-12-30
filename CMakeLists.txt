@@ -115,7 +115,6 @@ add_library(FLHook SHARED
 	source/Diagnostics/Logging.cpp
 	source/Diagnostics/PerformanceTimer.cpp
 	source/Features/AddressBans.cpp
-	source/Features/CharacterEditor.cpp
 	source/Features/ClientInfo.cpp
 	source/Features/DeathMessages.cpp
 	source/Features/Heartbeat.cpp
@@ -124,7 +123,6 @@ add_library(FLHook SHARED
 	source/Features/OfflineChanges.cpp
 	source/Features/PlayerDamage.cpp
 	source/Features/PluginManager.cpp
-	source/Features/ShipEquipment.cpp
 	source/Features/ShutdownTimer.cpp
 	source/Features/StartupCache.cpp
 	source/Features/TempBan.cpp
@@ -154,6 +152,7 @@ add_library(FLHook SHARED
 	source/Helpers/Message.cpp
 	source/Helpers/Npcs.cpp
 	source/Helpers/Player/Cash.cpp
+	source/Helpers/Player/CharacterEditor.cpp
 	source/Helpers/Player/CharacterFile.cpp
 	source/Helpers/Player/Characters.cpp
 	source/Helpers/Player/Equipment.cpp
@@ -162,6 +161,7 @@ add_library(FLHook SHARED
 	source/Helpers/Player/Position.cpp
 	source/Helpers/Player/Reputation.cpp
 	source/Helpers/Player/Ship.cpp
+	source/Helpers/Player/ShipEquipment.cpp
 	source/Helpers/Player/Statistics.cpp
 	source/Helpers/Solar.cpp
 	source/Helpers/Time.cpp

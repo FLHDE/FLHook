@@ -168,7 +168,7 @@ namespace Window
 		if (!chosen)
 			return;
 
-		ShipEquipment::AddCargo(cargo_, *std::ranges::find(types_, *chosen, &CargoType::archetype), 1, false);
+		Hk::ShipEquipment::AddCargo(cargo_, *std::ranges::find(types_, *chosen, &CargoType::archetype), 1, false);
 		ShowCargo();
 		const auto added = std::ranges::find(cargo_ | std::views::reverse, *chosen, &CharacterItem::archetype).base() - cargo_.begin() - 1;
 		list_.Select(std::to_wstring(added));

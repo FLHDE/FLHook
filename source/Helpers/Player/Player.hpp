@@ -25,13 +25,6 @@ namespace Hk::Player
 	cpp::result<std::string, Error> GetCharFilePath(const PlayerRef& player);
 
 	/**
-	 * @brief Reads the file of a character, as the server has last saved it.
-	 * @param player The player, as client ID or name of the character.
-	 * @return The content, or an error.
-	 */
-	cpp::result<CharacterFile, Error> ReadCharacter(const PlayerRef& player);
-
-	/**
 	 * @brief Finds all characters on an account.
 	 * @param account The account.
 	 * @return Their names.
@@ -45,6 +38,13 @@ namespace Hk::Player
 	 * @return True if that is the case.
 	 */
 	bool HasRoomFor(const CAccount* account, size_t count);
+
+	/**
+	 * @brief Finds a good.
+	 * @param good The ID or the nickname.
+	 * @return The ID, or 0 if there is no such good.
+	 */
+	uint GetGoodId(const std::wstring& good);
 
 	/**
 	 * @brief Checks whether many of a good are one item in a ship, for example commodities, but not weapons.

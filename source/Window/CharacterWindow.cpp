@@ -1,6 +1,6 @@
 #include "Window/CharacterWindow.hpp"
 #include "Admin/AdminConsole.hpp"
-#include "Features/CharacterEditor.hpp"
+#include "Helpers/Player/CharacterEditor.hpp"
 #include "Window/CharacterTabs.hpp"
 #include "Window/Field.hpp"
 #include "Window/Pages.hpp"
@@ -53,14 +53,14 @@ namespace Window
 			SetText(mistake_, L"Reading the character...");
 			AskServer([this, name = name_, lists = GetSnapshot().gameLists]() -> std::function<void()> {
 				auto answer = std::make_shared<CharacterAnswer>();
-				if (const auto details = CharacterEditor::Read(name); details.has_error() || !lists)
+				if (const auto details = Hk::CharacterEditor::Read(name); details.has_error() || !lists)
 					answer->mistake = Hk::Err::ErrGetText(details.has_error() ? details.error() : Error::UnknownError);
 				else
 				{
 					answer->details = details.value();
-					answer->layout = ShipEquipment::GetLayout(answer->details.ship, answer->details.equipment, *lists);
-					answer->cargoTypes = ShipEquipment::GetCargoTypes(*lists);
-					answer->firstReputation = CharacterEditor::GetFirstReputation();
+					answer->layout = Hk::ShipEquipment::GetLayout(answer->details.ship, answer->details.equipment, *lists);
+					answer->cargoTypes = Hk::ShipEquipment::GetCargoTypes(*lists);
+					answer->firstReputation = Hk::CharacterEditor::GetFirstReputation();
 				}
 				return [this, answer] {
 					ShowCharacter(*answer);
@@ -140,10 +140,10 @@ namespace Window
 		{
 			SetReady(false);
 			AskServer([this, ship, current = equipment_.GetEquipment(), lists = GetSnapshot().gameLists]() -> std::function<void()> {
-				auto equipment = ShipEquipment::GetStandard(ship);
+				auto equipment = Hk::ShipEquipment::GetStandard(ship);
 				if (equipment.empty()) // Nobody sells it. It needs an engine nevertheless.
 					std::ranges::copy_if(current, std::back_inserter(equipment), [](const CharacterItem& item) { return item.hardpoint.empty(); });
-				auto layout = ShipEquipment::GetLayout(ship, equipment, *lists);
+				auto layout = Hk::ShipEquipment::GetLayout(ship, equipment, *lists);
 				return [this, layout = std::move(layout)] {
 					ShowShip(layout);
 					SetReady(true);
@@ -205,7 +205,7 @@ namespace Window
 			SetReady(false);
 			SetText(mistake_, L"Saving...");
 			AskServer([this, before = *before_, after]() -> std::function<void()> {
-				const auto result = CharacterEditor::Save(before, after);
+				const auto result = Hk::CharacterEditor::Save(before, after);
 				const auto name = ToNarrow(before.name);
 				AddLog(LogType::AdminCmds, LogLevel::Info, std::format("Admin console: {} {} in the window", result ? "changed" : "could not change", name));
 				AdminConsole::admin.Answer(result, std::format("Saved {}.", name));

@@ -38,7 +38,7 @@ struct CargoType
 };
 
 /** @brief Tells what fits on a ship and into its cargo hold. This is only for the thread of the game, except for AddCargo. */
-namespace ShipEquipment
+namespace Hk::ShipEquipment
 {
 	/**
 	 * @brief Finds everything that a ship can have, and where.
@@ -55,6 +55,13 @@ namespace ShipEquipment
 	 * @return The equipment.
 	 */
 	std::vector<CharacterItem> GetStandard(uint ship);
+
+	/**
+	 * @brief Finds how a good can be in a cargo hold.
+	 * @param good The good, or null.
+	 * @return How it can be there, or nothing if it is a ship or no good at all.
+	 */
+	std::optional<CargoType> GetCargoType(const GoodInfo* good);
 
 	/**
 	 * @brief Finds what can be in a cargo hold.
@@ -78,4 +85,4 @@ namespace ShipEquipment
 	 * @return The volume.
 	 */
 	float GetVolume(const std::vector<CharacterItem>& cargo);
-} // namespace ShipEquipment
+} // namespace Hk::ShipEquipment

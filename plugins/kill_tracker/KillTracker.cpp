@@ -14,22 +14,16 @@ namespace Plugins::KillTracker
 	 */
 	void PrintNPCKills(uint client, const PlayerRef& character, int kills)
 	{
-		const auto lines = Hk::Player::ReadCharFile(character);
-		if (HasFailed(client, lines))
+		const auto file = Hk::Player::ReadCharacter(character);
+		if (HasFailed(client, file))
 			return;
 
-		for (const auto& line : lines.value())
+		for (const auto& line : file.value().GetAll("ship_type_killed", "mplayer"))
 		{
-			if (std::wstring lineName = Trim(GetParam(line, '=', 0)); lineName == L"ship_type_killed")
-			{
-				uint shipArchId = ToUInt(GetParam(line, '=', 1));
-				int count = ToInt(GetParam(line, ',', 1));
-				kills += count;
-				const Archetype::Ship* ship = Archetype::GetShip(shipArchId);
-				if (!ship)
-					continue;
+			const int count = ToInt(GetParam(line, ',', 1));
+			kills += count;
+			if (const auto* ship = Archetype::GetShip(ToUInt(GetParam(line, ',', 0))))
 				PrintUserCmdText(client, std::format(L"NPC kills:  {} {}", Hk::Message::GetWStringFromIdS(ship->iIdsName), count));
-			}
 		}
 		PrintUserCmdText(client, std::format(L"Total kills: {}", kills));
 	}
