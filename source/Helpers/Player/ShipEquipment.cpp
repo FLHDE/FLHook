@@ -79,19 +79,43 @@ namespace Hk::ShipEquipment
 		}
 	}
 
+	/** @brief A piece of equipment in the lists, and what the game knows about it. */
+	struct ListedEquipment
+	{
+		const GameListItem* item;
+		const Archetype::Equipment* archetype;
+	};
+
+	/**
+	 * @brief Finds all equipment. FLServer opens a log file and writes a line for each ID that it doesn't know, which can take several milliseconds. So this is
+	 * only done once for each ship.
+	 * @param lists The lists of the game.
+	 * @return The equipment that the game knows.
+	 */
+	static std::vector<ListedEquipment> GetAll(const GameLists& lists)
+	{
+		std::vector<ListedEquipment> all;
+		for (const auto& item : lists.Get(GameList::Equipment))
+		{
+			if (const auto* archetype = Archetype::GetEquipment(item.id))
+				all.push_back({&item, archetype});
+		}
+		return all;
+	}
+
 	/**
 	 * @brief Finds all equipment of a class. If players can see names of such things, those without one are not made for them.
 	 * @param type The class.
-	 * @param lists The lists of the game.
+	 * @param all All equipment.
 	 * @return The archetypes.
 	 */
-	static std::vector<uint> GetAllOfClass(Archetype::AClassType type, const GameLists& lists)
+	static std::vector<uint> GetAllOfClass(Archetype::AClassType type, const std::vector<ListedEquipment>& all)
 	{
 		std::vector<const GameListItem*> items;
-		for (const auto& item : lists.Get(GameList::Equipment))
+		for (const auto& [item, archetype] : all)
 		{
-			if (const auto* equipment = Archetype::GetEquipment(item.id); equipment && equipment->get_class_type() == type)
-				items.push_back(&item);
+			if (archetype->get_class_type() == type)
+				items.push_back(item);
 		}
 		if (std::ranges::any_of(items, [](const auto* item) { return !item->name.empty(); }))
 			std::erase_if(items, [](const auto* item) { return item->name.empty(); });
@@ -106,10 +130,10 @@ namespace Hk::ShipEquipment
 	/**
 	 * @brief Finds the hardpoints of a ship for weapons, shields and all else that players can buy, and what fits there.
 	 * @param ship The ship.
-	 * @param lists The lists of the game.
+	 * @param all All equipment.
 	 * @return The places, still empty.
 	 */
-	static std::vector<ShipSlot> GetHardpoints(const Archetype::Ship* ship, const GameLists& lists)
+	static std::vector<ShipSlot> GetHardpoints(const Archetype::Ship* ship, const std::vector<ListedEquipment>& all)
 	{
 		std::vector<ShipSlot> slots;
 		std::map<int, std::vector<size_t>> slotsOfType;
@@ -129,18 +153,17 @@ namespace Hk::ShipEquipment
 		}
 
 		std::map<size_t, std::vector<uint>> unusual; // what fits everywhere, which is only offered if there is nothing better
-		for (const auto& item : lists.Get(GameList::Equipment))
+		for (const auto& [item, archetype] : all)
 		{
-			const auto* equipment = Archetype::GetEquipment(item.id);
 			// What isn't for sale is only for NPCs
-			if (!equipment || !GoodList_get()->find_by_archetype(item.id))
+			if (!GoodList_get()->find_by_archetype(item->id))
 				continue;
-			const auto types = GetHardpointTypes(equipment);
+			const auto types = GetHardpointTypes(archetype);
 			std::set<size_t> fitting;
 			for (const int type : types)
 				fitting.insert(slotsOfType[type].begin(), slotsOfType[type].end());
 			for (const size_t index : fitting)
-				(types.size() > 1 ? unusual[index] : slots[index].choices).push_back(item.id);
+				(types.size() > 1 ? unusual[index] : slots[index].choices).push_back(item->id);
 		}
 		for (const auto& [index, choices] : unusual)
 		{
@@ -158,7 +181,8 @@ namespace Hk::ShipEquipment
 		if (!archetype)
 			return {ship};
 
-		ShipLayout layout {ship, archetype->fHoldSize, GetHardpoints(archetype, lists)};
+		const auto all = GetAll(lists);
+		ShipLayout layout {ship, archetype->fHoldSize, GetHardpoints(archetype, all)};
 		std::map<Archetype::AClassType, std::vector<uint>> choices;
 
 		// Engines, lights and so on have no list of hardpoints. So they can only be where the character has something, or where the ship has something when it
@@ -179,7 +203,7 @@ namespace Hk::ShipEquipment
 			}
 
 			if (!choices.contains(type))
-				choices[type] = GetAllOfClass(type, lists);
+				choices[type] = GetAllOfClass(type, all);
 			layout.slots.push_back({item.hardpoint, kind, isMounted ? item : CharacterItem {}, choices[type]});
 		};
 		for (const auto& item : equipment)
