@@ -65,12 +65,17 @@ namespace Plugins::Wardrobe
 		const std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
 		const std::string file = Hk::Client::GetCharFilePath(Players.FindAccountFromClientID(client), characterName);
 		const std::string key = part == Part::Head ? "head" : "body";
-		const std::string value = " " + costume->second;
+		const std::string value = costume->second;
 
 		global->offlineChanges.Add(std::format("User {} costume change to {}", ToNarrow(characterName), costume->second),
 		    {characterName},
 		    L"Updating character, please wait 10 seconds before reconnecting",
-		    [file, key, value] { OfflineChanges::EditCharFile(file, [&] { IniWrite(file, "Player", key, value); }); });
+		    [file, key, value] {
+			    auto character = CharacterFile::Read(file);
+			    character.Set(key, {value});
+			    if (!character.Write(file))
+				    throw std::runtime_error("the file of the character can't be changed");
+		    });
 	}
 
 	const std::vector<Timer> timers = {{[] { global->offlineChanges.Process(); }, 1}};

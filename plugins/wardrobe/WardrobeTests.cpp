@@ -14,8 +14,7 @@ TEST_CASE("Wardrobe: players can change how they look")
 	anna.Say(L"/wardrobe head EDO"); // small and large letters do not matter
 	Wait(LONG_ENOUGH);
 	CHECK(RunAsProgram(L"isonserver Anna") == Lines {L"onserver=no\nOK\n"});
-	FlcDecodeFile(file.c_str(), file.c_str());
-	CHECK(IniGetS(file, "Player", "head", "") == "pi_pirate2_head");
+	CHECK(CharacterFile::Read(file).Get("head") == "pi_pirate2_head");
 }
 
 TEST_CASE("Wardrobe: players have to be docked")

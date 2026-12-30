@@ -18,7 +18,10 @@ namespace Hk::Player
 		if (std::holds_alternative<uint>(player))
 			return cpp::fail(Error::InvalidClientId);
 
-		return ReadFromCharFile(player, [](const std::string& file) { return static_cast<uint>(IniGetI(file, "Player", "money", -1)); });
+		const auto file = ReadCharacter(player);
+		if (file.has_error())
+			return cpp::fail(file.error());
+		return ToUInt(ToWide(file.value().Get("money")));
 	}
 
 	/** @brief Gives credits to a character or takes them away. */
@@ -42,14 +45,13 @@ namespace Hk::Player
 		if (account.has_error())
 			return cpp::fail(account.error());
 
-		const auto file = GetCharFilePath(player);
+		auto file = ReadCharacter(player);
 		if (file.has_error())
 			return cpp::fail(file.error());
 
-		const std::string& path = file.value();
-
-		// Without the space before the value, Ioncross Server Operator cannot read the file
-		OfflineChanges::EditCharFile(path, [&] { IniWrite(path, "Player", "money", " " + std::to_string(IniGetI(path, "Player", "money", -1) + amount)); });
+		file.value().Set("money", {std::to_string(ToInt(ToWide(file.value().Get("money"))) + amount)});
+		if (!file.value().Write(Client::GetCharFilePath(account.value(), character)))
+			return cpp::fail(Error::CouldNotEncodeCharFile);
 
 		// The server reads the save files of an account only when it logs in. If it is online, the cash is added once the player selects this character.
 		if (const auto accountClient = Client::GetClientIdFromAccount(account.value()); accountClient.has_value())

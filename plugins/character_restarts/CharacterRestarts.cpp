@@ -84,16 +84,15 @@ namespace Plugins::CharacterRestarts
 	 */
 	static void ReplaceCharacter(const std::string& file, const std::string& restartFile, const std::wstring& name, uint cash)
 	{
-		const std::string description = IniGetS(file, "Player", "description", "");
-		const std::string timeStamp = IniGetS(file, "Player", "tstamp", "0");
-		if (!::CopyFileA(restartFile.c_str(), file.c_str(), FALSE))
-			throw std::runtime_error("copy template");
-
-		FlcDecodeFile(file.c_str(), file.c_str()); // The template may be encrypted as well
-		IniWriteW(file, "Player", "name", name);
-		IniWrite(file, "Player", "description", description);
-		IniWrite(file, "Player", "tstamp", timeStamp);
-		IniWrite(file, "Player", "money", std::to_string(cash));
+		const auto before = CharacterFile::Read(file);
+		auto after = CharacterFile::Read(restartFile);
+		const auto time = before.Get("tstamp");
+		after.SetName(name);
+		after.Set("description", {before.Get("description")});
+		after.Set("tstamp", {time.empty() ? "0" : time});
+		after.Set("money", {std::to_string(cash)});
+		if (!before.IsValid() || !after.Write(file))
+			throw std::runtime_error("the file of the character can't be replaced");
 	}
 
 	/**
@@ -143,9 +142,7 @@ namespace Plugins::CharacterRestarts
 		global->offlineChanges.Add(std::format("User restart {} for {}", restartFile, ToNarrow(characterName)),
 		    {characterName},
 		    L"Updating character, please wait 10 seconds before reconnecting",
-		    [characterName, restartFile, newCash, file] {
-			    OfflineChanges::EditCharFile(file, [&] { ReplaceCharacter(file, restartFile, characterName, newCash); });
-		    });
+		    [characterName, restartFile, newCash, file] { ReplaceCharacter(file, restartFile, characterName, newCash); });
 	}
 
 	const std::vector<Timer> timers = {{[] { global->offlineChanges.Process(); }, 1}};

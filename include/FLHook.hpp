@@ -7,6 +7,7 @@
 #include <FLHook/Config.hpp>
 #include <FLHook/CoreGlobals.hpp>
 #include <FLHook/Data/Bases.hpp>
+#include <FLHook/Data/CharacterFile.hpp>
 #include <FLHook/Data/DataManager.hpp>
 #include <FLHook/Data/GameLists.hpp>
 #include <FLHook/Data/PilotPersonalities.hpp>

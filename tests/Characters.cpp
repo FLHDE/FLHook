@@ -55,6 +55,34 @@ TEST_CASE("The file of a character stays as it is, apart from what is changed")
 	file.Set("base", {"li01_01_base"});
 	CHECK(file.ToText() == "; made by hand\r\n[Player]\r\nname = 0041\r\nmoney = 6\r\n\r\nhouse = 0.3, c\r\nbase = li01_01_base\r\n[mPlayer]\r\nmoney = 7\r\n");
 	CHECK_FALSE(CharacterFile("[mPlayer]\r\nmoney = 7\r\n").IsValid());
+
+	CHECK(file.Get("money", "mplayer") == "7");
+	CHECK(file.GetName() == L"A");
+	file.SetName(L"\x0416");
+	CHECK(file.Get("name") == "0416");
+	CHECK(file.GetName() == L"\x0416");
+}
+
+TEST_CASE("The file of a character can be encrypted")
+{
+	const CharacterFile file("[Player]\r\nmoney = 6\r\n\r\n[flhook]\r\nlastTime = 5\r\nother = a = b\r\n");
+	auto& isReadable = FLHookConfig::Get()->general.disableCharfileEncryption;
+	const bool wasReadable = isReadable;
+	for (const bool encrypt : {true, false})
+	{
+		CAPTURE(encrypt);
+		isReadable = !encrypt;
+		CHECK(file.Write("test.fl"));
+		CHECK(Hk::Client::IsEncoded("test.fl") == encrypt);
+		CHECK(CharacterFile::Read("test.fl").ToText() == file.ToText());
+	}
+	isReadable = wasReadable;
+
+	CHECK(CharacterFile::Read("test.fl").GetSection("flhook") == std::map<std::string, std::string> {{"lastTime", "5"}, {"other", "a = b"}});
+	CHECK_FALSE(CharacterFile("nothing").Write("test.fl"));
+	CHECK(CharacterFile::Read("test.fl").IsValid());
+	std::filesystem::remove("test.fl");
+	CHECK_FALSE(CharacterFile::Read("test.fl").IsValid());
 }
 
 TEST_CASE("Admin commands change characters whose players are offline")

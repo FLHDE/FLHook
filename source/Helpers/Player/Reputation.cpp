@@ -1,3 +1,4 @@
+#include "Features/CharacterEditor.hpp"
 #include "Helpers/Player/Player.hpp"
 
 namespace Hk::Player
@@ -8,33 +9,18 @@ namespace Hk::Player
 		ClientId client = Hk::Client::ExtractClientID(player);
 		RETURN_IF_OFFLINE(client);
 
-		INI_Reader ini;
-		if (!ini.open("mpnewcharacter.fl", false))
+		const auto reputations = CharacterEditor::GetFirstReputation();
+		if (reputations.empty())
 			return cpp::fail(Error::MpNewCharacterFileNotFoundOrInvalid);
-
-		ini.read_header();
-		if (!ini.is_header("Player"))
-		{
-			ini.close();
-			return cpp::fail(Error::MpNewCharacterFileNotFoundOrInvalid);
-		}
 
 		int playerReputation = 0;
 		pub::Player::GetRep(client, playerReputation);
-		while (ini.read_value())
+		for (const auto& [faction, value] : reputations)
 		{
-			if (ini.is_value("house"))
-			{
-				float reputation = ini.get_value_float(0);
-				const char* repGroupName = ini.get_value_string(1);
-
-				uint repGroupId = 0;
-				pub::Reputation::GetReputationGroup(repGroupId, repGroupName);
-				pub::Reputation::SetReputation(playerReputation, repGroupId, reputation);
-			}
+			uint repGroupId = 0;
+			pub::Reputation::GetReputationGroup(repGroupId, faction.c_str());
+			pub::Reputation::SetReputation(playerReputation, repGroupId, value);
 		}
-
-		ini.close();
 		return {};
 	}
 

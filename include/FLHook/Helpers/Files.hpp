@@ -22,6 +22,20 @@ DLL BOOL FileExists(LPCTSTR path);
 DLL std::string GetUserFilePath(const PlayerRef& player, const std::string& extension);
 
 /**
+ * @brief Writes a text so that it can be in an INI file with any letters. The game does the same with the names of characters.
+ * @param text The text.
+ * @return Four hexadecimal digits for each letter.
+ */
+DLL std::string EncodeText(const std::wstring& text);
+
+/**
+ * @brief Reads a text that EncodeText has written.
+ * @param encoded The digits.
+ * @return The text.
+ */
+DLL std::wstring DecodeText(const std::string& encoded);
+
+/**
  * @brief Reads a text from an INI file.
  * @param file The file.
  * @param section The section.

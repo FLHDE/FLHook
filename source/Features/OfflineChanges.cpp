@@ -39,16 +39,3 @@ void OfflineChanges::Process()
 		}
 	}
 }
-
-/** @brief Decrypts the file of a character for a change, and encrypts it again unless the server is set up not to. */
-void OfflineChanges::EditCharFile(const std::string& path, const std::function<void()>& edit)
-{
-	if (!std::filesystem::exists(path))
-		throw std::runtime_error("the character has no file");
-
-	FlcDecodeFile(path.c_str(), path.c_str()); // This does nothing if the file is not encrypted
-	edit();
-
-	if (!FLHookConfig::Get()->general.disableCharfileEncryption)
-		FlcEncodeFile(path.c_str(), path.c_str());
-}

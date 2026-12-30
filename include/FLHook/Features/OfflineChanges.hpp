@@ -35,11 +35,4 @@ class OfflineChanges
 
 	/** @brief Makes the changes to the characters that are offline by now. */
 	DLL void Process();
-
-	/**
-	 * @brief Decrypts the file of a character for a change, and encrypts it again unless the server is set up not to.
-	 * @param path The path of the file.
-	 * @param edit Makes the change.
-	 */
-	DLL static void EditCharFile(const std::string& path, const std::function<void()>& edit);
 };

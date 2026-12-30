@@ -28,18 +28,6 @@ namespace Hk::Ini
 		clients.erase(client);
 	}
 
-	/**
-	 * @brief Reads the file of a character, also if it is encrypted.
-	 * @param path The path of the file.
-	 * @return The content.
-	 */
-	static std::string ReadCharacterFile(const std::string& path)
-	{
-		std::ifstream file(path, std::ios::binary);
-		std::string text {std::istreambuf_iterator<char>(file), {}};
-		return text.starts_with("FLS1") ? FlcDecode(text) : text;
-	}
-
 	/** @brief Reads the values of the character that a player has selected. */
 	void CharacterSelect(const CHARACTER_ID& characterId, ClientId client)
 	{
@@ -48,20 +36,9 @@ namespace Hk::Ini
 		clients[client].characterFileName = characterId.szCharFilename;
 		clients[client].lines.clear();
 
-		// The section that GetSavedLines has written. The INI reader of the game can't read files that are encrypted.
-		const auto text = ReadCharacterFile(path);
-		const auto section = text.find("[flhook]");
-		if (section == std::string::npos)
-			return;
-
-		std::istringstream lines(text.substr(section));
-		std::string line;
-		std::getline(lines, line);
-		while (std::getline(lines, line) && !line.starts_with('['))
-		{
-			if (const auto equals = line.find('='); equals != std::string::npos)
-				clients[client].lines[ToWide(Trim(line.substr(0, equals)))] = ToWide(Trim(line.substr(equals + 1)));
-		}
+		// The section that GetSavedLines has written
+		for (const auto& [key, value] : CharacterFile::Read(path).GetSection("flhook"))
+			clients[client].lines[ToWide(key)] = ToWide(value);
 	}
 
 	/** @brief Writes a value to the file of a character. */
@@ -76,22 +53,13 @@ namespace Hk::Ini
 			return cpp::fail(file.error());
 		}
 
-		if (std::string characterFile = Hk::Client::GetAccountFolder(account) + ToNarrow(file.value()) + ".fl"; Hk::Client::IsEncoded(characterFile))
-		{
-			std::string decodedFile = characterFile + ".ini";
-			if (!FlcDecodeFile(characterFile.c_str(), decodedFile.c_str()))
-				return cpp::fail(Error::CouldNotDecodeCharFile);
-
-			IniWrite(decodedFile, "Player", ToNarrow(key), ToNarrow(value));
-
-			DeleteFile(characterFile.c_str());
-			MoveFile(decodedFile.c_str(), characterFile.c_str());
-		}
-		else
-		{
-			IniWrite(characterFile, "Player", ToNarrow(key), ToNarrow(value));
-		}
-
+		const std::string path = Hk::Client::GetAccountFolder(account) + ToNarrow(file.value()) + ".fl";
+		auto character = CharacterFile::Read(path);
+		if (!character.IsValid())
+			return cpp::fail(Error::CouldNotDecodeCharFile);
+		character.Set(ToLower(ToNarrow(key)), {ToNarrow(value)});
+		if (!character.Write(path))
+			return cpp::fail(Error::CouldNotEncodeCharFile);
 		return {};
 	}
 
