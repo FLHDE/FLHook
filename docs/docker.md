@@ -4,7 +4,7 @@ The Docker image has everything that a server needs: the server of Freelancer wi
 
 ## What You Need
 
-- A computer with an Intel or AMD processor and [Docker](https://docs.docker.com/engine/install/). The download has about 600 MB, which become up to 2.5 GB on the disk. The server needs about 500 MB of memory and about half of a processor core, even if nobody plays.
+- A computer with an Intel or AMD processor and [Docker](https://docs.docker.com/engine/install/). Only version 29.4.2 doesn't work, because it blocks the network for 32-bit programs. The download has about 600 MB, which become up to 2.5 GB on the disk. The server needs about 500 MB of memory and about half of a processor core, even if nobody plays.
 - UDP port 2302, which the firewall and the router have to let through, so that others can join over the internet.
 
 ## Starting It
