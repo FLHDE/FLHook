@@ -332,6 +332,7 @@ namespace Window
 		}
 
 	  public:
+		/** @brief Sees the keys before the controls do. */
 		bool OnKey(HWND control, WPARAM key) override { return console_.OnKey(control, key) || tabs_.OnKey(control, key); }
 	};
 
