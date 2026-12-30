@@ -69,10 +69,7 @@ namespace Window
 			fields_.push_back(std::make_unique<Field>(*this, ToField(command.arguments[i])));
 		}
 		ShowWindow(run_, SW_SHOW);
-
-		RECT area {};
-		GetClientRect(Handle(), &area);
-		Arrange(area.right);
+		Rearrange();
 	}
 
 	/** @brief Moves the controls when the size of the panel has changed. */

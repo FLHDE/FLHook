@@ -240,9 +240,7 @@ namespace Window
 			ShowWindow(form_.Handle(), isGroup ? SW_SHOW : SW_HIDE);
 			ShowWindow(items_.Handle(), isReadable && !isGroup ? SW_SHOW : SW_HIDE);
 
-			RECT area {};
-			GetClientRect(Handle(), &area);
-			OnSize(area.right, area.bottom);
+			Rearrange();
 		}
 
 		/**

@@ -133,9 +133,7 @@ namespace Window
 		ShowWindow(empty_, row ? SW_HIDE : SW_SHOW);
 		ShowWindow(form_.Handle(), row ? SW_SHOW : SW_HIDE);
 
-		RECT area {};
-		GetClientRect(Handle(), &area);
-		OnSize(area.right, area.bottom);
+		Rearrange();
 	}
 
 	/** @brief Selects an item, and shows its form. */

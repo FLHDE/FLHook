@@ -16,6 +16,9 @@ namespace Window
 		};
 
 		std::vector<Control> controls_;
+		HWND number_ = nullptr;
+		HWND set_ = nullptr;
+		std::function<void()> onSet_;
 		HWND note_ = nullptr; // gets the room that is left
 
 		void OnSize(int width, int height) override;
@@ -32,6 +35,30 @@ namespace Window
 		 */
 		HWND Place(HWND control, int width, bool isText = false);
 
+		/**
+		 * @brief Places a field for a number of the selected row, with a button that takes it over. The Enter key does the same.
+		 * @param text The text in front of it.
+		 * @param width The width of the text on a normal screen.
+		 * @param onSet Is called to take the number over.
+		 */
+		void PlaceNumber(const std::wstring& text, int width, std::function<void()> onSet);
+
+		/**
+		 * @brief Shows a number in the field.
+		 * @param text The number, or an empty text.
+		 * @param canChange Whether it can be changed.
+		 */
+		void SetNumber(const std::wstring& text, bool canChange) const;
+
+		/**
+		 * @brief Reads the number in the field.
+		 * @return The number, or nothing if it is none.
+		 */
+		std::optional<double> GetNumber() const { return ReadNumber(Trim(GetText(number_))); }
+
+		/** @brief Lets the admin type another number at once. */
+		void FocusNumber() const;
+
 		/** @brief Creates the text at the end of the row. */
 		void AddNote() { note_ = AddLabel(L""); }
 
@@ -46,6 +73,9 @@ namespace Window
 		 * @return The number, or nothing if none is selected.
 		 */
 		std::optional<size_t> GetIndex() const;
+
+	  public:
+		bool OnKey(HWND control, WPARAM key) override;
 	};
 
 	/** @brief What is mounted on the ship. */
@@ -101,8 +131,6 @@ namespace Window
 		std::vector<CharacterItem> cargo_;
 		std::vector<CargoType> types_;
 		float holdSize_ = 0;
-		HWND count_ = nullptr;
-		HWND set_ = nullptr;
 		HWND remove_ = nullptr;
 
 		/** @brief Shows the cargo. */
@@ -140,7 +168,6 @@ namespace Window
 		 * @return The cargo.
 		 */
 		const std::vector<CharacterItem>& Get() const { return cargo_; }
-		bool OnKey(HWND control, WPARAM key) override;
 	};
 
 	/** @brief What the factions think of the character. */
@@ -148,8 +175,6 @@ namespace Window
 	{
 		std::map<std::string, float> reputation_;
 		std::map<std::string, float> first_; // of new characters
-		HWND value_ = nullptr;
-		HWND set_ = nullptr;
 
 		/** @brief Shows what the factions think. */
 		void ShowReputation();
@@ -177,6 +202,5 @@ namespace Window
 		 * @return The reputation.
 		 */
 		const std::map<std::string, float>& Get() const { return reputation_; }
-		bool OnKey(HWND control, WPARAM key) override;
 	};
 } // namespace Window

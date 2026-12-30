@@ -188,9 +188,7 @@ namespace Window
 		if (key != key_)
 			scroll_ = 0;
 		key_ = key;
-		RECT area {};
-		GetClientRect(Handle(), &area);
-		OnSize(area.right, area.bottom);
+		Rearrange();
 		SendMessageW(Handle(), WM_SETREDRAW, TRUE, 0);
 		RedrawWindow(Handle(), nullptr, nullptr, RDW_ERASE | RDW_INVALIDATE | RDW_ALLCHILDREN);
 	}

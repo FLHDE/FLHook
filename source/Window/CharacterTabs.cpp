@@ -33,6 +33,39 @@ namespace Window
 		return control;
 	}
 
+	/** @brief Places a field for a number of the selected row, with a button that takes it over. */
+	void CharacterTab::PlaceNumber(const std::wstring& text, int width, std::function<void()> onSet)
+	{
+		onSet_ = std::move(onSet);
+		Place(AddLabel(text), width, true);
+		number_ = Place(AddTextField(), 80);
+		set_ = Place(AddButton(L"Set", onSet_), 60);
+	}
+
+	/** @brief Shows a number in the field. */
+	void CharacterTab::SetNumber(const std::wstring& text, bool canChange) const
+	{
+		SetText(number_, text);
+		EnableWindow(number_, canChange);
+		EnableWindow(set_, canChange);
+	}
+
+	/** @brief Lets the admin type another number at once. */
+	void CharacterTab::FocusNumber() const
+	{
+		SetFocus(number_);
+		SendMessageW(number_, EM_SETSEL, 0, -1);
+	}
+
+	/** @brief Sees the keys before the controls do. */
+	bool CharacterTab::OnKey(HWND control, WPARAM key)
+	{
+		if (!number_ || control != number_ || key != VK_RETURN)
+			return false;
+		onSet_();
+		return true;
+	}
+
 	/** @brief Finds which row is selected, if the keys are numbers. */
 	std::optional<size_t> CharacterTab::GetIndex() const
 	{
@@ -173,15 +206,14 @@ namespace Window
 		const auto added = std::ranges::find(cargo_ | std::views::reverse, *chosen, &CharacterItem::archetype).base() - cargo_.begin() - 1;
 		list_.Select(std::to_wstring(added));
 		OnSelect();
-		SetFocus(count_);
-		SendMessageW(count_, EM_SETSEL, 0, -1);
+		FocusNumber();
 	}
 
 	/** @brief Changes how many there are of the selected cargo. */
 	void CargoTab::SetCount()
 	{
 		const auto index = GetIndex();
-		const auto count = ReadNumber(Trim(GetText(count_)));
+		const auto count = GetNumber();
 		if (!index || !count || *count < 1 || *count > 1e6)
 		{
 			SetNote(L"The number has to be at least 1.");
@@ -206,9 +238,7 @@ namespace Window
 		const auto index = GetIndex();
 		const auto type = index ? std::ranges::find(types_, cargo_[*index].archetype, &CargoType::archetype) : types_.end();
 		const bool canCount = type != types_.end() && type->isCombinable;
-		SetText(count_, index ? std::to_wstring(cargo_[*index].count) : L"");
-		EnableWindow(count_, canCount);
-		EnableWindow(set_, canCount);
+		SetNumber(index ? std::to_wstring(cargo_[*index].count) : L"", canCount);
 		EnableWindow(remove_, index.has_value());
 	}
 
@@ -219,19 +249,8 @@ namespace Window
 		list_.OnSelect([this] { OnSelect(); });
 		Place(AddButton(L"Add...", [this] { AddItem(); }), 100);
 		remove_ = Place(AddButton(L"Remove", [this] { RemoveItem(); }), 100);
-		Place(AddLabel(L"Number"), 50, true);
-		count_ = Place(AddTextField(), 80);
-		set_ = Place(AddButton(L"Set", [this] { SetCount(); }), 60);
+		PlaceNumber(L"Number", 50, [this] { SetCount(); });
 		AddNote();
-	}
-
-	/** @brief Sees the keys before the controls do. */
-	bool CargoTab::OnKey(HWND control, WPARAM key)
-	{
-		if (control != count_ || key != VK_RETURN)
-			return false;
-		SetCount();
-		return true;
 	}
 
 	/** @brief Shows cargo. */
@@ -274,7 +293,7 @@ namespace Window
 	void ReputationTab::SetValue()
 	{
 		const auto* row = list_.GetSelected();
-		const auto value = ReadNumber(Trim(GetText(value_)));
+		const auto value = GetNumber();
 		if (!row || !value || *value < -1 || *value > 1)
 		{
 			SetNote(L"The number has to be from -1 (hostile) to 1 (friendly).");
@@ -296,9 +315,7 @@ namespace Window
 	void ReputationTab::OnSelect() const
 	{
 		const auto* row = list_.GetSelected();
-		SetText(value_, row ? row->cells[2] : L"");
-		EnableWindow(value_, row != nullptr);
-		EnableWindow(set_, row != nullptr);
+		SetNumber(row ? row->cells[2] : L"", row != nullptr);
 	}
 
 	/** @brief Creates the controls of the panel. */
@@ -306,20 +323,9 @@ namespace Window
 	{
 		list_.Create(*this, {{L"Faction", 200, true}, {L"Nickname", 200}, {L"Reputation", 100}});
 		list_.OnSelect([this] { OnSelect(); });
-		Place(AddLabel(L"Reputation"), 65, true);
-		value_ = Place(AddTextField(), 80);
-		set_ = Place(AddButton(L"Set", [this] { SetValue(); }), 60);
+		PlaceNumber(L"Reputation", 65, [this] { SetValue(); });
 		Place(AddButton(L"Like a new character", [this] { Reset(); }), 150);
 		AddNote();
-	}
-
-	/** @brief Sees the keys before the controls do. */
-	bool ReputationTab::OnKey(HWND control, WPARAM key)
-	{
-		if (control != value_ || key != VK_RETURN)
-			return false;
-		SetValue();
-		return true;
 	}
 
 	/** @brief Shows the reputation of a character. */
