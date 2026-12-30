@@ -120,3 +120,28 @@ TEST_CASE("Chat: the short form of a saved message is switched off together with
 	CHECK(anna.Say(L"/5").front().starts_with(L"There is no command /5"));
 	disabled.clear();
 }
+
+TEST_CASE("Chat: players see the greeting when they log in with a character, and not after a death")
+{
+	const LoadedPlugin plugin("chat", R"({"greeting": [{"text": "Hello there"}]})");
+	const Player anna(L"Anna");
+	anna.CreateCharacter(L"Berta");
+	const auto isGreeted = [&anna](const std::wstring& character) {
+		(void)anna.Read();
+		anna.GoToCharacterList(); // the game also does this after a death
+		anna.Select(character);
+		return std::ranges::count(anna.Read(), L"Hello there") == 1;
+	};
+	CHECK(isGreeted(L"Anna"));
+	CHECK(isGreeted(L"Berta"));
+	CHECK(isGreeted(L"Anna"));
+
+	anna.Launch();
+	DestroyShip(anna, DamageCause::Collision);
+	CHECK_FALSE(isGreeted(L"Anna"));
+	CHECK(isGreeted(L"Anna")); // only once for each death
+
+	anna.Launch();
+	DestroyShip(anna, DamageCause::Collision);
+	CHECK(isGreeted(L"Berta"));
+}

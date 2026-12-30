@@ -8,7 +8,7 @@ This plugin has everything for messages that FLHook doesn't have itself.
 
 ## Greeting, Tips and Announcement
 
-- The **Greeting** is what players see when they log in.
+- The **Greeting** is what players see each time they log in with a character, but not when they come back after a death.
 - **Tips** are shown one at a time, by default every 30 minutes.
 - The **Announcement** is shown as a whole, by default every hour. There is none at first. Use it for an event or for the rules.
 

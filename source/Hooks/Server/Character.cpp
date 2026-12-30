@@ -177,6 +177,10 @@ namespace IServerImplHook
 	{
 		LOG_CALL(characterId, client);
 		std::string characterName = characterId.szCharFilename;
+		// With the button to respawn, the game goes to the character menu and selects the same character again. So only the destroyed ship tells the
+		// difference.
+		if (characterName != Players[client].charFile.szCharFilename)
+			ClientInfo[client].isRespawning = false;
 		const bool skip = CallPluginsBefore<void>(HookedCall::IServerImpl__CharacterSelect, characterName, client);
 		CHECK_FOR_DISCONNECT;
 		if (!BeforeCharacterSelect(characterId, client))
@@ -185,5 +189,6 @@ namespace IServerImplHook
 			CALL_SERVER(Server.CharacterSelect(characterId, client));
 		AfterCharacterSelect(client);
 		CallPluginsAfter(HookedCall::IServerImpl__CharacterSelect, characterName, client);
+		ClientInfo[client].isRespawning = false;
 	}
 } // namespace IServerImplHook
