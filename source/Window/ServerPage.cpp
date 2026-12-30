@@ -74,6 +74,7 @@ namespace Window
 		}
 
 	  public:
+		/** @brief Finds the text on the tab of this page. */
 		const wchar_t* GetTitle() const override { return L"Server"; }
 
 		/** @brief Shows new information. */

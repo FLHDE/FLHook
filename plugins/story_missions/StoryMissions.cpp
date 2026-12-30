@@ -173,6 +173,7 @@ namespace Plugins::StoryMissions
 	/**
 	 * @brief Called before a player leaves the server.
 	 * @param client The player.
+	 * @param state How the connection has ended.
 	 */
 	void DisConnect(ClientId& client, [[maybe_unused]] const enum EFLConnection& state)
 	{
@@ -182,6 +183,7 @@ namespace Plugins::StoryMissions
 	/**
 	 * @brief Called before a player gets to the list of characters.
 	 * @param client The player.
+	 * @param unknown Not known.
 	 */
 	void CharacterInfoReq(ClientId& client, [[maybe_unused]] const bool& unknown)
 	{

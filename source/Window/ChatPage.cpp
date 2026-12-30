@@ -124,6 +124,7 @@ namespace Window
 		}
 
 	  public:
+		/** @brief Finds the text on the tab of this page. */
 		const wchar_t* GetTitle() const override { return L"Chat"; }
 
 		/** @brief Shows what was written in the chat. */

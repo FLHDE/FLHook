@@ -51,7 +51,11 @@ TEST_CASE("Programs can change the credits of a character")
 	CHECK(RunAsProgram(L"getcash Anna") == Lines {L"cash=6001\nOK\n"});
 }
 
-/** @brief Checks that a player is on a base, and that the server knows the right system. */
+/**
+ * @brief Checks that a player is on a base, and that the server knows the right system.
+ * @param player The player.
+ * @param base The nickname of the base.
+ */
 static void CheckPlace(const Player& player, const std::string& base)
 {
 	const auto& data = Players[player.client];
