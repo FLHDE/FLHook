@@ -22,13 +22,12 @@ set(CMAKE_MAP_IMPORTED_CONFIG_RELEASEWITHDEBUG Release)
 # The version is the one of the first section in the changelog. After a change there, "cmake --preset default" is necessary.
 file(STRINGS CHANGELOG.md version REGEX "^## " LIMIT_COUNT 1)
 string(SUBSTRING "${version}" 3 -1 version)
-if(NOT version MATCHES "^20[0-9][0-9]R[1-9][0-9]*$")
-	message(FATAL_ERROR "\"${version}\" in CHANGELOG.md is not a version. It has to be the year and the number of the release in this year, for example 2027R1.")
+if(NOT version MATCHES "^(20[0-9][0-9])R([1-9][0-9]*)(-rc[1-9][0-9]*)?$")
+	message(FATAL_ERROR "\"${version}\" in CHANGELOG.md is not a version. It has to be the year and the number of the release in this year, for example 2027R1. A release candidate is 2027R1-rc1.")
 endif()
 
-# CMake and Windows only know versions with numbers, so 2027R1 is 2027.1 for them.
-string(REPLACE R . number ${version})
-project(FLHook VERSION ${number} LANGUAGES CXX)
+# CMake and Windows only know versions with numbers, so 2027R1 and its candidates are 2027.1 for them.
+project(FLHook VERSION ${CMAKE_MATCH_1}.${CMAKE_MATCH_2} LANGUAGES CXX)
 
 if(NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
 	message(FATAL_ERROR "Freelancer is a 32-bit program, so FLHook has to be built with the 32-bit MSVC compiler. Use \"cmake --preset default\".")
