@@ -19,7 +19,7 @@ namespace Plugins::DailyTasks
 		SETTING(resetHour, "The hour of the day at which players can use /tasks reset again, from 0 to 23 in UTC.", Min(0), Max(23));
 
 		bool showOnLogin = true;
-		SETTING(showOnLogin, "Shows players their tasks when they log in.");
+		SETTING(showOnLogin, "Tells players that they have tasks when they first log in with a character each day.");
 
 		Range creditsReward = {5000, 10000};
 		SETTING(creditsReward, "What a completed task brings, in credits. The amount is chosen between these two.");
@@ -98,6 +98,8 @@ namespace Plugins::DailyTasks
 		std::map<CAccount*, Tasks> accountTasks;
 		// The accounts that have already used /tasks reset today
 		std::set<CAccount*> tasksReset;
+		// The files of the characters who have already been told today that they have tasks
+		std::set<std::string> charactersTold;
 		uint day = 0;
 	};
 	extern const std::unique_ptr<Global> global;

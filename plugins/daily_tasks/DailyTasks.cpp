@@ -115,26 +115,31 @@ namespace Plugins::DailyTasks
 	}
 
 	/**
-	 * @brief Shows the tasks when a player selects a character, except after a death.
+	 * @brief Tells a player that they have tasks when they select a character for the first time today, except after a death or if all tasks are completed.
 	 * @param characterFileName The character file.
 	 * @param client The player.
 	 */
-	void DisplayTasksOnLaunch([[maybe_unused]] const std::string& characterFileName, ClientId& client)
+	void AnnounceTasks(const std::string& characterFileName, ClientId& client)
 	{
-		if (global->config.showOnLogin && !ClientInfo[client].isRespawning)
-		{
-			PrintTasks(client);
-			PrintUserCmdText(client, L"To view this list again, type /tasks.");
-		}
+		if (!global->config.showOnLogin || ClientInfo[client].isRespawning)
+			return;
+		if (std::ranges::all_of(GetTasks(Hk::Client::GetAccountByClientID(client)), &Task::isCompleted))
+			return;
+		if (global->charactersTold.insert(characterFileName).second)
+			PrintUserCmdText(client, L"You have new daily tasks. Type /tasks to see them.");
 	}
 
-	/** @brief Lets players reset their tasks again if a new day has started, and replaces the tasks that are too old. Is called once per hour. */
+	/**
+	 * @brief Lets players reset their tasks and be told about them again if a new day has started, and replaces the tasks that are too old. Is called once per
+	 * hour.
+	 */
 	void OnTimer()
 	{
 		if (const uint day = (Hk::Time::GetUnixSeconds() - global->config.resetHour * 3600) / (24 * 3600); day != global->day)
 		{
 			global->day = day;
 			global->tasksReset.clear();
+			global->charactersTold.clear();
 		}
 
 		for (const auto& player : Hk::Admin::GetPlayers())
@@ -218,5 +223,5 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->AddHook(IEngine__ShipDestroyed, &ShipDestroyed);
 	info->AddHook(IServerImpl__GFGoodSell, &ItemSold, After);
 	info->AddHook(IServerImpl__BaseEnter, &BaseEnter, After);
-	info->AddHook(IServerImpl__CharacterSelect, &DisplayTasksOnLaunch);
+	info->AddHook(IServerImpl__CharacterSelect, &AnnounceTasks);
 }
