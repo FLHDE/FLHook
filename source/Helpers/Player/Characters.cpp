@@ -182,6 +182,9 @@ namespace Hk::Player
 
 		Hk::Client::LockAccountAccess(account, true); // this kicks the player too
 		Hk::Client::UnlockAccountAccess(account);
-		return ReplaceCharacter(account, oldCharacterName, account, newCharacterName);
+		if (auto result = ReplaceCharacter(account, oldCharacterName, account, newCharacterName); result.has_error())
+			return result;
+		MailManager::Get()->UpdateCharacterName(ToNarrow(oldCharacterName), ToNarrow(newCharacterName));
+		return {};
 	}
 } // namespace Hk::Player
