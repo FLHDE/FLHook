@@ -102,8 +102,6 @@ namespace Plugins::Rename
 	void RenameCharacter(const std::wstring& characterName, const std::wstring& newCharacterName)
 	{
 		ThrowIfFailed(Hk::Player::Rename(characterName, newCharacterName, false));
-
-		MailManager::Get()->UpdateCharacterName(ToNarrow(characterName), ToNarrow(newCharacterName));
 	}
 
 	/**

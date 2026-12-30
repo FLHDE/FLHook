@@ -13,6 +13,7 @@ What has changed since [2027R1-rc1](https://github.com/FLHDE/FLHook/releases/tag
 - Bounty Hunt: if an NPC killed the target, the hunt ended as soon as the target respawned. Now it goes on.
 - Chat: `/reply` and `/target` no longer reached players who had died after their last message.
 - `setadmin` accepted rights that don't exist, so a typing mistake made somebody an admin without any rights. Now it tells which rights there are.
+- `rename` lost the mail of the character. Only `/rename` of the plugin Rename kept it.
 - NPC Control: the example of an NPC that appears when the server starts looked at Planet Manhattan instead of away from it. This is only different on new servers.
 
 ## 2027R1-rc1
