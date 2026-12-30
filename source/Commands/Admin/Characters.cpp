@@ -142,7 +142,7 @@ static cpp::result<const std::list<CargoInfo>, Error> GetCargo(const CharacterNa
 	for (const auto& item : details.value().cargo)
 		cargo.push_back({static_cast<uint>(cargo.size() + 1), static_cast<int>(item.count), item.archetype, item.health, item.isMission, false});
 	const auto* ship = Archetype::GetShip(details.value().ship);
-	holdSize = static_cast<int>((ship ? ship->fHoldSize : 0) - CharacterEditor::GetVolume(details.value().cargo));
+	holdSize = static_cast<int>((ship ? ship->fHoldSize : 0) - ShipEquipment::GetVolume(details.value().cargo));
 	return cargo;
 }
 
@@ -195,7 +195,7 @@ static void AddCargo(CCmds* admin, const CharacterName& player, const Nickname<G
 		const CargoType type {good->iArchId, equipment->fVolume, Hk::Player::IsCombinable(good)};
 		if (!type.isCombinable && count > MAX_SINGLE_ITEMS)
 			return cpp::fail(Error::NotEnoughRoom);
-		CharacterEditor::AddCargo(details.cargo, type, count, isMission);
+		ShipEquipment::AddCargo(details.cargo, type, count, isMission);
 		return {};
 	};
 	admin->Answer(CharacterEditor::IsOnline(player) ? Hk::Player::AddCargo(player, goodId, static_cast<int>(count), isMission)

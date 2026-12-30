@@ -258,7 +258,7 @@ namespace Window
 			if (!chosen)
 				return;
 
-			CharacterEditor::AddCargo(cargo_, *std::ranges::find(types_, *chosen, &CargoType::archetype), 1, false);
+			ShipEquipment::AddCargo(cargo_, *std::ranges::find(types_, *chosen, &CargoType::archetype), 1, false);
 			ShowCargo();
 			const auto added = std::ranges::find(cargo_ | std::views::reverse, *chosen, &CharacterItem::archetype).base() - cargo_.begin() - 1;
 			list_.Select(std::to_wstring(added));
@@ -504,8 +504,8 @@ namespace Window
 				else
 				{
 					answer->details = details.value();
-					answer->layout = CharacterEditor::GetLayout(answer->details.ship, answer->details.equipment, *lists);
-					answer->cargoTypes = CharacterEditor::GetCargoTypes(*lists);
+					answer->layout = ShipEquipment::GetLayout(answer->details.ship, answer->details.equipment, *lists);
+					answer->cargoTypes = ShipEquipment::GetCargoTypes(*lists);
 					answer->firstReputation = CharacterEditor::GetFirstReputation();
 				}
 				return [this, answer] {
@@ -586,10 +586,10 @@ namespace Window
 		{
 			SetReady(false);
 			AskServer([this, ship, current = equipment_.GetEquipment(), lists = GetSnapshot().gameLists]() -> std::function<void()> {
-				auto equipment = CharacterEditor::GetStandardEquipment(ship);
+				auto equipment = ShipEquipment::GetStandard(ship);
 				if (equipment.empty()) // Nobody sells it. It needs an engine nevertheless.
 					std::ranges::copy_if(current, std::back_inserter(equipment), [](const CharacterItem& item) { return item.hardpoint.empty(); });
-				auto layout = CharacterEditor::GetLayout(ship, equipment, *lists);
+				auto layout = ShipEquipment::GetLayout(ship, equipment, *lists);
 				return [this, layout = std::move(layout)] {
 					ShowShip(layout);
 					SetReady(true);
