@@ -115,9 +115,14 @@ namespace Plugins::DailyTasks
 		auto& tasks = GetTasks(account);
 		tasks.clear();
 
+		std::vector<TaskType> types; // No kind comes again before there was one of each
 		for (int i = 0; i < global->config.tasksPerDay && !global->taskTypePool.empty(); i++)
 		{
-			auto task = CreateTask(global->taskTypePool[Hk::Math::RandomInt(0, global->taskTypePool.size() - 1)]);
+			if (types.empty())
+				types = global->taskTypePool;
+			const auto type = types.begin() + Hk::Math::RandomInt(0, types.size() - 1);
+			auto task = CreateTask(*type);
+			types.erase(type);
 			if (!task)
 			{
 				AddLog(LogType::Normal, LogLevel::Err, "A daily task was not created, because one of the goods or bases in daily_tasks.json does not exist.");

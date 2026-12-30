@@ -15,7 +15,7 @@ There are four kinds:
 | Destroy ships of a faction | **NPCs to kill** |
 | Destroy ships of players | **Players to kill** with a maximum above 0. At first, there are no such tasks. |
 
-If you leave a list empty, there are no tasks of this kind. All amounts are chosen by chance between the minimum and the maximum.
+Players get a different kind for each task, as long as there are enough. If you leave a list empty, there are no tasks of this kind. All amounts are chosen by chance between the minimum and the maximum.
 
 A completed task brings credits, and one of the **Item rewards**. Players get credits for what doesn't fit into their ship.
 

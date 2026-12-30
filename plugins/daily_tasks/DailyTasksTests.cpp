@@ -37,3 +37,17 @@ TEST_CASE("Daily Tasks: players can get other tasks once a day")
 	CHECK(anna.Say(L"/tasks reset").size() == 3);
 	CHECK(anna.Say(L"/tasks reset") == Lines {L"You have already got other tasks today. You can do this again after 12:00 UTC."});
 }
+
+TEST_CASE("Daily Tasks: players get a different kind for each task")
+{
+	const Player anna(L"Anna");
+	for (int i = 0; i < 10; i++)
+	{
+		const LoadedPlugin plugin("daily_tasks", R"({"tasksPerDay": 4, "goodsToBuy": {"commodity_gold": {"minimum": 3, "maximum": 3}},
+			"goodsToSell": {"commodity_food": {"minimum": 2, "maximum": 2}}, "basesToSellAt": ["li01_01_base"],
+			"npcsToKill": {"li_n_grp": {"minimum": 5, "maximum": 5}}, "playersToKill": {"minimum": 1, "maximum": 1}})");
+		const auto answer = anna.Say(L"/tasks reset");
+		REQUIRE(answer.size() == 5);
+		CHECK(std::set(answer.begin() + 1, answer.end()).size() == 4);
+	}
+}
