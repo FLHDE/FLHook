@@ -1,5 +1,6 @@
 #pragma once
 #include "Global.hpp"
+#include "Data/CharacterFile.hpp"
 #include "Helpers/Helpers.hpp"
 
 // What the files in this folder share. The functions for plugins are in include/FLHook/Helpers/Player.hpp.
@@ -48,6 +49,29 @@ namespace Hk::Player
 		DeleteFile(copy.c_str());
 		return result;
 	}
+
+	/**
+	 * @brief Checks whether many of a good are one item in a ship, for example commodities, but not weapons.
+	 * @param good The good.
+	 * @return True if that is the case.
+	 */
+	bool IsCombinable(const GoodInfo* good);
+
+	/**
+	 * @brief Changes the file of a character. The server overwrites it as long as the player is online, and only reads the files of an account when somebody
+	 * logs in. So whoever is on the account is kicked first. The file as it was before is kept, so that RestoreCharFile can undo the change.
+	 * @param character The name of the character.
+	 * @param edit Changes the content. If it returns an error, the file stays as it is.
+	 * @return An error if it did not work.
+	 */
+	cpp::result<void, Error> EditCharFile(const std::wstring& character, const std::function<cpp::result<void, Error>(CharacterFile&)>& edit);
+
+	/**
+	 * @brief Undoes what EditCharFile has last changed. What the player has done since then is lost too. Doing it again brings that back.
+	 * @param character The name of the character.
+	 * @return An error if it did not work.
+	 */
+	cpp::result<void, Error> RestoreCharFile(const std::wstring& character);
 
 	/**
 	 * @brief Called when the game has found a best path. Keeps it if it is for FindBestPath.

@@ -1,4 +1,5 @@
 #include "Commands/Commands.hpp"
+#include "Features/CharacterEditor.hpp"
 
 /**
  * @brief The command beam: moves a player to a base, also in another system.
@@ -11,7 +12,18 @@ static void Beam(CCmds* admin, const CharacterName& player, const BaseName& base
 	try
 	{
 		const auto base = Hk::Solar::GetBaseByWildcard(baseName);
-		if (admin->HasFailed(base) || admin->HasFailed(Hk::Player::Beam(player, base.value()->baseId)))
+		if (admin->HasFailed(base))
+			return;
+
+		const uint baseId = base.value()->baseId;
+		const auto beamOffline = [baseId](CharacterDetails& details) -> cpp::result<void, Error> {
+			const auto& forbidden = FLHookConfig::GetConst()->general.noBeamBasesHashed;
+			if (std::ranges::find(forbidden, baseId) != forbidden.end())
+				return cpp::fail(Error::InvalidBaseName);
+			details.base = ToNarrow(Hk::Client::GetBaseNickByID(baseId).value_or(L""));
+			return {};
+		};
+		if (admin->HasFailed(CharacterEditor::IsOnline(player) ? Hk::Player::Beam(player, baseId) : CharacterEditor::Change(player, beamOffline)))
 			return;
 
 		const auto name = ToNarrow(Hk::Message::GetWStringFromIdS(base.value()->baseIdS));

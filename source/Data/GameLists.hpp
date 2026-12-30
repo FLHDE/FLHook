@@ -6,6 +6,7 @@ struct GameListItem
 {
 	std::string nickname;
 	std::wstring name; // what players see, if it has a name
+	uint id = 0;       // the hash of the nickname
 };
 
 /** @brief The nicknames in the files of the game. The game itself only keeps their hashes. */
@@ -44,7 +45,7 @@ class GameLists
 	/** @brief Reads all files that are in freelancer.ini. */
 	void ReadFiles();
 
-	/** @brief Finds the names that are missing, sorts the lists and removes what is there twice. */
+	/** @brief Finds the names that are missing, sorts the lists, removes what is there twice and calculates the hashes. */
 	void Finish();
 
   public:

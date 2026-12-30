@@ -78,6 +78,12 @@ namespace Hk::Err
 				return L"This is no longer there.";
 			case Error::DockingDenied:
 				return L"Docking is not allowed.";
+			case Error::NoCopyOfCharacter:
+				return L"There is nothing to undo, because no admin has changed this character yet.";
+			case Error::NotEnoughRoom:
+				return L"There is not enough room in the cargo hold.";
+			case Error::ChangedMeanwhile:
+				return L"The player has changed something in the ship meanwhile, so nothing was saved. Open the character again.";
 			case Error::UnknownError:
 				break;
 		}

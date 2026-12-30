@@ -103,6 +103,7 @@ add_library(FLHook SHARED
 	source/Commands/Player/Settings.cpp
 	source/Commands/PlayerCommands.cpp
 	source/Data/Bases.cpp
+	source/Data/CharacterFile.cpp
 	source/Data/GameLists.cpp
 	source/Data/Lights.cpp
 	source/Data/PilotPersonalities.cpp
@@ -114,6 +115,7 @@ add_library(FLHook SHARED
 	source/Diagnostics/Logging.cpp
 	source/Diagnostics/PerformanceTimer.cpp
 	source/Features/AddressBans.cpp
+	source/Features/CharacterEditor.cpp
 	source/Features/ClientInfo.cpp
 	source/Features/DeathMessages.cpp
 	source/Features/Heartbeat.cpp
