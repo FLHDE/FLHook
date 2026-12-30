@@ -66,6 +66,8 @@ Automatic tests check FLHook, but they don't find every mistake. If something do
 
 FLHook uses a heavily modified version of `flcodec.c`.
 
+The tab [Characters](docs/window.md#characters) of the window is based on the idea of **DS Account Manager** by **cannon**, **josh**, **ktstgt** and **M1C**.
+
 ### Plugins
 
 We have changed the plugins so much that it would be unfair to the original authors to leave their names on them. What is good about them is often still their idea, and the mistakes are ours. So here is everyone who has written, ported or improved the plugins that these are based on:

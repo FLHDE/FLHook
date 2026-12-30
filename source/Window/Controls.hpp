@@ -60,6 +60,33 @@ namespace Window
 	 */
 	int GetTextHeight(HWND control, int width);
 
+	/**
+	 * @brief Writes a large number so that it can be read easily. A table still sorts it as a number.
+	 * @param number The number.
+	 * @return For example "5,000".
+	 */
+	std::wstring WithSeparators(uint number);
+
+	/** @brief What was typed into a field to search. */
+	class Search
+	{
+		std::vector<std::wstring> words_;
+
+	  public:
+		/**
+		 * @brief Takes the text apart.
+		 * @param text The words to search for.
+		 */
+		explicit Search(const std::wstring& text);
+
+		/**
+		 * @brief Checks whether something should be shown.
+		 * @param text Everything that is known about it.
+		 * @return True if all words are in it, in upper or lower case.
+		 */
+		bool Fits(const std::wstring& text) const;
+	};
+
 	// Is sent to the parents of a control if someone has got there with the Tab key. lParam is the control.
 	constexpr UINT SHOW_CONTROL = WM_APP + 100;
 

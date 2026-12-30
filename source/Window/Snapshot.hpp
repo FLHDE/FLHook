@@ -77,6 +77,7 @@ namespace Window
 		std::vector<PluginView> plugins; // all in the folder, also those that are not loaded
 		std::shared_ptr<const Catalog> catalog;
 		std::shared_ptr<const GameLists> gameLists;
+		std::string accountsPath; // the folder with the accounts
 
 		/**
 		 * @brief Finds an admin command.
@@ -91,6 +92,22 @@ namespace Window
 		 * @return The list, which is empty if it could not be read.
 		 */
 		const std::vector<GameListItem>& GetList(GameList list) const;
+
+		/**
+		 * @brief Finds something of the game.
+		 * @param list The list of the game that it is from.
+		 * @param nickname The nickname.
+		 * @return The entry, or null if there is none.
+		 */
+		const GameListItem* Find(GameList list, const std::wstring& nickname) const;
+
+		/**
+		 * @brief Finds something of the game.
+		 * @param list The list of the game that it is from.
+		 * @param id The ID.
+		 * @return The entry, or null if there is none.
+		 */
+		const GameListItem* Find(GameList list, uint id) const;
 
 		/**
 		 * @brief Finds the name that players see.

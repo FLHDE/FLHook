@@ -23,15 +23,39 @@ namespace Window
 		return gameLists ? gameLists->Get(list) : empty;
 	}
 
+	/**
+	 * @brief Compares two nicknames. The lists are sorted like this.
+	 * @param left The first one.
+	 * @param right The second one.
+	 * @return True if the first one comes before the second one.
+	 */
+	static bool IsNicknameBefore(const std::string& left, const std::string& right)
+	{
+		return _stricmp(left.c_str(), right.c_str()) < 0;
+	}
+
+	/** @brief Finds something of the game by its nickname. */
+	const GameListItem* Snapshot::Find(GameList list, const std::wstring& nickname) const
+	{
+		const auto name = ToNarrow(nickname);
+		const auto& items = GetList(list);
+		const auto item = std::ranges::lower_bound(items, name, IsNicknameBefore, &GameListItem::nickname);
+		return item == items.end() || IsNicknameBefore(name, item->nickname) ? nullptr : &*item;
+	}
+
+	/** @brief Finds something of the game by its ID. */
+	const GameListItem* Snapshot::Find(GameList list, uint id) const
+	{
+		const auto& items = GetList(list);
+		const auto item = std::ranges::find(items, id, &GameListItem::id);
+		return item == items.end() ? nullptr : &*item;
+	}
+
 	/** @brief Finds the name that players see. */
 	std::wstring Snapshot::GetName(GameList list, const std::wstring& nickname) const
 	{
-		for (const auto& item : GetList(list))
-		{
-			if (!item.name.empty() && _wcsicmp(ToWide(item.nickname).c_str(), nickname.c_str()) == 0)
-				return item.name;
-		}
-		return nickname;
+		const auto* item = Find(list, nickname);
+		return item && !item->name.empty() ? item->name : nickname;
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -118,6 +142,7 @@ namespace Window
 		}
 		AddCommands(*catalog, "FLHook", GetCoreAdminCommands());
 		AddPlayerCommands(*catalog, GetCorePlayerCommands());
+		std::ranges::sort(catalog->playerCommands, IsNicknameBefore, &GameListItem::nickname);
 		return catalog;
 	}
 
@@ -205,6 +230,7 @@ namespace Window
 			snapshot->nextRestart = ShutdownTimer::DescribeTime(*seconds);
 		snapshot->catalog = catalog;
 		snapshot->gameLists = gameLists;
+		snapshot->accountsPath = globals->accountsPath;
 		snapshot->plugins = GetPlugins();
 		for (const auto& player : Hk::Admin::GetPlayers())
 		{

@@ -125,6 +125,18 @@ namespace Window
 		void Move(int x, int y, int width, int labelWidth = 0) const;
 
 		/**
+		 * @brief Shows or hides the field.
+		 * @param isVisible Whether it can be seen.
+		 */
+		void Show(bool isVisible) const;
+
+		/**
+		 * @brief Calls a function when one of the choices is chosen. Only for fields with choices.
+		 * @param handler The function.
+		 */
+		void OnChoice(std::function<void()> handler) const;
+
+		/**
 		 * @brief Reads what was entered.
 		 * @return The value, without the name that AddName has added.
 		 */

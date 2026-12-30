@@ -95,6 +95,30 @@ namespace Window
 		return area.bottom;
 	}
 
+	/** @brief Writes a large number so that it can be read easily. */
+	std::wstring WithSeparators(uint number)
+	{
+		auto text = std::to_wstring(number);
+		for (int i = static_cast<int>(text.size()) - 3; i > 0; i -= 3)
+			text.insert(i, L",");
+		return text;
+	}
+
+	/** @brief Takes the text apart. */
+	Search::Search(const std::wstring& text)
+	{
+		std::wstringstream stream(ToLower(text));
+		for (std::wstring word; stream >> word;)
+			words_.push_back(word);
+	}
+
+	/** @brief Checks whether something should be shown. */
+	bool Search::Fits(const std::wstring& text) const
+	{
+		const auto lower = ToLower(text);
+		return std::ranges::all_of(words_, [&lower](const auto& word) { return lower.find(word) != std::wstring::npos; });
+	}
+
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	// Panel
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -307,6 +331,19 @@ namespace Window
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	/**
+	 * @brief Reads a cell of a table as a number.
+	 * @param text The text, which can be from WithSeparators.
+	 * @return The number, or nothing if it is something else.
+	 */
+	static std::optional<double> ToNumber(std::wstring text)
+	{
+		std::erase(text, L',');
+		wchar_t* end = nullptr;
+		const double number = wcstod(text.c_str(), &end);
+		return text.empty() || *end ? std::nullopt : std::optional(number);
+	}
+
+	/**
 	 * @brief Compares two cells of a table. Numbers are compared by their value, so 9 comes before 10.
 	 * @param left The first text.
 	 * @param right The second text.
@@ -314,12 +351,10 @@ namespace Window
 	 */
 	static bool IsBefore(const std::wstring& left, const std::wstring& right)
 	{
-		wchar_t* leftEnd = nullptr;
-		wchar_t* rightEnd = nullptr;
-		const double leftNumber = wcstod(left.c_str(), &leftEnd);
-		const double rightNumber = wcstod(right.c_str(), &rightEnd);
-		if (!left.empty() && !right.empty() && !*leftEnd && !*rightEnd)
-			return leftNumber < rightNumber;
+		const auto leftNumber = ToNumber(left);
+		const auto rightNumber = ToNumber(right);
+		if (leftNumber && rightNumber)
+			return *leftNumber < *rightNumber;
 		return _wcsicmp(left.c_str(), right.c_str()) < 0;
 	}
 

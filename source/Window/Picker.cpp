@@ -1,36 +1,32 @@
 #include "Window/Picker.hpp"
 #include "Window/Pages.hpp"
+#include "Window/Popup.hpp"
 
 namespace Window
 {
 	/** @brief The window to search in a list of the game. */
-	class Picker final : public Panel
+	class Picker final : public Popup
 	{
 		static constexpr int COLUMN = 280;
 
 		GameList type_;
+		std::vector<GameListItem> items_;
 		bool hasNames_; // nothing in some lists has a name, for example sounds
 		HWND search_ = nullptr;
 		List list_;
 		HWND choose_ = nullptr;
 		HWND cancel_ = nullptr;
-		bool isOpen_ = true;
 		std::optional<std::wstring> result_;
 
 		/** @brief Lists what fits the search field. All words have to be in the nickname or in the name. */
 		void ShowMatches()
 		{
-			std::vector<std::wstring> words;
-			std::wstringstream text(ToLower(GetText(search_)));
-			for (std::wstring word; text >> word;)
-				words.push_back(word);
-
+			const Search search(GetText(search_));
 			std::vector<Row> rows;
-			for (const auto& item : GetSnapshot().GetList(type_))
+			for (const auto& item : items_)
 			{
 				const auto nickname = ToWide(item.nickname);
-				const auto all = ToLower(nickname + L" " + item.name);
-				if (std::ranges::all_of(words, [&all](const auto& word) { return all.find(word) != std::wstring::npos; }))
+				if (search.Fits(nickname + L" " + item.name))
 				{
 					rows.push_back({nickname, {nickname}});
 					if (hasNames_)
@@ -46,7 +42,7 @@ namespace Window
 			if (const auto* row = list_.GetSelected())
 			{
 				result_ = row->key;
-				isOpen_ = false;
+				Finish();
 			}
 		}
 
@@ -69,7 +65,7 @@ namespace Window
 			list_.OnSelect([this] { EnableWindow(choose_, list_.GetSelected() != nullptr); });
 			list_.OnDoubleClick([this] { Choose(); });
 			choose_ = AddButton(L"Choose", [this] { Choose(); });
-			cancel_ = AddButton(L"Cancel", [this] { isOpen_ = false; });
+			cancel_ = AddButton(L"Cancel", [this] { Finish(); });
 			EnableWindow(choose_, FALSE);
 			ShowMatches();
 		}
@@ -87,66 +83,37 @@ namespace Window
 		}
 
 		/** @brief Handles any other message of Windows. */
-		std::optional<LRESULT> OnMessage(UINT message, WPARAM /*wParam*/, LPARAM /*lParam*/) override
+		std::optional<LRESULT> OnMessage(UINT message, WPARAM wParam, LPARAM lParam) override
 		{
-			if (message == WM_SETFOCUS)
-				SetFocus(search_);
-			else if (message == WM_CLOSE)
-				isOpen_ = false;
-			else
-				return std::nullopt;
+			if (message != WM_SETFOCUS)
+				return Popup::OnMessage(message, wParam, lParam);
+			SetFocus(search_);
 			return 0;
 		}
 
 		/** @brief Sees the keys before the controls do. */
-		bool OnKey(HWND /*control*/, WPARAM key) override
+		bool OnKey(HWND control, WPARAM key) override
 		{
-			if (key == VK_RETURN)
-				Choose();
-			else if (key == VK_ESCAPE)
-				isOpen_ = false;
-			else
-				return false;
+			if (key != VK_RETURN)
+				return Popup::OnKey(control, key);
+			Choose();
 			return true;
 		}
 
 	  public:
-		explicit Picker(GameList type)
-		    : type_(type), hasNames_(std::ranges::any_of(GetSnapshot().GetList(type), [](const auto& item) { return !item.name.empty(); }))
+		Picker(GameList type, std::vector<GameListItem> items)
+		    : type_(type), items_(std::move(items)), hasNames_(std::ranges::any_of(items_, [](const auto& item) { return !item.name.empty(); }))
 		{
 		}
 
 		/**
-		 * @brief Shows the window until something was chosen. The main window goes on, but can't be used meanwhile.
-		 * @param main The main window.
+		 * @brief Shows the window until something was chosen.
+		 * @param parent The window that it is a part of.
 		 * @return The nickname, or nothing if nothing was chosen.
 		 */
-		std::optional<std::wstring> Run(HWND main)
+		std::optional<std::wstring> Choose(HWND parent)
 		{
-			Create(main,
-			    L"Search",
-			    WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_CLIPCHILDREN,
-			    WS_EX_CONTROLPARENT,
-			    {Scale(hasNames_ ? 620 : 620 - COLUMN), Scale(500)});
-			RECT area {};
-			GetWindowRect(main, &area);
-			SetWindowPos(Handle(), nullptr, area.left + Scale(100), area.top + Scale(80), 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW);
-			EnableWindow(main, FALSE);
-
-			MSG message {};
-			while (isOpen_ && Handle())
-			{
-				if (GetMessageW(&message, nullptr, 0, 0) <= 0)
-				{
-					PostQuitMessage(0); // the main window closes, so its loop has to end too
-					return std::nullopt;
-				}
-				HandleMessage(*this, message);
-			}
-
-			// The main window has to be usable before this one disappears, otherwise Windows activates that of another program
-			EnableWindow(main, TRUE);
-			DestroyWindow(Handle());
+			Run(parent, L"Search", {hasNames_ ? 620 : 620 - COLUMN, 500});
 			return result_;
 		}
 	};
@@ -154,6 +121,15 @@ namespace Window
 	/** @brief Opens a window to search in a list of the game. */
 	std::optional<std::wstring> PickFromList(HWND parent, GameList list)
 	{
-		return Picker(list).Run(GetAncestor(parent, GA_ROOT));
+		return Picker(list, GetSnapshot().GetList(list)).Choose(parent);
+	}
+
+	/** @brief Opens a window to search in some things of the game. */
+	std::optional<uint> PickFromItems(HWND parent, const std::vector<GameListItem>& items)
+	{
+		const auto nickname = Picker(GameList::None, items).Choose(parent);
+		if (!nickname)
+			return std::nullopt;
+		return std::ranges::find(items, ToNarrow(*nickname), &GameListItem::nickname)->id;
 	}
 } // namespace Window
