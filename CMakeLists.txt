@@ -207,6 +207,7 @@ set_target_properties(FLHook PROPERTIES VERIFY_INTERFACE_HEADER_SETS ON)
 target_include_directories(FLHook SYSTEM PUBLIC external external/FLCore)
 target_include_directories(FLHook PUBLIC include PRIVATE source)
 target_compile_definitions(FLHook PUBLIC SERVER NOMINMAX _CRT_SECURE_NO_WARNINGS _WINSOCK_DEPRECATED_NO_WARNINGS PRIVATE FLHOOK)
+set_source_files_properties(source/FLHook.cpp PROPERTIES COMPILE_DEFINITIONS FLHOOK_VERSION="${version}")
 target_precompile_headers(FLHook PRIVATE source/Global.hpp)
 target_link_directories(FLHook PUBLIC external/FLCore)
 target_link_libraries(FLHook

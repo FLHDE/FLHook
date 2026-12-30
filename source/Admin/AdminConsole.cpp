@@ -68,7 +68,7 @@ namespace AdminConsole
 	static void OpenTextConsole()
 	{
 		AllocConsole();
-		SetConsoleTitle("FLHook");
+		SetConsoleTitleW(FULL_NAME);
 
 		HWND console = GetConsoleWindow();
 		RECT area;
@@ -151,23 +151,12 @@ namespace AdminConsole
 	/** @brief Opens the window of FLHook or the text console, and shows the lines that have waited for it. */
 	void Open()
 	{
-		// https://patorjk.com/software/taag/#p=display&f=Big&t=FLHook%3A%20HDE%201.0, without the empty column on the left, so that it fits into 80 columns
-		constexpr auto welcomeText = R"(
- ______ _      _    _             _         _    _ _____  ______   __     ___
-|  ____| |    | |  | |           | |    _  | |  | |  __ \|  ____| /_ |   / _ \
-| |__  | |    | |__| | ___   ___ | | __(_) | |__| | |  | | |__     | |  | | | |
-|  __| | |    |  __  |/ _ \ / _ \| |/ / _  |  __  | |  | |  __|    | |  | | | |
-| |    | |____| |  | | (_) | (_) |   < (_) | |  | | |__| | |____   | | _| |_| |
-|_|    |______|_|  |_|\___/ \___/|_|\_\    |_|  |_|_____/|______|  |_|(_)\___/
-)";
-
 		const bool hasWindow = FLHookConfig::GetConst()->general.openWindow && Window::Open();
 		if (!hasWindow)
 			OpenTextConsole();
 
 		const std::scoped_lock guard(outputLock);
 		state = hasWindow ? State::Window : State::TextConsole;
-		WriteLine(Color::White, welcomeText);
 		for (const auto& [color, text] : waitingLines)
 			WriteLine(color, text);
 		waitingLines.clear();

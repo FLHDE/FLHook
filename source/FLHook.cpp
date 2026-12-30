@@ -10,6 +10,8 @@
 #include "Hooks/Install.hpp"
 #include "Window/Window.hpp"
 
+const wchar_t* const FULL_NAME = L"FLHook: HD Edition " FLHOOK_VERSION;
+
 /**
  * @brief Called by Windows when FLHook is loaded. Prepares it if this is the server.
  * @return Always true, which means that FLHook could be loaded.
