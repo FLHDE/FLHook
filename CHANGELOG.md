@@ -2,6 +2,21 @@
 
 ## 2027R1-rc2
 
+What has changed since [2027R1-rc1](https://github.com/FLHDE/FLHook/releases/tag/v2027R1-rc1). That page also tells what is new compared to FLHook 4.0.
+
+### New
+- The window has a list of the rights for `setadmin`. Several rights can still be typed, with commas between them.
+
+### Fixed
+- Players saw the greeting and their daily tasks again after each death. Now they only see them when they log in with a character.
+- Daily Tasks could give a player the same kind of task several times a day, for example to destroy one, two and three player ships. Now each task is of a different kind, as long as there are enough kinds.
+- Bounty Hunt: if an NPC killed the target, the hunt ended as soon as the target respawned. Now it goes on.
+- Chat: `/reply` and `/target` no longer reached players who had died after their last message.
+- `setadmin` accepted rights that don't exist, so a typing mistake made somebody an admin without any rights. Now it tells which rights there are.
+- NPC Control: the example of an NPC that appears when the server starts looked at Planet Manhattan instead of away from it. This is only different on new servers.
+
+## 2027R1-rc1
+
 The first version of FLHook: HD Edition. It is based on FLHook 4.0.33, but most of it has been rewritten. Versions now have the year and a number, so this is the first one of 2027.
 
 ### Coming from FLHook 4.0
