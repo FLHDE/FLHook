@@ -76,7 +76,7 @@ namespace Plugins::NPCControl
 		Vector position = {-33367, 120, -28810};
 		SETTING(position, "Where it appears in the system, in metres from the middle. y is the height.");
 
-		Vector rotation = {0, 0, 0};
+		Vector rotation = {0, 180, 0}; // away from Manhattan
 		SETTING(rotation, "How it is turned around x, y and z, in degrees.");
 
 		float chance = 0;

@@ -96,7 +96,7 @@ These are in the file `config/npc_control.json`, and in the window under *Settin
 | **NPC**<br>`npc` | One of the NPCs from the settings. | `example` |
 | **System**<br>`system` | The system where it appears. | `li01` |
 | **Position**<br>`position` | Where it appears in the system, in metres from the middle. y is the height. | X: `-33367`<br>Y: `120`<br>Z: `-28810` |
-| **Rotation**<br>`rotation` | How it is turned around x, y and z, in degrees. | X: `0`<br>Y: `0`<br>Z: `0` |
+| **Rotation**<br>`rotation` | How it is turned around x, y and z, in degrees. | X: `0`<br>Y: `180`<br>Z: `0` |
 | **Chance**<br>`chance` | How likely it is to appear, in percent. With 0 it never does, and with 100 always. From 0 to 100. | `0` |
 
 <details>
@@ -294,7 +294,7 @@ These are in the file `config/npc_control.json`, and in the window under *Settin
             },
             "rotation": {
                 "x": 0.0,
-                "y": 0.0,
+                "y": 180.0,
                 "z": 0.0
             },
             "system": "li01"
