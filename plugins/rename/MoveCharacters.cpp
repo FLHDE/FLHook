@@ -2,23 +2,18 @@
 
 namespace Plugins::Rename
 {
-	/**
-	 * @brief Moves a character to the account of another one. Both are offline.
-	 * @param destinationCharacterName A character on the account.
-	 * @param movingCharacterName The character that is moved.
-	 */
-	void MoveCharacter(const std::wstring& destinationCharacterName, const std::wstring& movingCharacterName)
+	/** @brief Called after a character was moved. The time of the last rename belongs to the character. */
+	void AfterMoveCharacter(CAccount* const& oldAccount, [[maybe_unused]] const std::wstring& oldName, CAccount* const& newAccount, const std::wstring& newName)
 	{
-		CAccount* account = ThrowIfFailed(Hk::Client::GetAccountByCharName(destinationCharacterName));
-		const CAccount* oldAccount = ThrowIfFailed(Hk::Client::GetAccountByCharName(movingCharacterName));
-		ThrowIfFailed(Hk::Player::MoveToAccount(movingCharacterName, account));
+		if (oldAccount == newAccount)
+			return; // it only has another name
 
-		// The time of the last rename belongs to the character
-		const std::string oldRenameIni = Hk::Client::GetAccountFolder(oldAccount) + "rename.ini";
-		if (const std::wstring lastRename = IniGetWS(oldRenameIni, "General", ToNarrow(movingCharacterName), L""); !lastRename.empty())
+		const std::string oldFile = Hk::Client::GetAccountFolder(oldAccount) + "rename.ini";
+		const std::string name = ToNarrow(newName);
+		if (const std::wstring lastRename = IniGetWS(oldFile, "General", name, L""); !lastRename.empty())
 		{
-			IniWriteW(Hk::Client::GetAccountFolder(account) + "rename.ini", "General", ToNarrow(movingCharacterName), lastRename);
-			IniDelete(oldRenameIni, "General", ToNarrow(movingCharacterName));
+			IniWriteW(Hk::Client::GetAccountFolder(newAccount) + "rename.ini", "General", name, lastRename);
+			IniDelete(oldFile, "General", name);
 		}
 	}
 
@@ -117,7 +112,9 @@ namespace Plugins::Rename
 		                               Hk::Client::GetAccountIdByClientID(client))),
 		    {characterName, movingCharacterName},
 		    L"Moving character, please wait 10 seconds before reconnecting",
-		    [characterName, movingCharacterName] { MoveCharacter(characterName, movingCharacterName); });
+		    [characterName, movingCharacterName] {
+			    ThrowIfFailed(Hk::Player::MoveToAccount(movingCharacterName, ThrowIfFailed(Hk::Client::GetAccountByCharName(characterName))));
+		    });
 	}
 
 	/** @brief The admin command "setaccmovecode": sets the code for all characters on an account. */

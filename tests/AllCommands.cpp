@@ -12,6 +12,7 @@
 static std::wstring GetExample(const std::wstring& argument)
 {
 	static const std::vector<std::pair<std::wstring, std::wstring>> examples = {
+	    {L"one/all", L"all"},
 	    {L"player", L"Bob"},
 	    {L"character", L"Bob"},
 	    {L"name", L"Bob"},

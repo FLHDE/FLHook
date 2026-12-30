@@ -19,6 +19,17 @@ A ban is for the account, with all of its characters. Players can create a new a
 
 FLHook also bans accounts by itself if they are certain to have cheated, for example if somebody sells more of a good than they have. This is announced to everyone, and written to `flhook_cheaters.log`.
 
+## Players Who Have Lost Their Account
+
+Freelancer keeps the account of a player on their computer, without a name or a password. So with a new computer, their characters are out of reach. To give them back:
+
+1. The player joins and creates a new character, for example Bobby.
+2. In the tab [Characters](window.md#characters) of the window, choose one of the old characters, for example Bob. Press **Move to account**, enter Bobby, and choose *all* to move every character of the old account.
+
+The command for this is `.movechar Bob Bobby all`. An account can have up to five characters. If there is not enough room for all of them, none is moved. The player is kicked, and finds the characters when they join again.
+
+Make sure first that the characters really belong to this player. What is in the [bank](plugins/bank.md) and in the [depots](plugins/depot.md) stays with the old account.
+
 ## Swear Words
 
 The plugin [Chat](plugins/chat.md#swear-words) has a list of words that can't be written. Players get two warnings, and the third time they are kicked and banned for some minutes.

@@ -13,7 +13,7 @@ Players type `/rename NewName` at a base. They are kicked for a moment while FLH
 1. With the character that should be moved, type `/movecode secret`.
 2. Log in with the other account, dock at a base, and type `/movechar Bob secret`.
 
-This is also the way to give a character to somebody else. Characters of banned accounts can't be moved. If a player no longer gets into the old account, an admin can set the code for them with `.setaccmovecode Bob secret`. It is then the code for all characters of that account.
+This is also the way to give a character to somebody else. Characters of banned accounts can't be moved. If a player no longer gets into the old account, an admin can [move the characters](../moderation.md#players-who-have-lost-their-account), or set the code for the player with `.setaccmovecode Bob secret`. It is then the code for all characters of that account.
 
 What is in the [bank](bank.md) and in the [depots](depot.md) belongs to the account, so it isn't moved.
 

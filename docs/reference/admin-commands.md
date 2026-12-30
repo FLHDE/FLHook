@@ -17,6 +17,7 @@
 | `.addcargo <player> <good> <count> [mission]` | Puts goods or equipment into the cargo hold of a character. With 1 as the last value, it is cargo of a mission. | cargo |
 | `.removecargo <player> <id> <count>` | Removes something from the cargo hold of a character. enumcargo shows the IDs. | cargo |
 | `.rename <player> <new name>` | Gives a character a new name. The player is kicked if they are online. | characters |
+| `.movechar <player> <to account of player> [one/all]` | Moves a character to the account of another one. With all, all characters of the old account are moved. Whoever is on these accounts is kicked. | characters |
 | `.deletechar <player>` | Deletes a character. | characters |
 | `.readcharfile <player>` | Shows the file of a character. | characters |
 | `.writecharfile <player> <data>` | Replaces the file of a character. The player is kicked. | characters |

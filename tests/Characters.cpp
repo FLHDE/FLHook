@@ -193,6 +193,46 @@ TEST_CASE("The file of a character can be replaced, whether the player is online
 	CHECK(GetCash(anna) == 222);
 }
 
+TEST_CASE("Characters can be moved to another account")
+{
+	const Player anna(L"Anna");
+	Player bob(L"Bob");
+	RunAsAdmin(L"setcash Anna 4321");
+	anna.CreateCharacter(L"Anna2");
+	anna.CreateCharacter(L"Anna3");
+
+	const auto isWithBob = [&bob](const std::wstring& character) {
+		return Hk::Client::GetAccountID(Hk::Client::GetAccountByCharName(character).value()).value() == bob.account;
+	};
+	CHECK(HasWorked(L"movechar Anna2 Bob"));
+	CHECK(isWithBob(L"Anna2"));
+	CHECK_FALSE(isWithBob(L"Anna"));
+	CHECK_FALSE(IsOnline(bob));
+	CHECK_FALSE(HasWorked(L"movechar Anna2 Bob"));
+
+	CHECK(HasWorked(L"movechar Anna Bob all"));
+	CHECK(isWithBob(L"Anna"));
+	CHECK(isWithBob(L"Anna3"));
+
+	bob.ComeBack();
+	bob.Select(L"Anna");
+	CHECK(GetCash(bob) == 4321);
+}
+
+TEST_CASE("No character is moved to an account that has no room for all of them")
+{
+	const Player anna(L"Anna");
+	const Player bob(L"Bob");
+	anna.CreateCharacter(L"Anna2");
+	for (const auto* name : {L"Bob2", L"Bob3", L"Bob4"})
+		bob.CreateCharacter(name);
+
+	CHECK_FALSE(HasWorked(L"movechar Anna Bob all"));
+	CHECK(HasWorked(L"movechar Anna Bob"));
+	CHECK_FALSE(HasWorked(L"movechar Anna2 Bob"));
+	CHECK(Read(L"Anna2").name == L"Anna2");
+}
+
 TEST_CASE("An admin can only choose equipment that fits, and the rest of the ship is not lost")
 {
 	const auto ship = CreateID("ge_fighter");

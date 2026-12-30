@@ -134,12 +134,35 @@ namespace Hk::Player
 		return {};
 	}
 
+	constexpr uint MAX_CHARACTERS = 5; // on an account
+
+	/** @brief Finds all characters on an account. */
+	std::vector<std::wstring> GetCharacters(const CAccount* account)
+	{
+		std::vector<std::wstring> names;
+		for (const auto* node = account->pFirstListNode->next; node != account->pFirstListNode; node = node->next)
+			names.emplace_back(node->wszCharname);
+		return names;
+	}
+
+	/** @brief Checks whether an account has room for more characters. */
+	bool HasRoomFor(const CAccount* account, size_t count)
+	{
+		return account->iNumberOfCharacters + count <= MAX_CHARACTERS;
+	}
+
 	/** @brief Moves a character to another account. */
 	cpp::result<void, Error> MoveToAccount(const std::wstring& character, CAccount* account)
 	{
 		const auto oldAccount = Hk::Client::GetAccountByCharName(character);
 		if (oldAccount.has_error())
 			return cpp::fail(oldAccount.error());
+
+		// The character would be lost if the server did not accept it on the new account
+		if (oldAccount.value() == account)
+			return cpp::fail(Error::SameAccount);
+		if (!HasRoomFor(account, 1))
+			return cpp::fail(Error::AccountIsFull);
 
 		for (CAccount* owner : {oldAccount.value(), account})
 		{
