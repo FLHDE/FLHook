@@ -16,6 +16,17 @@
 #include <vector>
 
 /**
+ * @brief Checks whether a text only has digits.
+ * @param text The text.
+ * @return True if that is the case, and if there is at least one.
+ */
+template<typename TString>
+bool IsNumber(const TString& text)
+{
+	return !text.empty() && std::ranges::all_of(text, [](const auto letter) { return letter >= '0' && letter <= '9'; });
+}
+
+/**
  * @brief Reads a whole number.
  * @param text The text.
  * @return The number, or 0 if there is none.

@@ -9,7 +9,7 @@ namespace Plugins::Discord
 	/** @brief Checks whether a text can be the ID of a channel. */
 	bool IsChannelId(const std::string& channel)
 	{
-		return !channel.empty() && std::ranges::all_of(channel, [](char digit) { return digit >= '0' && digit <= '9'; });
+		return IsNumber(channel);
 	}
 
 	/** @brief Writes something into a channel. */
