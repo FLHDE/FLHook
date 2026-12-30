@@ -3,16 +3,6 @@
 #include <ranges>
 
 /**
- * @brief Checks whether a word only has digits.
- * @param word The word.
- * @return True if that is the case.
- */
-static bool IsNumber(const std::wstring& word)
-{
-	return !word.empty() && std::ranges::all_of(word, [](const wchar_t c) { return c >= L'0' && c <= L'9'; });
-}
-
-/**
  * @brief Removes the commas from e.g. "1,500,000".
  * @param word The number.
  * @return The number without commas, or nothing if they do not separate groups of three digits, because "1,5" can be meant as 1.5.

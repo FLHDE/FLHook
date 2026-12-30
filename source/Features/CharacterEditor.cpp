@@ -10,8 +10,7 @@ namespace CharacterEditor
 	 */
 	static uint ToId(const std::string& text)
 	{
-		const bool isNumber = !text.empty() && std::ranges::all_of(text, [](char letter) { return letter >= '0' && letter <= '9'; });
-		return isNumber ? strtoul(text.c_str(), nullptr, 10) : CreateID(text.c_str());
+		return IsNumber(text) ? strtoul(text.c_str(), nullptr, 10) : CreateID(text.c_str());
 	}
 
 	/**
