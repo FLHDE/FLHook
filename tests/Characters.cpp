@@ -130,7 +130,7 @@ TEST_CASE("A character can be moved into space, and get another ship with other 
 	after.position = {1000, 200, -3000};
 	after.credits = 1234;
 	after.ship = CreateID("li_elite");
-	after.equipment = CharacterEditor::GetStandardEquipment(CreateID("ge_fighter"));
+	after.equipment = ShipEquipment::GetStandard(CreateID("ge_fighter"));
 	after.equipment.push_back({CreateID("li_gun01_mark02"), "HpWeapon01"});
 	after.cargo = {{.archetype = CreateID("commodity_gold"), .count = 3}};
 	REQUIRE(CharacterEditor::Save(before, after).has_value());
@@ -264,13 +264,13 @@ TEST_CASE("No character is moved to an account that has no room for all of them"
 TEST_CASE("An admin can only choose equipment that fits, and the rest of the ship is not lost")
 {
 	const auto ship = CreateID("ge_fighter");
-	auto equipment = CharacterEditor::GetStandardEquipment(ship);
+	auto equipment = ShipEquipment::GetStandard(ship);
 	CHECK(equipment.size() == 2);
 	equipment.push_back({CreateID("li_gun01_mark01"), "HpWeapon01"});
 	equipment.push_back({CreateID("SmallWhite"), "HpRunningLight01"});
 	equipment.push_back({CreateID("no_longer_there"), "HpWeapon09"});
 
-	const auto layout = CharacterEditor::GetLayout(ship, equipment, GetLists());
+	const auto layout = ShipEquipment::GetLayout(ship, equipment, GetLists());
 	CHECK(layout.holdSize == 50);
 	const auto check = [&layout](const std::string& hardpoint, const std::string& kind, const char* item, const std::vector<const char*>& choices) {
 		CAPTURE(hardpoint);
@@ -293,9 +293,9 @@ TEST_CASE("An admin can only choose equipment that fits, and the rest of the shi
 	const auto gun = std::ranges::find(layout.slots, "HpWeapon01", &ShipSlot::hardpoint);
 	CHECK(std::ranges::find(gun->choices, CreateID("engine")) == gun->choices.end());
 	CHECK(std::ranges::find(gun->choices, CreateID("li_freighter_shield")) == gun->choices.end());
-	const auto freighter = CharacterEditor::GetLayout(CreateID("li_freighter"), {}, GetLists());
+	const auto freighter = ShipEquipment::GetLayout(CreateID("li_freighter"), {}, GetLists());
 	CHECK(std::ranges::find(freighter.slots, "HpShield01", &ShipSlot::hardpoint)->choices == std::vector<uint> {CreateID("li_freighter_shield")});
-	CHECK(CharacterEditor::GetLayout(CreateID("no_ship"), {}, GetLists()).slots.empty());
+	CHECK(ShipEquipment::GetLayout(CreateID("no_ship"), {}, GetLists()).slots.empty());
 }
 
 TEST_CASE("A character keeps the mail with a new name")

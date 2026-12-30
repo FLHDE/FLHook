@@ -1,0 +1,256 @@
+#include "Features/ShipEquipment.hpp"
+#include "Helpers/Player/Player.hpp"
+
+namespace ShipEquipment
+{
+	/**
+	 * @brief Finds for which types of hardpoints a piece of equipment is made.
+	 * @param equipment The equipment.
+	 * @return The types. If there are several, it has none of its own and fits everywhere, like the turrets of stations and transports.
+	 */
+	static std::vector<HpAttachmentType> GetHardpointTypes(const Archetype::Equipment* equipment)
+	{
+		if (equipment->get_class_type() != Archetype::GUN)
+			return {equipment->get_hp_type()};
+
+		const auto* gun = static_cast<const Archetype::Gun*>(equipment);
+		std::vector<HpAttachmentType> types;
+		types.reserve(gun->get_number_of_hp_types());
+		for (int i = 0; i < gun->get_number_of_hp_types(); i++)
+			types.push_back(gun->get_hp_type_by_index(i));
+		return types;
+	}
+
+	/**
+	 * @brief Describes a type of hardpoints.
+	 * @param type The type.
+	 * @return For example "Gun".
+	 */
+	static std::string GetKind(int type)
+	{
+		if (type == hp_torpedo_special_1 || type == hp_torpedo)
+			return "Torpedo";
+		if (type == hp_torpedo_special_2)
+			return "Cruise disruptor";
+		if (type == hp_thruster)
+			return "Thruster";
+		if (type == hp_countermeasure_dropper)
+			return "Countermeasures";
+		if (type == hp_mine_dropper)
+			return "Mines";
+		if (type == hp_turret || (type >= hp_turret_special_1 && type <= hp_turret_special_10))
+			return "Turret";
+		const bool isShield = type >= hp_fighter_shield_special_1 || (type >= hp_shield_generator && type <= hp_freighter_shield_generator);
+		return isShield ? "Shield" : "Gun";
+	}
+
+	/**
+	 * @brief Describes a class of equipment that has no hardpoints of its own.
+	 * @param type The class.
+	 * @return For example "Engine".
+	 */
+	static std::string GetKind(Archetype::AClassType type)
+	{
+		switch (type)
+		{
+			case Archetype::ENGINE:
+				return "Engine";
+			case Archetype::POWER:
+				return "Power plant";
+			case Archetype::SCANNER:
+				return "Scanner";
+			case Archetype::TRACTOR:
+				return "Tractor beam";
+			case Archetype::LIGHT:
+				return "Light";
+			case Archetype::ARMOR:
+				return "Armor";
+			case Archetype::CARGO_POD:
+				return "Cargo pod";
+			case Archetype::CLOAKING_DEVICE:
+				return "Cloak";
+			case Archetype::REPAIR_DROID:
+				return "Repair droid";
+			case Archetype::ATTACHED_FX_EQUIP:
+			case Archetype::INTERNAL_FX_EQUIP:
+				return "Effect";
+			default:
+				return "Other";
+		}
+	}
+
+	/**
+	 * @brief Finds all equipment of a class. If players can see names of such things, those without one are not made for them.
+	 * @param type The class.
+	 * @param lists The lists of the game.
+	 * @return The archetypes.
+	 */
+	static std::vector<uint> GetAllOfClass(Archetype::AClassType type, const GameLists& lists)
+	{
+		std::vector<const GameListItem*> items;
+		for (const auto& item : lists.Get(GameList::Equipment))
+		{
+			if (const auto* equipment = Archetype::GetEquipment(item.id); equipment && equipment->get_class_type() == type)
+				items.push_back(&item);
+		}
+		if (std::ranges::any_of(items, [](const auto* item) { return !item->name.empty(); }))
+			std::erase_if(items, [](const auto* item) { return item->name.empty(); });
+
+		std::vector<uint> choices;
+		choices.reserve(items.size());
+		for (const auto* item : items)
+			choices.push_back(item->id);
+		return choices;
+	}
+
+	/**
+	 * @brief Finds the hardpoints of a ship for weapons, shields and all else that players can buy, and what fits there.
+	 * @param ship The ship.
+	 * @param lists The lists of the game.
+	 * @return The places, still empty.
+	 */
+	static std::vector<ShipSlot> GetHardpoints(const Archetype::Ship* ship, const GameLists& lists)
+	{
+		std::vector<ShipSlot> slots;
+		std::map<int, std::vector<size_t>> slotsOfType;
+		for (int type = hp_gun; type <= hp_freighter_shield_special_10; type++)
+		{
+			const auto* hardpoints = ship->get_legal_hps(static_cast<HpAttachmentType>(type));
+			if (!hardpoints)
+				continue;
+			for (const auto& hardpoint : *hardpoints)
+			{
+				auto slot =
+				    std::ranges::find_if(slots, [&hardpoint](const ShipSlot& other) { return _stricmp(other.hardpoint.c_str(), hardpoint.value) == 0; });
+				if (slot == slots.end())
+					slot = slots.insert(slots.end(), {hardpoint.value});
+				slot->kind = GetKind(type); // For a torpedo and a cruise disruptor, this is the torpedo
+				slotsOfType[type].push_back(slot - slots.begin());
+			}
+		}
+
+		std::map<size_t, std::vector<uint>> unusual; // what fits everywhere, which is only offered if there is nothing better
+		for (const auto& item : lists.Get(GameList::Equipment))
+		{
+			const auto* equipment = Archetype::GetEquipment(item.id);
+			// What isn't for sale is only for NPCs
+			if (!equipment || !GoodList_get()->find_by_archetype(item.id))
+				continue;
+			const auto types = GetHardpointTypes(equipment);
+			std::set<size_t> fitting;
+			for (const int type : types)
+				fitting.insert(slotsOfType[type].begin(), slotsOfType[type].end());
+			for (const size_t index : fitting)
+				(types.size() > 1 ? unusual[index] : slots[index].choices).push_back(item.id);
+		}
+		for (const auto& [index, choices] : unusual)
+		{
+			if (slots[index].choices.empty())
+				slots[index].choices = choices;
+		}
+		std::ranges::sort(slots, [](const auto& left, const auto& right) { return _stricmp(left.hardpoint.c_str(), right.hardpoint.c_str()) < 0; });
+		return slots;
+	}
+
+	/** @brief Finds everything that a ship can have, and where. */
+	ShipLayout GetLayout(uint ship, const std::vector<CharacterItem>& equipment, const GameLists& lists)
+	{
+		const auto* archetype = Archetype::GetShip(ship);
+		if (!archetype)
+			return {ship};
+
+		ShipLayout layout {ship, archetype->fHoldSize, GetHardpoints(archetype, lists)};
+		std::map<Archetype::AClassType, std::vector<uint>> choices;
+
+		// Engines, lights and so on have no list of hardpoints. So they can only be where the character has something, or where the ship has something when it
+		// is sold.
+		const auto place = [&](const CharacterItem& item, bool isMounted) {
+			const auto* archetypeOfItem = Archetype::GetEquipment(item.archetype);
+			const auto type = archetypeOfItem ? archetypeOfItem->get_class_type() : Archetype::ROOT;
+			const auto kind = GetKind(type);
+			const auto slot = std::ranges::find_if(layout.slots, [&](const ShipSlot& other) {
+				const bool isSame = _stricmp(other.hardpoint.c_str(), item.hardpoint.c_str()) == 0 && (!item.hardpoint.empty() || other.kind == kind);
+				return isSame && (!isMounted || !other.item.archetype);
+			});
+			if (slot != layout.slots.end())
+			{
+				if (isMounted)
+					slot->item = item;
+				return;
+			}
+
+			if (!choices.contains(type))
+				choices[type] = GetAllOfClass(type, lists);
+			layout.slots.push_back({item.hardpoint, kind, isMounted ? item : CharacterItem {}, choices[type]});
+		};
+		for (const auto& item : equipment)
+			place(item, true);
+		for (const auto& item : GetStandard(ship))
+			place(item, false);
+		return layout;
+	}
+
+	/** @brief Finds with which equipment a ship is sold. */
+	std::vector<CharacterItem> GetStandard(uint ship)
+	{
+		// This only finds the hull. What players buy is a good of its own, which has the hull and the equipment.
+		std::vector<CharacterItem> equipment;
+		const auto* hull = GoodList_get()->find_by_ship_arch(ship);
+		if (!hull)
+			return equipment;
+
+		for (const auto* good : *GoodList_get()->get_list())
+		{
+			if (good->iType != GOODINFO_TYPE_SHIP || GoodList_get()->find_by_id(good->iHullGoodId) != hull)
+				continue;
+			for (const auto& item : good->edl.equip)
+			{
+				if (item.bMounted)
+					equipment.push_back({item.iArchId, item.is_internal() ? "" : item.szHardPoint.value});
+			}
+			break;
+		}
+		return equipment;
+	}
+
+	/** @brief Finds what can be in a cargo hold. */
+	std::vector<CargoType> GetCargoTypes(const GameLists& lists)
+	{
+		std::vector<CargoType> types;
+		for (const auto& item : lists.Get(GameList::Equipment))
+		{
+			const auto* equipment = Archetype::GetEquipment(item.id);
+			if (const auto* good = GoodList_get()->find_by_archetype(item.id); equipment && good)
+				types.push_back({item.id, equipment->fVolume, Hk::Player::IsCombinable(good)});
+		}
+		return types;
+	}
+
+	/** @brief Puts something into a cargo hold. */
+	void AddCargo(std::vector<CharacterItem>& cargo, const CargoType& type, uint count, bool isMission)
+	{
+		if (!type.isCombinable)
+		{
+			for (uint i = 0; i < count; i++)
+				cargo.push_back({.archetype = type.archetype, .isMission = isMission});
+			return;
+		}
+
+		for (const auto& item : cargo)
+			count += item.archetype == type.archetype ? item.count : 0;
+		std::erase_if(cargo, [&type](const CharacterItem& item) { return item.archetype == type.archetype; });
+		cargo.push_back({.archetype = type.archetype, .count = count, .isMission = isMission});
+	}
+
+	/** @brief Finds how much room some cargo needs. */
+	float GetVolume(const std::vector<CharacterItem>& cargo)
+	{
+		float volume = 0;
+		for (const auto& item : cargo)
+		{
+			if (const auto* archetype = Archetype::GetEquipment(item.archetype))
+				volume += archetype->fVolume * static_cast<float>(item.count);
+		}
+		return volume;
+	}
+} // namespace ShipEquipment

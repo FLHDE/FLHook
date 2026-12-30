@@ -124,6 +124,7 @@ add_library(FLHook SHARED
 	source/Features/OfflineChanges.cpp
 	source/Features/PlayerDamage.cpp
 	source/Features/PluginManager.cpp
+	source/Features/ShipEquipment.cpp
 	source/Features/ShutdownTimer.cpp
 	source/Features/StartupCache.cpp
 	source/Features/TempBan.cpp
