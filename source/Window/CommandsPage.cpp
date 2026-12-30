@@ -37,9 +37,7 @@ namespace Window
 				form_.Clear();
 
 			// The table gets the room that the form does not need, and the selected command stays in view
-			RECT area {};
-			GetClientRect(Handle(), &area);
-			OnSize(area.right, area.bottom);
+			Rearrange();
 			if (row)
 				list_.Select(row->key);
 		}

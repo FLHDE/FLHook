@@ -274,6 +274,14 @@ namespace Window
 		drawHandlers_[control] = std::move(handler);
 	}
 
+	/** @brief Moves the controls again. */
+	void Panel::Rearrange()
+	{
+		RECT area {};
+		GetClientRect(window_, &area);
+		OnSize(area.right, area.bottom);
+	}
+
 	/**
 	 * @brief Checks whether a control is of a class.
 	 * @param window The control.
@@ -616,5 +624,55 @@ namespace Window
 		MoveWindow(label_, 0, Scale(4), label, Scale(ROW), TRUE);
 		MoveWindow(field_, label, 0, field, Scale(ROW), TRUE);
 		return label + field + Scale(GAP);
+	}
+
+	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	// Tabs
+	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+	/** @brief Creates the row, still without tabs. */
+	void Tabs::Create(Panel& parent, std::function<void(size_t index)> onShow)
+	{
+		onShow_ = std::move(onShow);
+		control_ = parent.Add(WC_TABCONTROLW, L"", WS_TABSTOP | WS_CLIPSIBLINGS);
+		parent.OnNotify(control_, [this](const NMHDR& message) {
+			if (message.code == TCN_SELCHANGE)
+				Show(SendMessageW(control_, TCM_GETCURSEL, 0, 0));
+			return 0;
+		});
+	}
+
+	/** @brief Adds a tab, and creates the controls of its panel. */
+	void Tabs::Add(const wchar_t* title, Panel& panel)
+	{
+		TCITEMW tab {TCIF_TEXT};
+		tab.pszText = const_cast<wchar_t*>(title);
+		SendMessageW(control_, TCM_INSERTITEMW, panels_.size(), reinterpret_cast<LPARAM>(&tab));
+		panel.Create(GetParent(control_));
+		panels_.push_back(&panel);
+	}
+
+	/** @brief Shows the panel of a tab instead of the one before. */
+	void Tabs::Show(size_t index)
+	{
+		if (index >= panels_.size())
+			return;
+
+		current_ = index;
+		if (onShow_)
+			onShow_(index);
+		for (size_t i = 0; i < panels_.size(); i++)
+			ShowWindow(panels_[i]->Handle(), i == index ? SW_SHOW : SW_HIDE);
+		SetWindowPos(panels_[index]->Handle(), HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+	}
+
+	/** @brief Moves the row and the panels. */
+	void Tabs::Move(RECT area) const
+	{
+		MoveWindow(control_, area.left, area.top, area.right - area.left, area.bottom - area.top, TRUE);
+		SendMessageW(control_, TCM_ADJUSTRECT, FALSE, reinterpret_cast<LPARAM>(&area));
+		InflateRect(&area, -Scale(GAP) / 2, -Scale(GAP) / 2);
+		for (const auto* panel : panels_)
+			MoveWindow(panel->Handle(), area.left, area.top, area.right - area.left, area.bottom - area.top, TRUE);
 	}
 } // namespace Window

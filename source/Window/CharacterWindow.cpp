@@ -36,16 +36,12 @@ namespace Window
 		HWND shipLabel_ = nullptr;
 		HWND ship_ = nullptr;
 		HWND changeShip_ = nullptr;
-		HWND tabs_ = nullptr;
+		Tabs tabs_;
 		EquipmentTab equipment_ {[this] { MountStandard(equipment_.GetShip()); }};
 		CargoTab cargo_;
 		ReputationTab reputation_;
-		std::array<CharacterTab*, 3> pages_ = {&equipment_, &cargo_, &reputation_};
-		size_t current_ = 0;
 		HWND note_ = nullptr;
 		HWND mistake_ = nullptr;
-		HWND save_ = nullptr;
-		HWND cancel_ = nullptr;
 
 		/** @brief Asks the server for the character. */
 		void Load()
@@ -111,7 +107,8 @@ namespace Window
 		 */
 		void SetReady(bool isReady) const
 		{
-			for (HWND control : {save_, changeShip_, equipment_.Handle(), cargo_.Handle(), reputation_.Handle()})
+			EnableAction(isReady);
+			for (HWND control : {changeShip_, equipment_.Handle(), cargo_.Handle(), reputation_.Handle()})
 				EnableWindow(control, isReady);
 		}
 
@@ -218,18 +215,6 @@ namespace Window
 			});
 		}
 
-		/**
-		 * @brief Shows another tab.
-		 * @param index The number of the tab.
-		 */
-		void ShowTab(size_t index)
-		{
-			current_ = index;
-			for (size_t i = 0; i < pages_.size(); i++)
-				ShowWindow(pages_[i]->Handle(), i == index ? SW_SHOW : SW_HIDE);
-			SetWindowPos(pages_[index]->Handle(), HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
-		}
-
 		/** @brief Creates the controls of the panel. */
 		void OnCreate() override
 		{
@@ -246,25 +231,14 @@ namespace Window
 			for (const auto* axis : {L"X", L"Y", L"Z"})
 				position_.push_back(std::make_unique<Field>(*this, FieldInfo {.name = axis, .kind = Kind::Number, .isOneWord = true}));
 
-			tabs_ = Add(WC_TABCONTROLW, L"", WS_TABSTOP | WS_CLIPSIBLINGS);
-			OnNotify(tabs_, [this](const NMHDR& message) {
-				if (message.code == TCN_SELCHANGE)
-					ShowTab(SendMessageW(tabs_, TCM_GETCURSEL, 0, 0));
-				return 0;
-			});
-			constexpr std::array titles = {L"Equipment", L"Cargo", L"Reputation"};
-			for (size_t i = 0; i < pages_.size(); i++)
-			{
-				TCITEMW tab {TCIF_TEXT};
-				tab.pszText = const_cast<wchar_t*>(titles[i]);
-				SendMessageW(tabs_, TCM_INSERTITEMW, i, reinterpret_cast<LPARAM>(&tab));
-				pages_[i]->Create(Handle());
-			}
+			tabs_.Create(*this);
+			tabs_.Add(L"Equipment", equipment_);
+			tabs_.Add(L"Cargo", cargo_);
+			tabs_.Add(L"Reputation", reputation_);
 			note_ = AddLabel(L"If someone is on this account, they are kicked when you save. The tab Characters can undo the last change.");
 			mistake_ = AddLabel(L"");
-			save_ = AddButton(L"Save", [this] { Save(); });
-			cancel_ = AddButton(L"Cancel", [this] { Finish(); });
-			ShowTab(0);
+			AddButtons(L"Save", [this] { Save(); });
+			tabs_.Show(0);
 			ShowPlace();
 			SetReady(false);
 			Load();
@@ -297,21 +271,13 @@ namespace Window
 			const int top = second + field + gap;
 			const int buttons = height - row - gap;
 			const int note = buttons - row;
-			MoveWindow(tabs_, gap, top, width - 2 * gap, note - top - gap, TRUE);
-			RECT area {gap, top, width - gap, note - gap};
-			SendMessageW(tabs_, TCM_ADJUSTRECT, FALSE, reinterpret_cast<LPARAM>(&area));
-			InflateRect(&area, -gap / 2, -gap / 2);
-			for (const auto* page : pages_)
-				MoveWindow(page->Handle(), area.left, area.top, area.right - area.left, area.bottom - area.top, TRUE);
-
+			tabs_.Move({gap, top, width - gap, note - gap});
 			MoveWindow(note_, gap, note, width - 2 * gap, row, TRUE);
-			MoveWindow(mistake_, gap, buttons + Scale(4), width - 2 * button - 4 * gap, row, TRUE);
-			MoveWindow(save_, width - 2 * (button + gap), buttons, button, row, TRUE);
-			MoveWindow(cancel_, width - button - gap, buttons, button, row, TRUE);
+			MoveWindow(mistake_, gap, buttons + Scale(4), MoveButtons(width, height) - 2 * gap, row, TRUE);
 		}
 
 		/** @brief Sees the keys before the controls do. */
-		bool OnKey(HWND control, WPARAM key) override { return pages_[current_]->OnKey(control, key) || Popup::OnKey(control, key); }
+		bool OnKey(HWND control, WPARAM key) override { return tabs_.OnKey(control, key) || Popup::OnKey(control, key); }
 
 	  public:
 		explicit CharacterWindow(std::wstring name) : name_(std::move(name)) {}

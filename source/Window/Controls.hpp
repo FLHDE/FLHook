@@ -212,6 +212,9 @@ namespace Window
 		/** @brief Moves the controls when the size of the panel has changed. */
 		virtual void OnSize(int /*width*/, int /*height*/) {}
 
+		/** @brief Moves the controls again, for example because one of them needs more room now. */
+		void Rearrange();
+
 		/**
 		 * @brief Handles any other message of Windows.
 		 * @return The answer, or nothing if Windows should do what it usually does.
@@ -411,5 +414,55 @@ namespace Window
 		 * @return The text.
 		 */
 		std::wstring Get() const { return GetText(field_); }
+	};
+
+	/** @brief A row of tabs, each with a panel of its own below it. */
+	class Tabs
+	{
+		HWND control_ = nullptr;
+		std::vector<Panel*> panels_;
+		size_t current_ = 0;
+		std::function<void(size_t index)> onShow_;
+
+	  public:
+		/**
+		 * @brief Creates the row, still without tabs.
+		 * @param parent The panel that it is a part of.
+		 * @param onShow Is called with the number of a tab before it is shown.
+		 */
+		void Create(Panel& parent, std::function<void(size_t index)> onShow = nullptr);
+
+		/**
+		 * @brief Adds a tab, and creates the controls of its panel.
+		 * @param title The text on the tab.
+		 * @param panel The panel.
+		 */
+		void Add(const wchar_t* title, Panel& panel);
+
+		/**
+		 * @brief Shows the panel of a tab instead of the one before.
+		 * @param index The number of the tab.
+		 */
+		void Show(size_t index);
+
+		/**
+		 * @brief Finds which tab is shown.
+		 * @return The number of the tab.
+		 */
+		size_t GetIndex() const { return current_; }
+
+		/**
+		 * @brief Moves the row and the panels.
+		 * @param area The place for both, in pixels.
+		 */
+		void Move(RECT area) const;
+
+		/**
+		 * @brief Lets the panel that is shown see a key before the controls do.
+		 * @param control The control that would get it.
+		 * @param key The key.
+		 * @return True if the panel has used it.
+		 */
+		bool OnKey(HWND control, WPARAM key) const { return panels_[current_]->OnKey(control, key); }
 	};
 } // namespace Window

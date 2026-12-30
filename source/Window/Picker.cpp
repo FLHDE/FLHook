@@ -14,8 +14,6 @@ namespace Window
 		bool hasNames_; // nothing in some lists has a name, for example sounds
 		HWND search_ = nullptr;
 		List list_;
-		HWND choose_ = nullptr;
-		HWND cancel_ = nullptr;
 		std::optional<std::wstring> result_;
 
 		/** @brief Lists what fits the search field. All words have to be in the nickname or in the name. */
@@ -62,11 +60,10 @@ namespace Window
 				list_.Create(*this, {{L"Name", 200, true}, {L"Nickname", COLUMN}});
 			else
 				list_.Create(*this, {{L"Nickname", 200, true}});
-			list_.OnSelect([this] { EnableWindow(choose_, list_.GetSelected() != nullptr); });
+			list_.OnSelect([this] { EnableAction(list_.GetSelected() != nullptr); });
 			list_.OnDoubleClick([this] { Choose(); });
-			choose_ = AddButton(L"Choose", [this] { Choose(); });
-			cancel_ = AddButton(L"Cancel", [this] { Finish(); });
-			EnableWindow(choose_, FALSE);
+			AddButtons(L"Choose", [this] { Choose(); });
+			EnableAction(false);
 			ShowMatches();
 		}
 
@@ -75,11 +72,9 @@ namespace Window
 		{
 			const int gap = Scale(GAP);
 			const int row = Scale(ROW);
-			const int button = Scale(100);
 			MoveWindow(search_, gap, gap, width - 2 * gap, row, TRUE);
 			list_.Move(gap, row + 2 * gap, width - 2 * gap, height - 2 * row - 4 * gap);
-			MoveWindow(choose_, width - 2 * (button + gap), height - row - gap, button, row, TRUE);
-			MoveWindow(cancel_, width - button - gap, height - row - gap, button, row, TRUE);
+			MoveButtons(width, height);
 		}
 
 		/** @brief Handles any other message of Windows. */

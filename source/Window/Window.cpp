@@ -158,9 +158,8 @@ namespace Window
 	class MainWindow final : public Panel
 	{
 		HWND status_ = nullptr;
-		HWND tabs_ = nullptr;
+		Tabs tabs_;
 		std::vector<std::unique_ptr<Page>> pages_;
-		size_t current_ = 0;
 		ConsolePanel console_;
 		double consoleShare_ = 0.35; // of the height
 		int borderTop_ = 0;          // where the gap between the pages and the console starts
@@ -170,13 +169,7 @@ namespace Window
 		void OnCreate() override
 		{
 			status_ = AddLabel(L"The server is starting...");
-			tabs_ = Add(WC_TABCONTROLW, L"", WS_TABSTOP | WS_CLIPSIBLINGS);
-			OnNotify(tabs_, [this](const NMHDR& message) {
-				if (message.code == TCN_SELCHANGE)
-					ShowPage(SendMessageW(tabs_, TCM_GETCURSEL, 0, 0));
-				return 0;
-			});
-
+			tabs_.Create(*this, [this](size_t index) { pages_[index]->Refresh(); });
 			pages_.push_back(CreatePlayersPage());
 			pages_.push_back(CreateCharactersPage());
 			pages_.push_back(CreateChatPage());
@@ -184,33 +177,12 @@ namespace Window
 			pages_.push_back(CreateSettingsPage());
 			pages_.push_back(CreateCommandsPage());
 			pages_.push_back(CreateServerPage());
-			for (size_t i = 0; i < pages_.size(); i++)
-			{
-				TCITEMW tab {TCIF_TEXT};
-				tab.pszText = const_cast<wchar_t*>(pages_[i]->GetTitle());
-				SendMessageW(tabs_, TCM_INSERTITEMW, i, reinterpret_cast<LPARAM>(&tab));
-				pages_[i]->Create(Handle());
-			}
+			for (const auto& page : pages_)
+				tabs_.Add(page->GetTitle(), *page);
 
 			console_.Create(Handle());
 			ShowWindow(console_.Handle(), SW_SHOW);
-			ShowPage(0);
-		}
-
-		/**
-		 * @brief Shows another page.
-		 * @param index The number of the page.
-		 */
-		void ShowPage(size_t index)
-		{
-			if (index >= pages_.size())
-				return;
-
-			current_ = index;
-			pages_[index]->Refresh();
-			for (size_t i = 0; i < pages_.size(); i++)
-				ShowWindow(pages_[i]->Handle(), i == index ? SW_SHOW : SW_HIDE);
-			SetWindowPos(pages_[index]->Handle(), HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+			tabs_.Show(0);
 		}
 
 		/** @brief Moves the controls when the size of the panel has changed. */
@@ -225,14 +197,8 @@ namespace Window
 			borderTop_ = top + tabs;
 
 			MoveWindow(status_, gap, gap, width - 2 * gap, row - gap, TRUE);
-			MoveWindow(tabs_, gap, top, width - 2 * gap, tabs, TRUE);
+			tabs_.Move({gap, top, width - gap, top + tabs});
 			MoveWindow(console_.Handle(), gap, top + tabs + gap, width - 2 * gap, console, TRUE);
-
-			RECT area {gap, top, width - gap, top + tabs};
-			SendMessageW(tabs_, TCM_ADJUSTRECT, FALSE, reinterpret_cast<LPARAM>(&area));
-			InflateRect(&area, -gap / 2, -gap / 2);
-			for (const auto& page : pages_)
-				MoveWindow(page->Handle(), area.left, area.top, area.right - area.left, area.bottom - area.top, TRUE);
 		}
 
 		/** @brief Updates the line about the server at the top of the window. */
@@ -314,7 +280,7 @@ namespace Window
 					{
 						currentSnapshot = std::move(snapshot);
 						ShowStatus();
-						pages_[current_]->Refresh();
+						pages_[tabs_.GetIndex()]->Refresh();
 					}
 					return 0;
 				case WM_SETFOCUS:
@@ -366,7 +332,7 @@ namespace Window
 		}
 
 	  public:
-		bool OnKey(HWND control, WPARAM key) override { return console_.OnKey(control, key) || pages_[current_]->OnKey(control, key); }
+		bool OnKey(HWND control, WPARAM key) override { return console_.OnKey(control, key) || tabs_.OnKey(control, key); }
 	};
 
 	/**

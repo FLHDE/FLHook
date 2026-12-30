@@ -32,9 +32,7 @@ namespace Window
 	/** @brief Gives the form the room that it needs, and the table the rest. */
 	void ActionsPage::Arrange()
 	{
-		RECT area {};
-		GetClientRect(Handle(), &area);
-		OnSize(area.right, area.bottom);
+		Rearrange();
 		if (const auto* character = list_.GetSelected())
 			list_.Select(character->key);
 	}

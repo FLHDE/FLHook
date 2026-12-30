@@ -5,6 +5,25 @@ namespace Window
 {
 	constexpr UINT SHOW_ANSWERS = WM_APP + 1;
 
+	/** @brief Creates the button for what the window is there for, and one to cancel. */
+	void Popup::AddButtons(const std::wstring& text, std::function<void()> onClick)
+	{
+		action_ = AddButton(text, std::move(onClick));
+		cancel_ = AddButton(L"Cancel", [this] { Finish(); });
+	}
+
+	/** @brief Moves these buttons to the lower right corner. */
+	int Popup::MoveButtons(int width, int height) const
+	{
+		const int gap = Scale(GAP);
+		const int row = Scale(ROW);
+		const int button = Scale(100);
+		const int left = width - 2 * (button + gap);
+		MoveWindow(action_, left, height - row - gap, button, row, TRUE);
+		MoveWindow(cancel_, left + button + gap, height - row - gap, button, row, TRUE);
+		return left;
+	}
+
 	/** @brief Asks the server for something, without waiting for the answer. */
 	void Popup::AskServer(std::function<std::function<void()>()> question) const
 	{
