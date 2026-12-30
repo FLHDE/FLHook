@@ -1,8 +1,8 @@
 # Changelog
 
-## 1.0.0
+## 2027R1
 
-The first version of FLHook: HD Edition. It is based on FLHook 4.0.33, but most of it has been rewritten, so the numbers start again.
+The first version of FLHook: HD Edition. It is based on FLHook 4.0.33, but most of it has been rewritten. Versions now have the year and a number, so this is the first one of 2027.
 
 ### Coming from FLHook 4.0
 - Set it up as if for the first time. Most settings have new names or places, and those of 4.0 are not converted. The [guide](docs/README.md) tells how.

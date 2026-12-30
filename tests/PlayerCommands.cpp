@@ -38,6 +38,18 @@ TEST_CASE("Commands can be switched off")
 	disabled.clear();
 }
 
+TEST_CASE("Players can see the version of FLHook and the plugins")
+{
+	const LoadedPlugin plugin("template");
+	const Player anna(L"Anna");
+
+	const Lines info = anna.Say(L"/flhookinfo");
+	REQUIRE(info.size() > 2);
+	CHECK(info[0].starts_with(L"This server is running FLHook: HD Edition 20"));
+	CHECK(info[1] == L"Running plugins:");
+	CHECK(std::ranges::count(info, L"- Template") == 1);
+}
+
 TEST_CASE("Mistyped commands are not shown to the others")
 {
 	const Player anna(L"Anna");
