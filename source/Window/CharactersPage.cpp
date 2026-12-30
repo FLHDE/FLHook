@@ -77,7 +77,7 @@ namespace Window
 			const auto shipId = ReadNumber(character.ship);
 			return {character.name,
 			    {character.name,
-			        character.isBanned ? L"banned" : (isOnline ? L"online" : L""),
+			        character.isBanned ? L"banned" : (isOnline ? L"online" : L"offline"),
 			        shipId ? snapshot.GetName(GameList::Ships, static_cast<uint>(*shipId)) : snapshot.GetName(GameList::Ships, character.ship),
 			        snapshot.GetName(GameList::Systems, character.system),
 			        snapshot.GetName(GameList::Bases, character.base),

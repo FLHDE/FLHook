@@ -16,7 +16,7 @@ This lists who is online. Choose a player, and then what you want to do with the
 
 ![The tab Characters](images/window-characters.png)
 
-This lists every character on the server, also those whose players are offline. The search looks at everything in the table, so you can type a name, a ship, a base or the folder of an account.
+This lists every character on the server, also those whose players are offline. The search looks at everything in the table, so you can type a name, a ship, a base or the folder of an account. *Status* tells whether somebody plays with the character at the moment, or whether the account is banned.
 
 - **Edit** or a double click opens a window to change the character:
 
