@@ -238,16 +238,16 @@ using namespace Plugins::IPBan;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("IP Ban", "ip_ban",
+    "Bans players by their IP address, or by the login ID that Freelancer keeps in the registry of their computer. Can also limit "
+    "how many can join from the same address.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("IP Ban");
-	info->SetShortName("ip_ban");
-	info->SetDescription("Bans players by their IP address, or by the login ID that Freelancer keeps in the registry of their computer. Can also limit "
-	                     "how many can join from the same address.");
 	info->SetSettings<Config>();
 	info->SetAdminCommands(&adminCommands);
 	info->SetReturnCode(&global->returnCode);

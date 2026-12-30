@@ -296,17 +296,16 @@ using namespace Plugins::JumpDrive;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Jump Drive", "jump_drive",
+    "Ships with a jump drive can jump to another place in the system, or through a jump gate or a jump hole that is far away. The drive is an "
+    "item that you choose. It needs time to charge, and fuel.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Jump Drive");
-	info->SetShortName("jump_drive");
-	info->SetDescription(
-	    "Ships with a jump drive can jump to another place in the system, or through a jump gate or a jump hole that is far away. The drive is an "
-	    "item that you choose. It needs time to charge, and fuel.");
 	info->SetSettings<Config>();
 	info->SetCommands(&commands);
 	info->SetTimers(&timers);

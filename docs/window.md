@@ -24,7 +24,7 @@ What players write in groups and to each other is only shown if you ask for it.
 
 ![The tab Plugins](images/window-plugins.png)
 
-This lists all plugins in the folder `plugins`. Choose one that is switched on to see what it does. The [overview of the plugins](plugins/README.md) describes all of them.
+This lists all plugins in the folder `plugins`. Choose one to see what it does. The [overview of the plugins](plugins/README.md) describes all of them.
 
 - **Switch on** and **Switch off** take effect at once, and also decide whether the plugin is loaded when the server starts again.
 - **Reload** makes a plugin read its settings again, for example after you have changed them with a text editor.

@@ -306,15 +306,14 @@ using namespace Plugins::Hangar;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Hangar", "hangar", "Players can leave a ship with its equipment and cargo at a base, and come back for it later.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Hangar");
-	info->SetShortName("hangar");
-	info->SetDescription("Players can leave a ship with its equipment and cargo at a base, and come back for it later.");
 	info->SetSettings<Config>();
 	info->SetCommands(&commands);
 	info->SetReturnCode(&global->returnCode);

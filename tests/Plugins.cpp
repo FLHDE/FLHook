@@ -1,5 +1,6 @@
 #include "Test.hpp"
 #include "Features/PluginManager.hpp"
+#include "Window/Snapshot.hpp"
 
 /** @brief The admin who loads and unloads the plugins. */
 class Admin final : public CCmds
@@ -69,6 +70,42 @@ TEST_CASE("The plugins that are loaded by default exist")
 		INFO(plugin);
 		CHECK(std::filesystem::exists("plugins/" + plugin + ".dll"));
 	}
+}
+
+TEST_CASE("The window shows what a plugin does, also if it is switched off")
+{
+	const auto snapshot = Window::TakeSnapshot();
+	CHECK(snapshot->plugins.size() > 40);
+	for (const auto& plugin : snapshot->plugins)
+	{
+		const auto file = ToNarrow(plugin.file);
+		INFO(file);
+		CHECK(plugin.shortName == file);
+		CHECK_FALSE(plugin.description.empty());
+		CHECK_FALSE(plugin.name.empty());
+		CHECK(plugin.name != file); // the name for people has large letters and spaces
+	}
+
+	const auto bank = std::ranges::find(snapshot->plugins, L"bank", &Window::PluginView::file);
+	REQUIRE(bank != snapshot->plugins.end());
+	CHECK_FALSE(bank->isLoaded);
+	CHECK(bank->name == "Bank");
+}
+
+TEST_CASE("Reading the description of a plugin doesn't run it")
+{
+	std::filesystem::remove("config/bank.json");
+	const auto description = PluginManager::ReadDescription("plugins/bank.dll");
+	CHECK(description.name == "Bank");
+	CHECK(description.shortName == "bank");
+	CHECK(GetModuleHandleW(L"bank.dll") == nullptr);
+	CHECK_FALSE(std::filesystem::exists("config/bank.json"));
+
+	const LoadedPlugin plugin("bank"); // it still works
+	CHECK(PluginManager::Get()->Find(L"bank")->description == description.description);
+
+	CHECK(PluginManager::ReadDescription("zlib.dll").name.empty()); // this is no plugin
+	CHECK(PluginManager::ReadDescription("plugins/missing.dll").name.empty());
 }
 
 static bool isUnloaded = false;

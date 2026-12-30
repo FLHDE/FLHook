@@ -1,11 +1,17 @@
 #pragma once
 #include <FLHook.hpp>
 
-/** @brief A plugin that is loaded. */
-struct PluginData
+/** @brief What a plugin says about itself. */
+struct PluginDescription
 {
 	std::string name;
 	std::string shortName;
+	std::string description;
+};
+
+/** @brief A plugin that is loaded. */
+struct PluginData : PluginDescription
+{
 	HMODULE dll = nullptr;
 	std::wstring dllName;
 	bool mayUnload = false;
@@ -104,6 +110,13 @@ class PluginManager : public Singleton<PluginManager>
 	 * @param isLoaded Whether it is loaded.
 	 */
 	static void SetLoadedOnStart(const std::wstring& fileName, bool isLoaded);
+
+	/**
+	 * @brief Reads what a plugin says about itself, without running anything in it.
+	 * @param file The DLL.
+	 * @return The description. The texts are empty if this is no plugin, or one for an older version of FLHook.
+	 */
+	static PluginDescription ReadDescription(const std::filesystem::path& file);
 
 	/**
 	 * @brief Finds a plugin.

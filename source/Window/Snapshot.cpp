@@ -122,6 +122,24 @@ namespace Window
 	}
 
 	/**
+	 * @brief Finds out what a plugin does that is not loaded. Its file is only read again if it has changed.
+	 * @param file The DLL in the folder of the plugins.
+	 * @return The description.
+	 */
+	static const PluginDescription& GetDescription(const WIN32_FIND_DATAW& file)
+	{
+		static std::map<std::wstring, std::pair<FILETIME, PluginDescription>> known;
+		const auto [entry, isNew] = known.try_emplace(file.cFileName);
+		auto& [time, description] = entry->second;
+		if (isNew || CompareFileTime(&time, &file.ftLastWriteTime) != 0)
+		{
+			time = file.ftLastWriteTime;
+			description = PluginManager::ReadDescription(std::filesystem::path(L"./plugins") / file.cFileName);
+		}
+		return description;
+	}
+
+	/**
 	 * @brief Finds all plugins in the folder, also those that are not loaded.
 	 * @return The plugins.
 	 */
@@ -137,11 +155,13 @@ namespace Window
 		{
 			PluginView view {std::filesystem::path(file.cFileName).stem().wstring()};
 			view.IsLoadedOnStart = PluginManager::IsLoadedOnStart(view.file);
-			if (const auto plugin = PluginManager::Get()->Find(view.file))
+			const auto plugin = PluginManager::Get()->Find(view.file);
+			const PluginDescription& description = plugin ? *plugin : GetDescription(file);
+			view.name = description.name;
+			view.shortName = description.shortName;
+			view.description = description.description;
+			if (plugin)
 			{
-				view.name = plugin->name;
-				view.shortName = plugin->shortName;
-				view.description = plugin->info->description_;
 				view.isLoaded = true;
 				view.mayUnload = plugin->mayUnload;
 			}

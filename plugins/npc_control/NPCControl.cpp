@@ -602,15 +602,14 @@ using namespace Plugins::NPCControl;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("NPC Control", "npc_control", "Admins can create ships of NPCs and tell them what to do, for example for events.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName(NpcCommunicator::pluginName);
-	info->SetShortName("npc_control");
-	info->SetDescription("Admins can create ships of NPCs and tell them what to do, for example for events.");
 	info->SetSettings<Config>();
 	info->SetAdminCommands(&adminCommands);
 	info->SetReturnCode(&global->returnCode);
@@ -623,6 +622,6 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->AddHook(IServerImpl__Hail, &Hail);
 	info->AddHook(FLHook__ClearClientInfo, &ClearClientInfo, After);
 
-	global->communicator = std::make_unique<NpcCommunicator>(NpcCommunicator::pluginName);
+	global->communicator = std::make_unique<NpcCommunicator>(ExportPluginName);
 	PluginCommunicator::ExportPluginCommunicator(global->communicator.get());
 }

@@ -196,16 +196,15 @@ using namespace Plugins::DailyTasks;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Daily Tasks", "daily_tasks",
+    "Gives every player some random tasks each day, for example to deliver goods or to destroy ships of a faction, and a reward for each.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Daily Tasks");
-	info->SetShortName("daily_tasks");
-	info->SetDescription(
-	    "Gives every player some random tasks each day, for example to deliver goods or to destroy ships of a faction, and a reward for each.");
 	info->SetSettings<Config>();
 	info->SetCommands(&commands);
 	info->SetTimers(&timers);

@@ -147,15 +147,15 @@ using namespace Plugins::HullRegeneration;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin(
+    "Hull Regeneration", "hull_regeneration", "Slowly repairs the hull of ships that have some equipment, and of the NPCs and stations that you choose.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Hull Regeneration");
-	info->SetShortName("hull_regeneration");
-	info->SetDescription("Slowly repairs the hull of ships that have some equipment, and of the NPCs and stations that you choose.");
 	info->SetSettings<Config>();
 	info->SetTimers(&timers);
 	info->SetReturnCode(&global->returnCode);

@@ -404,15 +404,14 @@ using namespace Plugins::Betting;
 
 DefaultDllMain();
 
+DescribePlugin("Betting", "betting", "Players can bet credits on a duel, or on a free-for-all with everyone in the system. The winner gets the pot.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Betting");
-	info->SetShortName("betting");
-	info->SetDescription("Players can bet credits on a duel, or on a free-for-all with everyone in the system. The winner gets the pot.");
 	info->SetReturnCode(&global->returnCode);
 	info->SetCommands(&commands);
 

@@ -282,16 +282,15 @@ using namespace Plugins::SystemSensor;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("System Sensor", "system_sensor",
+    "Players with some equipment see who uses the trade lanes and jump gates of the system, and can look up what ship and cargo they had.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("System Sensor");
-	info->SetShortName("system_sensor");
-	info->SetDescription(
-	    "Players with some equipment see who uses the trade lanes and jump gates of the system, and can look up what ship and cargo they had.");
 	info->SetSettings<Config>();
 	info->SetCommands(&commands);
 	info->SetReturnCode(&global->returnCode);

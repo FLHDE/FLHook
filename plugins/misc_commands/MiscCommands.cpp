@@ -302,17 +302,16 @@ using namespace Plugins::MiscCommands;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Misc Commands", "misc_commands",
+    "Small commands that need no plugin of their own: ship lights, shields, the position, the value of the ship, coins and dice, and help for "
+    "ships that are stuck.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Misc Commands");
-	info->SetShortName("misc_commands");
-	info->SetDescription(
-	    "Small commands that need no plugin of their own: ship lights, shields, the position, the value of the ship, coins and dice, and help for "
-	    "ships that are stuck.");
 	info->SetSettings<Config>();
 	info->SetCommands(&commands);
 	info->SetAdminCommands(&adminCommands);

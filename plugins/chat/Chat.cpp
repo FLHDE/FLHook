@@ -235,17 +235,16 @@ using namespace Plugins::Chat;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Chat", "chat",
+    "Messages for everyone: a greeting, the news that are shown regularly, and special banners. Also has private messages, texts on number "
+    "keys, the time, invitations to a group, and a filter for swear words.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Chat");
-	info->SetShortName("chat");
-	info->SetDescription(
-	    "Messages for everyone: a greeting, the news that are shown regularly, and special banners. Also has private messages, texts on number "
-	    "keys, the time, invitations to a group, and a filter for swear words.");
 	info->SetSettings<Config>();
 	info->SetCommands(&commands);
 	info->SetReturnCode(&global->returnCode);

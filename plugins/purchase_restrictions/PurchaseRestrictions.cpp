@@ -301,16 +301,15 @@ using namespace Plugins::PurchaseRestrictions;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Purchase Restrictions", "purchase_restrictions",
+    "Players need an item in their ship to buy some equipment, goods or ships. Items can also be bound to a player, so that they can not be given away.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Purchase Restrictions");
-	info->SetShortName("purchase_restrictions");
-	info->SetDescription(
-	    "Players need an item in their ship to buy some equipment, goods or ships. Items can also be bound to a player, so that they can not be given away.");
 	info->SetSettings<Config>();
 	info->SetReturnCode(&global->returnCode);
 

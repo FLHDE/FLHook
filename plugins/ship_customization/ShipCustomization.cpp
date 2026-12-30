@@ -96,15 +96,14 @@ using namespace Plugins::ShipCustomization;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Ship Customization", "ship_customization", "Players can change the lights and the engine of their ship at a base.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Ship Customization");
-	info->SetShortName("ship_customization");
-	info->SetDescription("Players can change the lights and the engine of their ship at a base.");
 	info->SetSettings<Config>();
 	info->SetCommands(&commands);
 	info->SetReturnCode(&global->returnCode);

@@ -153,17 +153,16 @@ using namespace Plugins::ReputationRules;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Reputation Rules", "reputation_rules",
+    "Sets or limits what factions think of players who have a tag in their name, or an item mounted. Groups can also share the reputation for "
+    "the ships that they destroy.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Reputation Rules");
-	info->SetShortName("reputation_rules");
-	info->SetDescription(
-	    "Sets or limits what factions think of players who have a tag in their name, or an item mounted. Groups can also share the reputation for "
-	    "the ships that they destroy.");
 	info->SetSettings<Config>();
 	info->SetReturnCode(&global->returnCode);
 

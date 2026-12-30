@@ -358,15 +358,15 @@ using namespace Plugins::ConnectionMonitor;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin(
+    "Connection Monitor", "connection_monitor", "Measures the ping, the lost packets and the lag of all players. Can kick those with a bad connection.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName(ConnectionMonitorCommunicator::pluginName);
-	info->SetShortName("connection_monitor");
-	info->SetDescription("Measures the ping, the lost packets and the lag of all players. Can kick those with a bad connection.");
 	info->SetSettings<Config>();
 	info->SetCommands(&commands);
 	info->SetAdminCommands(&adminCommands);
@@ -381,6 +381,6 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->AddHook(IServerImpl__SPObjUpdate, &SPObjUpdate);
 	info->AddHook(IServerImpl__PlayerLaunch, &PlayerLaunch);
 
-	global->communicator = std::make_unique<ConnectionMonitorCommunicator>(ConnectionMonitorCommunicator::pluginName);
+	global->communicator = std::make_unique<ConnectionMonitorCommunicator>(ExportPluginName);
 	PluginCommunicator::ExportPluginCommunicator(global->communicator.get());
 }

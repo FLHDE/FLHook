@@ -61,15 +61,14 @@ using namespace Plugins::SpinProtection;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Spin Protection", "spin_protection", "Stops large ships from spinning wildly after a much smaller ship has hit them.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Spin Protection");
-	info->SetShortName("spin_protection");
-	info->SetDescription("Stops large ships from spinning wildly after a much smaller ship has hit them.");
 	info->SetSettings<Config>();
 	info->SetReturnCode(&global->returnCode);
 	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);

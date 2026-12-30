@@ -218,6 +218,7 @@ Plugins:
 - FLHook is built with CMake and Visual Studio 2026. Libraries come from vcpkg, and the headers of the game are in this repository instead of the submodule FLHookSDK.
 - `ctest` starts the server of the game with FLHook and all plugins, and tries what players and admins do.
 - Commands and settings are defined once, with their types and explanations. Help, window, guide and checks use these.
+- `DescribePlugin` has the names and the description of a plugin, so the window also knows what the plugins do that are switched off.
 - The code is sorted by topic, `docs/CONTRIBUTING.md` tells where things are. Crash dumps and the log say more about errors.
 - Every function has a comment with its arguments and its result, which Visual Studio shows.
 - Variables, members, types and functions have names of whole words, such as `characterName` instead of `wscCharname`, `CargoInfo` instead of `CARGO_INFO` and `ToWide` instead of `stows`. The headers of the game keep theirs.

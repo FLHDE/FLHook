@@ -306,8 +306,12 @@ using namespace Plugins::Insurance;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Insurance", "insurance",
+    "Players pay a deposit when they undock. At the next base, their ship is repaired and lost equipment and ammo are replaced for it, also "
+    "after they have died. They get the rest back.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
@@ -315,11 +319,6 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	using enum HookedCall;
 	using enum HookStep;
 
-	info->SetName("Insurance");
-	info->SetShortName("insurance");
-	info->SetDescription(
-	    "Players pay a deposit when they undock. At the next base, their ship is repaired and lost equipment and ammo are replaced for it, also "
-	    "after they have died. They get the rest back.");
 	info->SetSettings<Config>();
 	info->SetCommands(&commands);
 	info->SetReturnCode(&global->returnCode);

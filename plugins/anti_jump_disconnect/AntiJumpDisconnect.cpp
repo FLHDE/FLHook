@@ -75,17 +75,16 @@ using namespace Plugins::AntiJumpDisconnect;
 
 DefaultDllMain();
 
+DescribePlugin("Anti Jump Disconnect", "anti_jump_disconnect",
+    "Kills players who disconnect while they are in a jump gate or a jump hole. If bans for some minutes are switched on in FLHook, they are "
+    "also banned for 5 minutes.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Anti Jump Disconnect");
-	info->SetShortName("anti_jump_disconnect");
-	info->SetDescription(
-	    "Kills players who disconnect while they are in a jump gate or a jump hole. If bans for some minutes are switched on in FLHook, they are "
-	    "also banned for 5 minutes.");
 	info->SetReturnCode(&global->returnCode);
 
 	using enum HookedCall;

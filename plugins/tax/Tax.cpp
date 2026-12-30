@@ -184,15 +184,14 @@ using namespace Plugins::Tax;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Tax", "tax", "Players can demand credits from others, who can pay or refuse.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Tax");
-	info->SetShortName("tax");
-	info->SetDescription("Players can demand credits from others, who can pay or refuse.");
 	info->SetSettings<Config>();
 	info->SetCommands(&commands);
 	info->SetReturnCode(&global->returnCode);

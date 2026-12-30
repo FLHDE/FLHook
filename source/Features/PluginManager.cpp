@@ -210,15 +210,43 @@ static std::string GetProblemWithVersion(HMODULE dll, const std::string& dllName
 }
 
 /**
+ * @brief Reads what a plugin says about itself.
+ * @param dll The plugin. Its code doesn't have to be ready to run.
+ * @return The description. A text is empty if the plugin doesn't have it.
+ */
+static PluginDescription GetDescription(HMODULE dll)
+{
+	const auto getText = [dll](const char* name) -> std::string {
+		const auto* text = reinterpret_cast<const char*>(GetProcAddress(dll, name));
+		return text ? text : "";
+	};
+	return {getText("ExportPluginName"), getText("ExportPluginShortName"), getText("ExportPluginDescription")};
+}
+
+/** @brief Reads what a plugin says about itself, without running anything in it. */
+PluginDescription PluginManager::ReadDescription(const std::filesystem::path& file)
+{
+	// With this flag, Windows calls no function of the DLL, and doesn't look for the DLLs that it needs
+	const HMODULE dll = LoadLibraryExW(file.c_str(), nullptr, DONT_RESOLVE_DLL_REFERENCES);
+	if (!dll)
+		return {};
+
+	auto description = GetDescription(dll);
+	FreeLibrary(dll);
+	return description;
+}
+
+/**
  * @brief Checks whether a plugin can be used.
- * @param info What the plugin has told about itself.
+ * @param description What the plugin says about itself.
+ * @param info What the plugin has told FLHook.
  * @param dllName The name of its DLL.
  * @param startup Whether the server is just starting.
  * @return What is wrong, or an empty text.
  */
-static std::string GetProblemWithPlugin(const PluginInfo& info, const std::string& dllName, bool startup)
+static std::string GetProblemWithPlugin(const PluginDescription& description, const PluginInfo& info, const std::string& dllName, bool startup)
 {
-	if (info.shortName_.empty() || info.name_.empty())
+	if (description.shortName.empty() || description.name.empty())
 		return std::format("{} has no name or no short name.", dllName);
 
 	if (!info.returnCode_)
@@ -301,7 +329,8 @@ void PluginManager::Load(const std::wstring& fileName, CCmds* adminInterface, bo
 	auto info = std::make_shared<PluginInfo>();
 	getPluginInfo(info.get());
 
-	if (const std::string problem = GetProblemWithPlugin(*info, ToNarrow(dllName), startup); !problem.empty())
+	auto description = GetDescription(dll);
+	if (const std::string problem = GetProblemWithPlugin(description, *info, ToNarrow(dllName), startup); !problem.empty())
 	{
 		adminInterface->Fail(problem);
 		info.reset(); // it can have functions of the DLL
@@ -309,12 +338,10 @@ void PluginManager::Load(const std::wstring& fileName, CCmds* adminInterface, bo
 		return;
 	}
 
-	auto plugin = std::make_shared<PluginData>();
+	auto plugin = std::make_shared<PluginData>(std::move(description));
 	plugin->dllName = dllName;
 	plugin->dll = dll;
 	plugin->mayUnload = info->mayUnload_;
-	plugin->name = info->name_;
-	plugin->shortName = info->shortName_;
 	plugin->resetCode = info->resetCode_;
 	plugin->returnCode = info->returnCode_;
 	plugin->timers = info->timers_;
@@ -403,24 +430,6 @@ void PluginManager::LoadAll(bool startup, CCmds* adminInterface)
 		Load(findData.cFileName, adminInterface, startup);
 
 	} while (FindNextFileW(findPluginsHandle, &findData));
-}
-
-/** @brief Sets the name of the plugin. */
-void PluginInfo::SetName(const char* name)
-{
-	name_ = name;
-}
-
-/** @brief Sets the short name of the plugin. */
-void PluginInfo::SetShortName(const char* shortName)
-{
-	shortName_ = shortName;
-}
-
-/** @brief Describes what the plugin does, for the admins of the server. */
-void PluginInfo::SetDescription(const char* description)
-{
-	description_ = description;
 }
 
 /** @brief Decides whether the plugin can be loaded and unloaded while the server is running. */

@@ -218,15 +218,14 @@ using namespace Plugins::Rename;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Rename", "rename", "Players can rename their characters, move them to another account, and protect the tag of their clan with a password.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Rename");
-	info->SetShortName("rename");
-	info->SetDescription("Players can rename their characters, move them to another account, and protect the tag of their clan with a password.");
 	info->SetSettings<Config>();
 	info->SetCommands(&commands);
 	info->SetAdminCommands(&adminCommands);

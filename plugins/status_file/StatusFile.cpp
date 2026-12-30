@@ -98,15 +98,14 @@ using namespace Plugins::StatusFile;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Status File", "status_file", "Writes who is online and the load of the server into a JSON file, for example for a website.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Status File");
-	info->SetShortName("status_file");
-	info->SetDescription("Writes who is online and the load of the server into a JSON file, for example for a website.");
 	info->SetSettings<Config>();
 	info->SetReturnCode(&global->returnCode);
 

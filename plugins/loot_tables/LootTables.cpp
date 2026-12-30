@@ -75,15 +75,14 @@ using namespace Plugins::LootTables;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Loot Tables", "loot_tables", "Decides what destroyed ships leave behind, and how likely each item is.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Loot Tables");
-	info->SetShortName("loot_tables");
-	info->SetDescription("Decides what destroyed ships leave behind, and how likely each item is.");
 	info->SetSettings<Config>();
 	info->SetReturnCode(&global->returnCode);
 	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);

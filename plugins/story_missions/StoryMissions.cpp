@@ -264,15 +264,14 @@ using namespace Plugins::StoryMissions;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Story Missions", "story_missions", "Admins can start a mission of the single player story for a player.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Story Missions");
-	info->SetShortName("story_missions");
-	info->SetDescription("Admins can start a mission of the single player story for a player.");
 	info->SetSettings<Config>();
 	info->SetAdminCommands(&adminCommands);
 	info->SetReturnCode(&global->returnCode);

@@ -245,15 +245,14 @@ using namespace Plugins::Arena;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Arena", "arena", "Players on a base can go to an arena system to fight each other, and come back to the base afterwards.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Arena");
-	info->SetShortName("arena");
-	info->SetDescription("Players on a base can go to an arena system to fight each other, and come back to the base afterwards.");
 	info->SetSettings<Config>();
 	info->SetCommands(&commands);
 	info->SetReturnCode(&global->returnCode);

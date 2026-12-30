@@ -49,15 +49,14 @@ using namespace Plugins::RepairGuns;
 
 DefaultDllMainSettings(LoadSettingsAfterStartup);
 
+DescribePlugin("Repair Guns", "repair_guns", "Lets some guns repair the ships and stations that they hit, instead of damaging them.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Repair Guns");
-	info->SetShortName("repair_guns");
-	info->SetDescription("Lets some guns repair the ships and stations that they hit, instead of damaging them.");
 	info->SetSettings<Config>();
 	info->SetReturnCode(&global->returnCode);
 	info->AddHook(HookedCall::IServerImpl__Startup, &LoadSettingsAfterStartup, HookStep::After);

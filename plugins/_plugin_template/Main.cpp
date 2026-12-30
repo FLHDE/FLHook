@@ -60,17 +60,15 @@ using namespace Plugins::Template;
 
 DefaultDllMainSettings(LoadSettings);
 
+// What players and admins read about the plugin. The short name is in lower case and without spaces, for example for the admin command unloadplugin.
+DescribePlugin("Template", "template", "What the plugin is for, in one or two sentences. The window shows this.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	// The name that players and admins see
-	info->SetName("Template");
-	// In lower case and without spaces, for example for the admin command unloadplugin
-	info->SetShortName("template");
-	info->SetDescription("What the plugin is for, in one or two sentences. The window shows this.");
 	// Shows the settings in the window of the server
 	info->SetSettings<Config>();
 	info->SetCommands(&commands);
