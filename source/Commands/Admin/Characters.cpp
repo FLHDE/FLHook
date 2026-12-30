@@ -274,13 +274,14 @@ static void MoveChar(CCmds* admin, const CharacterName& player, const CharacterN
 		return;
 
 	std::vector<std::wstring> characters = {player};
-	if (which == MovedCharacters::All && oldAccount.value() != newAccount.value())
+	if (which == MovedCharacters::All)
 		characters = Hk::Player::GetCharacters(oldAccount.value());
 
-	// Otherwise only some of them would be moved
-	if (oldAccount.value() != newAccount.value() && !Hk::Player::HasRoomFor(newAccount.value(), characters.size()))
+	// Checked before the first one is moved, so that nobody ends up with half of them
+	const bool isSameAccount = oldAccount.value() == newAccount.value();
+	if (isSameAccount || !Hk::Player::HasRoomFor(newAccount.value(), characters.size()))
 	{
-		admin->PrintError(Error::AccountIsFull);
+		admin->PrintError(isSameAccount ? Error::SameAccount : Error::AccountIsFull);
 		return;
 	}
 

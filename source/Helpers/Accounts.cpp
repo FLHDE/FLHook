@@ -82,20 +82,12 @@ namespace Hk::Client
 	/** @brief Finds the file of a character. */
 	cpp::result<const std::wstring, Error> GetCharFileName(const PlayerRef& player)
 	{
-		if (const ClientId client = ExtractClientID(player); client != UINT_MAX)
-		{
-			const auto activeCharacter = GetCharacterNameByID(client);
-			if (activeCharacter.has_error())
-				return cpp::fail(activeCharacter.error());
-			return GetFileNameByCharName(activeCharacter.value());
-		}
-
-		const auto* character = std::get_if<std::wstring>(&player);
-		if (!character)
-			return cpp::fail(Error::InvalidClientId);
-		if (const auto account = GetAccountByCharName(*character); account.has_error())
+		const auto character = ExtractCharacterName(player);
+		if (character.has_error())
+			return cpp::fail(character.error());
+		if (const auto account = GetAccountByCharName(character.value()); account.has_error())
 			return cpp::fail(account.error());
-		return GetFileNameByCharName(*character);
+		return GetFileNameByCharName(character.value());
 	}
 
 	/** @brief Finds the file of a character, whether it exists or not. */
@@ -131,6 +123,29 @@ namespace Hk::Client
 		st6::wstring gameString(ToUShort(accountId.value().c_str()));
 		Players.UnlockAccountAccess(gameString);
 		return {};
+	}
+
+	/** @brief Kicks whoever is logged in to an account. */
+	void KickFromAccount(CAccount* account)
+	{
+		LockAccountAccess(account, true);
+		UnlockAccountAccess(account);
+	}
+
+	/** @brief Finds the name of a character. */
+	cpp::result<std::wstring, Error> ExtractCharacterName(const PlayerRef& player)
+	{
+		if (const ClientId client = ExtractClientID(player); client != UINT_MAX)
+		{
+			const auto character = GetCharacterNameByID(client);
+			if (character.has_error())
+				return cpp::fail(character.error());
+			return character.value();
+		}
+
+		if (const auto* character = std::get_if<std::wstring>(&player))
+			return *character;
+		return cpp::fail(Error::InvalidClientId);
 	}
 
 	/** @brief Finds the account of a character. */

@@ -63,6 +63,13 @@ namespace Hk
 		uint ExtractClientID(const PlayerRef& player);
 
 		/**
+		 * @brief Finds the name of a character.
+		 * @param player The player, as client ID or name of the character.
+		 * @return The name, or an error if the player has left or has not chosen a character yet. A character that is not online doesn't have to exist.
+		 */
+		cpp::result<std::wstring, Error> ExtractCharacterName(const PlayerRef& player);
+
+		/**
 		 * @brief Finds the account of a character.
 		 * @param player The player, as client ID or name of the character.
 		 * @return The account. It is null if there is no player with this client ID, or an error.
