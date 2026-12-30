@@ -5,6 +5,7 @@
 What has changed since [2027R1-rc1](https://github.com/FLHDE/FLHook/releases/tag/v2027R1-rc1). That page also tells what is new compared to FLHook 4.0.
 
 ### New
+- `movechar` moves a character to another account, or all characters of an account at once. This is for players who [no longer get into their old account](docs/moderation.md#players-who-have-lost-their-account).
 - `beam`, `setrep`, `getrep`, `resetrep`, `enumcargo`, `addcargo` and `removecargo` also work for characters who are offline.
 - `restorechar` undoes the last change to a character who was offline.
 - The window has a list of the rights for `setadmin`. Several rights can still be typed, with commas between them.
@@ -17,6 +18,7 @@ What has changed since [2027R1-rc1](https://github.com/FLHDE/FLHook/releases/tag
 - `setadmin` accepted rights that don't exist, so a typing mistake made somebody an admin without any rights. Now it tells which rights there are.
 - `writecharfile` did not work for characters who are offline, and the server overwrote the file of those who were online. Now it works for both, and kicks the player.
 - `rename` lost the mail of the character. Only `/rename` of the plugin Rename kept it.
+- A character could get lost if a plugin moved it to an account that already had five.
 - NPC Control: the example of an NPC that appears when the server starts looked at Planet Manhattan instead of away from it. This is only different on new servers.
 
 ## 2027R1-rc1

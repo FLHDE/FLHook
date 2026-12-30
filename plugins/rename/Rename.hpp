@@ -165,6 +165,15 @@ namespace Plugins::Rename
 	// MoveCharacters.cpp
 
 	/**
+	 * @brief Called after a character was moved or renamed. The time of the last rename belongs to the character.
+	 * @param oldAccount The account that it had.
+	 * @param oldName The name that it had.
+	 * @param newAccount The account that it has now.
+	 * @param newName The name that it has now.
+	 */
+	void AfterMoveCharacter(CAccount* const& oldAccount, const std::wstring& oldName, CAccount* const& newAccount, const std::wstring& newName);
+
+	/**
 	 * @brief The command /movecode: sets the code that is needed to move this character to another account.
 	 * @param client The player.
 	 * @param code The code, or "none" if nobody can do that.

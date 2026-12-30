@@ -80,6 +80,10 @@ namespace Hk::Err
 				return L"Docking is not allowed.";
 			case Error::NoCopyOfCharacter:
 				return L"There is nothing to undo, because no admin has changed this character yet.";
+			case Error::AccountIsFull:
+				return L"There is not enough room on the account. It can have up to five characters.";
+			case Error::SameAccount:
+				return L"Both characters are on the same account.";
 			case Error::NotEnoughRoom:
 				return L"There is not enough room in the cargo hold.";
 			case Error::ChangedMeanwhile:

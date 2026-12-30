@@ -235,5 +235,6 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->AddHook(IServerImpl__CharacterSelect, &AfterCharacterSelect, After);
 	info->AddHook(IServerImpl__CreateNewCharacter, &CreateNewCharacter);
 	info->AddHook(IServerImpl__DestroyCharacter, &DeleteCharacter);
+	info->AddHook(FLHook__MoveCharacter, &AfterMoveCharacter, After);
 	info->AddHook(FLHook__LoadSettings, &LoadSettings, After);
 }

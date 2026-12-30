@@ -51,6 +51,21 @@ namespace Hk::Player
 	}
 
 	/**
+	 * @brief Finds all characters on an account.
+	 * @param account The account.
+	 * @return Their names.
+	 */
+	std::vector<std::wstring> GetCharacters(const CAccount* account);
+
+	/**
+	 * @brief Checks whether an account has room for more characters.
+	 * @param account The account.
+	 * @param count How many more.
+	 * @return True if that is the case.
+	 */
+	bool HasRoomFor(const CAccount* account, size_t count);
+
+	/**
 	 * @brief Checks whether many of a good are one item in a ship, for example commodities, but not weapons.
 	 * @param good The good.
 	 * @return True if that is the case.

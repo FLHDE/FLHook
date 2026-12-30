@@ -48,6 +48,8 @@ enum class Error
 	InvalidSpaceObjId,
 	DockingDenied,
 	NoCopyOfCharacter,
+	AccountIsFull,
+	SameAccount,
 	NotEnoughRoom,
 	ChangedMeanwhile,
 	UnknownError = 1000,

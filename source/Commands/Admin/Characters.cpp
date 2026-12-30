@@ -252,6 +252,47 @@ static void Rename(CCmds* admin, const CharacterName& player, const std::wstring
 	admin->Answer(Hk::Player::Rename(player, newName, false), std::format("Renamed {} to {}.", ToNarrow(player), ToNarrow(newName)));
 }
 
+/** @brief Which characters of an account are moved. */
+enum class MovedCharacters
+{
+	One,
+	All,
+};
+
+/**
+ * @brief The command movechar: moves a character to another account, for example because a player can't log in to the old one any more.
+ * @param admin Who has typed the command.
+ * @param player The name of the character.
+ * @param target Another character, who is on the new account.
+ * @param which Whether all other characters on the old account are moved as well.
+ */
+static void MoveChar(CCmds* admin, const CharacterName& player, const CharacterName& target, std::optional<MovedCharacters> which)
+{
+	const auto oldAccount = Hk::Client::GetAccountByCharName(player);
+	const auto newAccount = Hk::Client::GetAccountByCharName(target);
+	if (admin->HasFailed(oldAccount) || admin->HasFailed(newAccount))
+		return;
+
+	std::vector<std::wstring> characters = {player};
+	if (which == MovedCharacters::All && oldAccount.value() != newAccount.value())
+		characters = Hk::Player::GetCharacters(oldAccount.value());
+
+	// Otherwise only some of them would be moved
+	if (oldAccount.value() != newAccount.value() && !Hk::Player::HasRoomFor(newAccount.value(), characters.size()))
+	{
+		admin->PrintError(Error::AccountIsFull);
+		return;
+	}
+
+	for (const auto& character : characters)
+	{
+		if (admin->HasFailed(Hk::Player::MoveToAccount(character, newAccount.value())))
+			return;
+		admin->Print(std::format("Moved {} to the account of {}.", ToNarrow(character), ToNarrow(target)));
+	}
+	admin->Ok();
+}
+
 /**
  * @brief The command deletechar: deletes a character.
  * @param admin Who has typed the command.
@@ -393,6 +434,11 @@ std::vector<Command> AdminCommands::Characters()
 	        RemoveCargo,
 	        L"Removes something from the cargo hold of a character. enumcargo shows the IDs."),
 	    AdminCommand(RIGHT_CHARACTERS, L"rename", L"<player> <new name>", Rename, L"Gives a character a new name. The player is kicked if they are online."),
+	    AdminCommand(RIGHT_CHARACTERS,
+	        L"movechar",
+	        L"<player> <to account of player> [one/all]",
+	        MoveChar,
+	        L"Moves a character to the account of another one. With all, all characters of the old account are moved. Whoever is on these accounts is kicked."),
 	    CannotBeUndone(AdminCommand(RIGHT_CHARACTERS, L"deletechar", L"<player>", DeleteChar, L"Deletes a character.")),
 	    AdminCommand(RIGHT_CHARACTERS, L"readcharfile", L"<player>", ReadCharFile, L"Shows the file of a character."),
 	    CannotBeUndone(
