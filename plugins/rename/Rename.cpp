@@ -67,14 +67,14 @@ namespace Plugins::Rename
 
 	/**
 	 * @brief Called when a player deletes a character. Forgets when it was renamed.
-	 * @param characterFileName The character file.
+	 * @param characterId The character file.
 	 * @param client The player.
 	 */
-	void DeleteCharacter(const std::string& characterFileName, ClientId& client)
+	void DeleteCharacter(const CHARACTER_ID& characterId, ClientId& client)
 	{
 		const std::string folder = Hk::Client::GetAccountFolder(Hk::Client::GetAccountByClientID(client));
 		if (std::filesystem::exists(folder + "rename.ini"))
-			IniDelete(folder + "rename.ini", "General", ToNarrow(CharacterFile::Read(folder + characterFileName).GetName()));
+			IniDelete(folder + "rename.ini", "General", ToNarrow(CharacterFile::Read(folder + characterId.szCharFilename).GetName()));
 	}
 
 	/**
