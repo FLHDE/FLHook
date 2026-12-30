@@ -160,16 +160,15 @@ using namespace Plugins::CharacterRestarts;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Character Restarts", "character_restarts",
+    "Players can start again with another ship, place and reputation. Each restart is a character file that you put into the folder config/restarts.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Character Restarts");
-	info->SetShortName("character_restarts");
-	info->SetDescription(
-	    "Players can start again with another ship, place and reputation. Each restart is a character file that you put into the folder config/restarts.");
 	info->SetSettings<Config>();
 	info->SetCommands(&commands);
 	info->SetTimers(&timers);

@@ -158,15 +158,15 @@ using namespace Plugins::CommunityGoals;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Community Goals", "community_goals",
+    "Goals for all players together, for example to sell an amount of goods to a base, or to destroy a number of ships of a faction.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Community Goals");
-	info->SetShortName("community_goals");
-	info->SetDescription("Goals for all players together, for example to sell an amount of goods to a base, or to destroy a number of ships of a faction.");
 	info->SetSettings<Config>();
 	info->SetReturnCode(&global->returnCode);
 	info->SetCommands(&commands);

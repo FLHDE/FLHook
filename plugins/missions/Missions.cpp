@@ -391,16 +391,16 @@ using namespace Plugins::Missions;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Missions", "missions",
+    "Players fly missions that you write in text files, similar to the missions of the story: with NPCs, stations, dialogs and rewards. "
+    "They find them in space or on the mission boards of bases.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Missions");
-	info->SetShortName("missions");
-	info->SetDescription("Players fly missions that you write in text files, similar to the missions of the story: with NPCs, stations, dialogs and rewards. "
-	                     "They find them in space or on the mission boards of bases.");
 	info->SetSettings<Config>();
 	info->SetAdminCommands(&adminCommands);
 	info->SetTimers(&timers);

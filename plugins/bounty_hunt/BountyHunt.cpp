@@ -197,15 +197,14 @@ using namespace Plugins::BountyHunt;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Bounty Hunt", "bounty_hunt", "Players can offer credits for killing another player. Whoever does it in time gets them.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Bounty Hunt");
-	info->SetShortName("bounty_hunt");
-	info->SetDescription("Players can offer credits for killing another player. Whoever does it in time gets them.");
 	info->SetMayUnload(false);
 	info->SetSettings<Config>();
 	info->SetCommands(&commands);

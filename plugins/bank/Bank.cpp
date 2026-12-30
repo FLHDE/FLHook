@@ -225,15 +225,14 @@ using namespace Plugins::Bank;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Bank", "bank", "Gives every account a bank, in which all of its characters can store credits.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Bank");
-	info->SetShortName("bank");
-	info->SetDescription("Gives every account a bank, in which all of its characters can store credits.");
 	info->SetSettings<Config>();
 	info->SetCommands(&commands);
 	info->SetReturnCode(&global->returnCode);

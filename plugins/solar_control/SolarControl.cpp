@@ -152,16 +152,16 @@ using namespace Plugins::SolarControl;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Solar Control", "solar_control",
+    "Admins can create stations and other objects in space. It also lets players dock at Nomad airlocks, and adds the loadouts that "
+    "stations from missions lack.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName(SolarCommunicator::pluginName);
-	info->SetShortName("solar_control");
-	info->SetDescription("Admins can create stations and other objects in space. It also lets players dock at Nomad airlocks, and adds the loadouts that "
-	                     "stations from missions lack.");
 	info->SetSettings<Config>();
 	info->SetReturnCode(&global->returnCode);
 	info->SetTimers(&timers);
@@ -177,6 +177,6 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->AddHook(IServerImpl__PlayerLaunch, &PlayerLaunch, After);
 	info->AddHook(FLHook__ClearClientInfo, &ClearClientInfo, After);
 
-	global->communicator = std::make_unique<SolarCommunicator>(SolarCommunicator::pluginName);
+	global->communicator = std::make_unique<SolarCommunicator>(ExportPluginName);
 	PluginCommunicator::ExportPluginCommunicator(global->communicator.get());
 }

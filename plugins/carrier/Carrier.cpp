@@ -502,17 +502,17 @@ using namespace Plugins::Carrier;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Carrier", "carrier",
+    "Players can dock at the large ships of others. While they are on board, they are on a base that you choose. When they undock, they "
+    "are where the ship is "
+    "then, and they come back to it when they die.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Carrier");
-	info->SetShortName("carrier");
-	info->SetDescription("Players can dock at the large ships of others. While they are on board, they are on a base that you choose. When they undock, they "
-	                     "are where the ship is "
-	                     "then, and they come back to it when they die.");
 	info->SetSettings<Config>();
 	info->SetCommands(&commands);
 	info->SetTimers(&timers);

@@ -146,24 +146,6 @@ class DLL PluginCommunicator
 struct PluginInfo
 {
 	/**
-	 * @brief Sets the name of the plugin.
-	 * @param name The name, e.g. "Bank".
-	 */
-	DLL void SetName(const char* name);
-
-	/**
-	 * @brief Sets the short name of the plugin.
-	 * @param shortName The name for commands like .loadplugin, e.g. "bank".
-	 */
-	DLL void SetShortName(const char* shortName);
-
-	/**
-	 * @brief Describes what the plugin does, for the admins of the server. The window shows this, and the guide in docs is made from it.
-	 * @param description One or two sentences.
-	 */
-	DLL void SetDescription(const char* description);
-
-	/**
 	 * @brief Decides whether the plugin can be loaded and unloaded while the server is running.
 	 * @param unload With false, it can only be loaded when the server starts, and stays until it stops.
 	 */
@@ -231,7 +213,6 @@ struct PluginInfo
 	}
 
 #ifdef FLHOOK
-	std::string name_, shortName_, description_;
 	bool mayUnload_ = true, resetCode_ = true;
 	void (*beforeUnload_)() = nullptr;
 	ReturnCode* returnCode_ = nullptr;
@@ -243,6 +224,17 @@ struct PluginInfo
 	SettingInfo settings_;
 #endif
 };
+
+/**
+ * @brief Describes the plugin. These texts are only data in its DLL, so FLHook can also read them if the plugin is switched off, without running it.
+ * @param name The name that players and admins see, e.g. "Bank".
+ * @param shortName The name for commands like .loadplugin, e.g. "bank". The DLL has the same name.
+ * @param description What the plugin does, in one or two sentences. The window shows this, and the guide in docs is made from it.
+ */
+#define DescribePlugin(name, shortName, description)                  \
+	extern "C" EXPORT const char ExportPluginName[] = name;           \
+	extern "C" EXPORT const char ExportPluginShortName[] = shortName; \
+	extern "C" EXPORT const char ExportPluginDescription[] = description
 
 /**
  * @brief Writes the function that Windows calls when it loads the plugin.

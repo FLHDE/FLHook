@@ -328,15 +328,14 @@ BOOL WINAPI DllMain([[maybe_unused]] const HINSTANCE& dll, [[maybe_unused]] cons
 	return true;
 }
 
+DescribePlugin("Depot", "depot", "Players can store goods and equipment on bases, and take them out again later.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Depot");
-	info->SetShortName("depot");
-	info->SetDescription("Players can store goods and equipment on bases, and take them out again later.");
 	info->SetSettings<Config>();
 	info->SetReturnCode(&global->returnCode);
 	info->SetCommands(&commands);

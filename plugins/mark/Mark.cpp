@@ -284,15 +284,14 @@ using namespace Plugins::Mark;
 
 DefaultDllMain();
 
+DescribePlugin("Mark", "mark", "Players can mark objects in space for themselves or for their group, so that they stand out on the screen.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Mark");
-	info->SetShortName("mark");
-	info->SetDescription("Players can mark objects in space for themselves or for their group, so that they stand out on the screen.");
 	info->SetMayUnload(false);
 	info->SetCommands(&commands);
 	info->SetTimers(&timers);

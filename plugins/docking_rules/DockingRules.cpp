@@ -212,15 +212,15 @@ using namespace Plugins::DockingRules;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Docking Rules", "docking_rules",
+    "Decides who can use a base, a jump gate or a jump hole. Players need a tag in their name, or an item, or they have to pay a toll.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Docking Rules");
-	info->SetShortName("docking_rules");
-	info->SetDescription("Decides who can use a base, a jump gate or a jump hole. Players need a tag in their name, or an item, or they have to pay a toll.");
 	info->SetSettings<Config>();
 	info->SetReturnCode(&global->returnCode);
 

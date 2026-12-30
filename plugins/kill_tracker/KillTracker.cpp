@@ -267,16 +267,15 @@ using namespace Plugins::KillTracker;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Kill Tracker", "kill_tracker",
+    "Counts how many players each character has killed, gives them titles for it, and tells who did the most damage to a destroyed player.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Kill Tracker");
-	info->SetShortName("kill_tracker");
-	info->SetDescription(
-	    "Counts how many players each character has killed, gives them titles for it, and tells who did the most damage to a destroyed player.");
 	info->SetSettings<Config>();
 	info->SetCommands(&commands);
 	info->SetReturnCode(&global->returnCode);

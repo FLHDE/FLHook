@@ -53,11 +53,10 @@ namespace Window
 			EnableWindow(switch_, plugin != nullptr);
 			EnableWindow(reload_, plugin && plugin->isLoaded);
 
-			// Only plugins that are loaded can tell what they do
 			if (!plugin)
 				SetText(description_, L"");
 			else
-				SetText(description_, plugin->isLoaded ? ToWide(plugin->description) : L"Switch this plugin on to see what it does.");
+				SetText(description_, plugin->name.empty() ? L"This is not a plugin for this version of FLHook." : ToWide(plugin->description));
 			if (!plugin)
 				SetText(note_, L"Choose a plugin. What you switch on or off stays like that when the server starts again.");
 			else if (plugin->isLoaded && !plugin->mayUnload)
@@ -104,7 +103,7 @@ namespace Window
 			for (const auto& plugin : GetSnapshot().plugins)
 			{
 				rows.push_back({plugin.file,
-				    {plugin.isLoaded ? ToWide(plugin.name) : plugin.file,
+				    {plugin.name.empty() ? plugin.file : ToWide(plugin.name),
 				        plugin.file,
 				        plugin.isLoaded ? L"On" : L"Off",
 				        plugin.IsLoadedOnStart ? L"On" : L"Off"}});

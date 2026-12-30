@@ -462,7 +462,7 @@ namespace
 		for (std::string shortName; stream >> shortName;)
 		{
 			const auto plugin = FindPlugin(shortName);
-			text += std::format("| [{}]({}.md) | {} |\n", plugin->name, shortName, Escape(plugin->info->description_));
+			text += std::format("| [{}]({}.md) | {} |\n", plugin->name, shortName, Escape(plugin->description));
 		}
 		return text;
 	}
@@ -505,7 +505,7 @@ namespace
 		if (isAbout("commands of "))
 			return CreateCommands(*getPlugin());
 		if (isAbout("description of "))
-			return getPlugin()->info->description_ + "\n";
+			return getPlugin()->description + "\n";
 		if (isAbout("plugins: "))
 			return CreatePluginList(name.substr(std::string("plugins: ").size()));
 		if (isAbout("file "))

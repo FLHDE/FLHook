@@ -277,8 +277,12 @@ using namespace Plugins::FriendOrFoe;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Friend or Foe", "friend_or_foe",
+    "Players can make others their friends or enemies, so that the game shows them in green or red. Whoever attacks a player becomes an enemy "
+    "of the whole group.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
@@ -286,11 +290,6 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	using enum HookedCall;
 	using enum HookStep;
 
-	info->SetName("Friend or Foe");
-	info->SetShortName("friend_or_foe");
-	info->SetDescription(
-	    "Players can make others their friends or enemies, so that the game shows them in green or red. Whoever attacks a player becomes an enemy "
-	    "of the whole group.");
 	info->SetSettings<Config>();
 	info->SetCommands(&commands);
 	info->SetReturnCode(&global->returnCode);

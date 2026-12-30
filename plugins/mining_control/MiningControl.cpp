@@ -130,15 +130,15 @@ using namespace Plugins::MiningControl;
 
 DefaultDllMainSettings(LoadSettingsAfterStartup);
 
+DescribePlugin("Mining Control", "mining_control",
+    "Changes how much players get from mining. It can depend on their ship, equipment and reputation, and fields can run out.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Mining Control");
-	info->SetShortName("mining_control");
-	info->SetDescription("Changes how much players get from mining. It can depend on their ship, equipment and reputation, and fields can run out.");
 	info->SetSettings<Config>();
 	info->SetTimers(&timers);
 	info->SetAdminCommands(&adminCommands);

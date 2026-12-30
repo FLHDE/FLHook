@@ -79,17 +79,16 @@ using namespace Plugins::StartupSolars;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Startup Solars", "startup_solars",
+    "Creates stations and other objects in space when the server starts. It can choose one of several places at random. Needs Solar Control "
+    "and NPC Control.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Startup Solars");
-	info->SetShortName("startup_solars");
-	info->SetDescription(
-	    "Creates stations and other objects in space when the server starts. It can choose one of several places at random. Needs Solar Control "
-	    "and NPC Control.");
 	info->SetSettings<Config>();
 	info->SetReturnCode(&global->returnCode);
 

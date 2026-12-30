@@ -20,7 +20,7 @@ namespace Window
 	struct PluginView
 	{
 		std::wstring file; // without ".dll"
-		std::string name;  // only known if it is loaded
+		std::string name;  // empty if this is no plugin for this version of FLHook, like the next two
 		std::string shortName;
 		std::string description;
 		bool isLoaded = false;

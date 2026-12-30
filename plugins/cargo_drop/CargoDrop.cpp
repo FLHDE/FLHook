@@ -203,17 +203,16 @@ using namespace Plugins::CargoDrop;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Cargo Drop", "cargo_drop",
+    "Decides what happens to the cargo of players who disconnect in space or die. It can stay in space for others to collect. Destroyed ships "
+    "can also leave parts behind.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Cargo Drop");
-	info->SetShortName("cargo_drop");
-	info->SetDescription(
-	    "Decides what happens to the cargo of players who disconnect in space or die. It can stay in space for others to collect. Destroyed ships "
-	    "can also leave parts behind.");
 	info->SetSettings<Config>();
 	info->SetTimers(&timers);
 	info->SetReturnCode(&global->returnCode);

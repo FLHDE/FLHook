@@ -59,15 +59,14 @@ using namespace Plugins::Discord;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Discord", "discord", "A bot on Discord shows how many players are online, and who. It can also connect the chat of the game to a channel.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName(DiscordCommunicator::pluginName);
-	info->SetShortName("discord");
-	info->SetDescription("A bot on Discord shows how many players are online, and who. It can also connect the chat of the game to a channel.");
 	info->SetSettings<Config>();
 	info->SetReturnCode(&global->returnCode);
 	info->SetTimers(&timers);
@@ -78,6 +77,6 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->AddHook(FLHook__LoadSettings, &LoadSettings, After);
 	info->AddHook(IServerImpl__SubmitChat, &AfterSubmitChat, After);
 
-	global->communicator = std::make_unique<DiscordCommunicator>(DiscordCommunicator::pluginName);
+	global->communicator = std::make_unique<DiscordCommunicator>(ExportPluginName);
 	PluginCommunicator::ExportPluginCommunicator(global->communicator.get());
 }

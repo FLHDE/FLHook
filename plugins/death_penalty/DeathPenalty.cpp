@@ -214,15 +214,15 @@ using namespace Plugins::DeathPenalty;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin(
+    "Death Penalty", "death_penalty", "Players lose credits when they die, depending on what their ship is worth. Their killer can get a part of it.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Death Penalty");
-	info->SetShortName("death_penalty");
-	info->SetDescription("Players lose credits when they die, depending on what their ship is worth. Their killer can get a part of it.");
 	info->SetSettings<Config>();
 	info->SetCommands(&commands);
 	info->SetReturnCode(&global->returnCode);

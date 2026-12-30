@@ -423,15 +423,15 @@ using namespace Plugins::Autobuy;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin(
+    "Autobuy", "autobuy", "Buys ammo, nanobots, shield batteries and repairs when a player docks. Each player chooses what they want to have bought.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Autobuy");
-	info->SetShortName("autobuy");
-	info->SetDescription("Buys ammo, nanobots, shield batteries and repairs when a player docks. Each player chooses what they want to have bought.");
 	info->SetSettings<Config>();
 	info->SetCommands(&commands);
 	info->SetReturnCode(&global->returnCode);

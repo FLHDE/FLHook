@@ -27,15 +27,14 @@ using namespace Plugins::LoginSound;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Login Sound", "login_sound", "Plays a sound when a player logs in. It is a random one from your list.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Login Sound");
-	info->SetShortName("login_sound");
-	info->SetDescription("Plays a sound when a player logs in. It is a random one from your list.");
 	info->SetSettings<Config>();
 	info->SetReturnCode(&global->returnCode);
 	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);

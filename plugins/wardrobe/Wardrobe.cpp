@@ -95,15 +95,14 @@ using namespace Plugins::Wardrobe;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Wardrobe", "wardrobe", "Players can change the head and the body of their character. You choose which ones there are.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Wardrobe");
-	info->SetShortName("wardrobe");
-	info->SetDescription("Players can change the head and the body of their character. You choose which ones there are.");
 	info->SetSettings<Config>();
 	info->SetCommands(&commands);
 	info->SetTimers(&timers);

@@ -122,15 +122,14 @@ using namespace Plugins::Afk;
 
 DefaultDllMain();
 
+DescribePlugin("AFK", "afk", "Players can set themselves as away from the keyboard. Who writes to them is told that they are away.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("AFK");
-	info->SetShortName("afk");
-	info->SetDescription("Players can set themselves as away from the keyboard. Who writes to them is told that they are away.");
 	info->SetCommands(&commands);
 	info->SetReturnCode(&global->returnCode);
 

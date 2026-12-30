@@ -398,15 +398,15 @@ using namespace Plugins::WaveDefence;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Wave Defence", "wave_defence",
+    "Players and their group can fight against waves of enemies, and get credits for each wave. Needs NPC Control and Solar Control.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Wave Defence");
-	info->SetShortName("wave_defence");
-	info->SetDescription("Players and their group can fight against waves of enemies, and get credits for each wave. Needs NPC Control and Solar Control.");
 	info->SetSettings<Config>();
 	info->SetCommands(&commands);
 	info->SetTimers(&timers);

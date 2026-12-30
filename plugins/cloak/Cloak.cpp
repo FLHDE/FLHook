@@ -671,17 +671,17 @@ using namespace Plugins::Cloak;
 
 DefaultDllMainSettings(LoadSettings);
 
+DescribePlugin("Cloak", "cloak",
+    "Players can make their ship invisible, if they have an item that you choose. They become visible near jump gates, when they dock or "
+    "use a trade lane, and "
+    "when a cruise disruptor hits them. The cloaking device can need fuel or energy.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Cloak");
-	info->SetShortName("cloak");
-	info->SetDescription("Players can make their ship invisible, if they have an item that you choose. They become visible near jump gates, when they dock or "
-	                     "use a trade lane, and "
-	                     "when a cruise disruptor hits them. The cloaking device can need fuel or energy.");
 	info->SetSettings<Config>();
 	info->SetCommands(&commands);
 	info->SetReturnCode(&global->returnCode);

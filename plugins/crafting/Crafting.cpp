@@ -177,15 +177,14 @@ using namespace Plugins::Crafting;
 
 DefaultDllMainSettings(LoadSettingsAfterStartup);
 
+DescribePlugin("Crafting", "crafting", "Players can turn cargo into equipment, ammo or other cargo. You write the recipes.");
+
 /**
- * @brief Tells FLHook about the plugin: its name, settings, commands and hooks.
+ * @brief Tells FLHook about the plugin: its settings, commands and hooks.
  * @param info What FLHook gets to know about the plugin.
  */
 extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 {
-	info->SetName("Crafting");
-	info->SetShortName("crafting");
-	info->SetDescription("Players can turn cargo into equipment, ammo or other cargo. You write the recipes.");
 	info->SetSettings<Config>();
 	info->SetCommands(&commands);
 	info->SetReturnCode(&global->returnCode);
