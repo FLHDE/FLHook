@@ -5,6 +5,8 @@
 What has changed since [2027R1-rc1](https://github.com/FLHDE/FLHook/releases/tag/v2027R1-rc1). That page also tells what is new compared to FLHook 4.0.
 
 ### New
+- `beam`, `setrep`, `getrep`, `resetrep`, `enumcargo`, `addcargo` and `removecargo` also work for characters who are offline.
+- `restorechar` undoes the last change to a character who was offline.
 - The window has a list of the rights for `setadmin`. Several rights can still be typed, with commas between them.
 
 ### Fixed
@@ -13,6 +15,7 @@ What has changed since [2027R1-rc1](https://github.com/FLHDE/FLHook/releases/tag
 - Bounty Hunt: if an NPC killed the target, the hunt ended as soon as the target respawned. Now it goes on.
 - Chat: `/reply` and `/target` no longer reached players who had died after their last message.
 - `setadmin` accepted rights that don't exist, so a typing mistake made somebody an admin without any rights. Now it tells which rights there are.
+- `writecharfile` did not work for characters who are offline, and the server overwrote the file of those who were online. Now it works for both, and kicks the player.
 - `rename` lost the mail of the character. Only `/rename` of the plugin Rename kept it.
 - NPC Control: the example of an NPC that appears when the server starts looked at Planet Manhattan instead of away from it. This is only different on new servers.
 

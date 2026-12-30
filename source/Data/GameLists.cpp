@@ -200,6 +200,8 @@ void GameLists::Finish()
 		const auto repeated =
 		    std::ranges::unique(list, [](const auto& left, const auto& right) { return _stricmp(left.nickname.c_str(), right.nickname.c_str()) == 0; });
 		list.erase(repeated.begin(), repeated.end());
+		for (auto& item : list)
+			item.id = CreateID(item.nickname.c_str());
 	}
 }
 

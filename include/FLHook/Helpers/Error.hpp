@@ -47,6 +47,9 @@ enum class Error
 	InvalidIdType,
 	InvalidSpaceObjId,
 	DockingDenied,
+	NoCopyOfCharacter,
+	NotEnoughRoom,
+	ChangedMeanwhile,
 	UnknownError = 1000,
 };
 

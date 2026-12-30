@@ -19,7 +19,8 @@
 | `.rename <player> <new name>` | Gives a character a new name. The player is kicked if they are online. | characters |
 | `.deletechar <player>` | Deletes a character. | characters |
 | `.readcharfile <player>` | Shows the file of a character. | characters |
-| `.writecharfile <player> <data>` | Replaces the file of a character. | characters |
+| `.writecharfile <player> <data>` | Replaces the file of a character. The player is kicked. | characters |
+| `.restorechar <player>` | Undoes the last change that an admin has made to a character who was offline. What the player has done since then is lost too. | characters |
 | `.getaccountdirname <player>` | Shows the folder of the account of a character. | other |
 | `.getcharfilename <player>` | Shows the name of the file of a character. | other |
 | `.savechar <player>` | Saves a character now. | other |

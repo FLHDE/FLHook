@@ -298,7 +298,7 @@ namespace Hk::Player
 	DLL cpp::result<std::list<std::wstring>, Error> ReadCharFile(const PlayerRef& player);
 
 	/**
-	 * @brief Replaces the file of a character. The player has to be online.
+	 * @brief Replaces the file of a character. If the player is online, they are kicked, because the server would overwrite the file otherwise.
 	 * @param player The player, as client ID or name of the character.
 	 * @param data The new content, with a backslash and an n for each new line.
 	 * @return An error if it did not work.

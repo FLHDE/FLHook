@@ -46,6 +46,12 @@ namespace Hk::Player
 		return {};
 	}
 
+	/** @brief Checks whether many of a good are one item in a ship. */
+	bool IsCombinable(const GoodInfo* good)
+	{
+		return reinterpret_cast<const char*>(good)[0x70] != 0;
+	}
+
 	/** @brief Puts something in the cargo hold of a player. */
 	cpp::result<void, Error> AddCargo(const PlayerRef& player, uint goodId, int count, bool isMission)
 	{
@@ -58,7 +64,7 @@ namespace Hk::Player
 		if (!(good = GoodList::find_by_id(goodId)))
 			return cpp::fail(Error::InvalidGood);
 
-		const bool isMultiCount = reinterpret_cast<const char*>(good)[0x70] != 0;
+		const bool isMultiCount = IsCombinable(good);
 
 		uint baseId = 0;
 		pub::Player::GetBase(client, baseId);
