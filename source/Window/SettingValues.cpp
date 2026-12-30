@@ -150,10 +150,10 @@ namespace Window
 	 */
 	static cpp::result<json, std::wstring> ToNumber(const SettingInfo& info, const std::wstring& text)
 	{
-		wchar_t* end = nullptr;
-		const double number = wcstod(text.c_str(), &end);
-		if (text.empty() || *end || !std::isfinite(number))
+		const auto entered = ReadNumber(text);
+		if (!entered)
 			return cpp::fail(L"has to be a number.");
+		const double number = *entered;
 		if (number < info.minimum)
 			return cpp::fail(std::format(L"can't be less than {}.", info.minimum));
 		if (number > info.maximum)

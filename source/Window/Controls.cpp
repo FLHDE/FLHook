@@ -95,6 +95,14 @@ namespace Window
 		return area.bottom;
 	}
 
+	/** @brief Reads a number that was entered. */
+	std::optional<double> ReadNumber(const std::wstring& text)
+	{
+		wchar_t* end = nullptr;
+		const double number = wcstod(text.c_str(), &end);
+		return text.empty() || *end || !std::isfinite(number) ? std::nullopt : std::optional(number);
+	}
+
 	/** @brief Writes a large number so that it can be read easily. */
 	std::wstring WithSeparators(uint number)
 	{
@@ -331,19 +339,6 @@ namespace Window
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	/**
-	 * @brief Reads a cell of a table as a number.
-	 * @param text The text, which can be from WithSeparators.
-	 * @return The number, or nothing if it is something else.
-	 */
-	static std::optional<double> ToNumber(std::wstring text)
-	{
-		std::erase(text, L',');
-		wchar_t* end = nullptr;
-		const double number = wcstod(text.c_str(), &end);
-		return text.empty() || *end ? std::nullopt : std::optional(number);
-	}
-
-	/**
 	 * @brief Compares two cells of a table. Numbers are compared by their value, so 9 comes before 10.
 	 * @param left The first text.
 	 * @param right The second text.
@@ -351,8 +346,12 @@ namespace Window
 	 */
 	static bool IsBefore(const std::wstring& left, const std::wstring& right)
 	{
-		const auto leftNumber = ToNumber(left);
-		const auto rightNumber = ToNumber(right);
+		const auto read = [](std::wstring text) {
+			std::erase(text, L','); // of WithSeparators
+			return ReadNumber(text);
+		};
+		const auto leftNumber = read(left);
+		const auto rightNumber = read(right);
 		if (leftNumber && rightNumber)
 			return *leftNumber < *rightNumber;
 		return _wcsicmp(left.c_str(), right.c_str()) < 0;
