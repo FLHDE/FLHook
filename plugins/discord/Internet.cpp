@@ -92,7 +92,7 @@ namespace Plugins::Discord
 			return {};
 
 		// Discord wants to know the name of a program in this way, and refuses others
-		constexpr auto NAME = L"DiscordBot (https://github.com/FLHDE/FLHook, 1.0.0)";
+		constexpr auto NAME = L"DiscordBot (https://github.com/FLHDE/FLHook, " FLHOOK_VERSION_NUMBER ")";
 		Request result;
 		result.session.reset(WinHttpOpen(NAME, WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0));
 		if (!result.session)

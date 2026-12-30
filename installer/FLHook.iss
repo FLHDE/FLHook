@@ -6,7 +6,7 @@
 #endif
 
 #define Release "..\dist\Release"
-#define Version RemoveFileExt(GetVersionNumbersString(Release + "\FLHook.dll"))
+#define Version GetStringFileInfo(Release + "\FLHook.dll", PRODUCT_VERSION)
 #if Version == ""
 	#error FLHook.dll has no version.
 #endif
@@ -16,7 +16,10 @@ AppName=FLHook: HD Edition
 AppVersion={#Version}
 AppPublisher=FLHDE
 AppPublisherURL=https://github.com/FLHDE/FLHook
-VersionInfoVersion={#Version}
+; Windows only knows versions with numbers. The other two are for people.
+VersionInfoVersion={#GetVersionNumbersString(Release + "\FLHook.dll")}
+VersionInfoTextVersion={#Version}
+VersionInfoProductTextVersion={#Version}
 OutputDir=..\dist
 OutputBaseFilename=FLHook-setup
 Compression=lzma2/max

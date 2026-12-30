@@ -195,7 +195,7 @@ docker/test.sh flhook
 
 ## Making a Release
 
-1. Describe the changes in a new section at the top of `CHANGELOG.md`. Its title is the version, for example `## 1.1.0`.
+1. Describe the changes in a new section at the top of `CHANGELOG.md`. Its title is the version: the year, `R`, and the number of the release in this year, for example `## 2027R2`. If admins have to change something, start with that, because the version doesn't show it.
 2. On GitHub, open *Actions* > *Release*, and click on *Run workflow*. This compiles FLHook, runs the tests, and creates a draft of the release. Its text is the new section of the changelog, and it has the installer and a zip file with everything that belongs into `EXE`.
 3. Install it on a server, and try it.
 4. Click on *Publish* in the draft. Until then, only those who can change the repository see it. If something is wrong, run the workflow again instead, which replaces the draft. After that, GitHub also creates the [Docker image](#docker-image) of this version.
