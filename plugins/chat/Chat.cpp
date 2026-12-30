@@ -15,14 +15,15 @@ namespace Plugins::Chat
 	}
 
 	/**
-	 * @brief Called when a player selects a character. Reads their saved messages, and shows the greeting.
+	 * @brief Called when a player selects a character. Reads their saved messages, and shows the greeting, except after a death.
 	 * @param characterFileName The character file.
 	 * @param client The player.
 	 */
 	static void PlayerLogin([[maybe_unused]] const std::string_view& characterFileName, ClientId& client)
 	{
 		LoadMsgs(client);
-		ShowGreetingBanner(client);
+		if (!::ClientInfo[client].isRespawning)
+			ShowGreetingBanner(client);
 	}
 
 	/**

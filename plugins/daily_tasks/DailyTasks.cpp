@@ -115,13 +115,13 @@ namespace Plugins::DailyTasks
 	}
 
 	/**
-	 * @brief Shows the tasks when a player selects a character.
+	 * @brief Shows the tasks when a player selects a character, except after a death.
 	 * @param characterFileName The character file.
 	 * @param client The player.
 	 */
 	void DisplayTasksOnLaunch([[maybe_unused]] const std::string_view& characterFileName, ClientId& client)
 	{
-		if (global->config.showOnLogin)
+		if (global->config.showOnLogin && !ClientInfo[client].isRespawning)
 		{
 			PrintTasks(client);
 			PrintUserCmdText(client, L"To view this list again, type /tasks.");

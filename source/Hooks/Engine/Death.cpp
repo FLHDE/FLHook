@@ -43,6 +43,7 @@ namespace IEngineHook
 				{
 					AnnounceDeath(client, *damageList);
 					ClientInfo[client].ship = 0;
+					ClientInfo[client].isRespawning = true;
 				}
 			}
 		}

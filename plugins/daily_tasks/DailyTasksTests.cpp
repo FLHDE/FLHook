@@ -51,3 +51,20 @@ TEST_CASE("Daily Tasks: players get a different kind for each task")
 		CHECK(std::set(answer.begin() + 1, answer.end()).size() == 4);
 	}
 }
+
+TEST_CASE("Daily Tasks: players see their tasks when they log in, and not after a death")
+{
+	const LoadedPlugin plugin("daily_tasks");
+	const Player anna(L"Anna");
+	const auto isShown = [&anna] {
+		(void)anna.Read();
+		anna.GoToCharacterList();
+		anna.Select(L"Anna");
+		return std::ranges::count(anna.Read(), L"Your daily tasks:") == 1;
+	};
+	CHECK(isShown());
+	anna.Launch();
+	DestroyShip(anna, DamageCause::Collision);
+	CHECK_FALSE(isShown());
+	CHECK(isShown());
+}

@@ -79,6 +79,7 @@ struct ClientData
 	bool isDisconnected = false;
 
 	bool wasInCharacterMenu = false; // whether they have been in the character menu
+	bool isRespawning = false;       // from the destruction of their ship until they have the same character back
 	mstime f1Time = 0;               // when somebody who has pressed F1 gets there, or 0
 	mstime f1DisconnectTime = 0;     // when the ship of somebody who has left disappears, or 0
 
