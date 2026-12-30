@@ -338,23 +338,9 @@ namespace
 	{
 		if (right == RIGHT_NOTHING)
 			return "none";
-		if (right == RIGHT_SUPERADMIN)
-			return "superadmin";
-		for (const auto name : {"msg",
-		         "kickban",
-		         "eventmode",
-		         "cash",
-		         "beamkill",
-		         "reputation",
-		         "cargo",
-		         "characters",
-		         "settings",
-		         "plugins",
-		         "other",
-		         "special1",
-		         "special2",
-		         "special3"})
+		for (const auto& rightName : GetRightNames())
 		{
+			const auto name = ToNarrow(rightName);
 			NobodySpecial admin;
 			admin.SetRightsByString(name);
 			if (admin.rights == right)

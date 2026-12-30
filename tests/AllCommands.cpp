@@ -21,6 +21,7 @@ static std::wstring GetExample(const std::wstring& argument)
 	    {L"item", L"commodity_gold"},
 	    {L"good", L"commodity_gold"},
 	    {L"plugin", L"template"},
+	    {L"rights", L"msg"},
 	};
 	for (const auto& [part, example] : examples)
 	{

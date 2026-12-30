@@ -49,6 +49,33 @@ void ReadArgument(CommandInput& input, size_t index, Text& value)
 	value = Text {input.words[index]};
 }
 
+/** @brief Reads what an admin may do. */
+void ReadArgument(CommandInput& input, size_t index, Rights& value)
+{
+	const auto add = [](std::wstring& list, const wchar_t* separator, const std::wstring& name) {
+		list += (list.empty() ? L"" : separator) + name;
+	};
+
+	const auto names = GetRightNames();
+	auto text = ToLower(input.words[index]);
+	std::ranges::replace(text, L',', L' ');
+	std::wistringstream stream(text);
+	for (std::wstring name; stream >> name;)
+	{
+		if (std::ranges::find(names, name) == names.end())
+		{
+			std::wstring all;
+			for (const auto& right : names)
+				add(all, L", ", right);
+			input.Reject(std::format(L"'{}' is not one of these: {}.", name, all));
+			return;
+		}
+		add(value, L",", name);
+	}
+	if (value.empty())
+		input.Reject(L"Something is missing.");
+}
+
 /** @brief Reads a whole number. */
 void ReadArgument(CommandInput& input, size_t index, uint& value)
 {

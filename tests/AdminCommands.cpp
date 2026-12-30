@@ -253,6 +253,9 @@ TEST_CASE("Admins read what a command has done, and to whom")
 	CHECK(RunAsAdmin(L"msgu Hello") == Lines {L"Sent to everyone: Hello"});
 	CHECK(RunAsAdmin(L"beam Bob Newark") == Lines {L"Moved Bob to Newark Station."});
 	CHECK(RunAsAdmin(L"setadmin Anna kickban,msg") == Lines {L"Made Anna an admin with the rights kickban,msg."});
+	CHECK(RunAsAdmin(L"setadmin Anna Cash, msg") == Lines {L"Made Anna an admin with the rights cash,msg."});
+	CHECK(RunAsAdmin(L"setadmin Anna supradmin").front().starts_with(L"'supradmin' is not one of these: superadmin, kickban, "));
+	CHECK(RunAsAdmin(L"getadmin Anna") == Lines {L"Anna has the rights cash,msg."});
 	CHECK(RunAsAdmin(L"deladmin Anna") == Lines {L"Took all rights from Anna."});
 	CHECK(RunAsAdmin(L"moneyfixlist") == Lines {L"The credits of all players are right."});
 
