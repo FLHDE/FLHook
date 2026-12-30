@@ -35,6 +35,9 @@ TEST_CASE("Bounty Hunt: a player who survives gets the credits")
 
 	RunAsAdmin(L"kill Bob");
 	CHECK(bob.Read().front() == L"CONSOLE: The hunt for Bob still goes on.");
+	bob.GoToCharacterList(); // this is how the game respawns
+	bob.Select(L"Bob");
+	(void)bob.Read();
 	Wait(200); // the plugin only looks once per minute
 	CHECK(bob.Read() == Lines {L"CONSOLE: Bob was not hunted down and earned 400 credits."});
 	CHECK(GetCash(bob) == 1400);
@@ -52,6 +55,19 @@ TEST_CASE("Bounty Hunt: the credits are returned if the player leaves")
 	CHECK(anna.Read() == Lines {L"CONSOLE: The coward Bob has fled. Anna has been refunded."});
 	CHECK(GetCash(anna) == 1000);
 	bob.ComeBack();
+}
+
+TEST_CASE("Bounty Hunt: the credits are returned if the player selects a character without having died")
+{
+	const LoadedPlugin plugin("bounty_hunt");
+	const Player anna(L"Anna");
+	const Player bob(L"Bob");
+	anna.Say(L"/bounty place Bob 400");
+
+	bob.GoToCharacterList();
+	bob.Select(L"Bob");
+	CHECK(anna.Read() == Lines {L"CONSOLE: The coward Bob has fled. Anna has been refunded."});
+	CHECK(GetCash(anna) == 1000);
 }
 
 TEST_CASE("Bounty Hunt: a bounty ends even if the character that has paid for it was deleted")

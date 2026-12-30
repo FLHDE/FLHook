@@ -171,13 +171,14 @@ namespace Plugins::BountyHunt
 	}
 
 	/**
-	 * @brief Called when a player selects a character.
+	 * @brief Called when a player selects a character. After a death, the hunt goes on.
 	 * @param characterFileName The character file.
 	 * @param client The player.
 	 */
 	void CharacterSelect([[maybe_unused]] const std::string& characterFileName, ClientId& client)
 	{
-		CheckIfPlayerFled(client);
+		if (!ClientInfo[client].isRespawning)
+			CheckIfPlayerFled(client);
 	}
 
 	const std::vector commands = {
