@@ -21,16 +21,31 @@ namespace Hk::Player
 		return path;
 	}
 
-	/** @brief Reads the file of a character. */
+	/** @brief Reads the file of a character, as the server has last saved it. */
+	cpp::result<CharacterFile, Error> ReadCharacter(const PlayerRef& player)
+	{
+		const auto path = GetCharFilePath(player);
+		if (path.has_error())
+			return cpp::fail(path.error());
+
+		auto file = CharacterFile::Read(path.value());
+		if (!file.IsValid())
+			return cpp::fail(Error::CouldNotDecodeCharFile);
+		return file;
+	}
+
+	/** @brief Reads the lines of the file of a character. */
 	cpp::result<std::list<std::wstring>, Error> ReadCharFile(const PlayerRef& player)
 	{
-		return ReadFromCharFile(player, [](const std::string& file) {
-			std::list<std::wstring> lines;
-			std::ifstream input(file);
-			for (std::string line; getline(input, line);)
-				lines.emplace_back(ToWide(line));
-			return lines;
-		});
+		const auto file = ReadCharacter(player);
+		if (file.has_error())
+			return cpp::fail(file.error());
+
+		std::list<std::wstring> lines;
+		std::istringstream text(file.value().ToText());
+		for (std::string line; std::getline(text, line);)
+			lines.push_back(ToWide(line.substr(0, line.find('\r'))));
+		return lines;
 	}
 
 	/**
@@ -70,7 +85,7 @@ namespace Hk::Player
 		std::error_code error;
 		std::filesystem::create_directories(copy.parent_path(), error);
 		std::filesystem::copy_file(path, copy, std::filesystem::copy_options::overwrite_existing, error);
-		if (error || !file.Write(path, !FLHookConfig::GetConst()->general.disableCharfileEncryption))
+		if (error || !file.Write(path))
 			return cpp::fail(Error::CouldNotEncodeCharFile);
 
 		// Otherwise it would be the time at which the server has saved the character

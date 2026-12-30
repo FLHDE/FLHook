@@ -22,7 +22,10 @@ namespace Hk::Player
 	/** @brief Finds how long a character has been played. */
 	cpp::result<int, Error> GetOnlineTime(const PlayerRef& player)
 	{
-		return ReadFromCharFile(player, [](const std::string& file) { return IniGetI(file, "mPlayer", "total_time_played", 0); });
+		const auto file = ReadCharacter(player);
+		if (file.has_error())
+			return cpp::fail(file.error());
+		return ToInt(ToWide(file.value().Get("total_time_played", "mplayer")));
 	}
 
 	/** @brief Counts how many players a player has killed. */

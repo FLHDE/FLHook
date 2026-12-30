@@ -125,11 +125,10 @@ namespace Hk::Player
 		if (!MoveFileEx(copy.c_str(), newFile.c_str(), MOVEFILE_REPLACE_EXISTING))
 			return cpp::fail(Error::CouldNotDecodeCharFile);
 
-		// Without the space before the value, Ioncross Server Operator cannot read the file
-		std::string encodedName = " ";
-		for (const wchar_t character : newName)
-			encodedName += std::format("{:04X}", static_cast<ushort>(character));
-		OfflineChanges::EditCharFile(newFile, [&] { IniWrite(newFile, "Player", "Name", encodedName); });
+		auto file = CharacterFile::Read(newFile);
+		file.SetName(newName);
+		if (!file.Write(newFile))
+			return cpp::fail(Error::CouldNotEncodeCharFile);
 		CallPluginsAfter(HookedCall::FLHook__MoveCharacter, oldAccount, oldName, newAccount, newName);
 		return {};
 	}

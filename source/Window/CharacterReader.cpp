@@ -1,22 +1,8 @@
 #include "Window/CharacterReader.hpp"
-#include "Data/CharacterFile.hpp"
 
 namespace Window
 {
 	namespace fs = std::filesystem;
-
-	/**
-	 * @brief Reads the name of a character, which is written as numbers with four digits for each letter.
-	 * @param text The numbers.
-	 * @return The name.
-	 */
-	static std::wstring DecodeName(const std::string& text)
-	{
-		std::wstring name;
-		for (size_t i = 0; i + 4 <= text.size(); i += 4)
-			name += static_cast<wchar_t>(strtoul(text.substr(i, 4).c_str(), nullptr, 16));
-		return name;
-	}
 
 	/**
 	 * @brief Writes when a character was saved last. This stays the same if an admin changes the file.
@@ -49,7 +35,7 @@ namespace Window
 			return std::nullopt;
 
 		CharacterView character;
-		character.name = DecodeName(file.Get("name"));
+		character.name = file.GetName();
 		character.account = path.parent_path().filename().wstring();
 		character.ship = ToWide(file.Get("ship_archetype"));
 		character.system = ToWide(file.Get("system"));

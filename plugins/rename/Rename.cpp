@@ -74,7 +74,7 @@ namespace Plugins::Rename
 	{
 		const std::string folder = Hk::Client::GetAccountFolder(Hk::Client::GetAccountByClientID(client));
 		if (std::filesystem::exists(folder + "rename.ini"))
-			IniDelete(folder + "rename.ini", "General", ToNarrow(IniGetWS(folder + characterFileName, "Player", "Name", L"")));
+			IniDelete(folder + "rename.ini", "General", ToNarrow(CharacterFile::Read(folder + characterFileName).GetName()));
 	}
 
 	/**

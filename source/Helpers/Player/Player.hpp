@@ -1,6 +1,5 @@
 #pragma once
 #include "Global.hpp"
-#include "Data/CharacterFile.hpp"
 #include "Helpers/Helpers.hpp"
 
 // What the files in this folder share. The functions for plugins are in include/FLHook/Helpers/Player.hpp.
@@ -26,29 +25,11 @@ namespace Hk::Player
 	cpp::result<std::string, Error> GetCharFilePath(const PlayerRef& player);
 
 	/**
-	 * @brief Calls a function with the path of the file of a character, or of a decrypted copy if the file is encrypted.
+	 * @brief Reads the file of a character, as the server has last saved it.
 	 * @param player The player, as client ID or name of the character.
-	 * @param read The function.
-	 * @return What the function returns, or an error.
+	 * @return The content, or an error.
 	 */
-	template<typename F>
-	cpp::result<std::invoke_result_t<F, const std::string&>, Error> ReadFromCharFile(const PlayerRef& player, const F& read)
-	{
-		const auto file = GetCharFilePath(player);
-		if (file.has_error())
-			return cpp::fail(file.error());
-
-		if (!Hk::Client::IsEncoded(file.value()))
-			return read(file.value());
-
-		const std::string copy = file.value() + ".ini";
-		if (!FlcDecodeFile(file.value().c_str(), copy.c_str()))
-			return cpp::fail(Error::CouldNotDecodeCharFile);
-
-		auto result = read(copy);
-		DeleteFile(copy.c_str());
-		return result;
-	}
+	cpp::result<CharacterFile, Error> ReadCharacter(const PlayerRef& player);
 
 	/**
 	 * @brief Finds all characters on an account.
