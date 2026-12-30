@@ -187,6 +187,7 @@ add_library(FLHook SHARED
 	source/Hooks/Server/ServerInterface.cpp
 	source/Hooks/Server/Trade.cpp
 	source/Settings.cpp
+	source/Window/ActionsPage.cpp
 	source/Window/CharacterReader.cpp
 	source/Window/CharactersPage.cpp
 	source/Window/CharacterTabs.cpp

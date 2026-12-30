@@ -6,8 +6,7 @@ namespace Window
 	/** @brief The page with all admin commands. */
 	class CommandsPage final : public Page
 	{
-		HWND searchLabel_ = nullptr;
-		HWND search_ = nullptr;
+		SearchField search_;
 		List list_;
 		CommandForm form_;
 
@@ -18,11 +17,11 @@ namespace Window
 			if (!catalog)
 				return;
 
-			const auto text = ToLower(Trim(GetText(search_)));
+			const Search search(search_.Get());
 			std::vector<Row> rows;
 			for (const auto& command : catalog->commands)
 			{
-				if (text.empty() || ToLower(command.name + L" " + command.description).find(text) != std::wstring::npos)
+				if (search.Fits(command.name + L" " + command.description))
 					rows.push_back({command.name, {command.name, command.description, ToWide(command.owner)}});
 			}
 			list_.SetRows(std::move(rows));
@@ -48,12 +47,7 @@ namespace Window
 		/** @brief Creates the controls of the panel. */
 		void OnCreate() override
 		{
-			searchLabel_ = AddLabel(L"Search");
-			search_ = AddTextField();
-			OnCommand(search_, [this](UINT event) {
-				if (event == EN_CHANGE)
-					ShowMatches();
-			});
+			search_.Create(*this, [this] { ShowMatches(); });
 			list_.Create(*this, {{L"Command", 170}, {L"What it does", 300, true}, {L"From", 170}});
 			list_.OnSelect([this] { ShowForm(); });
 			form_.Create(Handle());
@@ -65,10 +59,8 @@ namespace Window
 		{
 			const int gap = Scale(GAP);
 			const int row = Scale(ROW);
-			const int label = Scale(50);
 			const int form = form_.Arrange(width);
-			MoveWindow(searchLabel_, 0, Scale(4), label, row, TRUE);
-			MoveWindow(search_, label, 0, Scale(300), row, TRUE);
+			search_.Move();
 			list_.Move(0, row + gap, width, std::max(height - row - gap - (form ? form + gap : 0), 0));
 			MoveWindow(form_.Handle(), 0, height - form, width, form, TRUE);
 		}

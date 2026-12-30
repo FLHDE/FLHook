@@ -392,4 +392,31 @@ namespace Window
 		 */
 		void Append(const std::vector<Line>& lines) const;
 	};
+
+	/** @brief The field above a table to search in it. */
+	class SearchField
+	{
+		HWND label_ = nullptr;
+		HWND field_ = nullptr;
+
+	  public:
+		/**
+		 * @brief Creates the field.
+		 * @param parent The panel that it is a part of.
+		 * @param onChange Is called each time that something is typed.
+		 */
+		void Create(Panel& parent, std::function<void()> onChange);
+
+		/**
+		 * @brief Places the field in the first row of the panel.
+		 * @return Where the room next to it starts, in pixels.
+		 */
+		int Move() const;
+
+		/**
+		 * @brief Reads what was typed, for Search.
+		 * @return The text.
+		 */
+		std::wstring Get() const { return GetText(field_); }
+	};
 } // namespace Window
