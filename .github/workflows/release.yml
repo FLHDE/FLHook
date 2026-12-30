@@ -49,7 +49,7 @@ jobs:
       - name: Create the draft
         run: |
           cd dist/Release
-          cmake -E tar cf ../../FLHook.zip --format=zip FLHook.dll FLWatcher.exe plugins/*.dll
+          cmake -E tar cf ../../FLHook.zip --format=zip FLHook.dll FLWatcher.exe plugins/*.dll config/restarts/*.fl
           cd ../..
           # An earlier draft of the same version is replaced
           if [ "$(gh release view "v$VERSION" --json isDraft --jq .isDraft)" = true ]; then

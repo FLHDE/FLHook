@@ -10,10 +10,10 @@ struct Config final : Reflectable
 	std::wstring banMessage = L"You are banned, please contact an administrator";
 	SETTING(banMessage, "What banned players see before they are kicked.");
 
-	std::vector<std::string> bannedIps = {"192.0.2.*"};
+	std::vector<std::string> bannedIps;
 	SETTING(bannedIps, "Players with one of these IP addresses are kicked. * stands for anything, for example 10.0.*, and ? for one character.");
 
-	std::vector<std::string> bannedLoginIds = {"example"};
+	std::vector<std::string> bannedLoginIds;
 	SETTING(bannedLoginIds, "Players with one of these login IDs are kicked. The login IDs are in the login_ files in the folders of the accounts.");
 
 	uint connectionsPerIp = 0;

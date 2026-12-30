@@ -29,10 +29,10 @@ namespace Plugins::KillTracker
 	{
 		std::string File() override { return "config/kill_tracker.json"; }
 
-		bool showNpcKills = false;
+		bool showNpcKills = true;
 		SETTING(showNpcKills, "With /kills, players also see how many NPCs of each ship they have killed.");
 
-		bool showDamage = false;
+		bool showDamage = true;
 		SETTING(showDamage, "Tells everyone in the system who did the most damage when a player is killed.");
 
 		std::wstring damageMessage = L"%victim took most hull damage from %player, %percent%";

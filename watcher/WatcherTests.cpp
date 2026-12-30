@@ -89,7 +89,8 @@ TEST_CASE("FLHook warns the admin if FLWatcher does not run")
 	Wait(30);
 	auto console = TakeConsole();
 	REQUIRE(console.size() == 1); // only once
-	CHECK(console[0].ends_with("WARN: FLWatcher is not running, so nothing starts the server again if it crashes, hangs or restarts."));
+	CHECK(
+	    console[0].ends_with("WARN: FLWatcher is not running, so nothing starts the server again if it crashes or hangs. There are no daily restarts either."));
 	CHECK_FALSE(Heartbeat::IsWatched());
 
 	WatchServer(true);

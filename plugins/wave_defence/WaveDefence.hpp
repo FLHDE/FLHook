@@ -55,10 +55,10 @@ namespace Plugins::WaveDefence
 	/** @brief A place where players can fight against waves of enemies. */
 	struct Battlefield final : Reflectable
 	{
-		std::string system = "li01";
+		std::string system = "iw05"; // Kepler, which is easy to get to from New York, but quiet
 		SETTING(system, "The system. There can only be one battlefield in each.", Pick(GameList::Systems));
 
-		Vector position = {75000, 0, 75000};
+		Vector position = {55000, 0, -55000};
 		SETTING(
 		    position, "Where the players and the enemies appear in the system, in metres from the middle. y is the height. They are up to 2 km away from it.");
 

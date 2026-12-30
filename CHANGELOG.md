@@ -14,15 +14,15 @@ The first version of FLHook: HD Edition. It is based on FLHook 4.0.33, but most 
 - A window to control the server, instead of the console. It shows the players and the chat, switches plugins on and off, has a form for every admin command, and explains every setting. Bases, ships, items and factions can be chosen from lists. With `openWindow` set to `false`, the console is back.
 - An installer. It checks the server, installs FLHook with all plugins and what they need, and keeps a backup of the FLHook that was there before.
 - A [Docker image](docs/docker.md) with a complete server for Linux.
-- The server can be in several server lists at once. FLServer only knows one, and `moreListServers` adds others.
+- The server can be in several server lists at once. FLServer only knows one, and `moreListServers` adds others, by default `gun.freeport7.org`.
 - A guide for admins in the folder `docs`, with a page for each plugin. It also lists what is said in all voice lines and cutscenes of the game.
 - FLWatcher: a small program that starts the server, and starts it again if it crashes or hangs. It works on Windows and Linux, and has nothing to set up. It also adds FLHook to `dacomsrv.ini`.
-- Daily restarts at the times that you choose. You also decide when players are warned, and with which text. `/nextrestart` shows them how long it is until then.
+- Daily restarts, at 3:00 or at the times that you choose. You also decide when players are warned, and with which text. `/nextrestart` shows them how long it is until then.
 - The server also restarts if it uses too much memory or gets too slow.
 - `.shutdown` can count down and warn the players. `.cancelshutdown` stops it.
-- `.enableplugin` and `.disableplugin` also decide whether a plugin is loaded when the server starts again. By default, only five plugins that every server can use are loaded, instead of all in the folder.
+- `.enableplugin` and `.disableplugin` also decide whether a plugin is loaded when the server starts again. By default, only the 24 plugins that every server can use are loaded, instead of all in the folder.
 - `/list` shows who is online, with their ID, faction and ship. `/givecash`, `/invite` and all other commands for players accept a name, a part of it, an ID, `me` or `target`.
-- `/universe` or `/u` sends a message to everyone on the server. For servers with few players, `defaultChat` can also send the normal chat to everyone. `/set universechat off` is for players who only want to read their own system.
+- `/universe` or `/u` sends a message to everyone on the server. The normal chat goes to everyone too, because most servers have few players. `defaultChat` changes that. `/set universechat off` is for players who only want to read their own system.
 - `disabledCommands` switches off any command for players.
 - The admin socket can be limited to one address with `bindAddress`.
 - FLHook corrects small mistakes of the game with shields, engines, jump gates, missions and nanobots, like on [Freelancer: Sirius Revival](https://github.com/Freelancer-Sirius-Revival/FLSR). The [guide](docs/game-fixes.md) tells which, and the settings under `fixes` switch them off.
@@ -50,6 +50,7 @@ New plugins, ported from the [server plugin of Freelancer: Sirius Revival](https
 - Missions: players fly missions that you write in text files, with NPCs, stations, dialogs and rewards. They can also be on the mission boards of bases.
 
 New in the other plugins:
+- Character Restarts (was Restarts) comes with 47 characters, for nearly every faction of the game.
 - Community Goals (was Event): `/goals` shows players how far the goals are.
 - Depot (was Warehouse) is part of the build again.
 - IP Ban: `connectionsPerIp` limits how many players can be online from the same IP address. The idea comes from Freelancer: Sirius Revival.
@@ -71,7 +72,7 @@ New in the other plugins:
 - Before FLHook removes something from a settings file, for example because a new version doesn't have this setting anymore, it makes a copy with `.old` at the end of the name.
 - Answers are in plain sentences instead of `ERR` and `OK`. Only programs on the admin socket still get those.
 - `/help` lists every command that is switched on, page by page. `/help <command>` explains it.
-- The admin socket stays closed until the password `SuperSecret` has been replaced.
+- The admin socket stays closed until the password `SuperSecret` has been replaced. Only programs on the same computer can connect, unless you change `bindAddress`.
 - Every plugin has one name for its DLL, its settings file and in commands.
 - Crash Catcher is a part of FLHook, so every server is protected against known crashes. The distances of NPCs are in the settings of FLHook, under `npcs`.
 - The settings for death messages, encrypted characters and the size of groups are used as soon as they are saved.

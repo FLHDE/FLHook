@@ -29,7 +29,7 @@ namespace Plugins::Chat
 	/** @brief What happens to players who write one of these words. */
 	struct Swearing final : Reflectable
 	{
-		std::vector<std::wstring> words = {L"exampleswearword"};
+		std::vector<std::wstring> words;
 		SETTING(words, "Messages with one of these words are not sent, except in groups. Small and large letters don't matter.");
 
 		uint banDuration = 10;
@@ -55,7 +55,7 @@ namespace Plugins::Chat
 		    {L"Tip: type /time to see the time of the server.", MessageColor::LimeGreen}};
 		SETTING(tips, "One of these is shown to everyone from time to time, one after the other.");
 
-		uint tipInterval = 600;
+		uint tipInterval = 1800;
 		SETTING(tipInterval, "After how many seconds the next tip is shown. 0 switches it off.");
 
 		std::vector<MessageLine> announcement;

@@ -48,3 +48,28 @@ TEST_CASE("Character Restarts: players have to be docked")
 	anna.Launch();
 	CHECK(anna.Say(L"/restart trader") == Lines {L"You have to be docked at a base."});
 }
+
+TEST_CASE("Character Restarts: all restarts of the default settings have a character file, and the other way round")
+{
+	std::filesystem::remove("config/character_restarts.json");
+	const LoadedPlugin plugin("character_restarts");
+	const auto restarts = nlohmann::json::parse(std::ifstream("config/character_restarts.json")).at("restarts");
+	std::set<std::string> names;
+	for (const auto& [name, cost] : restarts.items())
+	{
+		names.insert(name);
+		CHECK(cost > 0);
+	}
+
+	std::set<std::string> files;
+	for (const auto& file : std::filesystem::directory_iterator(DOCS_FOLDER "/../plugins/character_restarts/restarts"))
+	{
+		files.insert(file.path().stem().string());
+		CAPTURE(file.path().string());
+		const auto path = file.path().string();
+		CHECK(!IniGetS(path, "Player", "ship_archetype", "").empty());
+		CHECK(!IniGetS(path, "Player", "base", "").empty());
+	}
+	CHECK(names == files);
+	CHECK(names.size() == 47);
+}

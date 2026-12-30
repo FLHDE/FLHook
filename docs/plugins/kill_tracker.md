@@ -31,8 +31,8 @@ These are in the file `config/kill_tracker.json`, and in the window under *Setti
 
 | Setting | What it does | Default |
 | --- | --- | --- |
-| **Show NPC kills**<br>`showNpcKills` | With /kills, players also see how many NPCs of each ship they have killed. | `false` |
-| **Show damage**<br>`showDamage` | Tells everyone in the system who did the most damage when a player is killed. | `false` |
+| **Show NPC kills**<br>`showNpcKills` | With /kills, players also see how many NPCs of each ship they have killed. | `true` |
+| **Show damage**<br>`showDamage` | Tells everyone in the system who did the most damage when a player is killed. | `true` |
 | **Damage message**<br>`damageMessage` | What they are told. %victim, %player, who did the most damage, and %percent are replaced. | `%victim took most hull damage from %player, %percent%` |
 | **Kill streak messages**<br>`killStreakMessages` | Messages for kills without dying. | see below |
 | **Milestone messages**<br>`milestoneMessages` | Messages for all kills of a player. | see below |
@@ -104,8 +104,8 @@ These are in the file `config/kill_tracker.json`, and in the window under *Setti
             "message": "%killer has killed their 10,000th enemy!"
         }
     ],
-    "showDamage": false,
-    "showNpcKills": false,
+    "showDamage": true,
+    "showNpcKills": true,
     "titles": [
         {
             "kills": 1,

@@ -62,8 +62,8 @@ namespace Plugins::Rename
 		uint renameCost = 0;
 		SETTING(renameCost, "What it costs to rename a character, in credits.");
 
-		int renameWaitTime = 0;
-		SETTING(renameWaitTime, "How long players have to wait until they can rename a character again, in seconds. For example 86400 for a day.");
+		int renameWaitTime = 86400;
+		SETTING(renameWaitTime, "How long players have to wait until they can rename a character again, in seconds. 86400 is a day, and 0 switches it off.");
 
 		uint moveCost = 0;
 		SETTING(moveCost, "What it costs to move a character, in credits.");

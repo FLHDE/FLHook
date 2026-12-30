@@ -31,7 +31,8 @@ TEST_CASE("Daily Tasks: players get credits for a reward that does not fit into 
 
 TEST_CASE("Daily Tasks: players can get other tasks once a day")
 {
-	const LoadedPlugin plugin("daily_tasks", R"({"tasksPerDay": 2, "goodsToBuy": {}, "goodsToSell": {}, "npcsToKill": {}, "resetHour": 12})");
+	const LoadedPlugin plugin("daily_tasks", R"({"tasksPerDay": 2, "goodsToBuy": {}, "goodsToSell": {}, "npcsToKill": {},
+		"playersToKill": {"minimum": 1, "maximum": 3}, "resetHour": 12})");
 	const Player anna(L"Anna");
 	CHECK(anna.Say(L"/tasks reset").size() == 3);
 	CHECK(anna.Say(L"/tasks reset") == Lines {L"You have already got other tasks today. You can do this again after 12:00 UTC."});

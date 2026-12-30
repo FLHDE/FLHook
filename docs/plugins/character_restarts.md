@@ -4,7 +4,13 @@
 Players can start again with another ship, place and reputation. Each restart is a character file that you put into the folder config/restarts.
 <!-- end -->
 
-Players type `/restart` to see the list, and for example `/restart pirate` at a base to choose something from it. They are kicked for a moment while FLHook changes their character. They keep their name, and their credits minus the cost.
+Players type `/restart` to see the list, and for example `/restart rogue` at a base to choose something from it. They are kicked for a moment while FLHook changes their character. They keep their name, and their credits minus the cost.
+
+## The Restarts That Are Already There
+
+There is one for nearly every faction, such as `li_navy`, `zoner` or `corsair`. Players start at a base of this faction, with a ship and a reputation that fit. They are for the universe of the original game, which Freelancer: HD Edition has too. If your mod has changed its ships or bases, try them first.
+
+To remove one, delete it from the setting **Restarts**.
 
 ## Adding a Restart
 
@@ -36,7 +42,7 @@ These are in the file `config/character_restarts.json`, and in the window under 
 | --- | --- | --- |
 | **Maximum cash**<br>`maximumCash` | Characters with more credits than this can't be restarted. 0 switches it off. | `1000000` |
 | **Maximum rank**<br>`maximumRank` | Characters with a higher rank than this can't be restarted. 0 switches it off. | `5` |
-| **Restarts**<br>`restarts` | The restarts that players can choose with /restart, and what each costs. Each needs a character file with its name in the folder config\\restarts, for example example.fl. It has a list with these two columns: Restart, Cost. | `example`: `100000` |
+| **Restarts**<br>`restarts` | The restarts that players can choose with /restart, and what each costs. Each needs a character file with its name in the folder config\\restarts, for example zoner.fl. It has a list with these two columns: Restart, Cost. | `ageira`: `100000`<br>`alg`: `174000`<br>`armed_forces`: `100000`<br>`blood_dragon`: `167000`<br>`bmm`: `100000`<br>`bounty_hunter`: `100000` and 41 more |
 
 <details>
 <summary>The whole file with the defaults</summary>
@@ -46,7 +52,53 @@ These are in the file `config/character_restarts.json`, and in the window under 
     "maximumCash": 1000000,
     "maximumRank": 5,
     "restarts": {
-        "example": 100000
+        "ageira": 100000,
+        "alg": 174000,
+        "armed_forces": 100000,
+        "blood_dragon": 167000,
+        "bmm": 100000,
+        "bounty_hunter": 100000,
+        "bowex": 100000,
+        "br_police": 100000,
+        "bundschuh": 233000,
+        "corsair": 100000,
+        "cryer": 100000,
+        "daumann": 174000,
+        "dse": 100000,
+        "farmer": 122000,
+        "gaian": 100000,
+        "gas_miner": 153000,
+        "gateway": 200000,
+        "golden_chrysanthemum": 140000,
+        "hacker": 100000,
+        "hessian": 332000,
+        "hogosha": 181000,
+        "interspace": 100000,
+        "junker": 100000,
+        "kishiro": 100000,
+        "kruger": 174000,
+        "ku_navy": 164000,
+        "ku_police": 110000,
+        "li_navy": 100000,
+        "li_police": 100000,
+        "lsf": 100000,
+        "lwb": 148000,
+        "miner": 100000,
+        "molly": 119000,
+        "neutral": 500000,
+        "orbital": 100000,
+        "order": 201000,
+        "outcast": 100000,
+        "planetform": 100000,
+        "republican": 174000,
+        "rh_military": 309000,
+        "rh_police": 229000,
+        "rogue": 100000,
+        "samura": 100000,
+        "unioner": 140000,
+        "universal": 100000,
+        "xeno": 100000,
+        "zoner": 100000
     }
 }
 ```

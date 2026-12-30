@@ -14,13 +14,13 @@ Don't end the process in the task manager. What players have done since the last
 
 ## Restarts
 
-FLServer gets slower and less reliable if it runs for a long time, so most servers restart once a day. Add the times under *Settings* > *FLHook* > *Restarts*. They are in the time zone of the computer.
+FLServer gets slower and less reliable if it runs for a long time, so it restarts every day at 3:00, in the time zone of the computer. You can change the time, or add more, under *Settings* > *FLHook* > *Restarts*. Without any time there, it doesn't restart.
 
 Players are warned 10, 5 and 1 minutes before. You can change this under *Warnings* in the same place: how many warnings there are, when each of them comes, and what it says. Players can also ask with `/nextrestart`. `.cancelshutdown` skips a restart that has already been announced.
 
 The server also restarts if it uses more than 1200 MB of memory for a minute, or if its load is higher than 3000 ms for that long. Players are warned a minute before. You can change both limits there too. A healthy server only needs a few hundred MB, and FLServer crashes at about 2000 MB.
 
-**FLHook can only stop the server, not start it again.** That is what FLWatcher is for.
+**FLHook can only stop the server, not start it again.** That is what FLWatcher is for. If it isn't running, FLHook leaves out the daily restarts.
 
 ## FLWatcher
 

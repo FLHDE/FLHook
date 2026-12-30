@@ -15,7 +15,7 @@ These are in the file `config/login_sound.json`, and in the window under *Settin
 
 | Setting | What it does | Default |
 | --- | --- | --- |
-| **Sounds**<br>`sounds` | One of these is played when a player logs in. | `dx_s075x_03a03_or_pilot_03`, `dx_s003x_0801_trent`, `dx_s004x_1302_juni` |
+| **Sounds**<br>`sounds` | One of these is played when a player logs in. | `dx_s075x_03a03_or_pilot_03`, `dx_s032a_01a01_hvis_xtr_1`, `dx_s075x_03a01_or_pilot_01`, `dx_s075x_03a02_or_pilot_02`, `dx_s003x_0801_trent`, `dx_s003x_0802_trent` and 3 more |
 
 <details>
 <summary>The whole file with the defaults</summary>
@@ -24,8 +24,14 @@ These are in the file `config/login_sound.json`, and in the window under *Settin
 {
     "sounds": [
         "dx_s075x_03a03_or_pilot_03",
+        "dx_s032a_01a01_hvis_xtr_1",
+        "dx_s075x_03a01_or_pilot_01",
+        "dx_s075x_03a02_or_pilot_02",
         "dx_s003x_0801_trent",
-        "dx_s004x_1302_juni"
+        "dx_s003x_0802_trent",
+        "dx_s004x_1302_juni",
+        "dx_s009d_0101_trent",
+        "dx_s071c_0101_trent"
     ]
 }
 ```

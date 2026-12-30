@@ -15,7 +15,7 @@ Players who die, dock or leave the system are out of the battle, and only get th
 
 ## The Example
 
-This plugin needs [NPC Control](npc_control.md) and [Solar Control](solar_control.md), so switch on both of them too. Then players can already fight: there is a battlefield in New York, far away from all bases. Its five waves get harder and harder, and each has a leader from the story of the game, who talks to the players.
+This plugin needs [NPC Control](npc_control.md) and [Solar Control](solar_control.md). All three are switched on at first, so players can already fight: there is a battlefield in Kepler, far away from all bases. Its five waves get harder and harder, and each has a leader from the story of the game, who talks to the players.
 
 | Wave | Leader | Other enemies | Reward |
 | --- | --- | --- | --- |
@@ -25,7 +25,7 @@ This plugin needs [NPC Control](npc_control.md) and [Solar Control](solar_contro
 | 4 | Captain Walker in his cruiser | A Navy fighter, and one more for each player | 15,000 |
 | 5 | The cruiser Donau | A gunboat, and two Rheinland fighters for each player | 30,000 |
 
-It is in New York because new players start there, so you can try it at once. If many players are on your server, move it to a quieter system with **System** and **Position**, because a battle can't start while others are in the system.
+It is in Kepler because a battle can't start while others are in the system, and few players are there. It is still easy to get to: take the jump gate from New York to Colorado, and the one from there to Kepler. Everyone can dock at Ames Research Station. You can move it with **System** and **Position**.
 
 These enemies are in the settings of NPC Control. If you have used it before, they are missing there, because its file is older. Copy them from the whole file at the end of [its page](npc_control.md).
 
@@ -77,8 +77,8 @@ These are in the file `config/wave_defence.json`, and in the window under *Setti
 
 | Setting | What it does | Example |
 | --- | --- | --- |
-| **System**<br>`system` | The system. There can only be one battlefield in each. | `li01` |
-| **Position**<br>`position` | Where the players and the enemies appear in the system, in metres from the middle. y is the height. They are up to 2 km away from it. | X: `75000`<br>Y: `0`<br>Z: `75000` |
+| **System**<br>`system` | The system. There can only be one battlefield in each. | `iw05` |
+| **Position**<br>`position` | Where the players and the enemies appear in the system, in metres from the middle. y is the height. They are up to 2 km away from it. | X: `55000`<br>Y: `0`<br>Z: `-55000` |
 | **Waves**<br>`waves` | The enemies, one wave after the other. | see below |
 
 ### Battlefields > Waves
@@ -102,11 +102,11 @@ These are in the file `config/wave_defence.json`, and in the window under *Setti
     "battlefields": [
         {
             "position": {
-                "x": 75000.0,
+                "x": 55000.0,
                 "y": 0.0,
-                "z": 75000.0
+                "z": -55000.0
             },
-            "system": "li01",
+            "system": "iw05",
             "waves": [
                 {
                     "endLine": {

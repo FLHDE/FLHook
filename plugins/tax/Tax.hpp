@@ -18,11 +18,11 @@ namespace Plugins::Tax
 	{
 		std::string File() override { return "config/tax.json"; }
 
-		uint maximumTax = 300;
+		uint maximumTax = 3'000'000;
 		SETTING(maximumTax, "The most that a player can demand, in credits.");
 
-		uint minimumPlayTime = 0;
-		SETTING(minimumPlayTime, "Characters that were played for less than this can't be taxed, in minutes. For example 60, to protect new players.");
+		uint minimumPlayTime = 60;
+		SETTING(minimumPlayTime, "Characters that were played for less than this can't be taxed, in minutes. This protects new players. 0 switches it off.");
 
 		std::wstring demandMessage = L"You have received a tax request: Pay %amount credits to %player! Type \"/pay\" to pay the tax.";
 		SETTING(demandMessage, "What the victim is told about the demand. %player and %amount are replaced.", NotEmpty());

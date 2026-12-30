@@ -40,7 +40,7 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		bool debugMode = false;
 		SETTING(debugMode, "Writes more to the console and to the log, to find mistakes.");
 
-		bool disableCharfileEncryption = false;
+		bool disableCharfileEncryption = true;
 		SETTING(disableCharfileEncryption, "Saves characters so that they can be read with a text editor.", Title("Don't encrypt characters"));
 
 		uint disconnectDelay = 0;
@@ -56,15 +56,15 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		uint maxGroupSize = 8;
 		SETTING(maxGroupSize, "The most players in a group.", Title("Maximum group size"));
 
-		bool persistGroup = false;
+		bool persistGroup = true;
 		SETTING(persistGroup, "Players stay in their group when they switch to another character.", Title("Keep groups"));
 
 		uint reservedSlots = 0;
 		SETTING(reservedSlots, "How many places on the server are only for players with a reserved slot.");
 
-		std::vector<std::string> moreListServers;
+		std::vector<std::string> moreListServers = {"gun.freeport7.org"};
 		SETTING(moreListServers,
-		    "The server also appears in the lists of these servers on the internet, for example gun.freeport7.org. FLServer itself only knows the one in "
+		    "If players may join over the internet, the server also appears in the lists of these servers. FLServer itself only knows the one in "
 		    "freelancer.ini. Used when the server starts.",
 		    Title("More server lists"));
 
@@ -90,8 +90,9 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		SETTING(noPVPSystems, "Players can't hurt each other in these systems.", Title("Peaceful systems"), Pick(GameList::Systems));
 
 		std::vector<uint> noPVPSystemsHashed;
-		uint antiBaseIdle = 600;
-		SETTING(antiBaseIdle, "Players who do nothing on a base for this long are kicked, in seconds. 0 switches it off.", Title("Maximum idle time on bases"));
+		uint antiBaseIdle = 0;
+		SETTING(antiBaseIdle, "Players who do nothing on a base for this long are kicked, in seconds, for example 600. 0 switches it off.",
+		    Title("Maximum idle time on bases"));
 
 		uint antiCharMenuIdle = 600;
 		SETTING(antiCharMenuIdle, "Players who stay in the character selection for this long are kicked, in seconds. 0 switches it off.",
@@ -112,6 +113,7 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		    "gd_im_silver_miner",
 		    "gd_im_water_miner",
 		    "rh_m_diamond_miner",
+		    "intro4_base",
 		    "intro3_base",
 		    "intro2_base",
 		    "intro1_base",
@@ -133,8 +135,31 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		bool loadAllPlugins = false;
 		SETTING(loadAllPlugins, "Loads all plugins when the server starts, except those in the list. Without this, only those in the list are loaded.");
 
-		// A good start for any server, see docs/installation.md. All others are in the release too, but only do something once an admin wants them.
-		std::vector<std::string> plugins = {"anti_jump_disconnect", "autobuy", "chat", "connection_monitor", "misc_commands"};
+		// A good start for any server, see docs/installation.md. All others are in the release too, but an admin has to set them up or decide about them.
+		std::vector<std::string> plugins = {"afk",
+		    "anti_jump_disconnect",
+		    "autobuy",
+		    "bank",
+		    "betting",
+		    "bounty_hunt",
+		    "character_restarts",
+		    "chat",
+		    "connection_monitor",
+		    "daily_tasks",
+		    "depot",
+		    "friend_or_foe",
+		    "hangar",
+		    "kill_tracker",
+		    "login_sound",
+		    "mark",
+		    "misc_commands",
+		    "npc_control",
+		    "rename",
+		    "ship_customization",
+		    "solar_control",
+		    "tax",
+		    "wardrobe",
+		    "wave_defence"};
 		SETTING(plugins, "The files of the plugins, without .dll. The Plugins tab changes this list for you.");
 	};
 
@@ -189,10 +214,10 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		TextStyle deaths = {static_cast<MessageColor>(0x8C1919), MessageFormat::Bold};
 		SETTING(deaths, "Messages about deaths.");
 
-		TextStyle deathsInSystem = {static_cast<MessageColor>(0xBD1919), MessageFormat::Bold};
+		TextStyle deathsInSystem = {static_cast<MessageColor>(0xFF8000), MessageFormat::Bold};
 		SETTING(deathsInSystem, "Messages about deaths for the players in the same system.");
 
-		TextStyle kick = {MessageColor::Red, MessageFormat::BigAndWide};
+		TextStyle kick = {MessageColor::Red, MessageFormat::Bold};
 		SETTING(kick, "What players see before they are kicked.");
 	};
 
@@ -229,7 +254,7 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 	/** @brief What the players see in the chat. */
 	struct Message final : Reflectable
 	{
-		ChatRange defaultChat = ChatRange::System;
+		ChatRange defaultChat = ChatRange::Universe;
 		SETTING(defaultChat,
 		    "Who reads what players write: everyone in their system, only ships nearby (Local), or everyone on the server (Universe). Universe is good for a "
 		    "server with few players, who otherwise don't notice each other. /s, /l and /u always choose one of them.",
@@ -266,7 +291,7 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		bool activated = false;
 		SETTING(activated, "Lets other programs control the server through the ports below.");
 
-		std::string bindAddress = "0.0.0.0";
+		std::string bindAddress = "127.0.0.1";
 		SETTING(bindAddress,
 		    "With 0.0.0.0, programs on other computers can connect too. With 127.0.0.1, only those on this computer can. The address of one of the networks of "
 		    "this computer allows only that network.",
@@ -309,7 +334,7 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 	/** @brief A time of the day. */
 	struct TimeOfDay final : Reflectable
 	{
-		uint hour = 4;
+		uint hour = 3;
 		SETTING(hour, "From 0 to 23.", Max(23));
 
 		uint minute = 0;
@@ -336,11 +361,13 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 	/** @brief When the server restarts by itself. */
 	struct Restarts final : Reflectable
 	{
-		std::vector<TimeOfDay> times;
-		SETTING(times, "When the server restarts each day, by the clock of the computer. FLHook only closes the server, and FLWatcher starts it again.",
+		std::vector<TimeOfDay> times = {TimeOfDay()};
+		SETTING(times,
+		    "When the server restarts each day, by the clock of the computer. FLHook only closes the server, and FLWatcher starts it again. Without FLWatcher, "
+		    "there are no daily restarts.",
 		    Title("Daily restarts"));
 
-		std::vector<RestartWarning> warnings = {RestartWarning(10), RestartWarning(5), RestartWarning(1)};
+		std::vector<RestartWarning> warnings = {RestartWarning(10), RestartWarning(5), RestartWarning(1, L"The server restarts in %time. Please log off NOW!")};
 		SETTING(warnings, "What players are told before a restart, and when. Add as many warnings as you like.");
 
 		uint maximumMemory = 1200;

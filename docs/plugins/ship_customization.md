@@ -53,7 +53,7 @@ These are in the file `config/ship_customization.json`, and in the window under 
 
 | Setting | What it does | Default |
 | --- | --- | --- |
-| **Options**<br>`options` | The lights that players can choose. If this is empty, all lights of the game are added. | nothing |
+| **Options**<br>`options` | The lights that players can choose. If this is empty, all lights of the game are added. | `SmallWhite`, `SmallOrange`, `SmallYellow`, `SmallGreen`, `SmallBlue`, `SmallRed` and 7 more |
 | **Cost**<br>`cost` | What it costs to change a light, in credits. | `0` |
 | **Per page**<br>`perPage` | How many lights /lights options shows at a time. At least 1. | `24` |
 
@@ -121,7 +121,21 @@ These are in the file `config/ship_customization.json`, and in the window under 
     ],
     "lights": {
         "cost": 0,
-        "options": [],
+        "options": [
+            "SmallWhite",
+            "SmallOrange",
+            "SmallYellow",
+            "SmallGreen",
+            "SmallBlue",
+            "SmallRed",
+            "SlowSmallPurple",
+            "SlowSmallWhite",
+            "SlowSmallBlue",
+            "SlowSmallYellow",
+            "SlowSmallGreen",
+            "SlowSmallOrange",
+            "SlowSmallRed"
+        ],
         "perPage": 24
     },
     "showIntro": false

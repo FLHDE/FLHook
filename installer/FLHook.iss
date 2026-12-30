@@ -52,12 +52,14 @@ SelectDirLabel3=Setup installs FLHook and all plugins into this folder.
 SelectDirBrowseLabel=Choose the folder of Freelancer, or the folder EXE in it. Then click Next.
 ReadyLabel1=Setup is ready to install [name].
 FinishedHeadingLabel=[name] Is Installed
-FinishedLabelNoIcons=FLHook is installed. From now on, start the server with FLWatcher.exe in the folder EXE.%n%nAt first, only a few plugins are switched on. The window of FLHook has a list of all.
+FinishedLabelNoIcons=FLHook is installed. From now on, start the server with FLWatcher.exe in the folder EXE.%n%nAt first, only the plugins that fit every server are switched on. The window of FLHook has a list of all.
 
 [Files]
 Source: "{#Release}\FLHook.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Release}\FLWatcher.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Release}\plugins\*.dll"; DestDir: "{app}\plugins"; Flags: ignoreversion
+; The characters for the plugin Character Restarts. Those that are already there stay, because they are settings.
+Source: "{#Release}\config\restarts\*.fl"; DestDir: "{app}\config\restarts"; Flags: onlyifdoesntexist
 Source: "{#Redistributable}"; DestDir: "{tmp}"; DestName: "vc_redist.x86.exe"; Flags: deleteafterinstall; Check: NeedsRuntime
 
 [Run]

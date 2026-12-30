@@ -72,13 +72,14 @@ struct TwoSystems
 	TwoSystems()
 	{
 		Players[bob.client].systemId = CreateID("li03");
+		FLHookConfig::Get()->messages.defaultChat = FLHookConfig::ChatRange::System;
 		(void)bob.Read();
 	}
 	~TwoSystems()
 	{
 		// The game still has the player in the list of this system. It crashes later if it can't remove them from there when they leave.
 		Players[bob.client].systemId = Players[anna.client].systemId;
-		FLHookConfig::Get()->messages.defaultChat = FLHookConfig::ChatRange::System;
+		FLHookConfig::Get()->messages.defaultChat = FLHookConfig::ChatRange::Universe;
 		FLHookConfig::Get()->general.disabledCommands.clear();
 		FLHookConfig::Get()->messages.suppressInvalidCommands = true;
 	}

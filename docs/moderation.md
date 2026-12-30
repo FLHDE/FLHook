@@ -36,7 +36,7 @@ What players type is read by everyone in their system. These commands choose som
 | `/g` or `/group` | The group |
 | `/u` or `/universe` | Everyone on the server |
 
-With few players on the server, they often don't notice that somebody else is online. Then set **Normal chat goes to** to *Universe* in the [settings of FLHook](reference/settings.md#messages), so that everyone reads everything. Players who don't like that type `/set universechat off`. They only read and write to their own system then, as if this was not switched on.
+Everyone on the server reads what players write without one of these, because with few players, they often don't notice otherwise that somebody else is online. In the game itself, only their own system reads it. If you prefer that, set **Normal chat goes to** to *System* in the [settings of FLHook](reference/settings.md#messages). Players who don't want to read everything type `/set universechat off`. They only read and write to their own system then, as if this was not switched on.
 
 If you don't want players to write to the whole server, add `/universe` to the **Switched-off commands** in the [settings of FLHook](reference/settings.md#general).
 

@@ -309,6 +309,12 @@ foreach(plugin IN LISTS plugins)
 	copy_to_server(${plugin} plugins)
 endforeach()
 
+# The characters that players can choose with Character Restarts. They are not copied to a server, because its admin could have changed them.
+add_custom_target(restarts VERBATIM
+	COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different "${CMAKE_SOURCE_DIR}/plugins/character_restarts/restarts" "${dist}/config/restarts")
+set_target_properties(restarts PROPERTIES FOLDER Plugins)
+add_dependencies(character_restarts restarts)
+
 # FLWatcher.exe starts the server, and again if it crashes or hangs. It contains the C++ runtime, so that it runs everywhere.
 
 add_executable(FLWatcher watcher/Main.cpp watcher/Watcher.cpp watcher/Watcher.hpp)

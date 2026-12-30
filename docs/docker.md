@@ -1,6 +1,6 @@
 # A Server with Docker
 
-The Docker image has everything that a server needs: the server of Freelancer with the 1.1 patch, FLHook with all plugins, and Wine to run them on Linux. The universe is that of the original game, so players don't need a mod. The settings are the same as after a [normal installation](installation.md), with the same five plugins switched on.
+The Docker image has everything that a server needs: the server of Freelancer with the 1.1 patch, FLHook with all plugins, and Wine to run them on Linux. The universe is that of the original game, so players don't need a mod. The settings are the same as after a [normal installation](installation.md), with the same plugins switched on.
 
 ## What You Need
 

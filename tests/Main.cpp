@@ -111,13 +111,14 @@ void WatchServer(bool isWatched)
 }
 
 /**
- * @brief Writes the settings of FLHook. The plugins have their default settings.
+ * @brief Writes the settings of FLHook. The plugins have their default settings. The tests don't use a real list server, and don't restart at night.
  * @param loadAllPlugins Whether FLHook loads all plugins when it starts, or none.
  */
 static void WriteSettings(bool loadAllPlugins)
 {
 	std::filesystem::remove_all("config");
-	std::ofstream("FLHook.json") << std::format(R"({{"plugins": {{"loadAllPlugins": {}, "plugins": []}}}})", loadAllPlugins);
+	std::ofstream("FLHook.json") << std::format(
+	    R"({{"general": {{"moreListServers": []}}, "plugins": {{"loadAllPlugins": {}, "plugins": []}}, "restarts": {{"times": []}}}})", loadAllPlugins);
 }
 
 /**

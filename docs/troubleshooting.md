@@ -71,13 +71,13 @@ The firewall and the router have to let UDP port 2302 through to the server. Thi
 
 - The console says at the start whether the ports are open, and if not, why.
 - Does the program use the right port? A program that sends normal text doesn't get far on the port for Unicode or on the encrypted ones.
-- With the address `127.0.0.1`, only programs on the same computer can connect.
+- With the address `127.0.0.1`, which is the default, only programs on the same computer can connect.
 
 ## The Server Is Slow or Crashes
 
 - The load is at the top of the window, and in `.serverinfo`. More than 100 ms is too much. Fewer NPCs help the most. With **Maximum load for NPCs** in the [settings of FLHook](reference/settings.md#general), no new ones appear while the load is too high.
 - **Log what is slow** in the [settings of FLHook](reference/settings.md#general) writes what takes long to `flhook_perftimers.log`.
-- Add [daily restarts](operating.md#restarts), and use [FLWatcher](operating.md#flwatcher), which starts the server again after a crash.
+- Use [FLWatcher](operating.md#flwatcher), which starts the server again after a crash. The [daily restarts](operating.md#restarts) need it too.
 
 FLHook [prevents known crashes](game-fixes.md#crashes). If the server crashes after all, it writes a file `EXE\logs\debug\flserver_<date>.dmp`. Whoever wants to find the mistake needs this file, `FLHook.log`, and the exact version of FLHook and of the plugins.
 

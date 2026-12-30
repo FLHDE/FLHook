@@ -2,7 +2,7 @@
 
 TEST_CASE("Tax: the player who demands it gets the credits")
 {
-	const LoadedPlugin plugin("tax", R"({"maximumTax": 300})");
+	const LoadedPlugin plugin("tax", R"({"maximumTax": 300, "minimumPlayTime": 0})");
 	const Player anna(L"Anna");
 	const Player bob(L"Bob");
 	anna.Launch();
@@ -24,7 +24,7 @@ TEST_CASE("Tax: the player who demands it gets the credits")
 
 TEST_CASE("Tax: nobody loses credits if the other player can't have more")
 {
-	const LoadedPlugin plugin("tax");
+	const LoadedPlugin plugin("tax", R"({"minimumPlayTime": 0})");
 	const Player anna(L"Anna");
 	const Player bob(L"Bob");
 	anna.Launch();
@@ -41,7 +41,7 @@ TEST_CASE("Tax: nobody loses credits if the other player can't have more")
 
 TEST_CASE("Tax: a player who leaves without paying is killed")
 {
-	const LoadedPlugin plugin("tax");
+	const LoadedPlugin plugin("tax", R"({"minimumPlayTime": 0})");
 	const Player anna(L"Anna");
 	const Player bob(L"Bob");
 	anna.Launch();

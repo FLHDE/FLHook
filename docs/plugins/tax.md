@@ -13,7 +13,7 @@ With `/tax 0`, the pirate says that they don't want credits, but a fight.
 
 If the player leaves the server without having paid, their ship is destroyed. You can change this with **Kill disconnecting players**.
 
-Taxes can't be demanded in [peaceful systems](../reference/settings.md#general). The **Maximum tax** is very low at first, so adapt it to what players earn on your server.
+Taxes can't be demanded in [peaceful systems](../reference/settings.md#general). Adapt the **Maximum tax** to what players earn on your server. New characters can't be taxed in their first hour, which you can change with **Minimum play time**.
 
 ## Commands
 
@@ -33,8 +33,8 @@ These are in the file `config/tax.json`, and in the window under *Settings* > *T
 
 | Setting | What it does | Default |
 | --- | --- | --- |
-| **Maximum tax**<br>`maximumTax` | The most that a player can demand, in credits. | `300` |
-| **Minimum play time**<br>`minimumPlayTime` | Characters that were played for less than this can't be taxed, in minutes. For example 60, to protect new players. | `0` |
+| **Maximum tax**<br>`maximumTax` | The most that a player can demand, in credits. | `3000000` |
+| **Minimum play time**<br>`minimumPlayTime` | Characters that were played for less than this can't be taxed, in minutes. This protects new players. 0 switches it off. | `60` |
 | **Demand message**<br>`demandMessage` | What the victim is told about the demand. %player and %amount are replaced. | `You have received a tax request: Pay %amount credits to %player! Type "/pay" to pay the tax.` |
 | **Hunting message**<br>`huntingMessage` | What the victim is told if the attacker demands nothing. %player is replaced. | `You are being hunted by %player. Run for cover, they want to kill you!` |
 | **Hunting confirmation**<br>`huntingConfirmation` | What the attacker is told in this case. %player is replaced. | `Good luck hunting %player !` |
@@ -52,12 +52,12 @@ These are in the file `config/tax.json`, and in the window under *Settings* > *T
     "huntingConfirmation": "Good luck hunting %player !",
     "huntingMessage": "You are being hunted by %player. Run for cover, they want to kill you!",
     "killDisconnectingPlayers": true,
-    "maximumTax": 300,
+    "maximumTax": 3000000,
     "messageStyle": {
         "color": "#90EE90",
         "format": "Small"
     },
-    "minimumPlayTime": 0
+    "minimumPlayTime": 60
 }
 ```
 

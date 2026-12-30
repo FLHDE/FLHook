@@ -34,7 +34,7 @@ TEST_CASE("The server restarts if it uses too much memory, unless an admin cance
 	Wait(55);
 	CHECK(anna.Read().empty());
 	Wait(10);
-	CHECK(anna.Read() == Lines {L"CONSOLE: The server restarts in 1 minute."});
+	CHECK(anna.Read() == Lines {L"CONSOLE: The server restarts in 1 minute. Please log off NOW!"});
 	const auto console = TakeConsole();
 	REQUIRE(console.size() == 2); // the reason, and what the players can read
 	CHECK(console[0].find("The server restarts because it uses ") != std::string::npos);
@@ -81,6 +81,23 @@ TEST_CASE("Players get the warnings from the settings before a daily restart")
 	CHECK(*ShutdownTimer::GetSecondsUntilRestart() > 80'000); // tomorrow
 }
 
+TEST_CASE("There are no daily restarts without FLWatcher, because nothing would start the server again")
+{
+	ChangedLimits limits;
+	limits.settings.times = {FLHookConfig::TimeOfDay()};
+	const Player anna(L"Anna");
+	CHECK(ShutdownTimer::GetSecondsUntilRestart());
+
+	WatchServer(false);
+	Wait(11); // until the next heartbeat
+	CHECK(!ShutdownTimer::GetSecondsUntilRestart());
+	CHECK(anna.Say(L"/nextrestart") == Lines {L"The server has no daily restart."});
+
+	WatchServer(true);
+	Wait(11);
+	CHECK(ShutdownTimer::GetSecondsUntilRestart());
+}
+
 TEST_CASE("The server restarts if it is too slow for a while")
 {
 	ChangedLimits limits;
@@ -88,7 +105,7 @@ TEST_CASE("The server restarts if it is too slow for a while")
 	*limits.load = 3001;
 	(void)TakeConsole();
 	Wait(65);
-	CHECK(anna.Read() == Lines {L"CONSOLE: The server restarts in 1 minute."});
+	CHECK(anna.Read() == Lines {L"CONSOLE: The server restarts in 1 minute. Please log off NOW!"});
 	const auto console = TakeConsole();
 	REQUIRE(console.size() == 2); // the reason, and what the players can read
 	CHECK(console[0].ends_with("The server restarts because its load is 3001 ms, and the limit is 3000 ms."));
