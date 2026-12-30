@@ -52,19 +52,40 @@ TEST_CASE("Daily Tasks: players get a different kind for each task")
 	}
 }
 
-TEST_CASE("Daily Tasks: players see their tasks when they log in, and not after a death")
+TEST_CASE("Daily Tasks: players are told about their tasks once a day with each character")
 {
-	const LoadedPlugin plugin("daily_tasks");
+	constexpr auto SETTINGS = R"({"tasksPerDay": 1, "goodsToBuy": {"commodity_gold": {"minimum": 1, "maximum": 1}}, "goodsToSell": {}, "npcsToKill": {}})";
 	const Player anna(L"Anna");
-	const auto isShown = [&anna] {
-		(void)anna.Read();
+	const auto isTold = [&anna](const wchar_t* character) {
 		anna.GoToCharacterList();
-		anna.Select(L"Anna");
-		return std::ranges::count(anna.Read(), L"Your daily tasks:") == 1;
+		(void)anna.Read();
+		anna.Select(character);
+		return std::ranges::count(anna.Read(), L"You have new daily tasks. Type /tasks to see them.") == 1;
 	};
-	CHECK(isShown());
-	anna.Launch();
-	DestroyShip(anna, DamageCause::Collision);
-	CHECK_FALSE(isShown());
-	CHECK(isShown());
+	anna.GoToCharacterList();
+	anna.CreateCharacter(L"Anna2");
+	{
+		const LoadedPlugin plugin("daily_tasks", SETTINGS);
+		REQUIRE(anna.Say(L"/tasks reset").size() == 2);
+		CHECK(isTold(L"Anna"));
+		CHECK_FALSE(isTold(L"Anna"));
+		CHECK(isTold(L"Anna2"));
+		CHECK_FALSE(isTold(L"Anna"));
+	}
+	{
+		// The server has started again. A respawn is no login.
+		const LoadedPlugin plugin("daily_tasks", SETTINGS);
+		anna.Launch();
+		DestroyShip(anna, DamageCause::Collision);
+		CHECK_FALSE(isTold(L"Anna"));
+		CHECK(isTold(L"Anna"));
+
+		anna.Buy("commodity_gold", 1);
+		CHECK_FALSE(isTold(L"Anna2")); // nothing is left to do
+	}
+	{
+		const LoadedPlugin plugin("daily_tasks", R"({"showOnLogin": false})");
+		REQUIRE(anna.Say(L"/tasks").size() > 1);
+		CHECK_FALSE(isTold(L"Anna"));
+	}
 }

@@ -13,7 +13,8 @@ What has changed since [2027R1-rc1](https://github.com/FLHDE/FLHook/releases/tag
 - The search in the tab Commands finds several words, in any order.
 
 ### Fixed
-- Players saw the greeting and their daily tasks again after each death. Now they only see them when they log in with a character.
+- Players saw the greeting again after each death. Now they only see it when they log in with a character.
+- Daily Tasks listed all tasks at each login, and after each death. Now there is only one line, on the first login of the day with each character, and `/tasks` shows the list.
 - Daily Tasks could give a player the same kind of task several times a day, for example to destroy one, two and three player ships. Now each task is of a different kind, as long as there are enough kinds.
 - Bounty Hunt: if an NPC killed the target, the hunt ended as soon as the target respawned. Now it goes on.
 - Chat: `/reply` and `/target` no longer reached players who had died after their last message.

@@ -4,7 +4,7 @@
 Gives every player some random tasks each day, for example to deliver goods or to destroy ships of a faction, and a reward for each.
 <!-- end -->
 
-The tasks belong to the account, so all characters of a player work on the same ones. Players type `/tasks` to see how far they are.
+The tasks belong to the account, so all characters of a player work on the same ones. Players type `/tasks` to see how far they are. When they first log in with a character each day, a message tells them that they have tasks, unless all are completed.
 
 There are four kinds:
 
@@ -42,7 +42,7 @@ These are in the file `config/daily_tasks.json`, and in the window under *Settin
 | **Tasks per day**<br>`tasksPerDay` | How many tasks a player gets each day. | `3` |
 | **Hours to complete**<br>`hoursToComplete` | How many hours a player has to complete the tasks. | `24` |
 | **Reset hour**<br>`resetHour` | The hour of the day at which players can use /tasks reset again, from 0 to 23 in UTC. From 0 to 23. | `0` |
-| **Show on login**<br>`showOnLogin` | Shows players their tasks when they log in. | `true` |
+| **Show on login**<br>`showOnLogin` | Tells players that they have tasks when they first log in with a character each day. | `true` |
 | **Credits reward**<br>`creditsReward` | What a completed task brings, in credits. The amount is chosen between these two. | Minimum: `5000`<br>Maximum: `10000` |
 | **Item rewards**<br>`itemRewards` | A completed task also brings one of these. The amount is chosen between the two numbers. | see below |
 | **Goods to buy**<br>`goodsToBuy` | For tasks to buy something, on any base. Without anything here there are no such tasks. | see below |
