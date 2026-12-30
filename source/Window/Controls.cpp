@@ -601,4 +601,29 @@ namespace Window
 			SendMessageW(control_, WM_VSCROLL, SB_BOTTOM, 0);
 		InvalidateRect(control_, nullptr, TRUE);
 	}
+
+	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	// SearchField
+	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+	/** @brief Creates the field. */
+	void SearchField::Create(Panel& parent, std::function<void()> onChange)
+	{
+		label_ = parent.AddLabel(L"Search");
+		field_ = parent.AddTextField();
+		parent.OnCommand(field_, [onChange = std::move(onChange)](UINT event) {
+			if (event == EN_CHANGE)
+				onChange();
+		});
+	}
+
+	/** @brief Places the field in the first row of the panel. */
+	int SearchField::Move() const
+	{
+		const int label = Scale(50);
+		const int field = Scale(300);
+		MoveWindow(label_, 0, Scale(4), label, Scale(ROW), TRUE);
+		MoveWindow(field_, label, 0, field, Scale(ROW), TRUE);
+		return label + field + Scale(GAP);
+	}
 } // namespace Window

@@ -10,6 +10,7 @@ What has changed since [2027R1-rc1](https://github.com/FLHDE/FLHook/releases/tag
 - `beam`, `setrep`, `getrep`, `resetrep`, `enumcargo`, `addcargo` and `removecargo` also work for characters who are offline.
 - `restorechar` undoes the last change to a character who was offline.
 - The window has a list of the rights for `setadmin`. Several rights can still be typed, with commas between them.
+- The search in the tab Commands finds several words, in any order.
 
 ### Fixed
 - Players saw the greeting and their daily tasks again after each death. Now they only see them when they log in with a character.
