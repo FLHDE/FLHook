@@ -1,6 +1,7 @@
 """Starts the server when its container starts, and closes it when the container is stopped. docs/docker.md explains the settings."""
 
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -9,10 +10,17 @@ import threading
 import time
 from pathlib import Path
 
-GAME = Path("/server/EXE")
+SERVER = Path("/server")
+MOD = Path("/mod")  # only there if somebody has a mod
+SERVER_WITH_MOD = Path.home() / "server"
 DATA = Path("/data")
 SERVER_SETTINGS = DATA / "players/Accts/MultiPlayer/FLServer.cfg"
 LOGS = ("FLWatcher.log", "FLHook.log")
+
+# What a mod can't replace: FLHook and its plugins have to be from the same version, and its settings and logs are in /data
+FLHOOK = ("exe/flhook.dll", "exe/flwatcher.exe", "exe/plugins/")
+SETTINGS = ("exe/flhook.json", "exe/config/")
+LINKS = ("FLHook.json", "config", "logs")
 
 # FLServer saves its dialog "Server Configuration" in a file of 369 bytes: the variable, the place in the file, and the characters that fit
 TEXTS = (("SERVER_NAME", 4, 32), ("SERVER_DESCRIPTION", 70, 128), ("SERVER_PASSWORD", 328, 16))
@@ -34,14 +42,75 @@ def read_switch(name, value):
     return fail(f"{name} has to be yes or no, and not {value}.")
 
 
-def prepare_folders():
+def find_files(folder):
+    """Finds the files in DATA, DLLS and EXE, by their place in lowercase letters. Windows doesn't distinguish between DATA and Data, but Linux does."""
+    def give_up(error):
+        fail(f"it can't read {error.filename}. Everybody needs the right to read the files of the mod: chmod -R a+rX <folder>")
+
+    files = {}
+    for parent, folders, names in os.walk(folder, onerror=give_up):
+        if parent == str(folder):
+            folders[:] = [name for name in folders if name.lower() in ("data", "dlls", "exe")]
+            continue
+        for name in names:
+            file = Path(parent, name)
+            files[file.relative_to(folder).as_posix().lower()] = file
+    return files
+
+
+def add_mod(mod):
+    """Puts the server and a mod together in a new folder, so that both stay as they are. Files of the mod replace those of the server."""
+    server = find_files(SERVER)
+    files = server | {place: file for place, file in mod.items() if not (place in server and place.startswith(FLHOOK))}
+    shutil.rmtree(SERVER_WITH_MOD, ignore_errors=True)
+    for place, file in files.items():
+        if place.startswith((*SETTINGS, "exe/logs/")):
+            continue
+        target = SERVER_WITH_MOD / place
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if place.startswith("exe/"):  # FLHook also writes there
+            shutil.copyfile(file, target)
+        else:
+            target.symlink_to(file)
+    for name in LINKS:
+        (SERVER_WITH_MOD / "exe" / name).symlink_to(DATA / name)
+    print(f"The mod has {len(mod)} files, and {len(mod.keys() & server.keys())} of them are also in the original game.")
+    return SERVER_WITH_MOD / "exe"
+
+
+def change_ini(file, pattern, new):
+    """Changes a file of the game: replaces all lines that fit to the pattern. Returns whether there was one."""
+    text, count = re.subn(rb"^[ \t]*" + pattern + rb".*\n", lambda _: new, file.read_bytes(), flags=re.IGNORECASE | re.MULTILINE)
+    file.write_bytes(text)
+    return count > 0
+
+
+def prepare_server(mod):
+    """Prepares the files of the game, and returns the folder EXE."""
+    game = add_mod(mod) if mod else SERVER / "EXE"
+    # Microsoft's list server is gone
+    change_ini(game / "freelancer.ini", rb"hostname\s*=\s*fllistserver\.zone\.msn\.com", b"hostname = gun.fllistserver.com\r\n")
+    # FLHook reads from here where the characters are
+    change_ini(game / "dacom.ini", rb"SavePath\s*=", b"")
+    if not change_ini(game / "dacom.ini", rb"\[DACOM\]", b"[DACOM]\r\nSavePath = Z:\\data\\players\r\n"):
+        fail("dacom.ini has no section [DACOM].")
+    return game
+
+
+def prepare_folders(mod):
     """Creates what is missing in /data. FLHook adds its own settings to the file."""
     try:
         for folder in ("config", "logs", "players/Accts/MultiPlayer"):
             (DATA / folder).mkdir(parents=True, exist_ok=True)
+        settings = DATA / "FLHook.json"
+        if not settings.exists():  # a new server starts with the settings of the mod, if it has any
+            for place, file in mod.items():
+                if place.startswith(SETTINGS):
+                    target = settings if place == SETTINGS[0] else DATA / place.removeprefix("exe/")
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(file, target)
         if not (DATA / "config/restarts").exists():
             shutil.copytree("/server/restarts", DATA / "config/restarts")
-        settings = DATA / "FLHook.json"
         if not settings.exists():
             settings.write_text("{}\n")
         for file in (settings, SERVER_SETTINGS):
@@ -162,8 +231,14 @@ def main():
     """Starts the server, and waits until the container is stopped."""
     if not read_switch("ACCEPT_EULA", os.environ.get("ACCEPT_EULA") or "no"):
         fail("you first have to accept the license of Freelancer. It is in /server/EULA.RTF. If you agree, set ACCEPT_EULA to yes.")
-    prepare_folders()
+    mod = find_files(MOD) if MOD.exists() else {}
+    if MOD.exists() and not mod:
+        fail("there is no mod in /mod. It needs at least one of the folders DATA, DLLS and EXE, like Freelancer itself.")
+    if any(not os.access(file, os.R_OK) for file in mod.values()):
+        fail("it can't read all files of the mod. Everybody needs the right to read them: chmod -R a+rX <folder>")
+    prepare_folders(mod)
     write_server_settings()
+    game = prepare_server(mod)
 
     password = os.environ.pop("WINDOW_PASSWORD", "")
     if password:
@@ -176,7 +251,7 @@ def main():
     command = ["wine", "FLWatcher.exe"]
     if password:  # without a window manager, the desktop of Wine is what makes it possible to move the windows
         command = ["wine", "explorer", "/desktop=FLHook,1280x800", *command[1:]]
-    watcher = subprocess.Popen(command, cwd=GAME, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    watcher = subprocess.Popen(command, cwd=game, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     signal.signal(signal.SIGTERM, lambda *_: stop(watcher))
     signal.signal(signal.SIGINT, lambda *_: stop(watcher))
     watcher.wait()
