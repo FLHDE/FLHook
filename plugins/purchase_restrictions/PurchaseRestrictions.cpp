@@ -219,7 +219,7 @@ namespace Plugins::PurchaseRestrictions
 	 * @param mounted Whether it is mounted.
 	 * @param client The player.
 	 */
-	void ReqAddItem(const uint& goodId, [[maybe_unused]] char const* hardpoint, [[maybe_unused]] const int& count, [[maybe_unused]] const float& status,
+	void ReqAddItem(const uint& goodId, [[maybe_unused]] const char*& hardpoint, [[maybe_unused]] const int& count, [[maybe_unused]] const float& status,
 	    [[maybe_unused]] const bool& mounted, ClientId& client)
 	{
 		LogItemsOfInterest(client, goodId, "add-item");
