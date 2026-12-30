@@ -401,13 +401,8 @@ namespace Window
 		if (info_.isOneWord && value.find(L' ') != std::wstring::npos)
 			return std::format(L"{} can't have spaces.", info_.name);
 
-		if (info_.kind == FieldInfo::Kind::Number)
-		{
-			wchar_t* end = nullptr;
-			wcstod(value.c_str(), &end);
-			if (*end)
-				return std::format(L"{} has to be a number.", info_.name);
-		}
+		if (info_.kind == FieldInfo::Kind::Number && !ReadNumber(value))
+			return std::format(L"{} has to be a number.", info_.name);
 		return L"";
 	}
 } // namespace Window

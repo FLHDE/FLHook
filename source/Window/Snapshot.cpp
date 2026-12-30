@@ -58,6 +58,15 @@ namespace Window
 		return item && !item->name.empty() ? item->name : nickname;
 	}
 
+	/** @brief Finds the name that players see. */
+	std::wstring Snapshot::GetName(GameList list, uint id) const
+	{
+		const auto* item = Find(list, id);
+		if (!item)
+			return std::format(L"{} (unknown)", id);
+		return item->name.empty() ? ToWide(item->nickname) : item->name;
+	}
+
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	// Taking it. All of this runs on the thread of the game.
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////

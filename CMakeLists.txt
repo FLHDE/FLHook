@@ -189,6 +189,7 @@ add_library(FLHook SHARED
 	source/Settings.cpp
 	source/Window/CharacterReader.cpp
 	source/Window/CharactersPage.cpp
+	source/Window/CharacterTabs.cpp
 	source/Window/CharacterWindow.cpp
 	source/Window/ChatPage.cpp
 	source/Window/CommandForm.cpp

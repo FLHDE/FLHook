@@ -61,6 +61,13 @@ namespace Window
 	int GetTextHeight(HWND control, int width);
 
 	/**
+	 * @brief Reads a number that was entered.
+	 * @param text The text.
+	 * @return The number, or nothing if it is something else.
+	 */
+	std::optional<double> ReadNumber(const std::wstring& text);
+
+	/**
 	 * @brief Writes a large number so that it can be read easily. A table still sorts it as a number.
 	 * @param number The number.
 	 * @return For example "5,000".
