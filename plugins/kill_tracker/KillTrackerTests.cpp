@@ -1,6 +1,7 @@
 #include "Test.hpp"
 
 constexpr auto SETTINGS = R"({
+	"showNpcKills": false,
 	"showDamage": true,
 	"killStreakMessages": [{"kills": 1, "message": "%killer has killed %victim"}, {"kills": 2, "message": "%killer has %kills in a row"}],
 	"milestoneMessages": [{"kills": 2, "message": "%killer has killed %kills players"}],

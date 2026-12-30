@@ -7,7 +7,19 @@ namespace Plugins::ShipCustomization
 	/** @brief The lights that players can choose. */
 	struct Lights final : Reflectable
 	{
-		std::vector<std::wstring> options;
+		std::vector<std::wstring> options = {L"SmallWhite",
+		    L"SmallOrange",
+		    L"SmallYellow",
+		    L"SmallGreen",
+		    L"SmallBlue",
+		    L"SmallRed",
+		    L"SlowSmallPurple",
+		    L"SlowSmallWhite",
+		    L"SlowSmallBlue",
+		    L"SlowSmallYellow",
+		    L"SlowSmallGreen",
+		    L"SlowSmallOrange",
+		    L"SlowSmallRed"};
 		SETTING(options, "The lights that players can choose. If this is empty, all lights of the game are added.", Pick(GameList::Equipment));
 
 		uint cost = 0;

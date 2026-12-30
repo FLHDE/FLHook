@@ -9,8 +9,8 @@ This plugin has everything for messages that FLHook doesn't have itself.
 ## Greeting, Tips and Announcement
 
 - The **Greeting** is what players see when they log in.
-- **Tips** are shown one at a time, by default every 10 minutes.
-- The **Announcement** is shown as a whole, by default every hour. Use it for an event or for the rules.
+- **Tips** are shown one at a time, by default every 30 minutes.
+- The **Announcement** is shown as a whole, by default every hour. There is none at first. Use it for an event or for the rules.
 
 Each line has its own color and format. See [Colors and Formats](../configuration.md#colors-and-formats).
 
@@ -18,7 +18,7 @@ Each line has its own color and format. See [Colors and Formats](../configuratio
 
 A message with one of the **Words** is not sent, and the player gets a warning. The third time, they are kicked and can't come back for the **Ban duration**. This needs **Allow temporary bans** in the [settings of FLHook](../reference/settings.md#general). Group chat is not checked.
 
-The words are also found inside of other words, so be careful with short ones. Replace the example in the list with your own words.
+The words are also found inside of other words, so be careful with short ones. The list is empty at first.
 
 ## Saved Messages
 
@@ -58,7 +58,7 @@ These are in the file `config/chat.json`, and in the window under *Settings* > *
 | --- | --- | --- |
 | **Greeting**<br>`greeting` | What players see when they log in. | see below |
 | **Tips**<br>`tips` | One of these is shown to everyone from time to time, one after the other. | see below |
-| **Tip interval**<br>`tipInterval` | After how many seconds the next tip is shown. 0 switches it off. | `600` |
+| **Tip interval**<br>`tipInterval` | After how many seconds the next tip is shown. 0 switches it off. | `1800` |
 | **Announcement**<br>`announcement` | All of these lines are shown to everyone from time to time, for example for an event or for the rules. | see below |
 | **Announcement interval**<br>`announcementInterval` | After how many seconds the announcement is shown again. 0 switches it off. | `3600` |
 | **Swearing**<br>`swearing` | What happens to players who swear. | see below |
@@ -99,7 +99,7 @@ These are in the file `config/chat.json`, and in the window under *Settings* > *
 
 | Setting | What it does | Default |
 | --- | --- | --- |
-| **Words**<br>`words` | Messages with one of these words are not sent, except in groups. Small and large letters don't matter. | `exampleswearword` |
+| **Words**<br>`words` | Messages with one of these words are not sent, except in groups. Small and large letters don't matter. | nothing |
 | **Ban duration**<br>`banDuration` | How long players are banned the third time, in minutes. | `10` |
 | **Message**<br>`message` | What players nearby are told about it. %player is replaced with the name, and %time with the time. | `%player has been kicked for swearing` |
 | **Message range**<br>`messageRange` | How far away this message is seen, in metres. 0 switches it off. | `5000` |
@@ -127,11 +127,9 @@ These are in the file `config/chat.json`, and in the window under *Settings* > *
         "banDuration": 10,
         "message": "%player has been kicked for swearing",
         "messageRange": 5000.0,
-        "words": [
-            "exampleswearword"
-        ]
+        "words": []
     },
-    "tipInterval": 600,
+    "tipInterval": 1800,
     "tips": [
         {
             "color": "#32CD32",

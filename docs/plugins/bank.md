@@ -32,7 +32,7 @@ These are in the file `config/bank.json`, and in the window under *Settings* > *
 | Setting | What it does | Default |
 | --- | --- | --- |
 | **Maximum character value**<br>`maximumCharacterValue` | Withdrawals are refused if they would bring the total value of a character (credits, ship and cargo) above this. Characters are corrupted at around 2 billion, so that limit applies even if this is higher or 0. | `1800000000` |
-| **Blocked systems**<br>`blockedSystems` | Credits can't be deposited or withdrawn in these systems. | `fp7_system` |
+| **Blocked systems**<br>`blockedSystems` | Credits can't be deposited or withdrawn in these systems. | nothing |
 | **Minimum play time**<br>`minimumPlayTime` | How many minutes a character must have been played before it can use the bank, for example 60. This stops players from making new characters just to bank their starting credits. 0 switches it off. | `0` |
 
 <details>
@@ -40,9 +40,7 @@ These are in the file `config/bank.json`, and in the window under *Settings* > *
 
 ```json
 {
-    "blockedSystems": [
-        "fp7_system"
-    ],
+    "blockedSystems": [],
     "maximumCharacterValue": 1800000000,
     "minimumPlayTime": 0
 }

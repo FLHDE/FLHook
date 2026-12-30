@@ -36,8 +36,8 @@ These are in the file `config/depot.json`, and in the window under *Settings* > 
 
 | Setting | What it does | Default |
 | --- | --- | --- |
-| **Blocked bases**<br>`blockedBases` | The depot can't be used on these bases. | `intro1_base` |
-| **Blocked items**<br>`blockedItems` | These items can't be put into the depot. | `commodity_vips`, `commodity_prisoners` |
+| **Blocked bases**<br>`blockedBases` | The depot can't be used on these bases. | nothing |
+| **Blocked items**<br>`blockedItems` | These items can't be put into the depot. | nothing |
 | **Deposit cost**<br>`depositCost` | What it costs to put one kind of item into the depot, in credits. From 0 to 100000. | `0` |
 | **Withdraw cost**<br>`withdrawCost` | What it costs to take one kind of item out of the depot, in credits. From 0 to 100000. | `0` |
 
@@ -46,13 +46,8 @@ These are in the file `config/depot.json`, and in the window under *Settings* > 
 
 ```json
 {
-    "blockedBases": [
-        "intro1_base"
-    ],
-    "blockedItems": [
-        "commodity_vips",
-        "commodity_prisoners"
-    ],
+    "blockedBases": [],
+    "blockedItems": [],
     "depositCost": 0,
     "withdrawCost": 0
 }

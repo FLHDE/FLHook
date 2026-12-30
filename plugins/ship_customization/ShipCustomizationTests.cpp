@@ -2,7 +2,7 @@
 
 TEST_CASE("Ship Customization: players can change the lights")
 {
-	const LoadedPlugin plugin("ship_customization", R"({"lights": {"cost": 100}})");
+	const LoadedPlugin plugin("ship_customization", R"({"lights": {"cost": 100, "options": []}})");
 	const Player anna(L"Anna");
 	CHECK(anna.Say(L"/lights") == Lines {L"1 = Small White", L"2 = Small White"});
 	CHECK(anna.Say(L"/lights options") == Lines {L"Lights (page 1 of 1):", L"Small Red", L"Small White", L"Changing a light costs 100 credits."});

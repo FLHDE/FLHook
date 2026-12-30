@@ -15,7 +15,7 @@ namespace Plugins::DailyTasks
 		uint hoursToComplete = 24;
 		SETTING(hoursToComplete, "How many hours a player has to complete the tasks.");
 
-		int resetHour = 12;
+		int resetHour = 0;
 		SETTING(resetHour, "The hour of the day at which players can use /tasks reset again, from 0 to 23 in UTC.", Min(0), Max(23));
 
 		bool showOnLogin = true;
@@ -38,10 +38,10 @@ namespace Plugins::DailyTasks
 		std::vector<std::string> basesToSellAt = {"li03_01_base", "li03_02_base", "li03_03_base"};
 		SETTING(basesToSellAt, "The bases for these tasks.", Pick(GameList::Bases));
 
-		std::map<std::string, Range> npcsToKill = {{"fc_x_grp", {3, 5}}, {"li_n_grp", {10, 15}}};
+		std::map<std::string, Range> npcsToKill = {{"fc_lr_grp", {10, 15}}, {"fc_x_grp", {3, 5}}};
 		SETTING(npcsToKill, "For tasks to destroy NPCs of a faction. Without anything here there are no such tasks.", Pick(GameList::Factions));
 
-		Range playersToKill = {1, 3};
+		Range playersToKill = {0, 0};
 		SETTING(playersToKill, "How many players have to be killed for the tasks to kill players. With 0, there are no such tasks.");
 	};
 

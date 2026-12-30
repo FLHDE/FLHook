@@ -20,7 +20,9 @@ namespace Heartbeat
 		const bool wasUnwatched = isWatched == false;
 		isWatched = event != nullptr;
 		if (!*isWatched && !wasUnwatched)
-			AddLog(LogType::Normal, LogLevel::Warn, "FLWatcher is not running, so nothing starts the server again if it crashes, hangs or restarts.");
+			AddLog(LogType::Normal,
+			    LogLevel::Warn,
+			    "FLWatcher is not running, so nothing starts the server again if it crashes or hangs. There are no daily restarts either.");
 		else if (*isWatched && wasUnwatched)
 			AddLog(LogType::Normal, LogLevel::Info, "FLWatcher is running now.");
 	}

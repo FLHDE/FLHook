@@ -56,6 +56,7 @@ wait_until_ready 1
 ask_for_name "Test server"
 docker exec "$name" test -s /data/config/chat.json || fail "The plugins were not loaded"
 docker exec "$name" grep -q moreListServers /data/FLHook.json || fail "FLHook has no settings"
+docker exec "$name" test -s /data/config/restarts/zoner.fl || fail "The characters for restarts are missing"
 docker exec "$name" python3 -c 'import urllib.request; urllib.request.urlopen("http://localhost:6080/vnc.html")' || fail "The page with the windows doesn't open"
 stop
 

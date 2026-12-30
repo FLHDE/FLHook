@@ -1,4 +1,5 @@
 #include "Features/ShutdownTimer.hpp"
+#include "Features/Heartbeat.hpp"
 
 #include <Psapi.h>
 
@@ -109,10 +110,13 @@ namespace ShutdownTimer
 
 	/**
 	 * @brief Finds the next daily restart.
-	 * @return The moment, or nothing if there are no daily restarts.
+	 * @return The moment, or nothing if there are no daily restarts. Without FLWatcher there are none, because the server would stay closed.
 	 */
 	static std::optional<time_t> GetNextRestart()
 	{
+		if (!Heartbeat::IsWatched())
+			return {};
+
 		std::optional<time_t> next;
 		for (const auto& timeOfDay : FLHookConfig::GetConst()->restarts.times)
 		{

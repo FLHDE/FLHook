@@ -348,16 +348,14 @@ TEST_CASE("Discord: the players and a channel can read each other")
 
 	SUBCASE("From the game to Discord")
 	{
-		anna.Say(L"To the system");
+		anna.Say(L"/s To the system");
 		anna.Say(L"/g To the group");
 		anna.Say(L"/l To those nearby");
 		RunAsAdmin(L"msgu From an admin");
 		CHECK(anna.Say(L"/u *Hello* @everyone") == Lines {L"Anna: *Hello* @everyone"});
 		CHECK(discord.WaitFor(isMessage).GetJson()["content"] == "**Anna**: \\*Hello\\* \\@everyone");
 
-		FLHookConfig::Get()->messages.defaultChat = FLHookConfig::ChatRange::Universe;
-		anna.Say(L"Normal chat");
-		FLHookConfig::Get()->messages.defaultChat = FLHookConfig::ChatRange::System;
+		anna.Say(L"Normal chat"); // goes to everyone by default
 		CHECK(discord.WaitFor(isMessage).GetJson()["content"] == "**Anna**: Normal chat");
 	}
 

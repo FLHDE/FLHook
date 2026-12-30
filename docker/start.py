@@ -1,6 +1,7 @@
 """Starts the server when its container starts, and closes it when the container is stopped. docs/docker.md explains the settings."""
 
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -38,9 +39,11 @@ def prepare_folders():
     try:
         for folder in ("config", "logs", "players/Accts/MultiPlayer"):
             (DATA / folder).mkdir(parents=True, exist_ok=True)
+        if not (DATA / "config/restarts").exists():
+            shutil.copytree("/server/restarts", DATA / "config/restarts")
         settings = DATA / "FLHook.json"
         if not settings.exists():
-            settings.write_text('{"general": {"moreListServers": ["gun.freeport7.org"]}}\n')
+            settings.write_text("{}\n")
         for file in (settings, SERVER_SETTINGS):
             if file.exists() and not os.access(file, os.W_OK):
                 raise PermissionError(f"{file} is read-only")

@@ -67,28 +67,33 @@ Players find servers in the game under *Multiplayer* > *Internet*. The list serv
 | `gun.fllistserver.com` | [FLListServer](https://fllistserver.com) |
 | `gun.freeport7.org` | [Freeport 7](https://servers.freeport7.org) |
 
-Players only see the list that their own game uses, so it is best to be in both:
+Players only see the list that their own game uses, so it is best to be in both. FLHook takes care of the second one:
 
 1. Open `EXE\freelancer.ini`. In the section `[ListServer]`, change the line that starts with `hostname` to `hostname = gun.fllistserver.com`. Freelancer: HD Edition already has this.
-2. Add `gun.freeport7.org` to *More server lists* in the [settings of FLHook](reference/settings.md#general).
-3. FLServer asks for the settings of the server when it starts for the first time. Switch on *Make Your Server Internet Accessible* there. To change it later, close FLWatcher and the server, and start `FLServer.exe` once yourself, which asks again.
-4. Start the server again. The console says when the server is in the list of Freeport 7. For the other one, FLServer says it in its own window.
+2. FLServer asks for the settings of the server when it starts for the first time. Switch on *Make Your Server Internet Accessible* there. To change it later, close FLWatcher and the server, and start `FLServer.exe` once yourself, which asks again.
+3. Start the server again. The console says when the server is in the list of Freeport 7. For the other one, FLServer says it in its own window.
+
+If you don't want to be in the list of Freeport 7, remove it from *More server lists* in the [settings of FLHook](reference/settings.md#general).
 
 ## Which Plugins to Start With
 
 Without any plugin, FLHook already [corrects mistakes of the game](game-fixes.md) such as known crashes. All plugins are in the folder `plugins`, but at first only these are switched on, because they are a good start for any server:
 
-| Plugin | Why |
+| What for | Plugins |
 | --- | --- |
-| [Anti Jump Disconnect](plugins/anti_jump_disconnect.md) | Stops players from leaving a fight in the middle of a jump |
-| [Connection Monitor](plugins/connection_monitor.md) | Shows you and the players how good their connection is |
-| [Chat](plugins/chat.md) | Private messages, a greeting, news and a filter for swear words |
-| [Autobuy](plugins/autobuy.md) | Saves players from buying the same ammo again and again |
-| [Misc Commands](plugins/misc_commands.md) | Small helpers, for example for ships that are stuck |
+| Playing together | [Chat](plugins/chat.md), [AFK](plugins/afk.md), [Mark](plugins/mark.md), [Friend or Foe](plugins/friend_or_foe.md), [Login Sound](plugins/login_sound.md) |
+| Credits and goods | [Autobuy](plugins/autobuy.md), [Bank](plugins/bank.md), [Depot](plugins/depot.md), [Hangar](plugins/hangar.md) |
+| Characters and ships | [Rename](plugins/rename.md), [Character Restarts](plugins/character_restarts.md), [Wardrobe](plugins/wardrobe.md), [Ship Customization](plugins/ship_customization.md) |
+| Players against players | [Betting](plugins/betting.md), [Bounty Hunt](plugins/bounty_hunt.md), [Kill Tracker](plugins/kill_tracker.md), [Tax](plugins/tax.md) |
+| Something to do | [Daily Tasks](plugins/daily_tasks.md), and [Wave Defence](plugins/wave_defence.md) with [NPC Control](plugins/npc_control.md) and [Solar Control](plugins/solar_control.md), which it needs |
+| Keeping it fair | [Anti Jump Disconnect](plugins/anti_jump_disconnect.md), [Connection Monitor](plugins/connection_monitor.md) |
+| Small helpers | [Misc Commands](plugins/misc_commands.md) |
 
-The greeting, the tips and the swear words of Chat are only examples, so change them before others join.
+Their settings are for the universe of the original game. With a mod that has other systems, bases or ships, go through them first.
 
-Switch on more in the tab [Plugins](window.md#plugins) of the window. Each page of the [plugins](plugins/README.md) says what they do. Some change the game right after they are switched on, so read their pages first, for example that of [Mining Control](plugins/mining_control.md), with which players get a lot less ore than usual until you have adapted it.
+The greeting and the tips of Chat are only examples, so change them before others join.
+
+You can switch each of them off, and others on, in the tab [Plugins](window.md#plugins) of the window. Each page of the [plugins](plugins/README.md) says what they do. Some change the game right after they are switched on, so read their pages first, for example that of [Mining Control](plugins/mining_control.md), with which players get a lot less ore than usual until you have adapted it.
 
 ## The Next Step
 

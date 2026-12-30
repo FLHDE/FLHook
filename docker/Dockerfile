@@ -46,6 +46,8 @@ COPY --from=server --chown=freelancer /server /server
 # The files of the release, which --build-context flhook=... names
 COPY --from=flhook --chown=freelancer FLHook.dll FLWatcher.exe /server/EXE/
 COPY --from=flhook --chown=freelancer plugins/*.dll /server/EXE/plugins/
+# start.py copies these to /data
+COPY --from=flhook --chown=freelancer config/restarts/*.fl /server/restarts/
 COPY start.py /usr/local/bin/start.py
 
 # Microsoft's list server is gone. What has to survive an update of the image is in /data.

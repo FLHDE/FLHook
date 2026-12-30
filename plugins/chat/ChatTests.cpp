@@ -21,6 +21,8 @@ TEST_CASE("Chat: saved messages go to those who also read the normal chat")
 	bob.Launch();
 	RunAsAdmin(L"beam Bob li03_01_base"); // to another system
 	anna.Say(L"/setmsg 5 Hello");
+	auto& defaultChat = FLHookConfig::Get()->messages.defaultChat;
+	defaultChat = FLHookConfig::ChatRange::System;
 	(void)bob.Read();
 
 	CHECK(anna.Say(L"/5") == Lines {L"Anna: Hello"});
@@ -28,11 +30,9 @@ TEST_CASE("Chat: saved messages go to those who also read the normal chat")
 	CHECK(anna.Say(L"/u5") == Lines {L"Anna: Hello"});
 	CHECK(bob.Read() == Lines {L"Anna: Hello"});
 
-	auto& defaultChat = FLHookConfig::Get()->messages.defaultChat;
 	defaultChat = FLHookConfig::ChatRange::Universe;
 	CHECK(anna.Say(L"/5") == Lines {L"Anna: Hello"});
 	CHECK(bob.Read() == Lines {L"Anna: Hello"});
-	defaultChat = FLHookConfig::ChatRange::System;
 }
 
 TEST_CASE("Chat: private messages arrive, and can be answered")

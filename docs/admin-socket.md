@@ -10,7 +10,7 @@ It is off by default. The settings are under *Settings* > *FLHook* > *Socket*, a
 
 1. Replace the password `SuperSecret` under **Passwords** with one of your own. No port opens until you have done that, because everybody can read the old one here.
 2. Choose the [rights](admins.md#rights) for the password. You can have several passwords with different rights, so that each program can only do what it needs.
-3. If all programs run on the same computer as the server, set the **Address** to `127.0.0.1`. Then nobody else can connect.
+3. Only programs on the same computer as the server can connect. If yours runs somewhere else, set the **Address** to `0.0.0.0`.
 4. Switch on **Activated**, and restart the server.
 
 The console then says which ports are open:

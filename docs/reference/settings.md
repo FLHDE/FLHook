@@ -28,23 +28,23 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
 | **Delay after F1**<br>`antiF1` | How long ships stay in space when players press F1 to leave, in milliseconds. | `0` |
 | **Cruise disruptors only stop cruise**<br>`changeCruiseDisruptorBehaviour` | Cruise disruptors only have an effect on ships that are in cruise. | `false` |
 | **Debug mode**<br>`debugMode` | Writes more to the console and to the log, to find mistakes. | `false` |
-| **Don't encrypt characters**<br>`disableCharfileEncryption` | Saves characters so that they can be read with a text editor. | `false` |
+| **Don't encrypt characters**<br>`disableCharfileEncryption` | Saves characters so that they can be read with a text editor. | `true` |
 | **Delay after disconnecting**<br>`disconnectDelay` | How long ships stay in space when players disconnect, in milliseconds. | `0` |
 | **Maximum load for NPCs**<br>`disableNPCSpawns` | No new NPCs appear while the load of the server is higher than this, in milliseconds. 0 switches it off. | `0` |
 | **Local time**<br>`localTime` | Shows players the time of the server's clock instead of UTC. | `false` |
 | **Maximum group size**<br>`maxGroupSize` | The most players in a group. | `8` |
-| **Keep groups**<br>`persistGroup` | Players stay in their group when they switch to another character. | `false` |
+| **Keep groups**<br>`persistGroup` | Players stay in their group when they switch to another character. | `true` |
 | **Reserved slots**<br>`reservedSlots` | How many places on the server are only for players with a reserved slot. | `0` |
-| **More server lists**<br>`moreListServers` | The server also appears in the lists of these servers on the internet, for example gun.freeport7.org. FLServer itself only knows the one in freelancer.ini. Used when the server starts. | nothing |
+| **More server lists**<br>`moreListServers` | If players may join over the internet, the server also appears in the lists of these servers. FLServer itself only knows the one in freelancer.ini. Used when the server starts. | `gun.freeport7.org` |
 | **Damage of missiles to bases**<br>`torpMissileBaseDamageMultiplier` | The damage that missiles and torpedoes do to bases is multiplied by this. | `1` |
 | **Log what is slow**<br>`logPerformanceTimers` | Writes to the log if something in FLHook takes too long. | `false` |
 | **Switched-off commands**<br>`disabledCommands` | Players can't use these commands, and /help doesn't show them. For example, /bank stands for all commands that start with it. | nothing |
 | **Allow temporary bans**<br>`tempBansEnabled` | Allows bans that end after some time. | `true` |
 | **Hidden chat messages**<br>`chatSuppressList` | Messages that start with one of these are not sent to the other players. | nothing |
 | **Peaceful systems**<br>`noPVPSystems` | Players can't hurt each other in these systems. | nothing |
-| **Maximum idle time on bases**<br>`antiBaseIdle` | Players who do nothing on a base for this long are kicked, in seconds. 0 switches it off. | `600` |
+| **Maximum idle time on bases**<br>`antiBaseIdle` | Players who do nothing on a base for this long are kicked, in seconds, for example 600. 0 switches it off. | `0` |
 | **Maximum time in character selection**<br>`antiCharMenuIdle` | Players who stay in the character selection for this long are kicked, in seconds. 0 switches it off. | `600` |
-| **No beaming to bases**<br>`noBeamBases` | Players can't be beamed to these bases. | `br_m_beryllium_miner`, `br_m_hydrocarbon_miner`, `br_m_niobium_miner`, `co_khc_copper_miner`, `co_khc_cobalt_miner`, `co_kt_hydrocarbon_miner` and 19 more |
+| **No beaming to bases**<br>`noBeamBases` | Players can't be beamed to these bases. | `br_m_beryllium_miner`, `br_m_hydrocarbon_miner`, `br_m_niobium_miner`, `co_khc_copper_miner`, `co_khc_cobalt_miner`, `co_kt_hydrocarbon_miner` and 20 more |
 
 ## Plugins
 
@@ -53,7 +53,7 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
 | Setting | What it does | Default |
 | --- | --- | --- |
 | **Load all plugins**<br>`loadAllPlugins` | Loads all plugins when the server starts, except those in the list. Without this, only those in the list are loaded. | `false` |
-| **Plugins**<br>`plugins` | The files of the plugins, without .dll. The Plugins tab changes this list for you. | `anti_jump_disconnect`, `autobuy`, `chat`, `connection_monitor`, `misc_commands` |
+| **Plugins**<br>`plugins` | The files of the plugins, without .dll. The Plugins tab changes this list for you. | `afk`, `anti_jump_disconnect`, `autobuy`, `bank`, `betting`, `bounty_hunt` and 18 more |
 
 ## Socket
 
@@ -62,7 +62,7 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
 | Setting | What it does | Default |
 | --- | --- | --- |
 | **Activated**<br>`activated` | Lets other programs control the server through the ports below. | `false` |
-| **Address**<br>`bindAddress` | With 0.0.0.0, programs on other computers can connect too. With 127.0.0.1, only those on this computer can. The address of one of the networks of this computer allows only that network. | `0.0.0.0` |
+| **Address**<br>`bindAddress` | With 0.0.0.0, programs on other computers can connect too. With 127.0.0.1, only those on this computer can. The address of one of the networks of this computer allows only that network. | `127.0.0.1` |
 | **Port for text**<br>`port` | The port for programs that send text in ASCII. 0 switches a port off. | `1919` |
 | **Port for Unicode text**<br>`wPort` | The port for programs that send text in Unicode. | `1920` |
 | **Port for encrypted text**<br>`ePort` | The port for programs that send encrypted text in ASCII. | `1921` |
@@ -76,7 +76,7 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
 
 | Setting | What it does | Default |
 | --- | --- | --- |
-| **Normal chat goes to**<br>`defaultChat` | Who reads what players write: everyone in their system, only ships nearby (Local), or everyone on the server (Universe). Universe is good for a server with few players, who otherwise don't notice each other. /s, /l and /u always choose one of them. It can be System, Local, Universe. | `System` |
+| **Normal chat goes to**<br>`defaultChat` | Who reads what players write: everyone in their system, only ships nearby (Local), or everyone on the server (Universe). Universe is good for a server with few players, who otherwise don't notice each other. /s, /l and /u always choose one of them. It can be System, Local, Universe. | `Universe` |
 | **Echo commands**<br>`echoCommands` | Players see the commands that they have typed. | `true` |
 | **Hide unknown commands**<br>`suppressInvalidCommands` | Commands that don't exist are not shown to the other players. | `true` |
 | **Death messages**<br>`dieMsg` | Shows a message when a player dies. | `true` |
@@ -96,8 +96,8 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
 | **User commands**<br>`userCommands` | The answers to commands of players. | Color: `#00FF00`<br>Format: `Small` |
 | **Admin commands**<br>`adminCommands` | The answers to commands of admins in the game. | Color: `#00FF00`<br>Format: `Small` |
 | **Deaths**<br>`deaths` | Messages about deaths. | Color: `#8C1919`<br>Format: `Bold` |
-| **Deaths in system**<br>`deathsInSystem` | Messages about deaths for the players in the same system. | Color: `#BD1919`<br>Format: `Bold` |
-| **Kick**<br>`kick` | What players see before they are kicked. | Color: `#FF0000`<br>Format: `Big and wide` |
+| **Deaths in system**<br>`deathsInSystem` | Messages about deaths for the players in the same system. | Color: `#FF8000`<br>Format: `Bold` |
+| **Kick**<br>`kick` | What players see before they are kicked. | Color: `#FF0000`<br>Format: `Bold` |
 
 ## Messages > Death message texts
 
@@ -149,18 +149,18 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
 
 | Setting | What it does | Default |
 | --- | --- | --- |
-| **Daily restarts**<br>`times` | When the server restarts each day, by the clock of the computer. FLHook only closes the server, and FLWatcher starts it again. | see below |
+| **Daily restarts**<br>`times` | When the server restarts each day, by the clock of the computer. FLHook only closes the server, and FLWatcher starts it again. Without FLWatcher, there are no daily restarts. | see below |
 | **Warnings**<br>`warnings` | What players are told before a restart, and when. Add as many warnings as you like. | see below |
 | **Maximum memory**<br>`maximumMemory` | The server restarts if it uses more memory than this for a minute, in MB. 0 means no limit. Players are warned a minute before. FLServer crashes at about 2000 MB. | `1200` |
 | **Maximum load**<br>`maximumLoad` | The server restarts if its load is higher than this for a minute, in milliseconds. 0 means no limit. | `3000` |
 
 ## Restarts > Daily restarts
 
-`times`: When the server restarts each day, by the clock of the computer. FLHook only closes the server, and FLWatcher starts it again. Each entry has these settings:
+`times`: When the server restarts each day, by the clock of the computer. FLHook only closes the server, and FLWatcher starts it again. Without FLWatcher, there are no daily restarts. Each entry has these settings:
 
-| Setting | What it does | Default |
+| Setting | What it does | Example |
 | --- | --- | --- |
-| **Hour**<br>`hour` | From 0 to 23. | `4` |
+| **Hour**<br>`hour` | From 0 to 23. | `3` |
 | **Minute**<br>`minute` | From 0 to 59. | `0` |
 
 ## Restarts > Warnings
@@ -224,21 +224,23 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
         "syncShields": true
     },
     "general": {
-        "antiBaseIdle": 600,
+        "antiBaseIdle": 0,
         "antiCharMenuIdle": 600,
         "antiDockKill": 4000,
         "antiF1": 0,
         "changeCruiseDisruptorBehaviour": false,
         "chatSuppressList": [],
         "debugMode": false,
-        "disableCharfileEncryption": false,
+        "disableCharfileEncryption": true,
         "disableNPCSpawns": 0,
         "disabledCommands": [],
         "disconnectDelay": 0,
         "localTime": false,
         "logPerformanceTimers": false,
         "maxGroupSize": 8,
-        "moreListServers": [],
+        "moreListServers": [
+            "gun.freeport7.org"
+        ],
         "noBeamBases": [
             "br_m_beryllium_miner",
             "br_m_hydrocarbon_miner",
@@ -255,6 +257,7 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
             "gd_im_silver_miner",
             "gd_im_water_miner",
             "rh_m_diamond_miner",
+            "intro4_base",
             "intro3_base",
             "intro2_base",
             "intro1_base",
@@ -268,7 +271,7 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
         ],
         "noPVPSystems": [],
         "openWindow": true,
-        "persistGroup": false,
+        "persistGroup": true,
         "reservedSlots": 0,
         "tempBansEnabled": true,
         "torpMissileBaseDamageMultiplier": 1.0
@@ -282,7 +285,7 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
             "other": "Death: %victim has died",
             "suicide": "Death: %victim committed suicide"
         },
-        "defaultChat": "System",
+        "defaultChat": "Universe",
         "dieMsg": true,
         "dockingMessages": true,
         "echoCommands": true,
@@ -298,7 +301,7 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
                 "format": "Bold"
             },
             "deathsInSystem": {
-                "color": "#BD1919",
+                "color": "#FF8000",
                 "format": "Bold"
             },
             "echo": {
@@ -307,7 +310,7 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
             },
             "kick": {
                 "color": "#FF0000",
-                "format": "BigAndWide"
+                "format": "Bold"
             },
             "userCommands": {
                 "color": "#00FF00",
@@ -324,17 +327,41 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
     "plugins": {
         "loadAllPlugins": false,
         "plugins": [
+            "afk",
             "anti_jump_disconnect",
             "autobuy",
+            "bank",
+            "betting",
+            "bounty_hunt",
+            "character_restarts",
             "chat",
             "connection_monitor",
-            "misc_commands"
+            "daily_tasks",
+            "depot",
+            "friend_or_foe",
+            "hangar",
+            "kill_tracker",
+            "login_sound",
+            "mark",
+            "misc_commands",
+            "npc_control",
+            "rename",
+            "ship_customization",
+            "solar_control",
+            "tax",
+            "wardrobe",
+            "wave_defence"
         ]
     },
     "restarts": {
         "maximumLoad": 3000,
         "maximumMemory": 1200,
-        "times": [],
+        "times": [
+            {
+                "hour": 3,
+                "minute": 0
+            }
+        ],
         "warnings": [
             {
                 "message": "The server restarts in %time.",
@@ -345,14 +372,14 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
                 "minutes": 5.0
             },
             {
-                "message": "The server restarts in %time.",
+                "message": "The server restarts in %time. Please log off NOW!",
                 "minutes": 1.0
             }
         ]
     },
     "socket": {
         "activated": false,
-        "bindAddress": "0.0.0.0",
+        "bindAddress": "127.0.0.1",
         "ePort": 1921,
         "eWPort": 1922,
         "encryptionKey": "SomeRandomKey000",

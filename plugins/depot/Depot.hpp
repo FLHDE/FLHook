@@ -9,10 +9,10 @@ namespace Plugins::Depot
 	{
 		std::string File() override { return "config/depot.json"; }
 
-		std::vector<std::string> blockedBases = {"intro1_base"};
+		std::vector<std::string> blockedBases;
 		SETTING(blockedBases, "The depot can't be used on these bases.", Pick(GameList::Bases));
 
-		std::vector<std::string> blockedItems = {"commodity_vips", "commodity_prisoners"};
+		std::vector<std::string> blockedItems;
 		SETTING(blockedItems, "These items can't be put into the depot.", Pick(GameList::Goods));
 
 		uint depositCost = 0;

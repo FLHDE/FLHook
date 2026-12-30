@@ -14,7 +14,7 @@ namespace Plugins::Bank
 		    "Withdrawals are refused if they would bring the total value of a character (credits, ship and cargo) above this. Characters are corrupted at "
 		    "around 2 billion, so that limit applies even if this is higher or 0.");
 
-		std::vector<std::string> blockedSystems = {"fp7_system"};
+		std::vector<std::string> blockedSystems;
 		SETTING(blockedSystems, "Credits can't be deposited or withdrawn in these systems.", Pick(GameList::Systems));
 
 		uint minimumPlayTime = 0;

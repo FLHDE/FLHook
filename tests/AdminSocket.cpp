@@ -165,7 +165,7 @@ TEST_CASE("Admin socket: programs get the answers that they know")
 	CHECK(listener.Read() ==
 	    std::format("baseexit char=Anna id={0} base=li01_01_base system=li01\r\nlaunch char=Anna id={0} base=li01_01_base system=li01\r\n", anna.client));
 	anna.Say(L"Hello");
-	CHECK(listener.Read() == std::format("chat from=Anna id={} type=system text=Hello\r\n", anna.client));
+	CHECK(listener.Read() == std::format("chat from=Anna id={} type=universe text=Hello\r\n", anna.client));
 
 	CHECK(program.Send("serverinfo").starts_with("serverload=0 npcspawn=enabled uptime=0:0:"));
 	(void)anna.Read();

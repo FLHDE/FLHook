@@ -13,7 +13,7 @@ There are four kinds:
 | Buy some goods | **Goods to buy** |
 | Sell some goods at a certain base | **Goods to sell** and **Bases to sell at** |
 | Destroy ships of a faction | **NPCs to kill** |
-| Destroy ships of players | **Players to kill** with a maximum above 0 |
+| Destroy ships of players | **Players to kill** with a maximum above 0. At first, there are no such tasks. |
 
 If you leave a list empty, there are no tasks of this kind. All amounts are chosen by chance between the minimum and the maximum.
 
@@ -41,7 +41,7 @@ These are in the file `config/daily_tasks.json`, and in the window under *Settin
 | --- | --- | --- |
 | **Tasks per day**<br>`tasksPerDay` | How many tasks a player gets each day. | `3` |
 | **Hours to complete**<br>`hoursToComplete` | How many hours a player has to complete the tasks. | `24` |
-| **Reset hour**<br>`resetHour` | The hour of the day at which players can use /tasks reset again, from 0 to 23 in UTC. From 0 to 23. | `12` |
+| **Reset hour**<br>`resetHour` | The hour of the day at which players can use /tasks reset again, from 0 to 23 in UTC. From 0 to 23. | `0` |
 | **Show on login**<br>`showOnLogin` | Shows players their tasks when they log in. | `true` |
 | **Credits reward**<br>`creditsReward` | What a completed task brings, in credits. The amount is chosen between these two. | Minimum: `5000`<br>Maximum: `10000` |
 | **Item rewards**<br>`itemRewards` | A completed task also brings one of these. The amount is chosen between the two numbers. | see below |
@@ -49,7 +49,7 @@ These are in the file `config/daily_tasks.json`, and in the window under *Settin
 | **Goods to sell**<br>`goodsToSell` | For tasks to sell something on a certain base. Without anything here there are no such tasks. | see below |
 | **Bases to sell at**<br>`basesToSellAt` | The bases for these tasks. | `li03_01_base`, `li03_02_base`, `li03_03_base` |
 | **NPCs to kill**<br>`npcsToKill` | For tasks to destroy NPCs of a faction. Without anything here there are no such tasks. | see below |
-| **Players to kill**<br>`playersToKill` | How many players have to be killed for the tasks to kill players. With 0, there are no such tasks. | Minimum: `1`<br>Maximum: `3` |
+| **Players to kill**<br>`playersToKill` | How many players have to be killed for the tasks to kill players. With 0, there are no such tasks. | Minimum: `0`<br>Maximum: `0` |
 
 ### Item rewards
 
@@ -87,9 +87,9 @@ These are in the file `config/daily_tasks.json`, and in the window under *Settin
 
 | Setting | What it does | Example |
 | --- | --- | --- |
-| **Faction** | The name of the entry in the file. | `fc_x_grp` |
-| **Minimum**<br>`minimum` |  | `3` |
-| **Maximum**<br>`maximum` |  | `5` |
+| **Faction** | The name of the entry in the file. | `fc_lr_grp` |
+| **Minimum**<br>`minimum` |  | `10` |
+| **Maximum**<br>`maximum` |  | `15` |
 
 <details>
 <summary>The whole file with the defaults</summary>
@@ -149,20 +149,20 @@ These are in the file `config/daily_tasks.json`, and in the window under *Settin
         }
     },
     "npcsToKill": {
+        "fc_lr_grp": {
+            "maximum": 15,
+            "minimum": 10
+        },
         "fc_x_grp": {
             "maximum": 5,
             "minimum": 3
-        },
-        "li_n_grp": {
-            "maximum": 15,
-            "minimum": 10
         }
     },
     "playersToKill": {
-        "maximum": 3,
-        "minimum": 1
+        "maximum": 0,
+        "minimum": 0
     },
-    "resetHour": 12,
+    "resetHour": 0,
     "showOnLogin": true,
     "tasksPerDay": 3
 }

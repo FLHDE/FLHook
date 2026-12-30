@@ -63,7 +63,7 @@ These are in the file `config/rename.json`, and in the window under *Settings* >
 | Setting | What it does | Default |
 | --- | --- | --- |
 | **Rename cost**<br>`renameCost` | What it costs to rename a character, in credits. | `0` |
-| **Rename wait time**<br>`renameWaitTime` | How long players have to wait until they can rename a character again, in seconds. For example 86400 for a day. | `0` |
+| **Rename wait time**<br>`renameWaitTime` | How long players have to wait until they can rename a character again, in seconds. 86400 is a day, and 0 switches it off. | `86400` |
 | **Move cost**<br>`moveCost` | What it costs to move a character, in credits. | `0` |
 | **Tag cost**<br>`tagCost` | What it costs to protect the tag of a clan with /tag create, in credits. Only players who know its password can use it then. | `2500000` |
 | **Ascii names only**<br>`asciiNamesOnly` | Only allows letters without accents, digits and the usual signs in names. | `false` |
@@ -80,7 +80,7 @@ These are in the file `config/rename.json`, and in the window under *Settings* >
     "moveCost": 0,
     "refuseUnreadableNames": false,
     "renameCost": 0,
-    "renameWaitTime": 0,
+    "renameWaitTime": 86400,
     "tagCost": 2500000
 }
 ```
