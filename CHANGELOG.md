@@ -1,5 +1,12 @@
 # Changelog
 
+## 2027R1-rc4
+
+What has changed since [2027R1-rc3](https://github.com/FLHDE/FLHook/releases/tag/v2027R1-rc3).
+
+### Fixed
+- `/rename` took the credits before the character was renamed. If that did not work, for example because somebody else got the name in the meantime, they were lost. Now it only costs something if it works.
+
 ## 2027R1-rc3
 
 What has changed since [2027R1-rc2](https://github.com/FLHDE/FLHook/releases/tag/v2027R1-rc2).

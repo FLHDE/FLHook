@@ -8,6 +8,8 @@ Players can rename their characters, move them to another account, and protect t
 
 Players type `/rename NewName` at a base. They are kicked for a moment while FLHook changes their character. Names can't have spaces. If a player made a mistake, they can rename the character again within five minutes, also if there is a **Rename wait time**.
 
+The **Rename cost** is only taken once the character has the new name. If somebody else gets the name in the meantime, it costs nothing.
+
 ## Moving a Character to Another Account
 
 1. With the character that should be moved, type `/movecode secret`.
