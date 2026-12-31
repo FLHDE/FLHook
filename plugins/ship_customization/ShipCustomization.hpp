@@ -66,6 +66,10 @@ namespace Plugins::ShipCustomization
 		SETTING(groups, "An engine can only be changed to another one of the same group. The names of the groups are only for you.", Pick(GameList::Equipment),
 		    Columns("Group", "Engines"));
 
+		std::vector<std::string> notOffered;
+		SETTING(notOffered, "Engines of these groups that players can't choose. A ship that already has one can still change it to another one of the group.",
+		    Pick(GameList::Equipment));
+
 		uint cost = 0;
 		SETTING(cost, "What it costs to change the engine, in credits.");
 	};
@@ -98,7 +102,8 @@ namespace Plugins::ShipCustomization
 		Config config;
 		std::vector<uint> bases;
 		std::vector<uint> lights;
-		std::vector<std::vector<uint>> engineGroups;
+		std::map<std::string, std::vector<uint>> engineGroups;
+		std::vector<uint> enginesNotOffered;
 
 		ReturnCode returnCode = ReturnCode::Default;
 	};
@@ -159,6 +164,20 @@ namespace Plugins::ShipCustomization
 	 * @param engines The settings.
 	 */
 	void LoadEngines(const Engines& engines);
+
+	/**
+	 * @brief Finds the group of an engine, also if players can't choose it.
+	 * @param engine The engine.
+	 * @return The name of the group, or an empty text if the engine is in none.
+	 */
+	std::string GetEngineGroup(EquipId engine);
+
+	/**
+	 * @brief Finds what an engine can be changed to.
+	 * @param engine The engine that the ship has.
+	 * @return The other engines of its group that players can choose.
+	 */
+	std::vector<uint> GetEngineOptions(EquipId engine);
 
 	/**
 	 * @brief The command /engine: shows the engine of the ship, and what it can be changed to.

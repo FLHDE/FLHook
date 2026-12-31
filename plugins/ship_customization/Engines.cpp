@@ -7,7 +7,48 @@ namespace Plugins::ShipCustomization
 	{
 		global->engineGroups.clear();
 		for (const auto& [name, nicknames] : engines.groups)
-			global->engineGroups.push_back(CreateIDs(nicknames));
+			global->engineGroups[name] = CreateIDs(nicknames);
+		global->enginesNotOffered = CreateIDs(engines.notOffered);
+	}
+
+	/**
+	 * @brief Checks whether an ID is in a list.
+	 * @param ids The list.
+	 * @param id The ID.
+	 * @return True if that is the case.
+	 */
+	static bool Contains(const std::vector<uint>& ids, uint id)
+	{
+		return std::ranges::find(ids, id) != ids.end();
+	}
+
+	/**
+	 * @brief Checks whether players can choose an engine. A mod might not have all of those in the settings.
+	 * @param engine The engine.
+	 * @return True if that is the case.
+	 */
+	static bool IsOffered(EquipId engine)
+	{
+		return Archetype::GetEquipment(engine) && !Contains(global->enginesNotOffered, engine);
+	}
+
+	/** @brief Finds the group of an engine, also if players can't choose it. */
+	std::string GetEngineGroup(EquipId engine)
+	{
+		const auto group = std::ranges::find_if(global->engineGroups, [engine](const auto& other) { return Contains(other.second, engine); });
+		return group == global->engineGroups.end() ? "" : group->first;
+	}
+
+	/** @brief Finds what an engine can be changed to. */
+	std::vector<uint> GetEngineOptions(EquipId engine)
+	{
+		const auto group = global->engineGroups.find(GetEngineGroup(engine));
+		if (group == global->engineGroups.end())
+			return {};
+
+		auto options = group->second;
+		std::erase_if(options, [engine](uint option) { return option == engine || !IsOffered(option); });
+		return options;
 	}
 
 	/** @brief The engine of a ship, and what it can be changed to. */
@@ -27,17 +68,8 @@ namespace Plugins::ShipCustomization
 	{
 		for (const auto& item : Players[client].equipDescList.equip)
 		{
-			for (const auto& group : global->engineGroups)
-			{
-				if (std::ranges::find(group, item.iArchId) == group.end())
-					continue;
-
-				// A mod might not have all of them.
-				EngineOfShip engine {item, group};
-				std::erase_if(engine.options, [&item](uint option) { return option == item.iArchId || !Archetype::GetEquipment(option); });
-				if (!engine.options.empty())
-					return engine;
-			}
+			if (const auto options = GetEngineOptions(item.iArchId); !options.empty())
+				return EngineOfShip {item, options};
 		}
 
 		PrintUserCmdText(client, L"The engine of your ship can't be changed.");

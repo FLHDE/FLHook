@@ -18,6 +18,8 @@ By default, players can choose from all lights of the game. With **Options**, yo
 
 An engine can only be changed to another one of the same group in **Groups**. The groups from the start are for the engines of the game, so that no ship gets an engine that is too strong for it. If your mod has its own engines, put those into a group that are equally strong.
 
+If an engine is in a group and in **Not offered**, nobody can choose it, but players who have it can still change to another one of the group. For example, this can be an engine that only the ships for beginners should have.
+
 Players have to log out and in again to see the change. To give them a reason to visit a certain base, choose it under **Bases**.
 
 ## Commands
@@ -64,6 +66,7 @@ These are in the file `config/ship_customization.json`, and in the window under 
 | Setting | What it does | Default |
 | --- | --- | --- |
 | **Groups**<br>`groups` | An engine can only be changed to another one of the same group. The names of the groups are only for you. It has a list with these two columns: Group, Engines. | `Freighters`: `ge_bwfr_engine_01`, `ge_lfr_engine_01`, `ge_bfr_engine_01`, `ge_kfr_engine_01`, `ge_rfr_engine_01`, `ge_pfr_engine_01`<br>`Heavy fighters`: `ge_gf5_engine_01`, `ge_gf6_engine_01`, `ge_bwe_engine_01`, `ge_bwe2_engine_01`, `ge_coe_engine_01`, `ge_coe2_engine_01` and 8 more<br>`Light fighters`: `ge_gf1_engine_01`, `ge_gf2_engine_01`, `ge_gf3_engine_01`, `ge_gf4_engine_01`, `ge_bwf_engine_01`, `ge_cof_engine_01` and 6 more |
+| **Not offered**<br>`notOffered` | Engines of these groups that players can't choose. A ship that already has one can still change it to another one of the group. | nothing |
 | **Cost**<br>`cost` | What it costs to change the engine, in credits. | `0` |
 
 <details>
@@ -113,7 +116,8 @@ These are in the file `config/ship_customization.json`, and in the window under 
                 "ge_rf_engine_01",
                 "ge_pf_engine_01"
             ]
-        }
+        },
+        "notOffered": []
     },
     "introLines": [
         "You can change the lights and the engine of your ship here.",
