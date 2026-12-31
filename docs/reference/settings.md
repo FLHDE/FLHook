@@ -79,6 +79,7 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
 | **Normal chat goes to**<br>`defaultChat` | Who reads what players write: everyone in their system, only ships nearby (Local), or everyone on the server (Universe). Universe is good for a server with few players, who otherwise don't notice each other. /s, /l and /u always choose one of them. It can be System, Local, Universe. | `Universe` |
 | **Echo commands**<br>`echoCommands` | Players see the commands that they have typed. | `true` |
 | **Hide unknown commands**<br>`suppressInvalidCommands` | Commands that don't exist are not shown to the other players. | `true` |
+| **Message about /help**<br>`helpMessage` | Tells players who log in that /help lists the commands. You don't need this if your greeting already says it. | `true` |
 | **Death messages**<br>`dieMsg` | Shows a message when a player dies. | `true` |
 | **Docking messages**<br>`dockingMessages` | Tells players within 15K that someone is docking. | `true` |
 | **Kick message**<br>`kickMessage` | What players see before they are kicked. %reason is replaced. | `You will be kicked. Reason: %reason` |
@@ -289,6 +290,7 @@ These are in the file `FLHook.json`, and in the window under *Settings* > *FLHoo
         "dieMsg": true,
         "dockingMessages": true,
         "echoCommands": true,
+        "helpMessage": true,
         "kickDelay": 5000,
         "kickMessage": "You will be kicked. Reason: %reason",
         "styles": {

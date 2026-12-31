@@ -266,6 +266,10 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		bool suppressInvalidCommands = true;
 		SETTING(suppressInvalidCommands, "Commands that don't exist are not shown to the other players.", Title("Hide unknown commands"));
 
+		bool helpMessage = true;
+		SETTING(helpMessage, "Tells players who log in that /help lists the commands. You don't need this if your greeting already says it.",
+		    Title("Message about /help"));
+
 		bool dieMsg = true;
 		SETTING(dieMsg, "Shows a message when a player dies.", Title("Death messages"));
 

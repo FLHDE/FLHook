@@ -4,6 +4,9 @@
 
 What has changed since [2027R1-rc2](https://github.com/FLHDE/FLHook/releases/tag/v2027R1-rc2).
 
+### New
+- `helpMessage` switches off the line about `/help` that players see when they log in. This is for servers whose greeting already says it.
+
 ### Fixed
 Thanks to Nekura, who found the first four of these and explained each of them in detail.
 - With `dieMsg` switched off, or without a text for this kind of death, plugins did not notice that a player had died. Bounty Hunt and Betting paid nothing then, Cargo Drop dropped nothing, and Kill Tracker told nobody.
