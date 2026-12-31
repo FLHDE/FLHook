@@ -9,7 +9,8 @@
  */
 static void UserCmdHelp(ClientId client, const std::optional<Text>& pageOrCommand)
 {
-	constexpr uint commandsPerPage = 10;
+	// The game shows 16 lines at once: these, the command that the player has typed, the title, and how to go on
+	constexpr uint commandsPerPage = 13;
 
 	const auto allCommands = GetPlayerCommands();
 	const std::wstring arg = ToLower(Trim<std::wstring>(pageOrCommand.value_or(Text {})));

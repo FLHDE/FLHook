@@ -20,6 +20,15 @@ TEST_CASE("Help only lists commands that a player can type")
 		CHECK(line.find(L"/<") == std::wstring::npos);
 }
 
+TEST_CASE("A page of /help is as long as the chat, which shows 16 lines")
+{
+	const Player anna(L"Anna");
+	const Lines help = anna.Say(L"/help");
+	CHECK(help.size() + 1 == 16); // with the command itself, which Say() leaves out
+	CHECK(help.front().starts_with(L"Commands (page 1 of "));
+	CHECK(help.back() == L"Use /help 2 for the next page, or /help <command> for details.");
+}
+
 TEST_CASE("Commands can be switched off")
 {
 	const LoadedPlugin plugin("template");
