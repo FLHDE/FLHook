@@ -8,13 +8,8 @@ namespace Plugins::Rename
 		if (oldAccount == newAccount)
 			return; // it only has another name
 
-		const std::string oldFile = Hk::Client::GetAccountFolder(oldAccount) + "rename.ini";
-		const std::string name = ToNarrow(newName);
-		if (const std::string lastRename = IniGetS(oldFile, "General", name, ""); !lastRename.empty())
-		{
-			IniWrite(Hk::Client::GetAccountFolder(newAccount) + "rename.ini", "General", name, lastRename);
-			IniDelete(oldFile, "General", name);
-		}
+		SetRenameTime(newAccount, newName, GetRenameTime(oldAccount, newName));
+		SetRenameTime(oldAccount, newName, 0);
 	}
 
 	/** @brief The command /movecode: sets the code that is needed to move this character to another account. */

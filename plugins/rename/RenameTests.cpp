@@ -93,23 +93,25 @@ TEST_CASE("Rename: the time of the last rename stays with the character")
 	Player anna(L"Anna");
 	const Player bob(L"Bob");
 	const auto getTime = [](const std::wstring& account) {
-		return IniGetS(Hk::Client::GetAccountFolder(Hk::Client::GetAccountByCharName(account).value()) + "rename.ini", "General", "Cleo", "");
+		const CAccount* folder = Hk::Client::GetAccountByCharName(account).value();
+		const auto file = std::filesystem::path(Hk::Client::GetCharFilePath(folder, L"[XY]Cleo")).stem().string();
+		return IniGetS(Hk::Client::GetAccountFolder(folder) + "rename.ini", "General", file, "");
 	};
-	anna.Say(L"/rename Cleo");
+	anna.Say(L"/rename [XY]Cleo"); // an INI file can't have such a name
 	Wait(LONG_ENOUGH);
 	anna.ComeBack();
 	anna.CreateCharacter(L"Anna2");
 	const auto time = getTime(L"Anna2");
 	CHECK(time.size() == 10);
 
-	RunAsAdmin(L"movechar Cleo Bob");
+	RunAsAdmin(L"movechar [XY]Cleo Bob");
 	CHECK(getTime(L"Bob") == time);
 	CHECK(getTime(L"Anna2").empty());
 
 	// A new character with this name can be renamed at once, also if the files are encrypted
-	RunAsAdmin(L"movechar Cleo Anna2");
+	RunAsAdmin(L"movechar [XY]Cleo Anna2");
 	CHECK(getTime(L"Anna2") == time);
-	const auto path = Hk::Client::GetCharFilePath(Hk::Client::GetAccountByCharName(L"Cleo").value(), L"Cleo");
+	const auto path = Hk::Client::GetCharFilePath(Hk::Client::GetAccountByCharName(L"[XY]Cleo").value(), L"[XY]Cleo");
 	auto text = CharacterFile::Read(path).ToText();
 	std::ofstream(path, std::ios::binary) << FlcEncode(text);
 	anna.ComeBack();

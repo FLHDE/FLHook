@@ -112,6 +112,22 @@ namespace Plugins::Rename
 	// Rename.cpp
 
 	/**
+	 * @brief Finds when a character was last renamed.
+	 * @param account The account of the character.
+	 * @param characterName The name of the character.
+	 * @return The time in seconds, as in Hk::Time::GetUnixSeconds, or 0.
+	 */
+	uint GetRenameTime(const CAccount* account, const std::wstring& characterName);
+
+	/**
+	 * @brief Remembers when a character was last renamed.
+	 * @param account The account of the character.
+	 * @param characterName The name of the character.
+	 * @param time The time in seconds, or 0 to forget it.
+	 */
+	void SetRenameTime(const CAccount* account, const std::wstring& characterName, uint time);
+
+	/**
 	 * @brief Finds out why a character can't be renamed: the name, the price, or that it was renamed not long ago.
 	 * @param characterName The name of the character, who can be online or offline.
 	 * @param newCharacterName The new name.

@@ -65,6 +65,42 @@ namespace Plugins::Rename
 			RefuseNewCharacter(client);
 	}
 
+	/** @brief Where the time of the last rename of a character is. */
+	struct RenameTimePlace
+	{
+		std::string file;
+		std::string key;
+
+		/**
+		 * @brief Finds the place for a character, whether there is a time or not.
+		 * @param account The account of the character.
+		 * @param characterName The name of the character.
+		 */
+		RenameTimePlace(const CAccount* account, const std::wstring& characterName)
+		    : file(Hk::Client::GetAccountFolder(account) + "rename.ini"),
+		      // Not the name of the character, because Windows takes "[LN]-Bob" for the beginning of a section
+		      key(std::filesystem::path(Hk::Client::GetCharFilePath(account, characterName)).stem().string())
+		{
+		}
+	};
+
+	/** @brief Finds when a character was last renamed. */
+	uint GetRenameTime(const CAccount* account, const std::wstring& characterName)
+	{
+		const RenameTimePlace place(account, characterName);
+		return IniGetI(place.file, "General", place.key, 0);
+	}
+
+	/** @brief Remembers when a character was last renamed. */
+	void SetRenameTime(const CAccount* account, const std::wstring& characterName, uint time)
+	{
+		const RenameTimePlace place(account, characterName);
+		if (time > 0)
+			IniWrite(place.file, "General", place.key, std::to_string(time));
+		else if (std::filesystem::exists(place.file))
+			IniDelete(place.file, "General", place.key);
+	}
+
 	/**
 	 * @brief Called when a player deletes a character. Forgets when it was renamed.
 	 * @param characterId The character file.
@@ -72,9 +108,8 @@ namespace Plugins::Rename
 	 */
 	void DeleteCharacter(const CHARACTER_ID& characterId, ClientId& client)
 	{
-		const std::string folder = Hk::Client::GetAccountFolder(Hk::Client::GetAccountByClientID(client));
-		if (std::filesystem::exists(folder + "rename.ini"))
-			IniDelete(folder + "rename.ini", "General", ToNarrow(CharacterFile::Read(folder + characterId.szCharFilename).GetName()));
+		const CAccount* account = Hk::Client::GetAccountByClientID(client);
+		SetRenameTime(account, CharacterFile::Read(Hk::Client::GetAccountFolder(account) + characterId.szCharFilename).GetName(), 0);
 	}
 
 	/**
@@ -128,16 +163,6 @@ namespace Plugins::Rename
 		return L"";
 	}
 
-	/**
-	 * @brief Finds the file with the times when the characters of an account were renamed.
-	 * @param account The account.
-	 * @return The path of the file, which does not have to exist.
-	 */
-	static std::string GetRenameFile(const CAccount* account)
-	{
-		return Hk::Client::GetAccountFolder(account) + "rename.ini";
-	}
-
 	/** @brief Finds out why a character can't be renamed: the name, the price, or that it was renamed not long ago. */
 	std::wstring GetProblemWithRename(const std::wstring& characterName, const std::wstring& newCharacterName, const std::optional<std::wstring>& password)
 	{
@@ -156,7 +181,7 @@ namespace Plugins::Rename
 
 		// In the first five minutes, the player can still change the name again
 		const uint now = Hk::Time::GetUnixSeconds();
-		if (const uint lastRenameTime = IniGetI(GetRenameFile(account.value()), "General", ToNarrow(characterName), 0);
+		if (const uint lastRenameTime = GetRenameTime(account.value(), characterName);
 		    (lastRenameTime + 300) < now && (lastRenameTime + global->config.renameWaitTime) > now)
 			return L"You have renamed this character too recently.";
 
@@ -174,7 +199,7 @@ namespace Plugins::Rename
 		if (const auto rename = Hk::Player::Rename(characterName, newCharacterName, false); rename.has_error())
 			return Hk::Err::ErrGetText(rename.error());
 		if (const auto account = Hk::Client::GetAccountByCharName(newCharacterName); account.has_value())
-			IniWrite(GetRenameFile(account.value()), "General", ToNarrow(newCharacterName), std::to_string(Hk::Time::GetUnixSeconds()));
+			SetRenameTime(account.value(), newCharacterName, Hk::Time::GetUnixSeconds());
 
 		// Only now, so that nobody pays for a name that they did not get
 		if (const uint cost = global->config.renameCost; cost > 0)
