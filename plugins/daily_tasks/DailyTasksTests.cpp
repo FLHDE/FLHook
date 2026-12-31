@@ -104,3 +104,39 @@ TEST_CASE("Daily Tasks: players are told about their tasks once a day with each 
 		CHECK_FALSE(isTold(L"Anna"));
 	}
 }
+
+TEST_CASE("Daily Tasks: a new day starts at the hour in the settings, not only when the timer runs")
+{
+	constexpr uint HOUR = 3600;
+	const Player anna(L"Anna");
+	SkipTime(HOUR + 37 * 60 - Hk::Time::GetUnixSeconds() % HOUR); // it is 11:37, for example
+	const uint nextHour = (Hk::Time::GetUnixSeconds() / HOUR + 1) % 24;
+	const LoadedPlugin plugin("daily_tasks",
+	    std::format(R"({{"tasksPerDay": 1, "goodsToBuy": {{}}, "goodsToSell": {{}}, "npcsToKill": {{}},
+		"playersToKill": {{"minimum": 1, "maximum": 3}}, "resetHour": {}}})",
+	        nextHour));
+
+	const auto canReset = [&anna] {
+		return anna.Say(L"/tasks reset").front() == L"Your daily tasks:";
+	};
+	const auto isTold = [&anna] {
+		anna.GoToCharacterList();
+		(void)anna.Read();
+		anna.Select(L"Anna");
+		return std::ranges::count(anna.Read(), L"You have new daily tasks. Type /tasks to see them.") == 1;
+	};
+	CHECK(canReset());
+	CHECK_FALSE(canReset());
+	CHECK(isTold());
+	CHECK_FALSE(isTold());
+
+	SkipTime(24 * 60); // 12:01
+	CHECK(canReset());
+	CHECK_FALSE(canReset());
+	CHECK(isTold());
+	CHECK_FALSE(isTold());
+
+	SkipTime(37 * 60); // 12:38, and the timer runs
+	CHECK_FALSE(canReset());
+	CHECK_FALSE(isTold());
+}
