@@ -126,3 +126,81 @@ TEST_CASE("Bounty Hunt: the killer gets the credits even if nobody is told about
 	CHECK(GetCash(cleo) == 1400);
 	CHECK(anna.Say(L"/bounty") == Lines {L"There are no bounties at the moment."});
 }
+
+TEST_CASE("Bounty Hunt: the time is over at the right moment, not only when the plugin looks")
+{
+	const LoadedPlugin plugin("bounty_hunt");
+	const Player anna(L"Anna");
+	Player bob(L"Bob");
+	const Player cleo(L"Cleo");
+	const auto placeOldBounty = [&] {
+		anna.Say(L"/bounty place Bob 400 1");
+		(void)cleo.Read();
+		SkipTime(61);
+	};
+
+	SUBCASE("and somebody kills the target too late")
+	{
+		bob.Launch();
+		cleo.Launch();
+		Wait(60);
+		placeOldBounty();
+		cleo.Shoot(GetShip(bob), 1000);
+		CHECK(cleo.Read() == Lines {L"CONSOLE: Bob was not hunted down and earned 400 credits.", L"Death: Bob was killed by Cleo (Gun)"});
+		bob.GoToCharacterList();
+	}
+	SUBCASE("and the target leaves")
+	{
+		placeOldBounty();
+		bob.Leave();
+		CHECK(cleo.Read() == Lines {L"CONSOLE: Bob was not hunted down and earned 400 credits."});
+		bob.ComeBack();
+	}
+	SUBCASE("and the target goes to the list of characters")
+	{
+		placeOldBounty();
+		bob.GoToCharacterList();
+	}
+	bob.Select(L"Bob");
+	CHECK(GetCash(bob) == 1400);
+	CHECK(GetCash(cleo) == 1000);
+	CHECK(GetCash(anna) == 600);
+	Wait(61);
+	CHECK(GetCash(bob) == 1400);
+}
+
+TEST_CASE("Bounty Hunt: a killer who can't have more credits gets them later")
+{
+	const LoadedPlugin plugin("bounty_hunt");
+	const Player anna(L"Anna");
+	Player bob(L"Bob");
+	const Player cleo(L"Cleo");
+	bob.Launch();
+	cleo.Launch();
+	Wait(60);
+	anna.Say(L"/bounty place Bob 400 2");
+	RunAsAdmin(L"setcash Cleo 999999999");
+	(void)cleo.Read();
+
+	cleo.Shoot(GetShip(bob), 1000);
+	CHECK(cleo.Read() == Lines {L"Death: Bob was killed by Cleo (Gun)"});
+	CHECK(anna.Say(L"/bounty") == Lines {L"There are no bounties at the moment."});
+
+	bob.Leave();
+	Wait(200); // the time for the hunt is over as well
+	CHECK(anna.Read().empty());
+	CHECK(GetCash(anna) == 600);
+	CHECK(GetCash(cleo) == 999999999);
+
+	RunAsAdmin(L"setcash Cleo 1000");
+	(void)cleo.Read();
+	Wait(61);
+	CHECK(cleo.Read() == Lines {L"CONSOLE: Cleo has killed Bob and earned 400 credits."});
+	Wait(61);
+	CHECK(cleo.Read().empty());
+	CHECK(GetCash(cleo) == 1400);
+
+	bob.ComeBack();
+	bob.Select(L"Bob");
+	CHECK(GetCash(bob) == 1000);
+}

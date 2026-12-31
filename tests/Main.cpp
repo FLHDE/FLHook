@@ -89,6 +89,12 @@ void Wait(uint seconds)
 	}
 }
 
+/** @brief Puts the clock of FLHook forward. */
+void SkipTime(uint seconds)
+{
+	waited += seconds * 1000ULL;
+}
+
 /** @brief Creates what FLHook reads from FLServer.exe: the load of the server, the number of players and the window, which does not exist here. */
 static void FakeFLServer()
 {
