@@ -6,6 +6,7 @@ What has changed since [2027R1-rc3](https://github.com/FLHDE/FLHook/releases/tag
 
 ### Fixed
 - `/rename` took the credits before the character was renamed. If that did not work, for example because somebody else got the name in the meantime, they were lost. Now it only costs something if it works.
+- The wait time after a `/rename` did not work for characters whose name begins with a tag in square brackets, such as `[LN]-Bob`.
 
 ## 2027R1-rc3
 
