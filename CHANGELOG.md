@@ -7,6 +7,7 @@ What has changed since [2027R1-rc2](https://github.com/FLHDE/FLHook/releases/tag
 ### Fixed
 Thanks to Nekura, who found the first four of these and explained each of them in detail.
 - With `dieMsg` switched off, or without a text for this kind of death, plugins did not notice that a player had died. Bounty Hunt and Betting paid nothing then, Cargo Drop dropped nothing, and Kill Tracker told nobody.
+- Daily Tasks and Community Goals counted purchases that Purchase Restrictions had refused, so players got a reward for nothing.
 
 ## 2027R1-rc2
 

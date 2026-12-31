@@ -89,7 +89,7 @@ namespace Plugins::CommunityGoals
 	}
 
 	/**
-	 * @brief Called when a player buys something.
+	 * @brief Called when a player buys something. It runs after the purchase, because another plugin can refuse it.
 	 * @param buyInfo What is bought.
 	 * @param client The player.
 	 */
@@ -175,6 +175,6 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	using enum HookStep;
 	info->AddHook(IServerImpl__Startup, &LoadSettings, After);
 	info->AddHook(IEngine__ShipDestroyed, &ShipDestroyed);
-	info->AddHook(IServerImpl__GFGoodBuy, &GFGoodBuy);
+	info->AddHook(IServerImpl__GFGoodBuy, &GFGoodBuy, After);
 	info->AddHook(IServerImpl__GFGoodSell, &GFGoodSell, After);
 }

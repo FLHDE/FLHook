@@ -77,3 +77,32 @@ TEST_CASE("Community Goals: what players sell counts until the goal is reached")
 	CHECK(anna.Buy("commodity_gold", 1).empty());
 	CHECK(GetProgress("cargoGoals", "Gold for Manhattan") == 5);
 }
+
+TEST_CASE("Community Goals: a purchase that is refused does not count")
+{
+	constexpr auto GOAL = R"({"cargoGoals": {"A lot of gold": {"base": "li01_01_base", "item": "commodity_gold", "amount": 100}}, "npcGoals": {}})";
+	constexpr auto RESTRICTIONS = R"({"unbuyableItems": ["commodity_gold"], "itemMessage": "No item for you"})";
+	const Player anna(L"Anna");
+	RunAsAdmin(L"addcargo Anna commodity_gold 20");
+	const auto sellAndBuy = [&anna] {
+		anna.Sell("commodity_gold", 3);
+		const int before = GetProgress("cargoGoals", "A lot of gold");
+		CHECK(before >= 3);
+		CHECK(anna.Buy("commodity_gold", 1) == Lines {L"No item for you"});
+		CHECK(GetProgress("cargoGoals", "A lot of gold") == before);
+	};
+
+	// The plugins are called in the order in which they were loaded
+	SUBCASE("if the plugin that refuses it is called first")
+	{
+		const LoadedPlugin restrictions("purchase_restrictions", RESTRICTIONS);
+		const LoadedPlugin plugin("community_goals", GOAL);
+		sellAndBuy();
+	}
+	SUBCASE("if the plugin that refuses it is called last")
+	{
+		const LoadedPlugin plugin("community_goals", GOAL);
+		const LoadedPlugin restrictions("purchase_restrictions", RESTRICTIONS);
+		sellAndBuy();
+	}
+}

@@ -17,6 +17,21 @@ TEST_CASE("Daily Tasks: players are rewarded for what they buy")
 	CHECK(anna.Say(L"/tasks reset") == Lines {L"You have already completed one of your tasks, so you can't get other ones."});
 }
 
+TEST_CASE("Daily Tasks: a purchase that is refused does not count")
+{
+	const LoadedPlugin plugin("daily_tasks", R"({"tasksPerDay": 1, "goodsToBuy": {"commodity_gold": {"minimum": 1, "maximum": 1}}, "goodsToSell": {},
+		"npcsToKill": {}, "playersToKill": {"minimum": 0, "maximum": 0}, "creditsReward": {"minimum": 500, "maximum": 500}, "itemRewards": {}})");
+	const LoadedPlugin restrictions("purchase_restrictions", R"({"unbuyableItems": ["commodity_gold"], "itemMessage": "No item for you"})");
+	const Player anna(L"Anna");
+	CHECK(anna.Buy("commodity_gold", 1) == Lines {L"No item for you"});
+	CHECK(anna.Say(L"/tasks").back() == L"Buy 1 units of Gold. | Expires in 24 hours | 1/1 remaining.");
+	CHECK(GetCash(anna) == 1000);
+
+	restrictions.ChangeSettings("{}");
+	CHECK(anna.Buy("commodity_gold", 1) == Lines {L"You have completed Buy 1 units of Gold.", L"Task completed! You have been awarded 500 credits."});
+	CHECK(GetCash(anna) == 1500);
+}
+
 TEST_CASE("Daily Tasks: players get credits for a reward that does not fit into their cargo hold")
 {
 	const LoadedPlugin plugin("daily_tasks", R"({"tasksPerDay": 1, "goodsToBuy": {"commodity_gold": {"minimum": 1, "maximum": 1}}, "goodsToSell": {},
