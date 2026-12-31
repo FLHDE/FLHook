@@ -96,3 +96,33 @@ TEST_CASE("Bounty Hunt: bounties are kept when the settings change")
 	CHECK(anna.Say(L"/bounty").back() == L"Kill Bob and earn 400 credits (10 minutes left)");
 	CHECK(bob.Say(L"/bounty place Anna 400") == Lines {L"CONSOLE: Bob offers 400 credits for killing Anna in 20 minutes."});
 }
+
+TEST_CASE("Bounty Hunt: the killer gets the credits even if nobody is told about the death")
+{
+	const LoadedPlugin plugin("bounty_hunt");
+	const Player anna(L"Anna");
+	const Player bob(L"Bob");
+	const Player cleo(L"Cleo");
+	bob.Launch();
+	cleo.Launch();
+	Wait(60);
+	anna.Say(L"/bounty place Bob 400 10");
+	(void)cleo.Read();
+
+	auto& messages = FLHookConfig::Get()->messages;
+	const auto before = messages;
+	SUBCASE("because the messages are switched off")
+	{
+		messages.dieMsg = false;
+	}
+	SUBCASE("because this message is empty")
+	{
+		messages.deaths.killedByPlayer = L"";
+	}
+	cleo.Shoot(GetShip(bob), 1000);
+	messages = before;
+
+	CHECK(cleo.Read() == Lines {L"CONSOLE: Cleo has killed Bob and earned 400 credits."});
+	CHECK(GetCash(cleo) == 1400);
+	CHECK(anna.Say(L"/bounty") == Lines {L"There are no bounties at the moment."});
+}

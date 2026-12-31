@@ -1,5 +1,13 @@
 # Changelog
 
+## 2027R1-rc3
+
+What has changed since [2027R1-rc2](https://github.com/FLHDE/FLHook/releases/tag/v2027R1-rc2).
+
+### Fixed
+Thanks to Nekura, who found the first four of these and explained each of them in detail.
+- With `dieMsg` switched off, or without a text for this kind of death, plugins did not notice that a player had died. Bounty Hunt and Betting paid nothing then, Cargo Drop dropped nothing, and Kill Tracker told nobody.
+
 ## 2027R1-rc2
 
 What has changed since [2027R1-rc1](https://github.com/FLHDE/FLHook/releases/tag/v2027R1-rc1). That page also tells what is new compared to FLHook 4.0.
