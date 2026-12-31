@@ -261,5 +261,5 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->AddHook(IServerImpl__DisConnect, &DisConnect);
 	info->AddHook(IServerImpl__CharacterSelect, &BeforeCharacterSelect);
 	info->AddHook(FLHook__ClearClientInfo, &ClearClientInfo, After);
-	info->AddHook(IServerImpl__CharacterSelect, &PlayerLogin, After);
+	info->AddHook(IServerImpl__CharacterSelect, &PlayerLogin, After, 1); // the greeting comes before the messages of other plugins
 }

@@ -10,6 +10,7 @@ Thanks to Nekura, who found the first four of these and explained each of them i
 - Daily Tasks and Community Goals counted purchases that Purchase Restrictions had refused, so players got a reward for nothing.
 - Bounty Hunt paid the wrong player if the target was killed or left in the last minute after the time was over, or if the killer could not have more credits. Now this is decided once, and credits that can't be paid yet are paid to the same player later.
 - Daily Tasks: a new day could start up to an hour later than `resetHour`.
+- When players log in, the greeting comes first now, and then the other messages, for example about daily tasks, mail and `/help`.
 
 ## 2027R1-rc2
 

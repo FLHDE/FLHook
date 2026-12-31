@@ -228,5 +228,5 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->AddHook(IEngine__ShipDestroyed, &ShipDestroyed);
 	info->AddHook(IServerImpl__GFGoodSell, &ItemSold, After);
 	info->AddHook(IServerImpl__BaseEnter, &BaseEnter, After);
-	info->AddHook(IServerImpl__CharacterSelect, &AnnounceTasks);
+	info->AddHook(IServerImpl__CharacterSelect, &AnnounceTasks, After);
 }
