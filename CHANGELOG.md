@@ -5,6 +5,7 @@
 What has changed since [2027R1-rc3](https://github.com/FLHDE/FLHook/releases/tag/v2027R1-rc3).
 
 ### New
+- Ship Customization: engines in `notOffered` can't be chosen, but players who have one can still change to another one of its group.
 - `/help` no longer shows `/universe` to players whose normal chat goes to everyone. It still works.
 
 ### Fixed

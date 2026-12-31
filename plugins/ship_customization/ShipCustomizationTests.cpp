@@ -42,6 +42,18 @@ TEST_CASE("Ship Customization: players can change the engine to another one of i
 	CHECK(anna.Say(L"/engine change 1") == Lines {L"You have to be docked at a base."});
 }
 
+TEST_CASE("Ship Customization: an engine that is not offered can be replaced, but not chosen")
+{
+	const LoadedPlugin plugin(
+	    "ship_customization", R"({"engines": {"groups": {"Fighters": ["engine", "engine_red", "engine_blue"]}, "notOffered": ["engine", "engine_blue"]}})");
+	const Player anna(L"Anna");
+	CHECK(anna.Say(L"/engine") ==
+	    Lines {L"Your ship has this engine: Engine. You can change it to:", L"1 = Red Engine", L"Type /engine change and a number to change it."});
+	CHECK(anna.Say(L"/engine change 2") == Lines {L"There is no number 2 in the list. Type /engine to see it."});
+	CHECK(anna.Say(L"/engine change 1") == Lines {L"Your ship now has this engine: Red Engine. Log out for this to take effect."});
+	CHECK(anna.Say(L"/engine") == Lines {L"The engine of your ship can't be changed."}); // there is no other one to choose
+}
+
 TEST_CASE("Ship Customization: ships can only be changed at the bases in the settings")
 {
 	const LoadedPlugin plugin("ship_customization", R"({"bases": ["li01_02_base"]})");
