@@ -238,57 +238,12 @@ set_target_properties(FLHook PROPERTIES
 add_version(FLHook "FLHook: HD Edition")
 copy_to_server(FLHook .)
 
-# Plugins. Each folder in this list becomes plugins/<folder>.dll, made of all the .cpp files in it.
+# Plugins. Each folder in plugins with code in it becomes plugins/<folder>.dll, made of all the .cpp files in it.
 
-set(plugins
-	afk
-	anti_jump_disconnect
-	arena
-	autobuy
-	bank
-	betting
-	bounty_hunt
-	cargo_drop
-	carrier
-	character_restarts
-	chat
-	cloak
-	community_goals
-	connection_monitor
-	crafting
-	daily_tasks
-	death_penalty
-	depot
-	discord
-	docking_rules
-	friend_or_foe
-	hangar
-	hull_regeneration
-	insurance
-	ip_ban
-	jump_drive
-	kill_tracker
-	login_sound
-	loot_tables
-	mark
-	mining_control
-	misc_commands
-	missions
-	npc_control
-	purchase_restrictions
-	rename
-	repair_guns
-	reputation_rules
-	ship_customization
-	solar_control
-	spin_protection
-	startup_solars
-	status_file
-	story_missions
-	system_sensor
-	tax
-	wardrobe
-	wave_defence)
+file(GLOB plugins RELATIVE "${PROJECT_SOURCE_DIR}/plugins" CONFIGURE_DEPENDS plugins/*/*.cpp)
+list(TRANSFORM plugins REPLACE "/.*" "")
+list(REMOVE_DUPLICATES plugins)
+list(REMOVE_ITEM plugins _plugin_template)
 
 # The template is only there to be copied. It is compiled too, so that it keeps working, but it does not end up in dist.
 # The files *Tests.cpp are not part of a plugin, but of the program that tests all of them.

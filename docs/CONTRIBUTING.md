@@ -138,7 +138,7 @@ Ten minutes are about 15 hours on the server. Another `STRESS_SEED` lets the pla
 
 ## Adding a Plugin
 
-Copy `plugins\_plugin_template`, give the copy the name of your plugin, and add that name to the list of plugins in `CMakeLists.txt`. All `.cpp` files in the folder are compiled, those called `*Tests.cpp` only for the tests, and the name of the folder is the name of the DLL. Use the same name as the short name in `DescribePlugin` and for the configuration file.
+Copy `plugins\_plugin_template`, give the copy the name of your plugin, and run `cmake --preset default` again, which finds the new folder. All `.cpp` files in it are compiled, those called `*Tests.cpp` only for the tests, and the name of the folder is the name of the DLL. Use the same name as the short name in `DescribePlugin` and for the configuration file.
 
 The template shows how to add settings and commands for players and admins, and how to test them. The window offers both without more work. Each setting has a `SETTING` below it, which says that it is in the file, explains it to the admins, and can say more about it: `Min(1)` is the lowest value, and `Pick(GameList::Ships)` tells which list of the game it is chosen from. `include\FLHook\Serialization\Attributes.hpp` has all of these, and `SettingTypes.hpp` next to it has types that many settings need, for example for a colored line of text. `include\FLHook\Features\Commands.hpp` explains what they can take as arguments.
 
