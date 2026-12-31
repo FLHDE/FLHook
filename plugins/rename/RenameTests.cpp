@@ -90,6 +90,56 @@ TEST_CASE("Rename: players can move a character to another account")
 	CHECK(RunAsProgram(L"getcash Anna") == Lines {L"cash=7000\nOK\n"});
 }
 
+TEST_CASE("Rename: a character who can't be moved after all costs nothing, and keeps the code")
+{
+	const LoadedPlugin plugin("rename", R"({"moveCost": 1000})");
+	const Player anna(L"Anna");
+	const Player cleo(L"Cleo");
+	Player bob(L"Bob");
+	for (const auto* name : {L"Bob2", L"Bob3", L"Bob4"})
+		bob.CreateCharacter(name);
+	bob.Select(L"Bob");
+	RunAsAdmin(L"setcash Bob 5000");
+	anna.Say(L"/movecode code");
+	cleo.Say(L"/movecode code");
+	const auto hasSameAccount = [](const wchar_t* name, const wchar_t* other) {
+		return Hk::Client::GetAccountByCharName(name).value() == Hk::Client::GetAccountByCharName(other).value();
+	};
+
+	bob.Say(L"/movechar Anna code");
+	bob.Say(L"/movechar Cleo code"); // there is only room for one of them
+	Wait(LONG_ENOUGH);
+	CHECK(hasSameAccount(L"Anna", L"Bob"));
+	CHECK_FALSE(hasSameAccount(L"Cleo", L"Bob"));
+	CHECK(RunAsProgram(L"getcash Bob") == Lines {L"cash=4000\nOK\n"});
+
+	RunAsAdmin(L"deletechar Bob2");
+	bob.ComeBack();
+	bob.Select(L"Bob");
+	bob.Say(L"/movechar Cleo code");
+	Wait(LONG_ENOUGH);
+	CHECK(hasSameAccount(L"Cleo", L"Bob"));
+	CHECK(RunAsProgram(L"getcash Bob") == Lines {L"cash=3000\nOK\n"});
+}
+
+TEST_CASE("Rename: a code only works once")
+{
+	const LoadedPlugin plugin("rename", R"({"moveCost": 1000})");
+	const Player anna(L"Anna");
+	const Player bob(L"Bob");
+	const Player cleo(L"Cleo");
+	RunAsAdmin(L"setcash Bob 5000");
+	RunAsAdmin(L"setcash Cleo 5000");
+	anna.Say(L"/movecode code");
+
+	bob.Say(L"/movechar Anna code");
+	cleo.Say(L"/movechar Anna code"); // before Bob has got the character
+	Wait(LONG_ENOUGH);
+	CHECK(Hk::Client::GetAccountByCharName(L"Anna").value() == Hk::Client::GetAccountByCharName(L"Bob").value());
+	CHECK(RunAsProgram(L"getcash Bob") == Lines {L"cash=4000\nOK\n"});
+	CHECK(RunAsProgram(L"getcash Cleo") == Lines {L"cash=5000\nOK\n"});
+}
+
 TEST_CASE("Rename: the time of the last rename stays with the character")
 {
 	const LoadedPlugin plugin("rename", R"({"renameCost": 0})");

@@ -162,6 +162,21 @@ namespace Plugins::Rename
 	void SetRenameTime(const CAccount* account, const std::wstring& characterName, uint time);
 
 	/**
+	 * @brief Finds out why a character can't pay for something.
+	 * @param characterName The name of the character, who can be online or offline.
+	 * @param cost The price in credits.
+	 * @return The reason, which is written for the player, or an empty text if they have enough.
+	 */
+	std::wstring GetProblemWithCost(const std::wstring& characterName, uint cost);
+
+	/**
+	 * @brief Takes the price for something that has worked. It is only taken then, so that nobody pays for nothing.
+	 * @param characterName The name of the character.
+	 * @param cost The price in credits.
+	 */
+	void Pay(const std::wstring& characterName, uint cost);
+
+	/**
 	 * @brief Finds out why a character can't be renamed: the name, the price, or that it was renamed not long ago.
 	 * @param characterName The name of the character, who can be online or offline.
 	 * @param newCharacterName The new name.

@@ -167,6 +167,28 @@ namespace Plugins::Rename
 		return L"";
 	}
 
+	/** @brief Finds out why a character can't pay for something. */
+	std::wstring GetProblemWithCost(const std::wstring& characterName, uint cost)
+	{
+		const auto cash = Hk::Player::GetCash(characterName);
+		if (cash.has_error())
+			return Hk::Err::ErrGetText(cash.error());
+		if (cash.value() < cost)
+			return std::format(L"This costs {} credits, but you only have {}.", ToMoneyStr(cost), ToMoneyStr(cash.value()));
+		return L"";
+	}
+
+	/** @brief Takes the price for something that has worked. */
+	void Pay(const std::wstring& characterName, uint cost)
+	{
+		if (cost == 0)
+			return;
+		if (const auto payment = Hk::Player::RemoveCash(characterName, cost); payment.has_error())
+			AddLog(LogType::Normal,
+			    LogLevel::Err,
+			    ToNarrow(std::format(L"{} has not paid the {} credits ({})", characterName, cost, Hk::Err::ErrGetText(payment.error()))));
+	}
+
 	/** @brief Finds out why a character can't be renamed: the name, the price, or that it was renamed not long ago. */
 	std::wstring GetProblemWithRename(const std::wstring& characterName, const std::wstring& newCharacterName, const std::optional<std::wstring>& password)
 	{
@@ -177,11 +199,8 @@ namespace Plugins::Rename
 		if (const auto problem = GetProblemWithName(newCharacterName, password); !problem.empty())
 			return problem;
 
-		const auto cash = Hk::Player::GetCash(characterName);
-		if (cash.has_error())
-			return Hk::Err::ErrGetText(cash.error());
-		if (const uint cost = global->config.renameCost; cash.value() < cost)
-			return std::format(L"This costs {} credits, but you only have {}.", ToMoneyStr(cost), ToMoneyStr(cash.value()));
+		if (const auto problem = GetProblemWithCost(characterName, global->config.renameCost); !problem.empty())
+			return problem;
 
 		// In the first five minutes, the player can still change the name again
 		const uint now = Hk::Time::GetUnixSeconds();
@@ -206,14 +225,7 @@ namespace Plugins::Rename
 			SetRenameTime(account.value(), newCharacterName, Hk::Time::GetUnixSeconds());
 
 		// Only now, so that nobody pays for a name that they did not get
-		if (const uint cost = global->config.renameCost; cost > 0)
-		{
-			if (const auto payment = Hk::Player::RemoveCash(newCharacterName, cost); payment.has_error())
-				AddLog(LogType::Normal,
-				    LogLevel::Err,
-				    ToNarrow(
-				        std::format(L"{} has not paid the {} credits for the new name ({})", newCharacterName, cost, Hk::Err::ErrGetText(payment.error()))));
-		}
+		Pay(newCharacterName, global->config.renameCost);
 		return L"";
 	}
 
