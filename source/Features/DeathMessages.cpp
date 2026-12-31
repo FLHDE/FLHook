@@ -18,17 +18,22 @@ static std::vector<char> EncodeDeathMessage(const TextStyle& style, const std::w
 }
 
 /**
- * @brief Sends a message about a death to everyone who wants to see it.
- * @param message The message.
+ * @brief Tells the plugins about a death, and sends a message about it to everyone who wants to see it.
+ * @param message The message. If it is empty, only the plugins are told.
  * @param systemId The system where it happened.
  * @param clientVictim The player who died.
  * @param clientKiller The player who did it, or 0.
  */
 static void SendDeathMessage(const std::wstring& message, uint systemId, ClientId clientVictim, ClientId clientKiller)
 {
+	// Plugins use this for more than the message, for example to pay a bounty
 	CallPluginsBefore(HookedCall::IEngine__SendDeathMessage, message, systemId, clientVictim, clientKiller);
 
-	const auto& styles = FLHookConfig::Get()->messages.styles;
+	const auto& messages = FLHookConfig::Get()->messages;
+	if (!messages.dieMsg || message.empty())
+		return;
+
+	const auto& styles = messages.styles;
 	const auto normal = EncodeDeathMessage(styles.deaths, message);
 	const auto normalSmall = EncodeDeathMessage({styles.deaths.color, MessageFormat::Small}, message);
 	const auto sameSystem = EncodeDeathMessage(styles.deathsInSystem, message); // for players in the system where it happened
@@ -134,12 +139,9 @@ void AnnounceDeath(ClientId client, DamageList damage)
 		text = ReplaceStr(texts.other, L"%victim", victimName);
 	}
 
-	if (FLHookConfig::Get()->messages.dieMsg && !text.empty())
-	{
-		uint systemId = 0;
-		pub::Player::GetSystem(client, systemId);
-		SendDeathMessage(text, systemId, client, clientKiller.has_value() ? clientKiller.value() : 0);
-	}
+	uint systemId = 0;
+	pub::Player::GetSystem(client, systemId);
+	SendDeathMessage(text, systemId, client, clientKiller.has_value() ? clientKiller.value() : 0);
 
 	ProcessEvent(L"kill victim=" + victimName + L" type=" + eventType);
 }
