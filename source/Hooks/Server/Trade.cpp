@@ -49,16 +49,18 @@ namespace IServerImplHook
 		CallPluginsAfter(HookedCall::IServerImpl__ReqEquipment, equipment, client);
 	}
 
-	/** @brief Called when a player buys something. */
+	/** @brief Called when a player buys something. Plugins are only called after it if the player has really bought it. */
 	void __stdcall GFGoodBuy(SGFGoodBuyInfo const& purchase, ClientId client)
 	{
 		LOG_CALL(purchase, client);
-		if (!CallPluginsBefore<void>(HookedCall::IServerImpl__GFGoodBuy, purchase, client))
-		{
-			Fixes::RememberBoughtShip(purchase, client);
-			CALL_SERVER(Server.GFGoodBuy(purchase, client));
-		}
-		CallPluginsAfter(HookedCall::IServerImpl__GFGoodBuy, purchase, client);
+		if (CallPluginsBefore<void>(HookedCall::IServerImpl__GFGoodBuy, purchase, client))
+			return;
+
+		bool failed = false;
+		Fixes::RememberBoughtShip(purchase, client);
+		CALL_SERVER_OR(failed = true, Server.GFGoodBuy(purchase, client));
+		if (!failed)
+			CallPluginsAfter(HookedCall::IServerImpl__GFGoodBuy, purchase, client);
 	}
 
 	/**
