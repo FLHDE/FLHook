@@ -6,7 +6,7 @@ What has changed since [2027R1-rc2](https://github.com/FLHDE/FLHook/releases/tag
 
 ### New
 - `helpMessage` switches off the line about `/help` that players see when they log in. This is for servers whose greeting already says it.
-- `/help` shows 13 commands on each page instead of 10, which is as much as the game can show at once.
+- `/help` shows 20 commands on each page instead of 10, which is about as much as the game can show at once.
 
 ### Fixed
 Thanks to Nekura, who found the first four of these and explained each of them in detail.
