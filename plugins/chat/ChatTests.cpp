@@ -173,3 +173,25 @@ TEST_CASE("Chat: players see the greeting when they log in with a character, and
 	DestroyShip(anna, DamageCause::Collision);
 	CHECK(isGreeted(L"Berta"));
 }
+
+TEST_CASE("Chat: the greeting comes before everything else that players are told when they log in")
+{
+	const LoadedPlugin tasks("daily_tasks", R"({"goodsToBuy": {}, "goodsToSell": {}, "npcsToKill": {}, "playersToKill": {"minimum": 1, "maximum": 1}})");
+	const LoadedPlugin plugin("chat", R"({"greeting": [{"text": "Hello there"}, {"text": "Have fun"}]})");
+	const Player anna(L"Anna");
+	const Player bob(L"Bob");
+	const auto logIn = [&](const std::wstring& character) {
+		anna.GoToCharacterList();
+		anna.CreateCharacter(character);
+		bob.Say(L"/pm " + character + L" Hello");
+		(void)anna.Read();
+		anna.Select(character);
+		return anna.Read();
+	};
+	const Lines expected = {L"Hello there",
+	    L"Have fun",
+	    L"You have new daily tasks. Type /tasks to see them.",
+	    L"You have 1 unread mail. Type /mail to see it.",
+	    L"To get a list of available commands, type \"/help\" in chat."};
+	CHECK(logIn(L"Berta") == expected);
+}

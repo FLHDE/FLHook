@@ -139,24 +139,38 @@ namespace IServerImplHook
 	}
 
 	/**
-	 * @brief Prepares everything for a character that has just been selected.
+	 * @brief Tells a player who has logged in about their mail and /help. This comes after the plugins, because the greeting is one of their messages.
 	 * @param client The player.
 	 */
-	static void AfterCharacterSelect(ClientId client)
+	static void ShowLoginMessages(ClientId client)
+	{
+		TRY_HOOK
+		{
+			MailManager::Get()->SendMailNotification(client);
+
+			if (FindCommand(GetPlayerCommands(), L"/help").command)
+				PrintUserCmdText(client, L"To get a list of available commands, type \"/help\" in chat.");
+		}
+		CATCH_HOOK({})
+	}
+
+	/**
+	 * @brief Prepares everything for a character that has just been selected.
+	 * @param client The player.
+	 * @return True if the player plays with this character now, and did not before.
+	 */
+	static bool AfterCharacterSelect(ClientId client)
 	{
 		TRY_HOOK
 		{
 			const std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
 			if (characterBefore == characterName)
-				return;
+				return false;
 
 			CallPluginsAfter(HookedCall::FLHook__LoadCharacterSettings, client);
 
-			if (FindCommand(GetPlayerCommands(), L"/help").command)
-				PrintUserCmdText(client, L"To get a list of available commands, type \"/help\" in chat.");
-
 			if (!CheckCargo(client, characterName))
-				return;
+				return false;
 
 			// The server has just taken the player out of the group. This fails if there was no group or nobody is left in it.
 			if (FLHookConfig::Get()->general.persistGroup)
@@ -165,11 +179,11 @@ namespace IServerImplHook
 			const std::wstring dir = Hk::Client::GetAccountDirName(Players.FindAccountFromClientID(client));
 			ProcessEvent(std::format(L"login char={} accountdirname={} id={} ip={}", characterName, dir, client, Hk::Admin::GetPlayerIP(client)));
 
-			MailManager::Get()->SendMailNotification(client);
-
 			ChooseFormation(client);
+			return true;
 		}
 		CATCH_HOOK({})
+		return false;
 	}
 
 	/** @brief Called when a player selects a character. */
@@ -187,8 +201,10 @@ namespace IServerImplHook
 			return;
 		if (!skip)
 			CALL_SERVER(Server.CharacterSelect(characterId, client));
-		AfterCharacterSelect(client);
+		const bool isLogin = AfterCharacterSelect(client);
 		CallPluginsAfter(HookedCall::IServerImpl__CharacterSelect, characterName, client);
+		if (isLogin)
+			ShowLoginMessages(client);
 		ClientInfo[client].isRespawning = false;
 	}
 } // namespace IServerImplHook
