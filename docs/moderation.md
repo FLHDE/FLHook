@@ -49,6 +49,8 @@ What players type is read by everyone in their system. These commands choose som
 
 Everyone on the server reads what players write without one of these, because with few players, they often don't notice otherwise that somebody else is online. In the game itself, only their own system reads it. If you prefer that, set **Normal chat goes to** to *System* in the [settings of FLHook](reference/settings.md#messages). Players who don't want to read everything type `/set universechat off`. They only read and write to their own system then, as if this was not switched on.
 
+`/help` only shows `/universe` to players who need it, because the normal chat of the others goes to everyone anyway.
+
 If you don't want players to write to the whole server, add `/universe` to the **Switched-off commands** in the [settings of FLHook](reference/settings.md#general).
 
 ## Following the Chat

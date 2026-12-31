@@ -41,6 +41,8 @@ static void UserCmdHelp(ClientId client, const std::optional<Text>& pageOrComman
 		if (command->partOf.empty())
 			commands.try_emplace(command->names.front(), command);
 	}
+	if (Hk::Message::GetNormalRecipient(client) == SpecialChatIds::UNIVERSE)
+		commands.erase(L"/universe"); // it still works, but a message without a command goes to everyone too
 
 	const uint pageCount = (commands.size() + commandsPerPage - 1) / commandsPerPage;
 	const uint page = arg.empty() ? 1 : ToUInt(arg);

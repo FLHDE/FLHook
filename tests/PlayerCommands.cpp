@@ -147,6 +147,41 @@ TEST_CASE("Normal chat can go to everyone")
 	CHECK(bob.Read() == Lines {L"Carl: Hello"});
 }
 
+/**
+ * @brief Checks whether /help lists a command.
+ * @param player The player who types it.
+ * @param command The command.
+ * @return True if it is on one of the pages.
+ */
+static bool IsInHelp(const Player& player, const std::wstring& command)
+{
+	for (int page = 1;; page++)
+	{
+		const Lines lines = player.Say(std::format(L"/help {}", page));
+		if (std::ranges::any_of(lines, [&command](const std::wstring& line) { return line.starts_with(command); }))
+			return true;
+		if (lines.size() < 2 || lines.back() == L"Use /help <command> for details.")
+			return false;
+	}
+}
+
+TEST_CASE("Help leaves out /universe for those who write to everyone anyway")
+{
+	const TwoSystems players;
+	const auto& anna = players.anna;
+	CHECK(IsInHelp(anna, L"/universe <message>")); // the normal chat goes to the system
+
+	FLHookConfig::Get()->messages.defaultChat = FLHookConfig::ChatRange::Universe;
+	CHECK_FALSE(IsInHelp(anna, L"/universe <message>"));
+	CHECK(IsInHelp(anna, L"/set universechat"));
+	CHECK(anna.Say(L"/help universe").front() == L"/universe <message>");
+	CHECK(anna.Say(L"/u Hello") == Lines {L"Anna: Hello"});
+
+	// Then the normal chat only goes to the own system
+	anna.Say(L"/set universechat off");
+	CHECK(IsInHelp(anna, L"/universe <message>"));
+}
+
 TEST_CASE("Writing to everyone can be switched off")
 {
 	const TwoSystems players;
