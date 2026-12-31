@@ -188,10 +188,16 @@ TEST_CASE("Chat: the greeting comes before everything else that players are told
 		anna.Select(character);
 		return anna.Read();
 	};
-	const Lines expected = {L"Hello there",
+	Lines expected = {L"Hello there",
 	    L"Have fun",
 	    L"You have new daily tasks. Type /tasks to see them.",
 	    L"You have 1 unread mail. Type /mail to see it.",
 	    L"To get a list of available commands, type \"/help\" in chat."};
 	CHECK(logIn(L"Berta") == expected);
+
+	auto& showsHelp = FLHookConfig::Get()->messages.helpMessage;
+	showsHelp = false;
+	expected.pop_back();
+	CHECK(logIn(L"Carla") == expected);
+	showsHelp = true;
 }

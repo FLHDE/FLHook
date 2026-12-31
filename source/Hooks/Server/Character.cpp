@@ -148,7 +148,7 @@ namespace IServerImplHook
 		{
 			MailManager::Get()->SendMailNotification(client);
 
-			if (FindCommand(GetPlayerCommands(), L"/help").command)
+			if (FLHookConfig::Get()->messages.helpMessage && FindCommand(GetPlayerCommands(), L"/help").command)
 				PrintUserCmdText(client, L"To get a list of available commands, type \"/help\" in chat.");
 		}
 		CATCH_HOOK({})
