@@ -114,6 +114,18 @@ namespace Plugins::DailyTasks
 		}
 	}
 
+	/** @brief Lets players reset their tasks and be told about them again if a new day has started. */
+	static void CheckForNewDay()
+	{
+		const uint day = (Hk::Time::GetUnixSeconds() - global->config.resetHour * 3600) / (24 * 3600);
+		if (day == global->day)
+			return;
+
+		global->day = day;
+		global->tasksReset.clear();
+		global->charactersTold.clear();
+	}
+
 	/**
 	 * @brief Tells a player that they have tasks when they select a character for the first time today, except after a death or if all tasks are completed.
 	 * @param characterFileName The character file.
@@ -125,23 +137,15 @@ namespace Plugins::DailyTasks
 			return;
 		if (std::ranges::all_of(GetTasks(Hk::Client::GetAccountByClientID(client)), &Task::isCompleted))
 			return;
+
+		CheckForNewDay();
 		if (global->charactersTold.insert(characterFileName).second)
 			PrintUserCmdText(client, L"You have new daily tasks. Type /tasks to see them.");
 	}
 
-	/**
-	 * @brief Lets players reset their tasks and be told about them again if a new day has started, and replaces the tasks that are too old. Is called once per
-	 * hour.
-	 */
+	/** @brief Replaces the tasks that are too old. Is called once per hour. */
 	void OnTimer()
 	{
-		if (const uint day = (Hk::Time::GetUnixSeconds() - global->config.resetHour * 3600) / (24 * 3600); day != global->day)
-		{
-			global->day = day;
-			global->tasksReset.clear();
-			global->charactersTold.clear();
-		}
-
 		for (const auto& player : Hk::Admin::GetPlayers())
 			RenewOldTasks(Hk::Client::GetAccountByClientID(player.client));
 	}
@@ -170,6 +174,7 @@ namespace Plugins::DailyTasks
 			return;
 		}
 
+		CheckForNewDay();
 		if (!global->tasksReset.insert(account).second)
 		{
 			PrintUserCmdText(client, std::format(L"You have already got other tasks today. You can do this again after {}:00 UTC.", global->config.resetHour));
