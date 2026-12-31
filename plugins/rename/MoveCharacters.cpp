@@ -46,6 +46,57 @@ namespace Plugins::Rename
 		return std::filesystem::exists(Hk::Client::GetAccountFolder(account) + "banned", error);
 	}
 
+	/**
+	 * @brief Finds out why a character can't be moved to the account of another one.
+	 * @param characterName The character who pays for it.
+	 * @param movingCharacterName The character that is moved.
+	 * @param code What the player has typed as its code.
+	 * @return The reason, or an empty text if it can.
+	 */
+	static std::wstring GetProblemWithMove(const std::wstring& characterName, const std::wstring& movingCharacterName, const std::wstring& code)
+	{
+		const auto account = Hk::Client::GetAccountByCharName(characterName);
+		const auto oldAccount = Hk::Client::GetAccountByCharName(movingCharacterName);
+		if (account.has_error() || oldAccount.has_error())
+			return Hk::Err::ErrGetText(Error::CharacterDoesNotExist);
+
+		if (oldAccount.value() == account.value())
+			return L"This character is on your account already.";
+
+		// Without a code, the owner has not allowed anyone to move the character
+		const std::wstring rightCode = IniGetWS(GetUserFilePath(movingCharacterName, "-movechar.ini"), "Settings", "Code", L"");
+		if (rightCode.empty() || rightCode != code)
+			return L"The code is wrong, or this character has none. /movecode sets it.";
+
+		if (IsBanned(oldAccount.value()))
+			return L"The account of this character is banned.";
+
+		if (const auto problem = GetProblemWithCost(characterName, global->config.moveCost); !problem.empty())
+			return problem;
+
+		if (account.value()->iNumberOfCharacters >= 5)
+			return L"Your account already has five characters.";
+		return L"";
+	}
+
+	/**
+	 * @brief Moves a character to the account of another one, who pays for it. Both are offline. If it does not work, it costs nothing and the code stays.
+	 * @param characterName The character who pays for it.
+	 * @param movingCharacterName The character that is moved.
+	 * @param code What the player has typed as its code.
+	 */
+	static void MoveCharacter(const std::wstring& characterName, const std::wstring& movingCharacterName, const std::wstring& code)
+	{
+		// Checked again, because somebody else could have used the code in the meantime
+		if (const auto problem = GetProblemWithMove(characterName, movingCharacterName, code); !problem.empty())
+			throw std::runtime_error(ToNarrow(problem));
+
+		const std::string codeFile = GetUserFilePath(movingCharacterName, "-movechar.ini"); // in the folder of the old account
+		ThrowIfFailed(Hk::Player::MoveToAccount(movingCharacterName, ThrowIfFailed(Hk::Client::GetAccountByCharName(characterName))));
+		::DeleteFileA(codeFile.c_str());
+		Pay(characterName, global->config.moveCost);
+	}
+
 	/** @brief The command /movechar: moves a character from another account to this one. */
 	void UserCmdMoveChar(ClientId client, const std::wstring& movingCharacterName, const std::wstring& code)
 	{
@@ -55,61 +106,26 @@ namespace Plugins::Rename
 			return;
 		}
 
-		const auto sourceAccount = Hk::Client::GetAccountByCharName(movingCharacterName);
-		if (HasFailed(client, sourceAccount))
-			return;
-
-		if (sourceAccount.value() == Players.FindAccountFromClientID(client))
+		const std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
+		if (const auto problem = GetProblemWithMove(characterName, movingCharacterName, code); !problem.empty())
 		{
-			PrintUserCmdText(client, L"This character is on your account already.");
+			PrintUserCmdText(client, problem);
 			return;
 		}
-
-		const std::string file = GetUserFilePath(movingCharacterName, "-movechar.ini");
-
-		// Without a code, the owner has not allowed anyone to move the character
-		if (std::wstring targetCode = IniGetWS(file, "Settings", "Code", L""); targetCode.empty() || targetCode != code)
-		{
-			PrintUserCmdText(client, L"The code is wrong, or this character has none. /movecode sets it.");
-			return;
-		}
-
-		if (IsBanned(sourceAccount.value()))
-		{
-			PrintUserCmdText(client, L"The account of this character is banned.");
-			return;
-		}
-
-		std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
 
 		// If the server finds something wrong with a player when it saves the character, it kicks them
-		Hk::Player::SaveChar(characterName);
 		Hk::Player::SaveChar(movingCharacterName);
-
-		if (!Hk::Player::CanPay(client, global->config.moveCost))
-			return;
-
-		CAccount const* account = Players.FindAccountFromClientID(client);
-		if (account && account->iNumberOfCharacters >= 5)
-		{
-			PrintUserCmdText(client, L"Your account already has five characters.");
-			return;
-		}
-
-		Hk::Player::RemoveCash(characterName, global->config.moveCost);
 		Hk::Player::SaveChar(characterName);
-
-		::DeleteFileA(file.c_str());
+		if (!Hk::Client::IsValidClientID(client))
+			return;
 
 		global->offlineChanges.Add(ToNarrow(std::format(L"Move of character {} from {} to {}",
 		                               movingCharacterName,
-		                               Hk::Client::GetAccountID(sourceAccount.value()).value_or(L""),
+		                               Hk::Client::GetAccountID(Hk::Client::GetAccountByCharName(movingCharacterName).value()).value_or(L""),
 		                               Hk::Client::GetAccountIdByClientID(client))),
 		    {characterName, movingCharacterName},
 		    L"Moving character, please wait 10 seconds before reconnecting",
-		    [characterName, movingCharacterName] {
-			    ThrowIfFailed(Hk::Player::MoveToAccount(movingCharacterName, ThrowIfFailed(Hk::Client::GetAccountByCharName(characterName))));
-		    });
+		    [characterName, movingCharacterName, code] { MoveCharacter(characterName, movingCharacterName, code); });
 	}
 
 	/** @brief The admin command "setaccmovecode": sets the code for all characters on an account. */
