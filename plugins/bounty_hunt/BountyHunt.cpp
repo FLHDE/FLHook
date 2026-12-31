@@ -5,20 +5,38 @@ namespace Plugins::BountyHunt
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
 	/**
-	 * @brief Pays the credits of a bounty to a character. If this fails, the bounty has to stay, so that the credits aren't lost.
-	 * @param bounty The bounty.
-	 * @param character The name of the character.
-	 * @return False if it did not work.
+	 * @brief Pays the credits of a hunt that is over, and tells everyone about it.
+	 * @param payment Who gets how much.
+	 * @return An error if it did not work.
 	 */
-	bool PayBounty(const BountyHunt& bounty, const std::wstring& character)
+	static cpp::result<void, Error> Pay(const Payment& payment)
 	{
-		const auto payment = Hk::Player::AddCash(character, bounty.cash);
-		if (payment.has_value() || payment.error() == Error::CharacterDoesNotExist) // nobody misses the credits if the character was deleted
-			return true;
+		const auto result = Hk::Player::AddCash(payment.character, payment.cash);
+		if (result.has_error() && result.error() != Error::CharacterDoesNotExist) // nobody misses the credits if the character was deleted
+			return result;
 
-		Console::ConWarn(
-		    std::format("Unable to pay a bounty of {} credits to {}: {}", bounty.cash, ToNarrow(character), ToNarrow(Hk::Err::ErrGetText(payment.error()))));
-		return false;
+		Hk::Message::MsgU(payment.message);
+		return {};
+	}
+
+	/**
+	 * @brief Pays the credits of a hunt that is over. If this fails, the plugin tries it again later, so that the credits aren't lost.
+	 * @param bounty The bounty. The caller has to remove it.
+	 * @param character The name of the character who gets the credits. Nothing that happens later changes this.
+	 * @param message What everyone is told once it is paid.
+	 */
+	static void EndHunt(const BountyHunt& bounty, const std::wstring& character, const std::wstring& message)
+	{
+		const Payment payment {character, bounty.cash, message};
+		const auto result = Pay(payment);
+		if (!result.has_error())
+			return;
+
+		Console::ConWarn(std::format("Unable to pay a bounty of {} credits to {}, trying again every minute: {}",
+		    bounty.cash,
+		    ToNarrow(character),
+		    ToNarrow(Hk::Err::ErrGetText(result.error()))));
+		global->unpaid.push_back(payment);
 	}
 
 	/**
@@ -91,15 +109,22 @@ namespace Plugins::BountyHunt
 	}
 
 	/** @brief Ends the bounties whose time is over. The credits go to the player who should have been killed. */
-	void BhTimeOutCheck()
+	static void EndOldHunts()
 	{
 		std::erase_if(global->bountyHunt, [now = Hk::Time::GetUnixMiliseconds()](const BountyHunt& bounty) {
-			if (bounty.end >= now || !PayBounty(bounty, bounty.target))
+			if (bounty.end >= now)
 				return false;
 
-			Hk::Message::MsgU(std::format(L"{} was not hunted down and earned {} credits.", bounty.target, bounty.cash));
+			EndHunt(bounty, bounty.target, std::format(L"{} was not hunted down and earned {} credits.", bounty.target, bounty.cash));
 			return true;
 		});
+	}
+
+	/** @brief Pays what could not be paid before, and ends the bounties whose time is over. Is called once per minute. */
+	void OnTimer()
+	{
+		std::erase_if(global->unpaid, [](const Payment& payment) { return !Pay(payment).has_error(); });
+		EndOldHunts();
 	}
 
 	/**
@@ -109,29 +134,24 @@ namespace Plugins::BountyHunt
 	 */
 	void BillCheck(ClientId client, ClientId killer)
 	{
-		std::erase_if(global->bountyHunt, [client, killer](const BountyHunt& bounty) {
+		EndOldHunts(); // the timer may not have seen yet that it is too late
+		const std::wstring winner = client == killer ? L"" : Hk::Client::GetCharacterNameByID(killer).value_or(L"");
+		std::erase_if(global->bountyHunt, [client, &winner](const BountyHunt& bounty) {
 			if (bounty.targetId != client)
 				return false;
 
-			if (killer == 0 || client == killer)
+			if (winner.empty())
 			{
 				Hk::Message::MsgU(L"The hunt for " + bounty.target + L" still goes on.");
 				return false;
 			}
 
-			const auto* winner = ToWChar(Players.GetActiveCharacterName(killer));
-			if (!winner)
-				return PayBounty(bounty, bounty.initiator);
-
-			if (!PayBounty(bounty, winner))
-				return false;
-
-			Hk::Message::MsgU(std::format(L"{} has killed {} and earned {} credits.", winner, bounty.target, bounty.cash));
+			EndHunt(bounty, winner, std::format(L"{} has killed {} and earned {} credits.", winner, bounty.target, bounty.cash));
 			return true;
 		});
 	}
 
-	const std::vector<Timer> timers = {{BhTimeOutCheck, 60}};
+	const std::vector<Timer> timers = {{OnTimer, 60}};
 
 	/**
 	 * @brief Called when a player has died.
@@ -151,11 +171,12 @@ namespace Plugins::BountyHunt
 	 */
 	void CheckIfPlayerFled(ClientId client)
 	{
+		EndOldHunts(); // the timer may not have seen yet that they have survived
 		std::erase_if(global->bountyHunt, [client](const BountyHunt& bounty) {
-			if (bounty.targetId != client || !PayBounty(bounty, bounty.initiator))
+			if (bounty.targetId != client)
 				return false;
 
-			Hk::Message::MsgU(L"The coward " + bounty.target + L" has fled. " + bounty.initiator + L" has been refunded.");
+			EndHunt(bounty, bounty.initiator, L"The coward " + bounty.target + L" has fled. " + bounty.initiator + L" has been refunded.");
 			return true;
 		});
 	}

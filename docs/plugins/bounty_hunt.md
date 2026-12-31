@@ -8,13 +8,15 @@ For example, `/bounty place Bob 50000 60` offers 50,000 credits for killing Bob 
 
 | What happens | Who gets the credits |
 | --- | --- |
-| A player kills the target. | The killer |
+| A player kills the target in time. | The killer |
 | The time is over. | The target |
 | The target leaves the server or changes the character. | The player who placed the bounty |
 
 If an NPC kills the target, the hunt goes on. Use **Minimum level** to protect new players.
 
-The plugin can only be loaded when the server starts. Bounties are lost if the server stops, so announce restarts early.
+If somebody already has nearly as many credits as the game allows, the hunt is over all the same, and the plugin pays them as soon as they have spent enough.
+
+The plugin can only be loaded when the server starts. Bounties are lost if the server stops, also those that are not paid yet, so announce restarts early.
 
 ## Commands
 

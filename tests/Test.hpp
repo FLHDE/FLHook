@@ -33,6 +33,12 @@ std::vector<std::string> TakeConsole();
 void Wait(uint seconds);
 
 /**
+ * @brief Puts the clock of FLHook forward. The server does not run in this time, so no timer is called before the next thing that a player does.
+ * @param seconds The time in seconds.
+ */
+void SkipTime(uint seconds);
+
+/**
  * @brief Stands in for FLWatcher.
  * @param isWatched Whether it runs. It does unless a test changes that.
  */

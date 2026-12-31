@@ -14,6 +14,14 @@ namespace Plugins::BountyHunt
 		mstime end = 0;
 	};
 
+	/** @brief The credits of a hunt that is over. */
+	struct Payment
+	{
+		std::wstring character;
+		int cash = 0;
+		std::wstring message; // for everyone, once it is paid
+	};
+
 	/** @brief The settings of the plugin. */
 	struct Config final : Reflectable
 	{
@@ -35,5 +43,6 @@ namespace Plugins::BountyHunt
 		Config config;
 		ReturnCode returnCode = ReturnCode::Default;
 		std::vector<BountyHunt> bountyHunt;
+		std::vector<Payment> unpaid; // for example because the character can't have more credits
 	};
 } // namespace Plugins::BountyHunt
