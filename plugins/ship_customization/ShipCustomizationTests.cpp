@@ -1,4 +1,7 @@
 #include "Test.hpp"
+#include "ShipCustomization.hpp"
+
+using Plugins::ShipCustomization::ShipCustomizationCommunicator;
 
 TEST_CASE("Ship Customization: players can change the lights")
 {
@@ -52,6 +55,43 @@ TEST_CASE("Ship Customization: an engine that is not offered can be replaced, bu
 	CHECK(anna.Say(L"/engine change 2") == Lines {L"There is no number 2 in the list. Type /engine to see it."});
 	CHECK(anna.Say(L"/engine change 1") == Lines {L"Your ship now has this engine: Red Engine. Log out for this to take effect."});
 	CHECK(anna.Say(L"/engine") == Lines {L"The engine of your ship can't be changed."}); // there is no other one to choose
+}
+
+TEST_CASE("Ship Customization: other plugins can ask what players can change")
+{
+	const auto find = [] {
+		return static_cast<ShipCustomizationCommunicator*>(PluginCommunicator::ImportPluginCommunicator(ShipCustomizationCommunicator::pluginName));
+	};
+	CHECK_FALSE(find());
+
+	const LoadedPlugin plugin("ship_customization",
+	    R"({"bases": ["li01_01_base"], "lights": {"cost": 100, "options": ["SmallRed"]}, "engines": {"cost": 600,
+	        "groups": {"Fighters": ["engine", "engine_red", "engine_blue", "not_in_the_game"], "Freighters": ["power"]}, "notOffered": ["engine"]}})");
+	const auto* ships = find();
+	REQUIRE(ships);
+	const uint engine = CreateID("engine");
+	const uint red = CreateID("engine_red");
+	const uint blue = CreateID("engine_blue");
+	const uint power = CreateID("power");
+
+	CHECK(ships->IsAllowedAt(CreateID("li01_01_base")));
+	CHECK_FALSE(ships->IsAllowedAt(CreateID("li01_02_base")));
+	CHECK(ships->GetLights() == std::vector<uint> {CreateID("SmallRed")});
+	CHECK(ships->GetLightCost() == 100);
+
+	CHECK(ships->GetEngines() == std::vector {red, blue, power});
+	CHECK(ships->GetEngineGroup(engine) == "Fighters");
+	CHECK(ships->GetEngineGroup(power) == "Freighters");
+	CHECK(ships->GetEngineGroup(CreateID("SmallRed")).empty());
+	CHECK(ships->GetEngineOptions(engine) == std::vector {red, blue});
+	CHECK(ships->GetEngineOptions(red) == std::vector {blue});
+	CHECK(ships->GetEngineOptions(power).empty());
+	CHECK(ships->GetEngineOptions(CreateID("SmallRed")).empty());
+	CHECK(ships->GetEngineCost() == 600);
+
+	plugin.ChangeSettings("{}");
+	CHECK(ships->IsAllowedAt(CreateID("li01_02_base")));
+	CHECK(ships->GetEngineCost() == 0);
 }
 
 TEST_CASE("Ship Customization: ships can only be changed at the bases in the settings")

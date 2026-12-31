@@ -33,6 +33,21 @@ Nobody can create a new character with a protected tag. Members have to create o
 
 `.showtags` shows all tags with their passwords and when they were last used, so you can remove old ones with `.droptag`.
 
+## For Other Plugins
+
+Plugins can rename characters that are offline, for example for a website. The rules and the price are those of `/rename`:
+
+```cpp
+#include "../rename/Rename.hpp"
+
+using Plugins::Rename::RenameCommunicator;
+
+if (const auto* rename = static_cast<RenameCommunicator*>(PluginCommunicator::ImportPluginCommunicator(RenameCommunicator::pluginName)))
+	const std::wstring problem = rename->Rename(L"Bob", L"[LN]-Bob", L"member");
+```
+
+The last text is the password of the tag, or `{}` without one. The function returns why it did not work, or an empty text if it did. `GetProblem` only checks this, and `GetCost` returns the price.
+
 ## Commands
 
 <!-- commands of rename -->

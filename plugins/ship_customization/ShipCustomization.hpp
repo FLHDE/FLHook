@@ -96,6 +96,59 @@ namespace Plugins::ShipCustomization
 		SETTING(introLines, "What they are told.");
 	};
 
+	/** @brief Tells other plugins what players can change on their ships, and what it costs. */
+	class ShipCustomizationCommunicator : public PluginCommunicator
+	{
+	  public:
+		inline static const char* pluginName = "Ship Customization";
+		explicit ShipCustomizationCommunicator(const std::string& plug);
+
+		/**
+		 * @brief Checks whether players can change their ships at a base.
+		 * @param base The base.
+		 * @return True if that is the case.
+		 */
+		bool PluginCall(IsAllowedAt, BaseId base);
+
+		/**
+		 * @brief Finds the lights that players can choose. Only those can be replaced as well.
+		 * @return The IDs of the lights.
+		 */
+		std::vector<uint> PluginCall(GetLights);
+
+		/**
+		 * @brief Finds what it costs to change a light.
+		 * @return The price of each light in credits.
+		 */
+		uint PluginCall(GetLightCost);
+
+		/**
+		 * @brief Finds the engines that players can choose, if their ship has one of the same group.
+		 * @return The IDs of the engines.
+		 */
+		std::vector<uint> PluginCall(GetEngines);
+
+		/**
+		 * @brief Finds the group of an engine, also if players can't choose it.
+		 * @param engine The engine.
+		 * @return The name of the group, or an empty text if the engine is in none.
+		 */
+		std::string PluginCall(GetEngineGroup, EquipId engine);
+
+		/**
+		 * @brief Finds what an engine can be changed to.
+		 * @param engine The engine that the ship has.
+		 * @return The IDs of the engines. There are none if this engine can't be changed.
+		 */
+		std::vector<uint> PluginCall(GetEngineOptions, EquipId engine);
+
+		/**
+		 * @brief Finds what it costs to change the engine.
+		 * @return The price in credits.
+		 */
+		uint PluginCall(GetEngineCost);
+	};
+
 	/** @brief What the plugin keeps while it runs. */
 	struct Global final
 	{
@@ -106,6 +159,7 @@ namespace Plugins::ShipCustomization
 		std::vector<uint> enginesNotOffered;
 
 		ReturnCode returnCode = ReturnCode::Default;
+		std::unique_ptr<ShipCustomizationCommunicator> communicator;
 	};
 	extern const std::unique_ptr<Global> global;
 
@@ -164,6 +218,12 @@ namespace Plugins::ShipCustomization
 	 * @param engines The settings.
 	 */
 	void LoadEngines(const Engines& engines);
+
+	/**
+	 * @brief Finds all engines that players can choose, if their ship has one of the same group.
+	 * @return The IDs of the engines.
+	 */
+	std::vector<uint> GetEngines();
 
 	/**
 	 * @brief Finds the group of an engine, also if players can't choose it.
