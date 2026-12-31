@@ -109,6 +109,27 @@ namespace Plugins::Rename
 			return result.value();
 	}
 
+	// Rename.cpp
+
+	/**
+	 * @brief Finds out why a character can't be renamed: the name, the price, or that it was renamed not long ago.
+	 * @param characterName The name of the character, who can be online or offline.
+	 * @param newCharacterName The new name.
+	 * @param password The password for the tag, if there is one in the name.
+	 * @return The reason, which is written for the player, or an empty text if they can.
+	 */
+	std::wstring GetProblemWithRename(const std::wstring& characterName, const std::wstring& newCharacterName, const std::optional<std::wstring>& password);
+
+	/**
+	 * @brief Renames a character that is offline, and takes the price from it. If it does not work, it costs nothing. Whoever is logged in to the account with
+	 * another character is kicked.
+	 * @param characterName The name of the character.
+	 * @param newCharacterName The new name.
+	 * @param password The password for the tag, if there is one in the name.
+	 * @return Why it did not work, which is written for the player, or an empty text if it did.
+	 */
+	std::wstring RenameCharacter(const std::wstring& characterName, const std::wstring& newCharacterName, const std::optional<std::wstring>& password);
+
 	// Tags.cpp
 
 	/** @brief Reads the tags from their file. */

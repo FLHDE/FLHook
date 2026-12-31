@@ -19,6 +19,27 @@ TEST_CASE("Rename: players can rename their character")
 	CHECK(RunAsProgram(L"getcash Cleo") == Lines {L"cash=4000\nOK\n"});
 }
 
+TEST_CASE("Rename: a character who can't get the name after all does not pay")
+{
+	const LoadedPlugin plugin("rename", R"({"renameCost": 1000})");
+	Player anna(L"Anna");
+	RunAsAdmin(L"setcash Anna 5000");
+
+	anna.Say(L"/rename Cleo");
+	const Player cleo(L"Cleo"); // somebody else was faster
+	Wait(LONG_ENOUGH);
+	CHECK(RunAsProgram(L"getcash Anna") == Lines {L"cash=5000\nOK\n"});
+	CHECK(IsOnline(cleo));
+
+	// The next name can follow at once
+	anna.ComeBack();
+	anna.Select(L"Anna");
+	(void)anna.Read();
+	anna.Say(L"/rename Clea");
+	Wait(LONG_ENOUGH);
+	CHECK(RunAsProgram(L"getcash Clea") == Lines {L"cash=4000\nOK\n"});
+}
+
 TEST_CASE("Rename: only those who know the password can use a tag")
 {
 	const LoadedPlugin plugin("rename", R"({"tagCost": 1000})");

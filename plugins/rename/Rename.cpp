@@ -95,16 +95,6 @@ namespace Plugins::Rename
 	}
 
 	/**
-	 * @brief Renames a character that is offline.
-	 * @param characterName The name of the character.
-	 * @param newCharacterName The new name.
-	 */
-	void RenameCharacter(const std::wstring& characterName, const std::wstring& newCharacterName)
-	{
-		ThrowIfFailed(Hk::Player::Rename(characterName, newCharacterName, false));
-	}
-
-	/**
 	 * @brief Finds out why a character can't get a name.
 	 * @param name The name.
 	 * @param password The password for the tag, if there is one in the name.
@@ -139,6 +129,66 @@ namespace Plugins::Rename
 	}
 
 	/**
+	 * @brief Finds the file with the times when the characters of an account were renamed.
+	 * @param account The account.
+	 * @return The path of the file, which does not have to exist.
+	 */
+	static std::string GetRenameFile(const CAccount* account)
+	{
+		return Hk::Client::GetAccountFolder(account) + "rename.ini";
+	}
+
+	/** @brief Finds out why a character can't be renamed: the name, the price, or that it was renamed not long ago. */
+	std::wstring GetProblemWithRename(const std::wstring& characterName, const std::wstring& newCharacterName, const std::optional<std::wstring>& password)
+	{
+		const auto account = Hk::Client::GetAccountByCharName(characterName);
+		if (account.has_error())
+			return Hk::Err::ErrGetText(account.error());
+
+		if (const auto problem = GetProblemWithName(newCharacterName, password); !problem.empty())
+			return problem;
+
+		const auto cash = Hk::Player::GetCash(characterName);
+		if (cash.has_error())
+			return Hk::Err::ErrGetText(cash.error());
+		if (const uint cost = global->config.renameCost; cash.value() < cost)
+			return std::format(L"This costs {} credits, but you only have {}.", ToMoneyStr(cost), ToMoneyStr(cash.value()));
+
+		// In the first five minutes, the player can still change the name again
+		const uint now = Hk::Time::GetUnixSeconds();
+		if (const uint lastRenameTime = IniGetI(GetRenameFile(account.value()), "General", ToNarrow(characterName), 0);
+		    (lastRenameTime + 300) < now && (lastRenameTime + global->config.renameWaitTime) > now)
+			return L"You have renamed this character too recently.";
+
+		return L"";
+	}
+
+	/** @brief Renames a character that is offline, and takes the price from it. */
+	std::wstring RenameCharacter(const std::wstring& characterName, const std::wstring& newCharacterName, const std::optional<std::wstring>& password)
+	{
+		if (Hk::Client::GetClientIdFromCharName(characterName).has_value())
+			return L"This character is still in the game.";
+		if (const auto problem = GetProblemWithRename(characterName, newCharacterName, password); !problem.empty())
+			return problem;
+
+		if (const auto rename = Hk::Player::Rename(characterName, newCharacterName, false); rename.has_error())
+			return Hk::Err::ErrGetText(rename.error());
+		if (const auto account = Hk::Client::GetAccountByCharName(newCharacterName); account.has_value())
+			IniWrite(GetRenameFile(account.value()), "General", ToNarrow(newCharacterName), std::to_string(Hk::Time::GetUnixSeconds()));
+
+		// Only now, so that nobody pays for a name that they did not get
+		if (const uint cost = global->config.renameCost; cost > 0)
+		{
+			if (const auto payment = Hk::Player::RemoveCash(newCharacterName, cost); payment.has_error())
+				AddLog(LogType::Normal,
+				    LogLevel::Err,
+				    ToNarrow(
+				        std::format(L"{} has not paid the {} credits for the new name ({})", newCharacterName, cost, Hk::Err::ErrGetText(payment.error()))));
+		}
+		return L"";
+	}
+
+	/**
 	 * @brief The command /rename: gives the character another name.
 	 * @param client The player.
 	 * @param newCharacterName The new name.
@@ -152,40 +202,26 @@ namespace Plugins::Rename
 			return;
 		}
 
-		if (const auto problem = GetProblemWithName(newCharacterName, password); !problem.empty())
+		const std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
+		if (const auto problem = GetProblemWithRename(characterName, newCharacterName, password); !problem.empty())
 		{
 			PrintUserCmdText(client, problem);
 			return;
 		}
-
-		std::wstring characterName = ToWChar(Players.GetActiveCharacterName(client));
 
 		// If the server finds something wrong with a player when it saves the character, it kicks them
 		Hk::Player::SaveChar(characterName);
 		if (!Hk::Client::IsValidClientID(client))
 			return;
 
-		if (!Hk::Player::CanPay(client, global->config.renameCost))
-			return;
-
-		const std::string renameFile = Hk::Client::GetAccountFolder(Hk::Client::GetAccountByClientID(client)) + "rename.ini";
-
-		// In the first five minutes, the player can still change the name again
-		if (uint lastRenameTime = IniGetI(renameFile, "General", ToNarrow(characterName), 0);
-		    (lastRenameTime + 300) < Hk::Time::GetUnixSeconds() && (lastRenameTime + global->config.renameWaitTime) > Hk::Time::GetUnixSeconds())
-		{
-			PrintUserCmdText(client, L"You have renamed this character too recently.");
-			return;
-		}
-
-		Hk::Player::RemoveCash(characterName, global->config.renameCost);
-
-		IniWrite(renameFile, "General", ToNarrow(newCharacterName), std::to_string(Hk::Time::GetUnixSeconds()));
 		global->offlineChanges.Add(
 		    ToNarrow(std::format(L"User rename {} to {} ({})", characterName, newCharacterName, Hk::Client::GetAccountIdByClientID(client))),
 		    {characterName},
 		    L"Updating character, please wait 10 seconds before reconnecting",
-		    [characterName, newCharacterName] { RenameCharacter(characterName, newCharacterName); });
+		    [characterName, newCharacterName, password] {
+			    if (const auto problem = RenameCharacter(characterName, newCharacterName, password); !problem.empty())
+				    throw std::runtime_error(ToNarrow(problem));
+		    });
 	}
 
 	const std::vector<Timer> timers = {{[] { global->offlineChanges.Process(); }, 5}};
