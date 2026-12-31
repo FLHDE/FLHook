@@ -83,6 +83,39 @@ namespace Plugins::Rename
 
 	constexpr int MINIMUM_NAME_LENGTH = 3;
 
+	/** @brief Lets other plugins rename characters, by the same rules as /rename. */
+	class RenameCommunicator : public PluginCommunicator
+	{
+	  public:
+		inline static const char* pluginName = "Rename";
+		explicit RenameCommunicator(const std::string& plug);
+
+		/**
+		 * @brief Finds what it costs to rename a character.
+		 * @return The price in credits.
+		 */
+		uint PluginCall(GetCost);
+
+		/**
+		 * @brief Finds out why a character can't be renamed. See GetProblemWithRename.
+		 * @param characterName The name of the character.
+		 * @param newCharacterName The new name.
+		 * @param password The password for the tag, if there is one in the name.
+		 * @return The reason, which is written for the player, or an empty text if they can.
+		 */
+		std::wstring PluginCall(
+		    GetProblem, const std::wstring& characterName, const std::wstring& newCharacterName, const std::optional<std::wstring>& password);
+
+		/**
+		 * @brief Renames a character that is offline. See RenameCharacter.
+		 * @param characterName The name of the character.
+		 * @param newCharacterName The new name.
+		 * @param password The password for the tag, if there is one in the name.
+		 * @return Why it did not work, which is written for the player, or an empty text if it did.
+		 */
+		std::wstring PluginCall(Rename, const std::wstring& characterName, const std::wstring& newCharacterName, const std::optional<std::wstring>& password);
+	};
+
 	/** @brief What the plugin keeps while it runs. */
 	struct Global
 	{
@@ -92,6 +125,7 @@ namespace Plugins::Rename
 		// The renames and moves of characters that have not left the server yet
 		OfflineChanges offlineChanges;
 		TagList tagList;
+		std::unique_ptr<RenameCommunicator> communicator;
 	};
 	extern const std::unique_ptr<Global> global;
 

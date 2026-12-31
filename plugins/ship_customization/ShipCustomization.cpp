@@ -90,6 +90,24 @@ namespace Plugins::ShipCustomization
 	    PlayerCommand(L"/engine change", L"<number>", UserCmdChangeEngine,
 	        L"Changes the engine. The number is the one that /engine shows. Log out for this to take effect."),
 	};
+
+	/** @brief Lets other plugins use the functions of this one. */
+	ShipCustomizationCommunicator::ShipCustomizationCommunicator(const std::string& plug) : PluginCommunicator(plug)
+	{
+		this->IsAllowedAt = ShipCustomization::IsAllowedAt;
+		this->GetLights = [] {
+			return global->lights;
+		};
+		this->GetLightCost = [] {
+			return global->config.lights.cost;
+		};
+		this->GetEngines = ShipCustomization::GetEngines;
+		this->GetEngineGroup = ShipCustomization::GetEngineGroup;
+		this->GetEngineOptions = ShipCustomization::GetEngineOptions;
+		this->GetEngineCost = [] {
+			return global->config.engines.cost;
+		};
+	}
 } // namespace Plugins::ShipCustomization
 
 using namespace Plugins::ShipCustomization;
@@ -109,4 +127,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->SetReturnCode(&global->returnCode);
 	info->AddHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter);
 	info->AddHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+
+	global->communicator = std::make_unique<ShipCustomizationCommunicator>(ExportPluginName);
+	PluginCommunicator::ExportPluginCommunicator(global->communicator.get());
 }

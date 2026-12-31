@@ -32,6 +32,21 @@ namespace Plugins::ShipCustomization
 		return Archetype::GetEquipment(engine) && !Contains(global->enginesNotOffered, engine);
 	}
 
+	/** @brief Finds all engines that players can choose, if their ship has one of the same group. */
+	std::vector<uint> GetEngines()
+	{
+		std::vector<uint> offered;
+		for (const auto& [name, engines] : global->engineGroups)
+		{
+			for (const uint engine : engines)
+			{
+				if (IsOffered(engine) && !Contains(offered, engine))
+					offered.push_back(engine);
+			}
+		}
+		return offered;
+	}
+
 	/** @brief Finds the group of an engine, also if players can't choose it. */
 	std::string GetEngineGroup(EquipId engine)
 	{

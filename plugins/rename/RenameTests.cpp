@@ -1,4 +1,7 @@
 #include "Test.hpp"
+#include "Rename.hpp"
+
+using Plugins::Rename::RenameCommunicator;
 
 constexpr uint LONG_ENOUGH = 20; // to be kicked, and until the character is changed
 
@@ -119,6 +122,47 @@ TEST_CASE("Rename: the time of the last rename stays with the character")
 	strcpy_s(file.szCharFilename, std::filesystem::path(path).filename().string().c_str());
 	GetServer().DestroyCharacter(file, anna.client);
 	CHECK(getTime(L"Anna2").empty());
+}
+
+TEST_CASE("Rename: other plugins can rename characters by the same rules")
+{
+	const auto find = [] {
+		return static_cast<RenameCommunicator*>(PluginCommunicator::ImportPluginCommunicator(RenameCommunicator::pluginName));
+	};
+	CHECK_FALSE(find());
+
+	const LoadedPlugin plugin("rename", R"({"renameCost": 1000, "tagCost": 0})");
+	const auto* rename = find();
+	REQUIRE(rename);
+	CHECK(rename->GetCost() == 1000);
+
+	const Player bob(L"Bob");
+	bob.Say(L"/tag create [LN] secret The Navy");
+	bob.Say(L"/tag password [LN] secret member");
+	const Player anna(L"Anna");
+	RunAsAdmin(L"setcash Anna 1500");
+	CHECK(rename->GetProblem(L"Anna", L"Cleo", {}).empty());
+	CHECK(rename->Rename(L"Anna", L"Cleo", {}) == L"This character is still in the game.");
+	anna.Leave();
+
+	CHECK(rename->Rename(L"Nobody", L"Cleo", {}) == L"There is no character with this name.");
+	CHECK(rename->Rename(L"Anna", L"Bob", {}) == L"There already is a character with this name.");
+	CHECK(rename->Rename(L"Anna", L"Cl", {}) == L"The name has to have at least 3 characters.");
+	CHECK(rename->Rename(L"Anna", L"Cleo the Great", {}) == L"Names can't have spaces.");
+	CHECK(rename->Rename(L"Anna", L"[LN]Cleo", {}) == L"The tag [LN] is protected. Type its password after the name.");
+	CHECK(RunAsProgram(L"getcash Anna") == Lines {L"cash=1500\nOK\n"});
+
+	CHECK(rename->Rename(L"Anna", L"[LN]Cleo", L"member").empty());
+	CHECK_FALSE(Hk::Client::GetAccountByCharName(L"Anna").has_value());
+	CHECK(RunAsProgram(L"getcash [LN]Cleo") == Lines {L"cash=500\nOK\n"});
+	CHECK(rename->GetProblem(L"[LN]Cleo", L"Anna", {}) == L"This costs 1,000 credits, but you only have 500.");
+
+	RunAsAdmin(L"setcash [LN]Cleo 5000");
+	CHECK(rename->GetProblem(L"[LN]Cleo", L"Anna", {}).empty()); // a mistake can be corrected at once
+	SkipTime(600);
+	CHECK(rename->GetProblem(L"[LN]Cleo", L"Anna", {}) == L"You have renamed this character too recently.");
+	SkipTime(86400);
+	CHECK(rename->GetProblem(L"[LN]Cleo", L"Anna", {}).empty());
 }
 
 TEST_CASE("Rename: the letters of names can be limited")

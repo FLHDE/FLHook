@@ -22,6 +22,21 @@ If an engine is in a group and in **Not offered**, nobody can choose it, but pla
 
 Players have to log out and in again to see the change. To give them a reason to visit a certain base, choose it under **Bases**.
 
+## For Other Plugins
+
+Plugins can ask what players can change and what it costs, so that they don't need settings of their own for it. One for a website could show the same engines as `/engine`:
+
+```cpp
+#include "../ship_customization/ShipCustomization.hpp"
+
+using Plugins::ShipCustomization::ShipCustomizationCommunicator;
+
+if (const auto* ships = static_cast<ShipCustomizationCommunicator*>(PluginCommunicator::ImportPluginCommunicator(ShipCustomizationCommunicator::pluginName)))
+	const std::vector<uint> engines = ships->GetEngineOptions(CreateID("ge_gf4_engine_01"));
+```
+
+`ShipCustomization.hpp` explains all functions. They only answer questions, and don't change a ship.
+
 ## Commands
 
 <!-- commands of ship_customization -->

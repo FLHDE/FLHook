@@ -146,6 +146,10 @@ namespace Plugins::Rename
 		if (name.length() < MINIMUM_NAME_LENGTH)
 			return std::format(L"The name has to have at least {} characters.", MINIMUM_NAME_LENGTH);
 
+		// Players can't type these after /rename, but another plugin could ask for such a name
+		if (std::ranges::any_of(name, [](wchar_t letter) { return iswspace(letter) || iswcntrl(letter); }))
+			return L"Names can't have spaces.";
+
 		if (const auto problem = GetProblemWithLetters(name); !problem.empty())
 			return problem;
 
@@ -211,6 +215,16 @@ namespace Plugins::Rename
 				        std::format(L"{} has not paid the {} credits for the new name ({})", newCharacterName, cost, Hk::Err::ErrGetText(payment.error()))));
 		}
 		return L"";
+	}
+
+	/** @brief Lets other plugins use the functions of this one. */
+	RenameCommunicator::RenameCommunicator(const std::string& plug) : PluginCommunicator(plug)
+	{
+		this->GetCost = [] {
+			return global->config.renameCost;
+		};
+		this->GetProblem = GetProblemWithRename;
+		this->Rename = RenameCharacter;
 	}
 
 	/**
@@ -298,4 +312,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	info->AddHook(IServerImpl__DestroyCharacter, &DeleteCharacter);
 	info->AddHook(FLHook__MoveCharacter, &AfterMoveCharacter, After);
 	info->AddHook(FLHook__LoadSettings, &LoadSettings, After);
+
+	global->communicator = std::make_unique<RenameCommunicator>(ExportPluginName);
+	PluginCommunicator::ExportPluginCommunicator(global->communicator.get());
 }

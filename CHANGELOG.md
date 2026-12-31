@@ -7,6 +7,7 @@ What has changed since [2027R1-rc3](https://github.com/FLHDE/FLHook/releases/tag
 ### New
 - Ship Customization: engines in `notOffered` can't be chosen, but players who have one can still change to another one of its group.
 - `/help` no longer shows `/universe` to players whose normal chat goes to everyone. It still works.
+- For your own plugins: they can rename characters by the rules of [Rename](docs/plugins/rename.md#for-other-plugins), and ask [Ship Customization](docs/plugins/ship_customization.md#for-other-plugins) what players can change and what it costs.
 
 ### Fixed
 - `/rename` took the credits before the character was renamed. If that did not work, for example because somebody else got the name in the meantime, they were lost. Now it only costs something if it works.
