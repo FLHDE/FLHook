@@ -36,7 +36,7 @@ TEST_CASE("The server restarts if it uses too much memory, unless an admin cance
 	Wait(10);
 	CHECK(anna.Read() == Lines {L"CONSOLE: The server restarts in 1 minute. Please log off NOW!"});
 	const auto console = TakeConsole();
-	REQUIRE(console.size() == 2); // the reason, and what the players can read
+	REQUIRE(console.size() == 1);
 	CHECK(console[0].find("The server restarts because it uses ") != std::string::npos);
 	CHECK(console[0].ends_with(" MB of memory, and the limit is 1 MB."));
 
@@ -107,7 +107,7 @@ TEST_CASE("The server restarts if it is too slow for a while")
 	Wait(65);
 	CHECK(anna.Read() == Lines {L"CONSOLE: The server restarts in 1 minute. Please log off NOW!"});
 	const auto console = TakeConsole();
-	REQUIRE(console.size() == 2); // the reason, and what the players can read
+	REQUIRE(console.size() == 1);
 	CHECK(console[0].ends_with("The server restarts because its load is 3001 ms, and the limit is 3000 ms."));
 	CHECK(anna.Say(L"/nextrestart").front().starts_with(L"The server restarts in 5"));
 

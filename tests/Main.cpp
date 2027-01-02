@@ -117,14 +117,16 @@ void WatchServer(bool isWatched)
 }
 
 /**
- * @brief Writes the settings of FLHook. The plugins have their default settings. The tests don't use a real list server, and don't restart at night.
+ * @brief Writes the settings of FLHook. The plugins have their default settings. The tests don't use a real list server, and don't restart at night. One of
+ * the settings doesn't exist, for the tests of the log.
  * @param loadAllPlugins Whether FLHook loads all plugins when it starts, or none.
  */
 static void WriteSettings(bool loadAllPlugins)
 {
 	std::filesystem::remove_all("config");
 	std::ofstream("FLHook.json") << std::format(
-	    R"({{"general": {{"moreListServers": []}}, "plugins": {{"loadAllPlugins": {}, "plugins": []}}, "restarts": {{"times": []}}}})", loadAllPlugins);
+	    R"({{"general": {{"moreListServers": [], "nonsense": 1}}, "plugins": {{"loadAllPlugins": {}, "plugins": []}}, "restarts": {{"times": []}}}})",
+	    loadAllPlugins);
 }
 
 /**
@@ -177,6 +179,7 @@ static void EndStartOfPlugins()
 static void StartServer()
 {
 	std::filesystem::remove_all("save");
+	std::filesystem::remove("logs/FLHook.log");
 	WriteSettings(true); // some mistakes only happen if the plugins are there before the server starts, as they usually are
 	WriteSettingsForStart();
 	fakes.Jump(&AdminConsole::Open, +[] {});

@@ -1,4 +1,5 @@
 #include "Admin/AdminConsole.hpp"
+#include "Diagnostics/Console.hpp"
 
 #include <intrin.h>
 
@@ -21,33 +22,58 @@ static void Log(Color color, const std::string& text, void* caller)
 	AdminConsole::Write(color, source + text);
 }
 
+/** @brief Writes a line to the console, in the color for its importance, and not to the log. */
+void PrintToConsole(LogLevel level, const std::string& text, void* caller)
+{
+	switch (level)
+	{
+		case LogLevel::Debug:
+			if (FLHookConfig::Get()->general.debugMode)
+				Log(Color::StrongGreen, "DEBUG: " + text, caller);
+			break;
+		case LogLevel::Info:
+			Log(Color::StrongCyan, "INFO: " + text, caller);
+			break;
+		case LogLevel::Warn:
+			Log(Color::StrongYellow, "WARN: " + text, caller);
+			break;
+		case LogLevel::Critical:
+		case LogLevel::Err:
+			Log(Color::StrongRed, "ERR: " + text, caller);
+			break;
+		default:
+			break;
+	}
+}
+
 /** @brief Writes a line to the console. */
 void Console::ConPrint(const std::string& text)
 {
 	Log(Color::StrongWhite, text, _ReturnAddress());
 }
 
-/** @brief Writes an error to the console. */
+/** @brief Writes an error to the console and to the log. */
 void Console::ConErr(const std::string& text)
 {
-	Log(Color::StrongRed, "ERR: " + text, _ReturnAddress());
+	PrintToConsole(LogLevel::Err, text, _ReturnAddress());
+	WriteToLog(LogLevel::Err, text);
 }
 
-/** @brief Writes a warning to the console. */
+/** @brief Writes a warning to the console and to the log. */
 void Console::ConWarn(const std::string& text)
 {
-	Log(Color::StrongYellow, "WARN: " + text, _ReturnAddress());
+	PrintToConsole(LogLevel::Warn, text, _ReturnAddress());
+	WriteToLog(LogLevel::Warn, text);
 }
 
 /** @brief Writes an information to the console. */
 void Console::ConInfo(const std::string& text)
 {
-	Log(Color::StrongCyan, "INFO: " + text, _ReturnAddress());
+	PrintToConsole(LogLevel::Info, text, _ReturnAddress());
 }
 
 /** @brief Writes a line to the console if the debug mode is on. */
 void Console::ConDebug(const std::string& text)
 {
-	if (FLHookConfig::Get()->general.debugMode)
-		Log(Color::StrongGreen, "DEBUG: " + text, _ReturnAddress());
+	PrintToConsole(LogLevel::Debug, text, _ReturnAddress());
 }

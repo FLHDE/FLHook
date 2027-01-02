@@ -63,7 +63,7 @@ They are in `EXE\logs`:
 
 | File | What it has |
 | --- | --- |
-| `FLHook.log` | Everything that isn't in one of the others, such as errors and what plugins have to say |
+| `FLHook.log` | Everything that isn't in one of the others, such as the warnings and errors of the console and what plugins have to say. A warning that repeats is only written once an hour |
 | `flhook_admincmds.log` | Commands of admins |
 | `flhook_usercmds.log` | Commands of players |
 | `flhook_socketcmds.log` | Commands of programs on the [admin socket](admin-socket.md) |

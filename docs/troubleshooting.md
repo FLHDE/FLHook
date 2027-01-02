@@ -1,6 +1,6 @@
 # Troubleshooting
 
-First look at the console in [the window](window.md) for red and yellow lines, and then at `EXE\logs\FLHook.log`. Most messages say what is wrong and where.
+First look at the console in [the window](window.md) for red and yellow lines, or for `[error]` and `[warning]` in `EXE\logs\FLHook.log`, which also has those from before the last start. Most messages say what is wrong and where.
 
 ## Starting
 

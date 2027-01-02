@@ -232,7 +232,7 @@ namespace AdminSocket
 		{
 			if (FLHookConfig::GetConst()->general.debugMode)
 				Console::ConWarn(std::format("Socket Error - recv: {} - WSAGetLastError: {}", received, WSAGetLastError()));
-			Console::ConWarn("socket: socket connection closed");
+			Console::ConInfo("socket: socket connection closed");
 			return false;
 		}
 
@@ -258,8 +258,7 @@ namespace AdminSocket
 		// Those who are not logged in have no reason to send much.
 		if (const size_t limit = socket.isAuthed ? 500 * 1024 : 1024; pending.length() > limit)
 		{
-			Console::ConWarn("socket: socket connection closed (possible ddos attempt)");
-			AddLog(LogType::Normal, LogLevel::Info, std::format("socket: socket connection from {}:{} closed (possible ddos attempt)", socket.ip, socket.port));
+			AddLog(LogType::Normal, LogLevel::Warn, std::format("socket: socket connection from {}:{} closed (possible ddos attempt)", socket.ip, socket.port));
 			return false;
 		}
 
