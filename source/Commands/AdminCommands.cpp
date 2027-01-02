@@ -63,9 +63,13 @@ void AdminCmdProcess(CCmds* admin, const std::wstring& text)
 		name.pop_back();
 	}
 
-	const auto* command = FindCommand(GetAdminCommands(), name).command;
+	auto commands = GetAdminCommands();
+	const auto* command = FindCommand(commands, name).command;
 	if (!command)
-		admin->Fail(std::format("There is no command {}. help lists all commands.", ToNarrow(name)));
+	{
+		std::erase_if(commands, [admin](const Command* other) { return !HasRight(admin, *other) || other->isOnlyForPrograms; });
+		admin->Fail(ToNarrow(DescribeUnknownCommand(commands, name, L"help lists all commands.")));
+	}
 	else if (!HasRight(admin, *command))
 		admin->Fail("You don't have the right to use this command.");
 	else if (const auto mistake = RunCommand(*command, text.substr(end), 0, admin, search); !mistake.empty())

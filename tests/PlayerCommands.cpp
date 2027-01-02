@@ -64,12 +64,47 @@ TEST_CASE("Mistyped commands are not shown to the others")
 	const Player anna(L"Anna");
 	const Player bob(L"Bob");
 
-	CHECK(anna.Say(L"/hlep me") == Lines {L"There is no command /hlep. Type /help to see all commands."});
+	CHECK(anna.Say(L"/hlep me") == Lines {L"There is no command /hlep. Do you mean /help [page/command]?"});
+	CHECK(anna.Say(L"/something") == Lines {L"There is no command /something. Type /help to see all commands."});
 	CHECK(anna.Say(L".kick Bob") == Lines {L"There is no command .kick. Type /help to see all commands."}); // she is no admin
 	CHECK(bob.Read().empty());
 
 	CHECK(anna.Say(L"...") == Lines {L"Anna: ..."});
 	CHECK(bob.Read() == Lines {L"Anna: ..."});
+}
+
+TEST_CASE("A mistyped command is answered with the one that is similar, or with the whole group")
+{
+	const LoadedPlugin bank("bank");
+	const LoadedPlugin ships("ship_customization");
+	const Player anna(L"Anna");
+
+	// The first word is a command of its own
+	const Lines change = {L"There is no command /engine chance. Do you mean /engine change <number>?"};
+	CHECK(anna.Say(L"/engine chance 7") == change);
+	CHECK(anna.Say(L"/engine  chance") == change);
+	const Lines engine = anna.Say(L"/engine 7");
+	REQUIRE(engine.size() == 3);
+	CHECK(engine[0] == L"There is no command /engine 7. These are the ones that exist:");
+	CHECK(engine[1].starts_with(L"/engine - "));
+	CHECK(engine[2].starts_with(L"/engine change <number> - "));
+	CHECK(anna.Say(L"/engin change 7") == Lines {L"There is no command /engin change. Do you mean /engine change <number>?"});
+	CHECK(anna.Say(L"/help engin") == Lines {L"There is no command /engin. Do you mean /engine?"});
+
+	// The first word is none
+	CHECK(anna.Say(L"/bank depositt 5") == Lines {L"There is no command /bank depositt. Do you mean /bank deposit <amount>?"});
+	CHECK(anna.Say(L"/bank abc").front() == L"There is no command /bank abc. These are the ones that exist:");
+	CHECK(anna.Say(L"/bank").front().starts_with(L"/bank balance - "));
+
+	// Both have arguments, and one has three words
+	CHECK(anna.Say(L"/mail raed 3") == Lines {L"There is no command /mail raed. Do you mean /mail read <number>?"});
+	CHECK(anna.Say(L"/mail delete al") == Lines {L"There is no command /mail delete al. Do you mean /mail delete all?"});
+
+	// The name is right, and something else is wrong
+	CHECK(anna.Say(L"/mail abc").front().ends_with(L" Usage: /mail [page]"));
+	CHECK(anna.Say(L"/mail delete all 5") == Lines {L"That is too much. Usage: /mail delete all"});
+	CHECK(anna.Say(L"/bank deposit").front().starts_with(L"Something is missing."));
+	CHECK(anna.Say(L"/flhookinfo 5") == Lines {L"That is too much. Usage: /flhookinfo"});
 }
 
 /** @brief Somebody in New York and somebody in another system. */

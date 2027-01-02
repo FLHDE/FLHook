@@ -30,7 +30,7 @@ static void UserCmdHelp(ClientId client, const std::optional<Text>& pageOrComman
 				ListSubCommands(client, allCommands, command->names.front());
 		}
 		else if (!ListSubCommands(client, allCommands, text))
-			PrintUserCmdText(client, std::format(L"There is no command {}. Type /help to see all commands.", text));
+			PrintUserCmdText(client, DescribeUnknownCommand(allCommands, text, L"Type /help to see all commands."));
 		return;
 	}
 
