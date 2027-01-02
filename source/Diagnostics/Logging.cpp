@@ -1,9 +1,12 @@
 #include "Global.hpp"
+#include "Diagnostics/Console.hpp"
 #include "Helpers/Helpers.hpp"
 #include "spdlog/async.h"
 #include "spdlog/sinks/basic_file_sink.h"
 #include "spdlog/sinks/msvc_sink.h"
 #include "spdlog/spdlog.h"
+
+#include <mutex>
 
 std::shared_ptr<spdlog::logger> flhookLog = nullptr;
 std::shared_ptr<spdlog::logger> cheaterLog = nullptr;
@@ -15,6 +18,11 @@ std::shared_ptr<spdlog::logger> userCommandsLog = nullptr;
 std::shared_ptr<spdlog::logger> performanceTimersLog = nullptr;
 std::shared_ptr<spdlog::logger> flhookDebugLog = nullptr;
 std::shared_ptr<spdlog::logger> windowsDebugLog = nullptr;
+
+static std::mutex consoleLinesLock; // other threads also write to the console
+static bool areLogsOpen = false;
+static std::vector<std::pair<LogLevel, std::string>> waitingLines; // from before the logs were open
+static std::unordered_map<std::string, mstime> lastTimes;          // when a line of the console was written to the log
 
 namespace
 {
@@ -67,6 +75,42 @@ namespace
 	}
 } // namespace
 
+/** @brief Writes a warning or an error of the console to the log of FLHook. */
+void WriteToLog(LogLevel level, const std::string& text)
+{
+	const std::scoped_lock guard(consoleLinesLock);
+	if (!areLogsOpen)
+	{
+		waitingLines.emplace_back(level, text);
+		return;
+	}
+
+	// Some problems are reported each time when something is tried again, which would fill the log
+	constexpr mstime PAUSE = 60ull * 60 * 1000;
+	constexpr size_t MAX_LINES = 1000;
+	const mstime now = Hk::Time::GetUnixMiliseconds();
+	if (const auto last = lastTimes.find(text); last != lastTimes.end() && now - last->second < PAUSE)
+		return;
+	if (lastTimes.size() >= MAX_LINES)
+		lastTimes.clear();
+	lastTimes[text] = now;
+
+	LogTo(flhookLog, static_cast<spdlog::level::level_enum>(level), text);
+}
+
+/** @brief Writes what the console has said before the logs were open, for example about mistakes in the settings. */
+static void WriteWaitingLines()
+{
+	std::vector<std::pair<LogLevel, std::string>> lines;
+	{
+		const std::scoped_lock guard(consoleLinesLock);
+		areLogsOpen = true;
+		lines.swap(waitingLines);
+	}
+	for (const auto& [level, text] : lines)
+		WriteToLog(level, text);
+}
+
 /** @brief Opens the log files. */
 bool InitLogs()
 {
@@ -80,6 +124,8 @@ bool InitLogs()
 	socketCommandsLog = CreateFileLogger("flhook_socketcmds", "logs/flhook_socketcmds.log");
 	userCommandsLog = CreateFileLogger("flhook_usercmds", "logs/flhook_usercmds.log");
 	performanceTimersLog = CreateFileLogger("flhook_perftimers", "logs/flhook_perftimers.log");
+
+	WriteWaitingLines();
 
 	if (!flhookLog || !cheaterLog || !kickLog || !connectsLog || !adminCommandsLog || !socketCommandsLog || !userCommandsLog || !performanceTimersLog)
 		allLogsOpened = false;
@@ -163,38 +209,11 @@ static const std::shared_ptr<spdlog::logger>& GetLogger(LogType logType)
 	}
 }
 
-/**
- * @brief Writes a line to the console, in the color for its importance.
- * @param level How important it is.
- * @param text The line.
- */
-static void PrintToConsole(LogLevel level, const std::string& text)
-{
-	switch (level)
-	{
-		case LogLevel::Debug:
-			Console::ConDebug(text);
-			break;
-		case LogLevel::Info:
-			Console::ConInfo(text);
-			break;
-		case LogLevel::Warn:
-			Console::ConWarn(text);
-			break;
-		case LogLevel::Critical:
-		case LogLevel::Err:
-			Console::ConErr(text);
-			break;
-		default:
-			break;
-	}
-}
-
 /** @brief Writes a line to a log. */
 void AddLog(LogType logType, LogLevel level, const std::string& text)
 {
 	if (logType == LogType::Normal)
-		PrintToConsole(level, text);
+		PrintToConsole(level, text, reinterpret_cast<void*>(&AddLog));
 
 	LogTo(GetLogger(logType), static_cast<spdlog::level::level_enum>(level), text);
 

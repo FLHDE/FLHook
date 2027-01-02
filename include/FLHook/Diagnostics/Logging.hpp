@@ -95,13 +95,13 @@ class DLL Console
 	static void ConPrint(const std::string& text);
 
 	/**
-	 * @brief Writes an error to the console.
+	 * @brief Writes an error to the console and to FLHook.log. If it repeats, it is only in the log once an hour.
 	 * @param text The line.
 	 */
 	static void ConErr(const std::string& text);
 
 	/**
-	 * @brief Writes a warning to the console.
+	 * @brief Writes a warning to the console and to FLHook.log. If it repeats, it is only in the log once an hour.
 	 * @param text The line.
 	 */
 	static void ConWarn(const std::string& text);

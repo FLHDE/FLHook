@@ -221,7 +221,6 @@ namespace ShutdownTimer
 		lastGoodTime = 0;
 		const auto reason = isTooBig ? std::format("it uses {} MB of memory, and the limit is {} MB", memory, limits.maximumMemory)
 		                             : std::format("its load is {} ms, and the limit is {} ms", load, limits.maximumLoad);
-		Console::ConWarn(std::format("The server restarts because {}.", reason));
 		AddLog(LogType::Normal, LogLevel::Warn, std::format("The server restarts because {}.", reason));
 		StartRestart(time + COUNTDOWN);
 		Announce(*GetSecondsLeft());
