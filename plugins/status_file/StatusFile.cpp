@@ -64,6 +64,15 @@ namespace Plugins::StatusFile
 	}
 
 	/**
+	 * @brief Called when the server has started. Nobody is online then, but after a crash, the file still has everybody who was.
+	 * @param info The settings of the server.
+	 */
+	void AfterStartup([[maybe_unused]] const SStartupInfo& info)
+	{
+		ExportJSON();
+	}
+
+	/**
 	 * @brief Called when a player has left the server.
 	 * @param client The player.
 	 * @param state How the connection has ended.
@@ -112,6 +121,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* info)
 	using enum HookedCall;
 	using enum HookStep;
 	info->AddHook(FLHook__LoadSettings, &LoadSettings, After);
+	info->AddHook(IServerImpl__Startup, &AfterStartup, After);
 	info->AddHook(IServerImpl__PlayerLaunch, &AfterPlayerLaunch, After);
 	info->AddHook(IServerImpl__DisConnect, &AfterDisConnect, After);
 	info->AddHook(IServerImpl__CharacterSelect, &AfterCharacterSelect, After);
