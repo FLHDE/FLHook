@@ -35,3 +35,16 @@ TEST_CASE("Status File: the folder of the file is created, whatever letters ther
 	file.close();
 	std::filesystem::remove_all(folder);
 }
+
+TEST_CASE("Status File: after a crash, nobody is in the file anymore when the server has started")
+{
+	const LoadedPlugin plugin("status_file", R"({"file": "status.json"})");
+	std::ofstream("status.json") << R"({"players": [{"name": "Anna"}], "serverload": 4})";
+	CallPluginsAfter(HookedCall::IServerImpl__Startup, SStartupInfo {});
+
+	std::ifstream file("status.json");
+	const auto status = nlohmann::json::parse(file, nullptr, false);
+	REQUIRE(status.contains("players"));
+	CHECK(status["players"].empty());
+	CHECK(status.contains("serverload"));
+}

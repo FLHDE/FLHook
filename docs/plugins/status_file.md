@@ -4,7 +4,7 @@
 Writes who is online and the load of the server into a JSON file, for example for a website.
 <!-- end -->
 
-The file is written again whenever somebody joins, undocks or leaves. It looks like this:
+The file is written when the server has started, and again whenever somebody joins, undocks or leaves. It looks like this:
 
 ```json
 {
