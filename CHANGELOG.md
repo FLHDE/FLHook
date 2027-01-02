@@ -7,8 +7,10 @@ What has changed since [2027R1-rc4](https://github.com/FLHDE/FLHook/releases/tag
 ### New
 - Whoever mistypes a command gets the one that is similar: `/engine chance 7` is answered with `Do you mean /engine change <number>?`. Before, the answer was only `That is too much. Usage: /engine`. If none is similar, FLHook lists those of the same group. This also works for the commands of admins.
 - The warnings and errors of the console are also in `logs/FLHook.log`, so they are still there after a restart, and servers in Docker without a window have them in `docker compose logs`. A warning that repeats is only written once an hour.
+- FLHook says for each list server whether it has accepted the server, also for the one that FLServer knows itself. The guide explains [the ID of the server](docs/installation.md#the-id-of-the-server), which a copy of a server must not share with the first one.
 
 ### Fixed
+- FLHook said that the server is in a list as soon as it had sent its name there, even if the list server refused it.
 - Status File: after a crash, the file still had the players from before until somebody joined. Now it is also written when the server has started.
 - The reason for an automatic restart was on the console twice.
 - For your own plugins: when all plugins are unloaded, `ImportPluginCommunicator` no longer returns what they have offered.

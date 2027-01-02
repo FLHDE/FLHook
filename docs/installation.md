@@ -71,9 +71,16 @@ Players only see the list that their own game uses, so it is best to be in both.
 
 1. Open `EXE\freelancer.ini`. In the section `[ListServer]`, change the line that starts with `hostname` to `hostname = gun.fllistserver.com`. Freelancer: HD Edition already has this.
 2. FLServer asks for the settings of the server when it starts for the first time. Switch on *Make Your Server Internet Accessible* there. To change it later, close FLWatcher and the server, and start `FLServer.exe` once yourself, which asks again.
-3. Start the server again. The console says when the server is in the list of Freeport 7. For the other one, FLServer says it in its own window.
+3. Start the server again. The console and `EXE\logs\FLHook.log` say for each list when the server is in it, or why it isn't.
 
 If you don't want to be in the list of Freeport 7, remove it from *More server lists* in the [settings of FLHook](reference/settings.md#general).
+
+### The ID of the Server
+
+A list server knows your server by an ID, which is in the file `accounts.cfg` in the folder `Accts\MultiPlayer` with the characters. FLServer creates this file when it starts for the first time.
+
+- **If you move the server to another computer,** take `accounts.cfg` with you. The game of each player has a separate account for each ID, so with another one, nobody sees their characters. Stop the old server before you start the new one.
+- **If you copy a server to run both,** for example to try something, delete `accounts.cfg` in the copy before you start it. Otherwise, a list server can refuse the second one, and the console says `has refused the server`. Players have other accounts on the copy then, and don't see the characters that they have on the first server.
 
 ## Which Plugins to Start With
 
