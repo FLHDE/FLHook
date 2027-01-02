@@ -1,5 +1,12 @@
 # Changelog
 
+## 2027R1-rc5
+
+What has changed since [2027R1-rc4](https://github.com/FLHDE/FLHook/releases/tag/v2027R1-rc4).
+
+### Fixed
+- For your own plugins: when all plugins are unloaded, `ImportPluginCommunicator` no longer returns what they have offered.
+
 ## 2027R1-rc4
 
 What has changed since [2027R1-rc3](https://github.com/FLHDE/FLHook/releases/tag/v2027R1-rc3).
