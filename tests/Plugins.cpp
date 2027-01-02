@@ -72,6 +72,23 @@ TEST_CASE("The plugins that are loaded by default exist")
 	}
 }
 
+TEST_CASE("Plugins that are unloaded no longer offer functions to others")
+{
+	const auto isOffered = [] {
+		return PluginCommunicator::ImportPluginCommunicator("Ship Customization") != nullptr;
+	};
+	{
+		const LoadedPlugin plugin("ship_customization");
+		CHECK(isOffered());
+	}
+	CHECK_FALSE(isOffered());
+
+	const LoadedPlugin plugin("ship_customization");
+	CHECK(isOffered());
+	PluginManager::Get()->UnloadAll();
+	CHECK_FALSE(isOffered());
+}
+
 TEST_CASE("The window shows what a plugin does, also if it is switched off")
 {
 	const auto snapshot = Window::TakeSnapshot();

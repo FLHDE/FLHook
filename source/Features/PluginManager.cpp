@@ -56,6 +56,7 @@ void PluginManager::ClearData(bool free)
 {
 	if (free)
 	{
+		pluginCommunicators.clear(); // they are in the DLLs of the plugins
 		for (const auto& plugin : plugins_)
 			if (plugin->mayUnload)
 				Remove(*plugin);
