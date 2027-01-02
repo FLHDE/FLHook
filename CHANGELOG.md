@@ -4,6 +4,9 @@
 
 What has changed since [2027R1-rc4](https://github.com/FLHDE/FLHook/releases/tag/v2027R1-rc4).
 
+### New
+- Whoever mistypes a command gets the one that is similar: `/engine chance 7` is answered with `Do you mean /engine change <number>?`. Before, the answer was only `That is too much. Usage: /engine`. If none is similar, FLHook lists those of the same group. This also works for the commands of admins.
+
 ### Fixed
 - Status File: after a crash, the file still had the players from before until somebody joined. Now it is also written when the server has started.
 - For your own plugins: when all plugins are unloaded, `ImportPluginCommunicator` no longer returns what they have offered.

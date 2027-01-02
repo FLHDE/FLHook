@@ -224,7 +224,7 @@ namespace IServerImplHook
 				EchoCommand(from.iId, text);
 				if (messages.suppressInvalidCommands && !recipientChosen)
 				{
-					PrintUserCmdText(from.iId, std::format(L"There is no command {}. Type /help to see all commands.", text.substr(0, text.find(L' '))));
+					PrintUserCmdText(from.iId, DescribeUnknownCommand(GetPlayerCommands(), text, L"Type /help to see all commands."));
 					return false;
 				}
 			}

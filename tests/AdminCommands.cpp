@@ -214,6 +214,7 @@ TEST_CASE("Admins get plain answers")
 	CHECK(RunAsAdmin(L"enumcargo Anna").front() == L"There is room for 47 more.");
 	CHECK(RunAsAdmin(L".isonserver Anna") == Lines {L"Anna is online."}); // with the dot, like in the game
 	CHECK(RunAsAdmin(L"xyz") == Lines {L"There is no command xyz. help lists all commands."});
+	CHECK(RunAsAdmin(L"isonservr Anna") == Lines {L"There is no command isonservr. Do you mean isonserver <player>?"});
 	CHECK(RunAsProgram(L"xyz").front().starts_with(L"ERR "));
 }
 

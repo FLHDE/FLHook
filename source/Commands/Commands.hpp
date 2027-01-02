@@ -148,6 +148,23 @@ FoundCommand FindCommand(const CommandList& commands, const std::wstring& text);
 CommandList FindSubCommands(const CommandList& commands, const std::wstring& text);
 
 /**
+ * @brief Finds the command that somebody probably means who has made a typing mistake.
+ * @param commands The commands to choose from.
+ * @param text What has been typed.
+ * @return The command, or null if the text is not similar to any.
+ */
+const Command* FindSimilarCommand(const CommandList& commands, const std::wstring& text);
+
+/**
+ * @brief Writes that a command doesn't exist, and which one is similar.
+ * @param commands The commands to choose from.
+ * @param text What has been typed.
+ * @param advice What to do if the text is not similar to any command.
+ * @return The answer for whoever has typed it.
+ */
+std::wstring DescribeUnknownCommand(const CommandList& commands, const std::wstring& text, const std::wstring& advice);
+
+/**
  * @brief Tells an admin about mistakes in a table of commands.
  * @param owner The name of the plugin that has the table.
  * @param commands The table.
@@ -167,7 +184,7 @@ void CheckCommands(const std::string& owner, const std::vector<Command>& command
 std::wstring RunCommand(const Command& command, const std::wstring& arguments, uint client, CCmds* admin, PlayerSearch search = PlayerSearch::Any);
 
 /**
- * @brief Shows a player e.g. "/bank deposit" and "/bank withdraw" for "/bank".
+ * @brief Shows a player e.g. "/bank deposit" and "/bank withdraw" for "/bank". For "/bank depositt", it shows only the one that is similar.
  * @param client The player.
  * @param allCommands All commands for players.
  * @param text What has been typed.
